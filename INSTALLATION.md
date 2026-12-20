@@ -2,6 +2,8 @@
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
+**Compagnon mobile et notifications :** Android/iOS, association sécurisée, notifications push, profil partagé et nouveaux préréglages matériels sont prévus dans [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md), pas encore livrés en 1.4.1. Pour le moment, utiliser l'interface web locale et les modes existants. Ne pas exposer le port du serveur sur Internet pour tenter de le relier à un téléphone. Les agents locaux ont besoin d'un hôte en fonctionnement.
+
 ## 1. Installation rapide (mode léger)
 
 ### 1.1 Prérequis

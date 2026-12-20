@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v1.4.1](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 72 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v1.4.1](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -90,3 +90,14 @@ Automatiser la recherche, la collecte autorisée, la qualification, les brouillo
 - [x] Rapport consolidé avec 72 tickets proposés et critères de réception.
 - [x] 34 tests automatisés réussis dans l'environnement de développement Windows.
 - [ ] Confirmer l'installation sur machines propres Windows/macOS/Linux, ainsi que les connexions réelles autorisées.
+
+## Extension du cahier des charges — compagnon mobile, profil, contexte et matériel
+
+- [x] Spécification et 40 tickets supplémentaires (lots J à N) intégrés au rapport : [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md).
+- [ ] Lot J : événements métier durables et préférences, notification à chaque étape choisie, erreurs et reprise.
+- [ ] Lot K : Android/iOS, association sécurisée, synchronisation, push facultatif et validations mobiles.
+- [ ] Lot L : profil candidat partagé PC/mobile, compétences et niveaux, expériences, diplômes et certifications associés, preuves et versionnage.
+- [ ] Lot M : contrats spécialisés, contexte minimal, permissions, quotas et contrôle des actes.
+- [ ] Lot N : préréglages selon matériel, modèle partagé, benchmarks réels et aucun repli cloud implicite.
+
+Les cinq lots complètent les précédents ; leur documentation ne constitue pas un développement fonctionnel. Un hôte actif est nécessaire pour les agents locaux. La version logicielle 1.4.1 reste inchangée.

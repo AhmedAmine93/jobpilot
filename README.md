@@ -58,7 +58,9 @@ Le dépôt contient le code uniquement. Les données restent dans runtime (ou JO
 
 ### Plan de développement
 
-Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) décrit le périmètre actuel, l'architecture cible, **72 tickets proposés**, les priorités, les critères de réception et les étapes jusqu'à une version distribuable. La [feuille de route historique](ROADMAP.md) est conservée en complément.
+Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) décrit le périmètre actuel, l'architecture cible, **112 tickets proposés (14 lots)**, les priorités, les critères de réception et les étapes jusqu'à une version distribuable. La [feuille de route historique](ROADMAP.md) est conservée en complément.
+
+**Extensions planifiées, non disponibles en 1.4.1 :** compagnon Android/iOS, notifications de chaque étape métier (offres, CV, candidatures, recruteur, planning, entretiens, offres d'embauche et refus), profil structuré PC/mobile avec niveaux et preuves, contrats de contexte par agent et préréglages selon le PC. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). L'application mobile sera associée à un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
 
 ## Ajouter ses données localement
 

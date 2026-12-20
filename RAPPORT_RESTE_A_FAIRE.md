@@ -9,7 +9,7 @@
 
 JobPilot répond déjà à une part importante du besoin en mode individuel : centralisation des annonces, classement de correspondance CV/offre, brouillons de CV, suivi, messagerie et agents planifiables. Le moteur léger ne nécessite pas de GPU ni de clé OpenAI. Ollama et le superviseur OpenAI sont facultatifs.
 
-**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire.
+**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le compagnon mobile Android/iOS, la remontée de toutes les étapes et notifications, le profil candidat structuré avec preuves, les contrats d'agents et les préréglages matériels sont ajoutés au périmètre, **à développer**.
 
 Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La nouvelle version 1.4.1 est une mise à jour de documentation et de démarrage, non une nouvelle version fonctionnelle des agents.
 
@@ -21,6 +21,10 @@ Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic
 4. Les agents locaux exécutent les recherches autorisées, analyses, préparations, suivis et recommandations de formation sans OpenAI obligatoire.
 5. Les données restent sous le contrôle du candidat ; une sauvegarde et une restauration vérifiées ainsi qu'une procédure de mise à jour sont proposées.
 6. Chaque fonction annoncée comme opérationnelle a passé ses tests unitaires, d'intégration et ses scénarios de réception sur les environnements annoncés.
+7. Le candidat reçoit les événements de chaque étape métier et peut les consulter, régler ses notifications et valider les actes externes depuis Android/iOS.
+8. Le candidat définit ses compétences, niveaux, diplômes, certifications, expériences et critères de recherche sur PC ou mobile ; les agents utilisent un profil versionné et des preuves.
+9. Chaque agent est borné par un contrat de tâche, une autorisation, un contexte minimal et des plafonds ; seuls les connecteurs détiennent les secrets.
+10. Le candidat choisit une configuration adaptée à sa machine, y compris sans modèle local ni GPU, avec superviseur OpenAI facultatif, limites de coût et comportement en surcharge vérifiés.
 
 La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le produit doit offrir une architecture extensible, des API autorisées, des alertes mail et un import assisté pour les autres sources. De même, une éventuelle couverture de 90 % des compétences identifiées par JobPilot n'est ni un score ATS tiers, ni une garantie d'entretien. Les qualifications, expériences et certifications doivent rester justifiées.
 
@@ -40,6 +44,10 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Agent Mail / Performance | Classification, rapprochements, statistiques de suivi | Threads, événements, délais, alertes et tableaux avancés partiels |
 | Certifications | Catalogue initial IT de 14 programmes, progression et écarts | Catalogue multi-métiers, actualisation, plan de formation et quiz à développer |
 | Orchestrateur | Planification SQLite, journal, repli local ; superviseur OpenAI optionnel, un essai/jour | File durable, reprise fine, budget global, workers distribués à construire |
+| Notifications et mobilité | Journal d'orchestration et interface web locale | Événements métiers complets, association mobile, synchronisation et push Android/iOS à construire |
+| Profil structuré | Profils et CV source, critères de recherche | Niveaux, relations de preuves, parcours partagé PC/mobile et versions à construire |
+| Contrats d'agents | Rôles et tâches locales existants | Autorisations fines par tâche, isolation stricte, quotas et tests négatifs à renforcer |
+| Configurations PC | Mode léger et Ollama facultatif | Détection machine, préréglages, limites dynamiques, mesures CPU/GPU à construire |
 | Qualité | 34 tests automatisés locaux après ajout du diagnostic | Services externes simulés ; couverture E2E, sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
@@ -52,13 +60,16 @@ L'audit initial du dépôt et de ses six commits antérieurs à ce rapport n'a d
 
 ```text
 Navigateur / interface desktop (un candidat)
+Compagnon mobile Android/iOS (à réaliser) : pairage + canal sécurisé
            │
            ▼
 API locale + contrôle des permissions
            │
            ├─ Données : SQLite + coffre local + fichiers CV + sauvegardes
+           ├─ Profil structuré : compétences, niveaux, preuves et cibles versionnées
+           ├─ Journal événements + outbox → synchronisation mobile / push facultatif
            ├─ Connecteurs : annonces autorisées / OAuth mail / calendrier
-           ├─ Orchestrateur local : politique, planning, file de tâches, limites
+           ├─ Orchestrateur local : contrats, contexte, permissions, quotas, planning
            │       ├─ Hunter : découverte et enrichissement
            │       ├─ Analyst : filtre et justification
            │       ├─ CV / Candidature : propositions et contrôle humain
@@ -75,7 +86,11 @@ Option avancée : orchestrateur / file de tâches persistante
 
 Le mode standard doit conserver une installation sans Docker, Redis ni PostgreSQL. Un utilisateur sur une petite machine ne doit pas être obligé d'installer Ollama. La configuration distribuée est un profil avancé distinct, non un prérequis. Une offre commerciale hébergée multi-utilisateur constituerait un autre projet : identité, cloisonnement des tenants, stockage et exploitation serveur, contrats de sous-traitance et procédures de protection des données supplémentaires.
 
-## 4. Backlog proposé — 72 tickets
+L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md), avec catalogue d'événements, règles de sécurité, écrans, relations, profils de matériel et recette. Un PC éteint ne peut pas faire tourner ses agents : le mobile peut lire le cache et attendre la reprise. Un accès distant sécurisé et le push facultatif ne remplacent pas un hôte actif.
+
+## 4. Backlog proposé — 112 tickets
+
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N.
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -198,17 +213,85 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-071 | P0 | Licence choisie par le propriétaire, conditions d'utilisation, documentation et support | Code et dépendances auditables, publication effectuée seulement après validation |
 | JP-072 | P0 | Bêta fermée, retours utilisateurs, correction des blocages et dossier de lancement LinkedIn | Scénarios de réception passés, version publiée avec limitations, manuel et canal de signalement |
 
+
+Les cinq lots complémentaires suivants précisent les besoins transversaux des lots A à I ; les dépendances partagées sont à réaliser une seule fois. La spécification détaillée est [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md).
+
+### Lot J — Journal des agents et notifications (8 tickets)
+
+| ID | Priorité | Travail restant | Critère de réception |
+|---|---|---|---|
+| JP-073 | P0 | Schéma versionné des événements, séquences et outbox transactionnelle | Un changement d'état et son événement sont persistés ; aucun événement métier perdu après crash |
+| JP-074 | P0 | Instrumenter découverte, analyse offre/CV, adaptation, approbation et dépôt | Une offre fictive produit toutes les étapes avec agent, entité, heure, résultat et preuve ou incertitude |
+| JP-075 | P0 | Instrumenter mail, réponse recruteur, lecture planning, entretien, proposition, refus | Chaque classification ou action autorisée produit un événement lié au mail ou calendrier source |
+| JP-076 | P1 | Centre d'activité PC et API paginée par profil | Flux filtrable par agent, type et candidature ; erreurs et pauses visibles |
+| JP-077 | P1 | Préférences par type, mode chaque étape/important/résumé, horaires silencieux | Un événement désactivé pour le push reste visible dans le journal ; horaires respectés |
+| JP-078 | P0 | Synchronisation par curseur, dédoublonnage, reprise et lecture | Réseau intermittent, replay et réinstallation ne perdent ni ne dupliquent les événements accessibles |
+| JP-079 | P0 | Confidentialité des alertes, rétention, révocation des tokens | Aucune donnée sensible en push verrouillé par défaut ; appareil révoqué ne reçoit plus de nouveautés |
+| JP-080 | P0 | Recette de la chaîne complète et pannes de livraison | Journal et statut exacts même si push refusé, délai fournisseur ou tentative externe non confirmée |
+
+### Lot K — Compagnon Android et iOS (8 tickets)
+
+| ID | Priorité | Travail restant | Critère de réception |
+|---|---|---|---|
+| JP-081 | P1 | Socle React Native/TypeScript proposé et navigation accessible | Prototype PC relié à un build Android et iOS en développement ; choix technique validé |
+| JP-082 | P0 | Association QR temporaire et révocation d'appareil | Challenge à usage unique, confirmation PC, sessions révocables ; rejeu refusé |
+| JP-083 | P0 | Canal sécurisé local/distant avec relais optionnel ou VPN | Échanges authentifiés et chiffrés sans exposer l'API locale sur Internet |
+| JP-084 | P0 | Cache mobile protégé, état hors ligne, synchronisation versionnée | App affiche dernière sync, cache privé ; aucune action ancienne exécutée silencieusement |
+| JP-085 | P1 | Tableau de bord, activité, offres, versions CV, candidatures, mails et agenda | Candidat navigue depuis chaque notification vers l'entité accessible et consulte son état |
+| JP-086 | P0 | Centre d'approbations mobile avec contenu exact et contrôle serveur | Candidat peut modifier, refuser ou autoriser ; payload changé ou expiré rejeté |
+| JP-087 | P1 | Push Android FCM et iOS APNs avec permissions et enregistrement des appareils | Tests sur appareils réels : autorisé/refusé, arrière-plan, rotation token et rattrapage du journal |
+| JP-088 | P1 | Builds signés Android/iOS, bêta, publication et guide d'association | Builds installables/testables, confidentialité et parcours de révocation vérifiés ; stores non promis avant validation |
+
+### Lot L — Profil candidat structuré (8 tickets)
+
+| ID | Priorité | Travail restant | Critère de réception |
+|---|---|---|---|
+| JP-089 | P0 | Schéma SQLite, migrations, profils et cibles de recherche versionnés | Aucun écrasement du CV source ; profils et versions isolés, migration testée |
+| JP-090 | P1 | Référentiel de compétences multi-métiers, alias, catégories et niveaux 0 à 5 | Compétence libre et référentielle ; niveau inconnu distinct de zéro ; échelle expliquée |
+| JP-091 | P1 | Relations compétences, expériences, diplômes, certifications et preuves | Associations n:m éditables ; certif visée/expirée distincte d'obtenue ; dates cohérentes |
+| JP-092 | P0 | Parcours de saisie PC, import CV et confirmation des faits | L'utilisateur corrige et valide extraction, compétences et preuves avant usage des agents |
+| JP-093 | P1 | Saisie/édition mobile, contrôle de version et conflits | Modifications concurrentes PC/mobile signalées sans écrasement silencieux |
+| JP-094 | P1 | Hunter, Analyst, CV et Formation lisent critères, niveaux et faits pertinents | Deux profils distincts produisent recherches et synthèses spécifiques ; écarts et inconnus visibles |
+| JP-095 | P0 | Instantanés par tâche, recalcul ciblé et invalidation des dossiers obsolètes | Changement de profil entraîne analyses obsolètes et revalidation d'actes affectés |
+| JP-096 | P0 | Export, correction, suppression et validation du profil | Aucune fuite entre profils ; export privé, suppression et intégrité des relations testées |
+
+### Lot M — Contrats, contexte et permissions des agents (8 tickets)
+
+| ID | Priorité | Travail restant | Critère de réception |
+|---|---|---|---|
+| JP-097 | P0 | Contrats de tâches et rôles typés, schemas de résultats et capacités | Chaque agent dispose d'une allowlist d'outils ; sortie invalide refusée |
+| JP-098 | P0 | Accès minimal aux ressources du profil et autorisation côté serveur | Tests négatifs d'accès à un autre profil, agent, mail, agenda et CV |
+| JP-099 | P0 | Isolation du contexte par tâche et coffre/connecteurs seuls détenteurs de secrets | Aucun jeton API/mail ni historique d'un autre agent dans le prompt ou les logs |
+| JP-100 | P0 | Traitement des offres, mails et documents comme données non fiables | Instructions injectées ne changent ni règles, ni outils, ni permissions |
+| JP-101 | P0 | Garde déterministe des envois, dépôts et écritures agenda | Vérifier identité, version, digest, scope, expiration, idempotence ; acter incertitude sans double envoi |
+| JP-102 | P1 | Mémoire locale par référence, provenance des faits et trace concise | Tout élément consulté a une source et un scope ; pas de stockage de raisonnement privé inutile |
+| JP-103 | P1 | Quotas contexte/sortie, durée, retries, appels, budget et concurrence | Dépassement arrête/diffère la tâche avec motif ; aucun quota contournable via prompt |
+| JP-104 | P0 | Recette d'isolation, injection et repli déterministe | Permissions et budgets impossibles à étendre par agent ; mode sans OpenAI zéro appel cloud |
+
+### Lot N — Configuration matérielle et économie des ressources (8 tickets)
+
+| ID | Priorité | Travail restant | Critère de réception |
+|---|---|---|---|
+| JP-105 | P1 | Inventaire CPU/RAM/disque/GPU si détectable et runtimes installés | Diagnostic ne divulgue pas de secret et propose configuration CPU si GPU inconnu |
+| JP-106 | P1 | Mini-benchmark optionnel sur données synthétiques | Mesure mémoire/latence, arrêtable, sans frais ni téléchargement implicite |
+| JP-107 | P1 | Préréglages ultra-léger, léger, équilibré, puissant et personnalisé | Choix selon mémoire disponible et benchmark ; moteur sans modèle toujours possible |
+| JP-108 | P1 | Écran PC/mobile mode et paramètres techniques validés côté hôte | Choix et limites persistés ; configuration incompatible refusée avec explication |
+| JP-109 | P1 | Garde de ressources RAM/CPU/contextes/sessions modèle/concurrence | Un moteur partagé séquentiel évite de charger un LLM par agent ; limites testées |
+| JP-110 | P1 | Planification adaptative, priorités, pause et reprise | Surcharge diffère les tâches non urgentes, préserve interface et signale le motif |
+| JP-111 | P0 | Budget hybride explicite, métriques coûts et arrêt au plafond | Pas d'OpenAI obligatoire, ni d'appel cloud non autorisé en cas d'échec local |
+| JP-112 | P1 | Matrice de benchmarks Windows/macOS/Linux et PC faibles/CPU/GPU | Publier temps, pics mémoire, modèle/config et limites mesurées sans promettre des performances non testées |
+
 ## 5. Ordre conseillé des versions
 
 | Phase | Périmètre | Gate (condition pour passer à la suite) |
 |---|---|---|
 | 1.4.1 | Docs, démarrage, diagnostic | Tests locaux verts ; guide exécutable sans compte externe |
-| 1.5 | Lot C (sources, critères, extension d'import) + P0 des lots A/B | Recherche réelle sur sources autorisées, données protégées avant bêta |
-| 1.6 | Lots D/E (CV, dossier, préremplissage contrôlé) | Dossier vérifiable, contrôle des faits et preuve de dépôt |
-| 1.7 | Lot F + préparation entretien JP-055 | Synchronisation réelle, rapprochements et calendrier |
-| 1.8 | Lot G (formation, certifications) | Recommandations sourcées, apprentissage et suivi fonctionnels |
-| 1.9 | Lot H (fiabilité, modes IA, workers optionnels) | Reprise après crash, profil léger validé, coûts contrôlés |
-| 2.0 | Lot I + clôture des prérequis P0/P1 | Bêta validée, installation simple, documentation, sécurité, conditions de publication |
+| 1.5 | Socle A/B/C + lots J/L/M (événements, profil, contrôle d'accès) + diagnostic N | Recherche autorisée et journalisée, profil versionné, tâches et accès bornés |
+| 1.6 | Lots D/E, chaîne J, prototype K (pairage, activité, approbations) | Dossiers vérifiables, événement par étape, validation PC/mobile et preuve de dépôt |
+| 1.7 | Lot F + préparation entretien JP-055 + notifications J/K | Synchronisation réelle, réponses et planning tracés, push facultatif réconcilié avec journal |
+| 1.8 | Lot G + L (compétences, preuves, certifications et profil partagé) | Recommandations sourcées, apprentissage et réédition PC/mobile fonctionnels |
+| 1.9 | Lot H + N + M (modes IA, ressources et fiabilité) | Reprise après crash, préréglages mesurés, budgets et isolation vérifiés, workers optionnels |
+| 2.0 | Lot I + K (Android/iOS) + clôture des prérequis P0/P1 | Recette PC et mobile, builds signés, installation simple, sécurité et conditions de publication |
 | 2.x | Finalisation P2, distribution multi-PC, extensions choisies | Recette sur plusieurs machines et installation toujours utilisable sans services distribués |
 
 Les tickets P0 de confidentialité, de contrôle des dépôts et de recette ne doivent pas être reportés simplement parce qu'ils apparaissent dans un lot ultérieur. Ne pas passer en publication publique tant qu'un blocage P0 reste ouvert. Il est également préférable de valider un petit ensemble de sources réelles et fiables plutôt que de promettre une couverture exhaustive impossible.
@@ -230,6 +313,12 @@ Les tickets P0 de confidentialité, de contrôle des dépôts et de recette ne d
 | Arrêt d'un worker en pleine tâche | Reprise correcte, sans duplication d'opération sensible |
 | Restauration sur autre PC | Données et versions récupérées, secrets protégés ou reconfiguration explicitement demandée |
 | Publication du code | Dépôt sans CV, base, emails, offres personnelles, clés, exports ni fichiers runtime |
+| Journal complet et push refusé | Toutes les étapes persistent et se rattrapent par synchronisation ; pas de faux succès |
+| PC éteint / mobile hors ligne | Cache daté, nouvelles tâches en attente, reprise sans doublon |
+| Appareil révoqué / QR rejoué | Accès refusé, alertes sensibles non divulguées |
+| Profil modifié depuis deux appareils | Version et conflit contrôlés, recalcul et approbations obsolètes signalés |
+| Agent hors périmètre ou contexte injecté | Ressource et outil interdits, aucun secret ni action externe sans droit |
+| PC faible ou surcharge mémoire | Mode règles disponible, ordonnancement/pause, jamais de repli cloud facturé implicitement |
 
 ## 7. Risques et décisions à valider
 
@@ -241,16 +330,21 @@ Les tickets P0 de confidentialité, de contrôle des dépôts et de recette ne d
 | Spam et dépôts répétitifs | Limitation, dédoublonnage, validation par candidat et traçabilité |
 | Coûts IA | Mode léger/local sans OpenAI, superviseur optionnel, plafonds et mesures de consommation |
 | Exposition locale ou perte de données | Coffre OS, sauvegarde chiffrée, contrôle du réseau local, rétention et suppression |
-| Fragmentation des systèmes | Installation légère d'abord, packaging multi-OS en dernier, matrice de tests réelle |
+| Fragmentation des systèmes | Installation légère d'abord, packaging multi-OS et mobile avec matrice réelle |
+| PC hors ligne, OS limitant le push | Journal durable et cache daté ; synchronisation après reprise ; hôte toujours allumé optionnel |
+| Données envoyées au relais mobile | Push minimal opaque, coffre, pairage sécurisé, aucun secret/CV/mail dans la notification |
+| Conflits de modification PC/mobile | Contrôle de version, réconciliation explicite et invalidation des actes |
+| Dépassement RAM ou budget IA | Diagnostics, préfiltrage déterministe, quotas, reprise sans repli cloud implicite |
 
 Décisions du propriétaire encore nécessaires : licence de distribution, politique de publication et éventuel modèle économique, liste initiale des fournisseurs à privilégier, budget éventuel pour les services, portée du mode distribué, modalités de support. Le plan proposé ne présume pas un service hébergé payant.
 
 ## 8. Prochaine action recommandée
 
-Commencer la prochaine itération par **JP-001, JP-004, JP-009, JP-011, JP-017, JP-018, JP-041 et JP-065**. Tester le moteur léger sur un PC sans modèle, puis contrôler une vraie intégration avec des comptes de test autorisés. Ensuite poursuivre les lots C/D/E plutôt que chercher à déployer simultanément tous les portails ou distribuer plusieurs workers.
+Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-018, JP-041 et JP-065**, en intégrant dès les migrations **JP-073, JP-074, JP-089, JP-092, JP-097, JP-098 et JP-101** et en prototypant le diagnostic JP-105. Tester le moteur léger sur un PC sans modèle, vérifier la chaîne d'une offre fictive de bout en bout et une vraie intégration avec des comptes de test autorisés. Ensuite réaliser le pairage et le compagnon mobile avec flux de notifications et approbations, plutôt que commencer par un service cloud ou distribuer plusieurs workers.
 
 ### Documents associés
 
+- [Spécification mobile, notifications, profils et contrats d'agents](SPEC_MOBILE_AGENTS.md)
 - [Guide complet d'installation, configuration et dépannage](INSTALLATION.md)
 - [README — démarrage rapide et fonctionnalités](README.md)
 - [Feuille de route historique](ROADMAP.md)

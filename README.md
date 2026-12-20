@@ -4,7 +4,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
-## Version 1.4 — Assistant carrière local et hybride
+## Version 1.4.1 — Assistant carrière local et hybride
 
 JobPilot est conçu pour une installation **individuelle sur son ordinateur**. Aucun compte JobPilot, GPU, abonnement OpenAI ou serveur distant n'est nécessaire pour le moteur léger. Les connecteurs Internet sont facultatifs. Voir [le guide d'installation](INSTALLATION.md).
 
@@ -22,15 +22,43 @@ Les agents locaux continuent même en cas d'échec du modèle ; aucun basculemen
 
 **CV :** objectif configurable de couverture (90 % par défaut) des compétences reconnues dans le CV source, distinct de l'indice de tri. Les compétences non justifiées restent des écarts. Ollama sélectionne seulement des extraits existants, sans inventer de faits ; la version produite reste modifiable et séparée du CV source. Aucun score universel ATS ni résultat de recrutement ne peut être garanti. Les catégories incluent maintenant les métiers non informatiques, et les compétences explicites peuvent être saisies sur chaque offre.
 
-## Démarrer
+## Démarrer — pour un nouvel utilisateur
 
-Node.js 24+ est requis. Le serveur et le générateur PDF fonctionnent sans dépendances npm. Pour extraire le texte d'un PDF externe, installer facultativement Poppler (`pdftotext`).
+**1. Installer [Node.js 24+](https://nodejs.org/en/download).** Node 24 est recommandé pour reproduire la configuration testée. Git est facultatif. Pour le moteur léger, pas de Docker, de base externe, de GPU, d'Ollama, de clé API OpenAI ni d'installation npm nécessaire.
 
-    npm start
+**2. Récupérer la branche dev** (dépôt privé : accès GitHub autorisé requis) :
 
-Ouvrir http://localhost:4375. Sous Windows, double-cliquer sur `Lancer-JobPilot.bat`. Laisser le serveur fonctionner pendant l’utilisation.
+```sh
+git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.git
+cd jobpilot
+```
 
-    npm test
+Sans Git : télécharger le ZIP de la branche dev, le décompresser puis ouvrir le dossier contenant package.json.
+
+**3. Vérifier puis lancer :**
+
+```sh
+npm run doctor
+npm start
+```
+
+Sous Windows, double-cliquer sur `Lancer-JobPilot.bat` : le lanceur réalise le diagnostic puis démarre l'application. Si PowerShell bloque npm.ps1, utiliser `npm.cmd run doctor` et `npm.cmd start`, ou directement `node scripts/doctor.mjs` puis `node server.mjs`. Aucun droit administrateur n'est nécessaire.
+
+**4. Ouvrir [http://localhost:4375](http://localhost:4375).** Garder le serveur ouvert. Ajouter son CV et ses offres, puis lancer un agent en mode léger. Arrêter avec Ctrl+C.
+
+**5. Configurer uniquement les connecteurs nécessaires** dans Paramètres, Veille et Agents IA. Voir le [guide complet d'installation, configuration, mise à jour et dépannage](INSTALLATION.md) : port personnalisé, stockage privé, Ollama facultatif, configuration OpenAI opt-in, Outlook, Gmail, IMAP et sources d'emploi.
+
+Pour exécuter les tests :
+
+```sh
+npm test
+```
+
+Le dépôt contient le code uniquement. Les données restent dans runtime (ou JOBPILOT_DATA). Si le port est déjà utilisé, le diagnostic explique le problème ; ne pas fermer un service inconnu.
+
+### Plan de développement
+
+Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) décrit le périmètre actuel, l'architecture cible, **72 tickets proposés**, les priorités, les critères de réception et les étapes jusqu'à une version distribuable. La [feuille de route historique](ROADMAP.md) est conservée en complément.
 
 ## Ajouter ses données localement
 
@@ -143,7 +171,7 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 
 ### Vérifications
 
-`npm test` : 32 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
+`npm test` : 34 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

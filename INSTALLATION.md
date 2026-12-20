@@ -1,21 +1,152 @@
-# Installer JobPilot 1.4
+# Installer, configurer et lancer JobPilot 1.4.1
 
-## 1. Démarrage en mode léger (aucun service IA requis)
+Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
-1. Installer [Node.js](https://nodejs.org/) 24 ou supérieur.
-2. Cloner le dépôt sur la branche `dev` ou télécharger le code de cette branche si tu as accès au dépôt.
-3. Dans le dossier du projet, exécuter `npm start` (Windows : double-cliquer sur `Lancer-JobPilot.bat`).
-4. Ouvrir http://localhost:4375. Ajouter le CV dans **CV & documents**, puis créer les recherches dans **Veille**.
+## 1. Installation rapide (mode léger)
+
+### 1.1 Prérequis
+
+| Composant | Nécessaire ? | Rôle |
+|---|---|---|
+| Node.js 24+ | Oui | Serveur et moteur SQLite intégré (version 24 recommandée) |
+| Windows, macOS ou Linux / navigateur récent | Oui | Interface de suivi sur localhost |
+| Git | Facultatif | Récupération et mise à jour du code ; le ZIP suffit |
+| Ollama, Poppler, modules IMAP | Facultatifs | Modèle local, PDF externes, boîtes mail IMAP |
+| Clé API OpenAI | Facultative | Superviseur stratégique / génération cloud autorisée |
+
+Installer [Node.js 24 LTS ou supérieur](https://nodejs.org/en/download) (24 recommandé pour reproduire l'environnement testé). Pour la récupération via Git, installer [Git](https://git-scm.com/downloads). Utiliser les sources officielles.
+
+Ouvrir un terminal, PowerShell sous Windows :
+
+```sh
+node --version
+npm --version
+git --version
+```
+
+La commande Git est inutile dans la méthode ZIP. Si Node n'est pas reconnu, fermer et rouvrir le terminal après l'installation.
+
+### 1.2 Récupérer le projet
+
+**Option A — Git.** Dans le dossier où installer l'application :
+
+```sh
+git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.git
+cd jobpilot
+```
+
+La branche `dev` contient la version 1.4.1 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
+
+**Option B — sans Git.** Sur [la branche dev](https://github.com/AhmedAmine93/jobpilot/tree/dev), cliquer sur **Code → Download ZIP**. Décompresser dans un dossier personnel accessible (par exemple Documents), puis ouvrir le dossier contenant `package.json`, `server.mjs` et `Lancer-JobPilot.bat`. Ne pas démarrer depuis l'intérieur du ZIP.
+
+### 1.3 Vérifier l'environnement
+
+Depuis le dossier du projet :
+
+```sh
+npm run doctor
+```
+
+Si PowerShell bloque `npm.ps1`, utiliser `npm.cmd run doctor` ou `node scripts/doctor.mjs`, sans changer la politique d'exécution ni utiliser les droits administrateur. Les lignes **OK** indiquent un contrôle réussi, **ERREUR** un blocage et **OPTION** un composant non obligatoire. Le diagnostic utilise SQLite en mémoire, vérifie le port et l'accessibilité du répertoire, détecte le port local Ollama et certains outils ; il ne consulte pas la base personnelle et ne teste pas les connexions réelles aux fournisseurs.
+
+### 1.4 Lancer JobPilot
+
+**Windows :** double-cliquer sur `Lancer-JobPilot.bat`. Le lanceur réalise le diagnostic puis démarre le serveur et ouvre le navigateur. Garder la fenêtre du serveur ouverte.
+
+**Windows, macOS et Linux — en ligne de commande :**
+
+```sh
+npm start
+```
+
+Sur Windows, `npm.cmd start` convient aussi. Alternative directe : `node server.mjs`.
+
+Le terminal affiche `JobPilot : http://localhost:4375`. Ouvrir **http://localhost:4375**. Si le navigateur s'est ouvert trop tôt, attendre le message du serveur puis actualiser.
+
+Le cœur actuel est sans dépendance npm externe : **aucun npm install n'est requis pour le mode léger**. Les deux modules IMAP sont installés séparément si nécessaire (section 5).
+
+### 1.5 Premier parcours sans compte tiers
+
+À la première ouverture, la base est vide et chaque candidat utilise son propre espace. Aucun CV, annonce, compte mail ou exemple personnel n'est livré.
+
+1. Aller dans **CV & documents**. Créer un profil métier et renseigner le texte du CV, ou importer un PDF puis vérifier l'extraction avant de remplacer le texte. Les PDF externes complexes peuvent nécessiter Poppler ; coller le texte reste possible.
+2. Aller dans **Offres d'emploi → Ajouter**. Saisir une offre réelle obtenue légitimement, ou utiliser un exemple entièrement fictif pour l'essai : poste « Analyste SQL fictif », entreprise « Entreprise de démonstration », compétences « SQL, Oracle », famille Bases de données. Le CV d'essai doit lui aussi être fictif.
+3. Ouvrir la fiche de l'offre, vérifier les compétences correspondantes et les écarts, puis ouvrir **CV & analyse** pour examiner un brouillon ; sauvegarder une version uniquement après relecture.
+4. Aller dans **Agents IA**. Laisser le moteur Léger ; enregistrer la fréquence, l'indice minimum et l'objectif de couverture. Cliquer sur **Exécuter le cycle**, vérifier le journal et les brouillons.
+5. Ouvrir **Candidatures** et **Relances & entretiens** pour suivre ses dossiers. Marquer une candidature comme envoyée seulement après un dépôt réel.
+6. Aller dans **Compétences & certifications** pour enregistrer son avancement. La veille automatique et la messagerie sont facultatives et se configurent aux sections suivantes.
+
+Le premier parcours ne transmet aucune donnée à OpenAI. Il ne réclame ni adresse mail connectée ni clé API. La planification cesse si le processus ou l'ordinateur s'arrête.
+
+### 1.6 Paramètres techniques facultatifs
+
+| Variable de l'environnement du serveur | Valeur par défaut | Utilisation |
+|---|---|---|
+| `PORT` | `4375` | Port HTTP local ; ne pas exposer sur Internet |
+| `JOBPILOT_DATA` | `runtime/` dans le projet | Répertoire de données privé propre à cette installation |
+
+Si le port est occupé, ne pas arrêter un processus inconnu. Choisir, par exemple, le port 4380 et ouvrir l'adresse affichée.
+
+Windows (PowerShell) :
+
+```powershell
+$env:PORT = "4380"
+npm.cmd run doctor
+npm.cmd start
+```
+
+macOS/Linux (terminal) :
+
+```sh
+PORT=4380 npm run doctor
+PORT=4380 npm start
+```
+
+La nouvelle adresse sera http://localhost:4380. Les URI de redirection OAuth doivent alors utiliser le nouveau port. Garder un port stable après avoir configuré OAuth.
+
+Pour placer les données dans un dossier privé hors dépôt, définir `JOBPILOT_DATA` avant le démarrage, avec un chemin absolu sous le compte utilisateur. Par exemple, sous Windows :
+
+```powershell
+$env:JOBPILOT_DATA = Join-Path $HOME "JobPilot-data"
+npm.cmd run doctor
+npm.cmd start
+```
+
+ou sous macOS/Linux :
+
+```sh
+JOBPILOT_DATA="$HOME/JobPilot-data" npm run doctor
+JOBPILOT_DATA="$HOME/JobPilot-data" npm start
+```
+
+Attention : un nouveau chemin crée un espace vide ; il ne déplace ni n'importe les données existantes. Utiliser le même chemin lors de chaque lancement. Ne jamais pointer sur un dossier contenant les données d'une autre personne.
 
 Le dossier `runtime/` est créé automatiquement. Il contient les données personnelles et n'est jamais destiné à Git. Chaque ordinateur possède sa propre base. Ne pas exposer ce serveur à Internet ni l'utiliser comme service multi-utilisateur : c'est une application individuelle locale. Arrêter JobPilot avant de copier son dossier runtime vers un stockage privé protégé. Les clés et jetons sont chiffrés avec une clé locale ; le CV, les messages et la base ne sont pas chiffrés intégralement. Utiliser un compte OS protégé et le chiffrement du disque.
 
 Le moteur léger ne nécessite aucun GPU et aucun téléchargement de modèle. Il utilise Node.js, SQLite, des règles de tri et un générateur de CV textuel ; aucun appel OpenAI automatique par défaut. Les services de veille et messagerie nécessitent Internet. Les tâches planifiées s'arrêtent si le serveur ou l'ordinateur est arrêté.
 
-## 2. Option Ollama
+## 2. Option Ollama (facultative)
 
 Installer [Ollama](https://ollama.com/download) sur le même ordinateur. Pour une configuration réellement locale, désactiver son cloud à l'aide de [la configuration officielle](https://docs.ollama.com/faq) : variable de l'environnement du **serveur Ollama** `OLLAMA_NO_CLOUD=1` ou `disable_ollama_cloud: true` dans son fichier `server.json`. Redémarrer Ollama et vérifier son journal. Ne pas exposer Ollama sur le réseau.
 
-Télécharger un modèle local (Internet requis une fois) :
+Si Ollama est déjà en cours d'exécution, appliquer sa configuration cloud puis redémarrer l'application Ollama selon sa procédure officielle. Pour démarrer manuellement un serveur Ollama qui n'est pas déjà en cours d'exécution :
+
+Windows (PowerShell, dans un autre terminal) :
+
+```powershell
+$env:OLLAMA_NO_CLOUD = "1"
+ollama serve
+```
+
+macOS/Linux :
+
+```sh
+OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+Garder ce terminal ouvert. Ne pas lancer un deuxième serveur si le port 11434 est déjà occupé par Ollama. Vérifier la désactivation du mode cloud dans les journaux du serveur.
+
+Depuis un autre terminal, télécharger un modèle local (Internet requis une fois) :
 
 ```sh
 ollama pull qwen2.5:1.5b
@@ -26,9 +157,9 @@ Le modèle [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) est un point 
 
 Dans **Agents IA → Moteur des agents & budget IA**, choisir Local, détecter les modèles, sélectionner le modèle et enregistrer. Démarrer avec un contexte de 2048 et 3 propositions/jour ; augmenter seulement si la machine le permet. Le moteur local ne charge qu'un modèle à la fois, et limite les réponses à des identifiants d'extraits du CV. Il ne soumet aucun formulaire. En cas d'échec, les brouillons par règles restent disponibles.
 
-## 3. Option superviseur OpenAI
+## 3. Option superviseur OpenAI (aucune clé obligatoire)
 
-Dans Paramètres, saisir sa propre clé API OpenAI. Dans Agents IA choisir **Hybride** et autoriser la synthèse stratégique. Une seule tentative/jour, avec une sortie de 200 tokens maximum. Le superviseur reçoit exclusivement des nombres agrégés par famille, et renvoie un identifiant de famille et une limite de brouillons que JobPilot borne. Aucune lettre, annonce, identité, entreprise, CV ou boîte mail n'est transmise pour cette tâche.
+Dans [la plateforme API OpenAI](https://platform.openai.com/api-keys), créer une clé de son propre compte si souhaité. Dans **Paramètres → Analyse IA optionnelle**, saisir cette clé et choisir le modèle disponible sur son compte ; ne jamais la partager ou la mettre dans Git. Cliquer sur Enregistrer la configuration. Dans Agents IA choisir **Hybride** et autoriser la synthèse stratégique. Une seule tentative/jour, avec une sortie de 200 tokens maximum. Le superviseur reçoit exclusivement des statistiques agrégées par famille, et renvoie un identifiant de famille et une limite de brouillons que JobPilot borne. Aucune lettre, annonce, identité, entreprise, CV ou boîte mail n'est transmise pour cette tâche.
 
 L'API est facturée séparément de ChatGPT. Pour éviter tout coût OpenAI, laisser le mode Léger ou Local et ne pas activer les anciennes reformulations cloud, ne pas configurer de clé. Le plafond de 1 appel/jour du superviseur n'est pas une garantie de prix en euros. Les statistiques d'usage affichent les compteurs retournés par les fournisseurs ; un appel échoué peut être facturé même si aucun compteur n'est remonté.
 
@@ -46,7 +177,7 @@ Toutes les autorisations sont propres à l'utilisateur. Les messages sont class�
 
 ### Outlook / Microsoft 365 / Hotmail
 
-Dans Microsoft Entra, créer une inscription d'application compatible, avec redirection mobile/bureau `http://localhost:4375/oauth/callback` et permissions déléguées User.Read, Mail.Read. Mail.Send est facultatif et nécessite une autorisation séparée. Enregistrer l'ID dans Paramètres, puis connecter le compte. L'envoi n'est réalisé qu'après validation explicite du contenu, du destinataire et de la pièce jointe.
+Dans [Microsoft Entra](https://entra.microsoft.com/), créer une inscription d'application compatible (compte personnel ou professionnel selon le besoin), en suivant la [documentation Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) ; utiliser la redirection mobile/bureau `http://localhost:4375/oauth/callback` et permissions déléguées User.Read, Mail.Read. Mail.Send est facultatif et nécessite une autorisation séparée. Copier uniquement l'ID client (ID d'application) dans **Paramètres → Microsoft Outlook**, choisir le type de compte, enregistrer, puis cliquer sur Se connecter à Microsoft. Une fois autorisé, ouvrir **Messagerie → Synchroniser Outlook**. Activer la lecture planifiée seulement si souhaité. L'envoi n'est réalisé qu'après validation explicite du contenu, du destinataire et de la pièce jointe.
 
 ### Gmail
 
@@ -72,6 +203,43 @@ Relancer JobPilot, choisir un fournisseur (Yahoo, iCloud, Orange, Free, Laposte,
 
 Lancer manuellement un cycle, puis activer l'exécution périodique dans **Agents IA** et les recherches planifiées dans Veille. Le cycle prépare des brouillons séparés, classe les offres, rapporte les mails et rapproche les écarts de compétences du catalogue de certifications. L'objectif de 90 % concerne les mots-clés identifiés, pas une mesure d'un ATS tiers, une promesse d'entretien ni la preuve d'une compétence. Ajouter les compétences réellement détenues au CV source. Réviser chaque proposition, vérifier les dates et diplômes, puis enregistrer le CV adapté et exporter le PDF pour déposer la candidature.
 
-## 7. Avant de partager publiquement
+## 7. Arrêter JobPilot, sauvegarder et mettre à jour
+
+- **Arrêt / reprise :** presser Ctrl+C dans le terminal qui exécute le serveur (ou fermer sa fenêtre), puis relancer avec la même valeur de `JOBPILOT_DATA` et le même port. Les tâches ne tournent pas lorsque le serveur est arrêté.
+- **Export JSON :** dans Paramètres, « Sauvegarde JSON ». Ce fichier contient des données de candidature et des extraits de messages ; il reste strictement privé. L'export n'est pas une fonction de restauration automatique complète.
+- **Copie locale :** arrêter le serveur, puis copier le dossier runtime complet (ou le dossier défini par JOBPILOT_DATA) sur un support privé chiffré. La copie inclut potentiellement la clé locale de chiffrement des secrets : ne pas la partager. Ne pas supprimer l'original avant validation. La restauration intégrée sécurisée est encore à développer.
+- **Mise à jour Git :** arrêter le serveur et réaliser une sauvegarde au préalable. Dans le dossier cloné :
+
+```sh
+git status
+git switch dev
+git pull --ff-only origin dev
+npm run doctor
+npm test
+npm start
+```
+
+Si `git status` indique des modifications, ne pas les effacer ; enregistrer ou résoudre le travail avant mise à jour. Si la récupération est refusée, demander assistance sans forcer le reset. Avec un ZIP, télécharger la nouvelle branche dans un **nouveau dossier** et ne jamais écraser l'ancien runtime ; copier les données privées localement seulement après sauvegarde. Les migrations sont testées sur des versions antérieures précises, mais une restauration complète est encore à valider.
+
+## 8. Dépannage
+
+| Situation | Solution |
+|---|---|
+| Node.js non reconnu / version < 24 | Installer Node.js 24 recommandé, rouvrir le terminal, vérifier `node --version` |
+| PowerShell refuse npm.ps1 | Exécuter `npm.cmd run doctor`, `npm.cmd start` ou `node server.mjs` |
+| Erreur EADDRINUSE / port occupé | Vérifier si votre instance JobPilot est déjà ouverte ; sinon choisir un autre port comme 4380 (section 1.6) |
+| Erreur de permission d'écriture | Déplacer le projet ou définir JOBPILOT_DATA sous votre dossier personnel accessible, sans exécuter en administrateur |
+| Page inaccessible / hôte non autorisé | Vérifier que le serveur tourne, ouvrir exactement l'URL localhost affichée et le port choisi |
+| Ollama non détecté | Lancer Ollama en local, vérifier modèle et port ; mode Léger fonctionne même sans lui |
+| Modèle local trop lent / mémoire saturée | Réduire le contexte et le nombre de brouillons, utiliser un petit modèle ou passer en mode Léger |
+| Impossible d'extraire un PDF | Coller le texte du CV lu manuellement ou installer Poppler depuis une source de confiance ; contrôler les résultats OCR externes |
+| IMAP absent | Installer les modules facultatifs, vérifier que le fournisseur autorise IMAP et le mot de passe d'application ; préférer OAuth si proposé |
+| Gmail / Outlook refuse l'autorisation | Vérifier l'URI exacte du port, le type d'application et de compte, les permissions et reconnecter ; aucun mot de passe principal n'est requis par OAuth |
+| Adzuna ne renvoie rien / quota | Vérifier les clés et permissions, le contrat et les critères de recherche ; ne pas contourner de quota |
+| Aucun jeton OpenAI / clé absente | Normal : désactiver le superviseur et utiliser le mode Léger ou Local |
+| Les agents ne s'exécutent plus | Vérifier que JobPilot et, le cas échéant, Ollama sont actifs, que la planification est autorisée et lire le journal |
+| Besoin d'aide | Consulter README et rapport de reprise ; transmettre uniquement une erreur expurgée, jamais runtime, CV, mails, jetons ou captures montrant des clés |
+
+## 9. Avant de partager publiquement
 
 Lancer `npm test`. La version de développement inclut des scénarios simulés pour les services, mais les essais réels doivent être effectués avec des comptes de test autorisés. Faire une revue de sécurité, de protection des données, de licences et de conformité des fournisseurs avant d'ouvrir le dépôt ou d'annoncer une distribution grand public. Ne jamais publier les données runtime, clés API, identifiants OAuth privés ou sauvegardes. Une licence de distribution reste à choisir avec le propriétaire.

@@ -1,5 +1,7 @@
 # Feuille de route JobPilot
 
+> Voir le [rapport de reprise actualisé v1.4.1](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 72 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+
 ## P0 — Utilisation quotidienne fiable
 
 - [x] Outlook : sélection du type de compte, test de connexion, OAuth PKCE, pagination bornée, identifiants immuables, rafraîchissement et reprise limitée des lectures, conservation des imports manuels.
@@ -79,3 +81,12 @@ Automatiser la recherche, la collecte autorisée, la qualification, les brouillo
 - [ ] File persistante Redis/PostgreSQL et agents distribués sur plusieurs PC ; authentification des workers, reprise, observabilité.
 - [ ] Installateur natif signé, démarrage optionnel en arrière-plan, benchmark machines modestes, tests de sécurité et accessibilité.
 - [ ] Licence choisie par le propriétaire, politique de confidentialité et procédure de support avant le lancement public sur LinkedIn.
+
+## Lot v1.4.1 — Documentation et démarrage
+
+- [x] Guide d'installation pour un PC neuf (Git ou ZIP, Windows/macOS/Linux, port et dossier de données).
+- [x] Diagnostic local `npm run doctor` et contrôle avant lancement Windows.
+- [x] Première utilisation, configuration facultative des fournisseurs, arrêt, sauvegarde, mise à jour et dépannage.
+- [x] Rapport consolidé avec 72 tickets proposés et critères de réception.
+- [x] 34 tests automatisés réussis dans l'environnement de développement Windows.
+- [ ] Confirmer l'installation sur machines propres Windows/macOS/Linux, ainsi que les connexions réelles autorisées.

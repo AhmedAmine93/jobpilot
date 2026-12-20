@@ -1,19 +1,21 @@
 export const STATUSES = ["À étudier","À reprendre","À préparer","Candidature envoyée","Réponse reçue","Entretien","Offre reçue","Refus","Archivée"];
-export const CATEGORIES = ["Support / SI","QA / Test / DevOps","Bases de données","Développement","Data / BI"];
+export const CATEGORIES = ["Support / SI","QA / Test / DevOps","Bases de données","Développement","Data / BI","Hôtellerie / restauration","Finance / gestion","Commerce / vente","Logistique / transport","RH / administration","Santé / social","Industrie / BTP","Autres métiers"];
 export const normalize = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9+#]+/g," ").trim();
 const dict = [
  ["Oracle",["oracle"]],["SQL",["sql","pl/sql","plsql"]],["PL/SQL",["pl/sql","plsql"]],["PostgreSQL",["postgresql","postgres"]],["MongoDB",["mongodb"]],["Redis",["redis"]],["Node.js",["node.js","nodejs","node js"]],["Express",["express"]],["JavaScript",["javascript"]],["TypeScript",["typescript"]],["Angular",["angular"]],["React",["react","reactjs"]],["Python",["python"]],["Java",["java"]],["C#",["c#",".net"]],["API REST",["api rest","apis rest","api","http","restful"]],["Postman",["postman"]],["Swagger",["swagger","openapi"]],["JWT",["jwt"]],["Jira",["jira"]],["ServiceNow",["servicenow"]],["ITSM / RUN",["itsm","run","mco","support applicatif","support n2","support n3","exploitation","production it","incidents","incident"]],["RCA",["rca","cause racine"]],["ITIL",["itil"]],["SLA / KPI",["sla","kpi"]],["Recette / tests",["recette","test","tests","qa","testeur","non regression","validation fonctionnelle"]],["Selenium",["selenium"]],["Cypress",["cypress"]],["Playwright",["playwright"]],["Docker",["docker"]],["Kubernetes",["kubernetes","k8s"]],["AWS",["aws"]],["Azure",["azure"]],["GCP",["gcp","google cloud"]],["Terraform",["terraform"]],["Ansible",["ansible"]],["Git / CI-CD",["git","gitlab","ci cd","ci/cd","devops"]],["Grafana",["grafana"]],["Prometheus",["prometheus"]],["Linux",["linux"]],["PM2",["pm2"]],["CloudWatch",["cloudwatch"]],["ETL / migration",["etl","migration","integration de donnees","reprise de donnees"]],["Qualité des données",["qualite des donnees","integrite","controle de coherence","rapprochement"]],["Reporting",["reporting","tableaux de bord","bi","indicateurs"]],["Power BI",["power bi","powerbi","pbi"]],["Tableau",["tableau software","tableau desktop"]],["Kafka",["kafka"]],["Airflow",["airflow"]],["Spark",["spark","pyspark"]],["Databricks",["databricks"]],["SAP",["sap"]],["GMAO",["gmao","maintenance applicative","maintenance industrielle"]],["PMS / hôtellerie",["pms","protel","d edge","hotellerie","hotelier","reservation","channel manager","hotel"]],["Paiements",["paiement","facturation","encaissement","payments"]],["ERP",["erp"]],["CRM",["crm"]],["Anglais",["anglais","english"]]
 ];
 dict.push(["IA / ML",["intelligence artificielle","machine learning","deep learning","artificial intelligence","ia generative","generative ai"]],["LLM / agents",["llm","llms","agentic ai","agents ia","langchain","langgraph","rag"]]);
+dict.push(["Excel",["excel"]],["Comptabilité",["comptabilite","comptable"]],["Contrôle de gestion",["controle de gestion","controleur de gestion"]],["Paie",["paie","payroll"]],["Relation client",["relation client","service client","accueil client"]],["Vente",["vente","ventes","commercial","prospection"]],["Gestion des stocks",["gestion des stocks","inventaire","stockage"]],["QHSE",["qhse","hse","qse"]],["HACCP",["haccp"]],["CACES",["caces"]],["Gestion de projet",["gestion de projet","project management"]],["Management",["management","encadrement d equipe"]],["Allemand",["allemand","german"]],["Espagnol",["espagnol","spanish"]],["Maintenance industrielle",["maintenance industrielle","maintenance preventive","maintenance corrective"]]);
 const normalizedDict=dict.map(([label,terms])=>[label,terms.map(normalize).filter(Boolean)]);
 const skillCache=new Map();
 export function extractSkills(text){if(skillCache.has(text))return skillCache.get(text).slice();const t=" "+normalize(text)+" ";const skills=normalizedDict.filter(([,terms])=>terms.some(s=>t.includes(" "+s+" "))).map(([label])=>label);if(skillCache.size>1000)skillCache.clear();skillCache.set(text,skills);return skills.slice();}
 export function analyze(job,cv){
  const context=[job.title,job.skills,job.description].filter(Boolean).join(" ");
- const wanted=extractSkills(context);
- const actual=extractSkills(cv);
- const matched=wanted.filter(s=>actual.includes(s));
- const gaps=wanted.filter(s=>!actual.includes(s));
+ const known=extractSkills(context),actual=extractSkills(cv),text=" "+normalize(cv)+" ";
+ const explicit=String(job.skills||"").split(/[,;\n]/).map(s=>s.trim()).filter(s=>s.length>=2&&s.length<=60&&normalize(s)&&!extractSkills(s).length).slice(0,30);
+ const wanted=[...new Map([...known,...explicit].map(s=>[normalize(s),s])).values()];
+ const matched=wanted.filter(s=>actual.includes(s)||text.includes(" "+normalize(s)+" "));
+ const gaps=wanted.filter(s=>!matched.includes(s));
  const experience=normalize(job.experience);
  const unknown=/verifier|non precise|inconnue|non indique/.test(experience)||!experience;
  const open=normalize(job.availability)==="consultable";

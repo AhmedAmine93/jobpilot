@@ -4,6 +4,24 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
+## Version 1.4 — Assistant carrière local et hybride
+
+JobPilot est conçu pour une installation **individuelle sur son ordinateur**. Aucun compte JobPilot, GPU, abonnement OpenAI ou serveur distant n'est nécessaire pour le moteur léger. Les connecteurs Internet sont facultatifs. Voir [le guide d'installation](INSTALLATION.md).
+
+| Mode | Travail effectué | Appels OpenAI |
+|---|---|---|
+| Léger (par défaut) | Analyse, classement, CV ciblé, suivi, certifications et relances par règles locales | 0 par défaut |
+| Local | Règles + sélection d'extraits du CV par un modèle Ollama installé sur le PC | 0 automatique |
+| Hybride | Idem, plus un superviseur stratégique facultatif qui reçoit seulement des statistiques de volumes par famille et fixe une priorité de traitement | 1 tentative maximum par jour, si autorisée |
+
+Les agents locaux continuent même en cas d'échec du modèle ; aucun basculement automatique vers l'API OpenAI. Le mode historique de reformulation complète OpenAI reste facultatif, uniquement en mode léger sur consentement distinct (désactivé par défaut). Le mode hybride n'envoie ni CV ni annonce ni mail à OpenAI. Les tokens réellement remontés par Ollama et le superviseur OpenAI, les tentatives et plafonds sont visibles dans Agents IA. Le prix de l'API est distinct de l'abonnement ChatGPT.
+
+**Recherche multisource :** Adzuna sur clé personnelle, et tableaux carrières publics Greenhouse / Lever (global ou UE) configurés par l'utilisateur. Recherche enregistrée par mots-clés, zone, période, expérience minimale exigée maximale, contrat, rémunération annuelle et télétravail. Les critères non disponibles sont signalés et peuvent être exclus ; l'extraction reste indicative. Les alertes emploi reçues par mail, les recherches externes et les imports complètent les sources accessibles. Le projet ne peut pas collecter l'intégralité des sites en France ni passer outre les restrictions d'accès.
+
+**Mail :** Outlook via Microsoft Graph (lecture, envoi explicitement autorisé), Gmail via OAuth Google (lecture seule), IMAP TLS pour plusieurs fournisseurs, avec mots de passe d'application quand autorisés. Les sources coexistent, leurs messages sont distingués ; un agent local rapproche et classe les réponses. Gmail et IMAP sont limités aux 50 messages récents par synchronisation, Outlook à 300 ; l'envoi direct Gmail/SMTP et la synchronisation incrémentale complète restent à faire.
+
+**CV :** objectif configurable de couverture (90 % par défaut) des compétences reconnues dans le CV source, distinct de l'indice de tri. Les compétences non justifiées restent des écarts. Ollama sélectionne seulement des extraits existants, sans inventer de faits ; la version produite reste modifiable et séparée du CV source. Aucun score universel ATS ni résultat de recrutement ne peut être garanti. Les catégories incluent maintenant les métiers non informatiques, et les compétences explicites peuvent être saisies sur chaque offre.
+
 ## Démarrer
 
 Node.js 24+ est requis. Le serveur et le générateur PDF fonctionnent sans dépendances npm. Pour extraire le texte d'un PDF externe, installer facultativement Poppler (`pdftotext`).
@@ -35,7 +53,7 @@ Les données restent dans `runtime/`, ignoré par Git. Une sauvegarde JSON est d
 - Jusqu'à 20 profils CV indépendants avec comparaison pour chaque offre ; historique des CV ciblés relié à leur profil source.
 - Jusqu'à 10 recherches enregistrées, chacune avec ses critères, sa fréquence et son dernier résultat.
 - Sélection d'un CV enregistré de la même offre comme pièce jointe PDF, envoi Outlook confirmé et provenance conservée dans l'historique.
-- Orchestrateur local : cinq agents spécialisés, exécutions manuelles et planifiées, journal persistant, classement des offres, propositions CV à valider et suivi des résultats.
+- Orchestrateur local : six agents spécialisés, exécutions manuelles et planifiées, journal persistant, classement des offres, propositions CV à valider et suivi des résultats.
 - Centre de compétences et certifications : références officielles, mentions dans les annonces, écarts de mots-clés, progression, échéances et budget personnel.
 
 ### Veille Adzuna
@@ -82,23 +100,23 @@ Dans **CV & documents** ou **CV & analyse** d'une offre, vérifier le texte et c
 
 Le moteur local fonctionne hors connexion. Une clé OpenAI peut être configurée pour une analyse ou rédaction avancée. Les appels API peuvent être facturés ; uniquement le CV et l’offre sélectionnée sont transmis après un consentement individuel ou l'autorisation facultative d'optimisation automatique ci-dessous. Les brouillons exigent une relecture et ne doivent jamais inventer d'expérience, de diplôme ni de compétence.
 
-### Agents et automatisations (v1.3)
+### Agents et automatisations (v1.4)
 
 Ouvrir **Agents IA**. L'orchestrateur exécute des workflows locaux déterministes et persiste leur état dans SQLite :
 
 | Agent | Effet |
 |---|---|
-| Job Hunter | Exécute une recherche Adzuna enregistrée et importe les résultats autorisés, sans doublons. Les recherches déjà planifiées dans Veille passent par le journal des agents. |
+| Job Hunter | Exécute une recherche multisource enregistrée et importe les résultats autorisés, sans doublons. Les recherches déjà planifiées dans Veille passent par le journal des agents. |
 | Job Analyst | Classe les offres à étudier, à reprendre ou à préparer selon les mots-clés retrouvés dans le meilleur des profils CV. |
 | CV Optimizer | Propose des CV ciblés indépendants, limites configurables et dédoublonnage par empreinte de la source. Il ne modifie pas les CV source. |
 | Skills & Certifications | Agrège les compétences des offres en cours et les rapproche du profil actif et du catalogue. |
 | Performance Analyst | Compile les candidatures enregistrées, les réponses selon le statut actuel, les relances dues et les statistiques par famille. |
 
-Le bouton **Exécuter le cycle** lance les quatre traitements locaux (analyse, CV, compétences et performance). Pour la recherche autonome, activer les recherches planifiées dans **Veille** avec des identifiants Adzuna valides. Une recherche et un cycle ne sont pas exécutés simultanément. Activer ensuite le cycle automatique dans Agents (6 à 168 heures). Le serveur doit rester en fonctionnement ; un arrêt du processus suspend les tâches et un run en cours est marqué interrompu au redémarrage.
+Le bouton **Exécuter le cycle** lance les traitements locaux (analyse, CV, messagerie, compétences et performance). Pour la recherche autonome, activer les recherches planifiées dans **Veille** avec au moins une source configurée. Une recherche et un cycle ne sont pas exécutés simultanément. Activer ensuite le cycle automatique dans Agents (6 à 168 heures). Le serveur doit rester en fonctionnement ; un arrêt du processus suspend les tâches et un run en cours est marqué interrompu au redémarrage.
 
 Les agents créent au plus 1 à 10 nouveaux brouillons par cycle, 100 en attente au maximum, et un indice minimal configurable. Les brouillons sont séparés des versions de CV. Ouvrir une proposition, la corriger et confirmer **Valider comme version CV**. Si les données source ont changé, une relecture explicite est requise. L'approbation enregistre uniquement une version locale ; elle ne dépose ni n'envoie aucune candidature.
 
-**IA générative facultative :** configurer OpenAI dans Paramètres. On peut reformuler un brouillon individuellement après consentement, ou autoriser les reformulations automatiques dans Agents IA. Cette seconde option est désactivée par défaut ; elle envoie uniquement le CV source et l'annonce au fournisseur, avec un plafond persistant de 1 à 3 tentatives automatiques par jour. Les appels manuels ne sont pas compris dans ce plafond et tous les appels peuvent être facturés ; ce plafond compte les appels, pas un montant garanti en euros. Les propositions OpenAI sont stockées séparément du brouillon local ; il faut les sélectionner, les relire et les valider. Les agents n'ont pas accès aux mots de passe, aux jetons de messagerie, ni à un outil d'envoi automatique.
+**Ancien mode de rédaction OpenAI facultatif (mode léger uniquement) :** configurer OpenAI dans Paramètres. On peut reformuler un brouillon individuellement après consentement, ou autoriser les reformulations automatiques dans Agents IA. Cette seconde option est désactivée par défaut ; elle envoie uniquement le CV source et l'annonce au fournisseur, avec un plafond persistant de 1 à 3 tentatives automatiques par jour. Les appels manuels ne sont pas compris dans ce plafond et tous les appels peuvent être facturés ; ce plafond compte les appels, pas un montant garanti en euros. Les propositions OpenAI sont stockées séparément du brouillon local ; il faut les sélectionner, les relire et les valider. Les agents n'ont pas accès aux mots de passe, aux jetons de messagerie, ni à un outil d'envoi automatique.
 
 Le journal conserve les 250 dernières exécutions (40 affichées) ; il indique les erreurs et les exécutions interrompues. Les indices restent indicatifs et la stratégie de suivi n'établit pas de causalité entre un CV et une réponse. Une analyse approfondie des résultats par version, des entretiens et des formulaires est à développer.
 
@@ -123,9 +141,9 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 - Architecture mono-utilisateur, écoute localhost, validation Host/Origin et jeton CSRF.
 - Secrets chiffrés en AES-256-GCM avec une clé locale. Ils ne sont jamais inclus dans les exports JSON. Le chiffrement ne protège pas contre un accès complet au runtime de la session Windows.
 
-### Vérifications 1.3
+### Vérifications
 
-`npm test` : 23 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. Adzuna, Outlook et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.3 ajoute des tables SQLite sans effacer les tables précédentes.
+`npm test` : 32 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

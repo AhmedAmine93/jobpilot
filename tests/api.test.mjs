@@ -28,6 +28,23 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   const m=await req("/api/mail/import","POST",{sender:"Entreprise fictive",subject:"Entretien",preview:"Proposition d'entretien"});assert.equal(m.data.category,"Entretien");
   assert.equal((await req("/api/mail/link","POST",{mailId:m.data.id,jobId:id,status:"Entretien"})).status,200);
   assert.equal((await req("/api/outlook/sync","POST",{})).status,401);
+  assert.equal((await req("/api/gmail/sync","POST",{})).status,401);
+  assert.equal((await req("/api/gmail/config","POST",{clientId:"mock.apps.googleusercontent.com",clientSecret:"mock-gmail-secret",auto:false})).status,200);
+  const google=await req("/api/gmail/connect","POST",{});assert.equal(new URL(google.data.url).hostname,"accounts.google.com");assert.match(google.data.url,/gmail.readonly/);
+  assert.equal((await req("/api/imap/config","POST",{provider:"unknown",user:"test@example.invalid",password:"bad"})).status,400);
+  assert.equal((await req("/api/imap/config","POST",{provider:"yahoo",user:"test@example.invalid",password:"mock-imap-secret"})).status,200);
+  assert.equal((await req("/api/inference/config","POST",{mode:"hybrid",strategy:true,confirm:true})).status,400);
+  assert.equal((await req("/api/inference/config","POST",{mode:"local",model:"qwen2.5:1.5b",localLimit:1})).status,200);
+  assert.equal((await req("/api/inference/config","POST",{mode:"local",model:"something:cloud"})).status,400);
+  const privacy=(await req("/api/bootstrap")).data,privateBackup=(await req("/api/backup")).data;
+  for(const payload of [privacy,privateBackup])for(const secret of ["mock-gmail-secret","mock-imap-secret"])assert.ok(!JSON.stringify(payload).includes(secret));
+  assert.equal(privacy.inference.settings.mode,"local");
+  assert.equal((await req("/api/imap/config","POST",{remove:true})).data.configured,false);
+  assert.equal((await req("/api/gmail/disconnect","POST",{})).data.connected,false);
+  assert.equal((await req("/api/watch/boards","POST",{boards:"greenhouse:demo:Entreprise fictive"})).data.configured,true);
+  assert.equal((await req("/api/watch/config","POST",{keywords:"SQL",maxExperience:3,minSalary:35000,contract:"CDI",strictUnknown:true})).data.maxExperience,3);
+  assert.equal((await req("/api/watch/boards","POST",{boards:""})).data.configured,false);
+
   assert.equal((await req("/api/outlook/send","POST",{confirm:false})).status,400);
   assert.equal((await req("/api/outlook/test","POST",{})).status,401);
   const manual=await req("/api/mail/import","POST",{subject:"Alerte emploi",preview:"https://www.linkedin.com/jobs/view/999?utm_source=email"});

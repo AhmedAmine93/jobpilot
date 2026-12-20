@@ -61,3 +61,21 @@
 ## Principe
 
 Automatiser la recherche, la collecte autorisée, la qualification, les brouillons, les préparations et les rappels. Laisser au candidat le contrôle des informations factuelles, des autorisations, des pièces transmises et du dépôt ou de l’envoi final. Ne jamais versionner les données personnelles.
+
+
+## Lot v1.4 : distribution individuelle et agents hybrides
+
+- [x] Mode léger sans modèle, Ollama local, détection des modèles, taille de contexte et cadence bornées.
+- [x] Superviseur OpenAI facultatif : données agrégées uniquement, 1 tentative/jour, priorité et quantité bornées, repli local.
+- [x] Journal de tentatives et de tokens déclarés pour Ollama/superviseur ; aucun basculement cloud automatique.
+- [x] Recherche Adzuna + tableaux publics Greenhouse/Lever, filtres enregistrés expérience/contrat/salaire/télétravail, politique des données inconnues.
+- [x] Gmail OAuth en lecture seule et IMAP TLS optionnel ; séparation des comptes Outlook, Gmail et IMAP ; Mail Analyst local.
+- [x] Objectif de couverture et certificats existants ; catégories non IT, compétences explicites.
+- [ ] Tests sur comptes réels Gmail/Outlook/IMAP, Adzuna, Lever/Greenhouse, modèles Ollama CPU/GPU.
+- [ ] Envoi Gmail avec pièce jointe et consentement distinct ; SMTP sécurisé selon fournisseur ; OAuth/IMAP personnalisé, multi-comptes et synchronisation incrémentale.
+- [ ] Gestion de connecteurs de sources supplémentaires selon contrats/API (France Travail, APEC, sites sectoriels), collecte d'alertes avec validation, extension navigateur pour importer l'annonce affichée à la demande.
+- [ ] Candidature assistée sur formulaires ATS autorisés, détection de doublons, validation avant dépôt, preuve du dépôt.
+- [ ] Agent entretien (questions, préparation et simulation), Agent formations (catalogues plus larges, prix et prérequis actualisés).
+- [ ] File persistante Redis/PostgreSQL et agents distribués sur plusieurs PC ; authentification des workers, reprise, observabilité.
+- [ ] Installateur natif signé, démarrage optionnel en arrière-plan, benchmark machines modestes, tests de sécurité et accessibilité.
+- [ ] Licence choisie par le propriétaire, politique de confidentialité et procédure de support avant le lancement public sur LinkedIn.

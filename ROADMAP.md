@@ -1,0 +1,46 @@
+# Feuille de route JobPilot
+
+## P0 — Utilisation quotidienne fiable
+
+- [ ] Connexion Outlook et Gmail : OAuth, tests réels en lecture, révocation, erreurs de jeton, autorisation distincte des envois.
+- [ ] Import Excel et Markdown avec récupération des hyperliens, dédoublonnage prudent, validation et aperçu avant import.
+- [ ] Import PDF du CV avec extraction locale du texte et gestion de plusieurs profils métiers.
+- [ ] Vérification de la présence du descriptif, de la disponibilité et du lien source ; horodatage du dernier contrôle.
+- [ ] Édition de chaque annonce, correction des données, archivage réversible.
+- [ ] Sauvegarde/restauration chiffrée, migrations SQLite et validation des sauvegardes.
+- [ ] Notifications locales d’échéances, suivi des erreurs, tests d’intégration de bout en bout.
+
+## P1 — Recherche assistée et veille
+
+- [ ] Connecteurs documentés/API autorisées (France Travail, flux de sites carrière, alertes mail) ; recherches par famille, salaire, distance, contrat et expérience.
+- [ ] Collecte planifiée avec quotas et cache ; enrichissement du descriptif et détection de republications.
+- [ ] File de priorités explicable selon besoins, salaire, compétences prouvées, conditions et historique.
+- [ ] Un agent de veille propose les nouvelles offres ; un agent d’analyse prépare les recommandations ; un agent de suivi détecte les réponses.
+- [ ] Prospection ciblée : entreprises, contacts publics professionnels et candidatures spontanées pertinentes.
+
+## P1 — Dossiers de candidature
+
+- [ ] CV personnalisé réellement restructuré : modèle ATS, CV par famille, versions DOCX/PDF éditables ; comparaison avant/après et preuves du CV source.
+- [ ] Lettre, message LinkedIn, courriel, questions de formulaire et préparation à l'entretien adaptés à l'annonce.
+- [ ] Détection des prérequis manquants et plan de montée en compétences / certifications.
+- [ ] Assistant navigateur de préremplissage des champs autorisés ; revue finale par le candidat. Respect des règles de chaque portail, aucune tentative de contourner CAPTCHA ou limitation.
+- [ ] Journal des candidatures avec trace du dépôt confirmé, version de CV utilisée et pièce jointe.
+
+## P2 — Assistant de suivi
+
+- [ ] Rapprochement des messages, threads, accusés, demandes de pièces, entretiens, refus et offres, avec validation des associations ambiguës.
+- [ ] Calendrier des entretiens ; rappels et propositions de créneaux, préparation aux échanges techniques et RH.
+- [ ] Brouillons de réponse et de relance selon l’historique ; contrôle des destinataires et envois toujours validés.
+- [ ] Statistiques par famille, entreprise, canal, version CV et délai de réponse ; mesure de conversion et retour sur stratégie.
+- [ ] Préparation des négociations salariales et comparaison des conditions à partir des offres reçues.
+
+## P3 — Architecture et distribution
+
+- [ ] Découpage backend en modules services/repos/connecteurs/tests ; API documentée OpenAPI et types.
+- [ ] Pipeline de test local (puis CI si le quota GitHub Actions le permet), tests UI réels, gestion des erreurs et audit de sécurité.
+- [ ] Webapp installable ou application desktop, tâche de synchronisation maîtrisée, notifications système, mode hors ligne.
+- [ ] Si besoin multi-appareils : authentification, stockage dédié et chiffré, séparation des comptes, sauvegardes et journal d’accès.
+
+## Principe
+
+Automatiser la recherche, la collecte autorisée, la qualification, les brouillons, les préparations et les rappels. Laisser au candidat le contrôle des informations factuelles, des autorisations, des pièces transmises et du dépôt ou de l’envoi final. Ne jamais versionner les données personnelles.

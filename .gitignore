@@ -1,0 +1,27 @@
+# Personal and runtime data: never commit it
+runtime/
+data/
+private/
+imports/
+exports/
+backups/
+documents/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+*.pdf
+*.docx
+*.xlsx
+*.csv
+*.zip
+*.log
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db

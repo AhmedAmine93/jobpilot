@@ -20,6 +20,11 @@
 - [x] Connecteur Adzuna France (identifiants privés, 1–2 pages par recherche, import sélectif, planification, dédoublonnage, erreurs de quota).
 - [x] Détection de liens d'offres dans les alertes de messagerie, ajout après validation du titre et de l'entreprise.
 - [x] Plusieurs recherches enregistrées par famille et planification indépendante, quotas et pause collective.
+- [x] Orchestrateur v1.3, Job Hunter connecté à la veille existante, Job Analyst, CV Optimizer, Skills & Certifications et Performance Analyst ; exécutions journalisées.
+- [x] Brouillons de CV indépendants avec révision explicite et dédoublonnage, optimisation OpenAI facultative avec consentement et plafond journalier persistant.
+- [x] Centre de compétences et certifications : 14 programmes documentés, mise en relation avec les annonces, suivi du prix, examen, obtention et progression.
+- [ ] Agent opportunités : filtres d'expérience et rémunération détaillés, diversification des sources et critères de recherche.
+- [ ] Assistant de préparation aux certifications : plan d'étude, quiz, échéances et notifications.
 - [ ] Filtres expérience et salaire vérifiés, historique détaillé et notifications de veille.
 
 - [ ] Connecteurs documentés/API autorisées (France Travail, flux de sites carrière, alertes mail) ; recherches par famille, salaire, distance, contrat et expérience.
@@ -48,6 +53,7 @@
 ## P3 — Architecture et distribution
 
 - [ ] Découpage backend en modules services/repos/connecteurs/tests ; API documentée OpenAPI et types.
+- [ ] Évolution de l'orchestrateur SQLite vers des workers isolés et durables (PostgreSQL/Redis selon les besoins), supervision et intégration de modèles locaux.
 - [ ] Pipeline de test local (puis CI si le quota GitHub Actions le permet), tests UI réels, gestion des erreurs et audit de sécurité.
 - [ ] Webapp installable ou application desktop, tâche de synchronisation maîtrisée, notifications système, mode hors ligne.
 - [ ] Si besoin multi-appareils : authentification, stockage dédié et chiffré, séparation des comptes, sauvegardes et journal d’accès.

@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {AGENTS,agentSettings} from "../lib/agents.mjs";
+import {CERT_CATALOG,scoreCertifications} from "../lib/certifications.mjs";
 
-test("interface : les pages veille, CV, messagerie et paramètres se rendent sans erreur",async()=>{
+test("interface : veille, CV, messagerie, agents et certifications se rendent sans erreur",async()=>{
  const nodes=new Map(),events={};const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:"",textContent:"",classList:{add(){},remove(){},toggle(){}},addEventListener(){}});return nodes.get(id);};
  const profile={id:"principal",name:"Démo",label:"CV SQL fictif",cv:"CV fictif",family:"Bases de données",hasText:true},second={id:"other",name:"Démo",label:"CV QA fictif",family:"QA / Test / DevOps",hasText:true};
  const watch={id:"principale",label:"SQL fictif",configured:false,keywords:"",location:"",pages:1,days:14,intervalHours:24,auto:false};
@@ -9,12 +11,15 @@ test("interface : les pages veille, CV, messagerie et paramètres se rendent san
  globalThis.document={querySelector:node,querySelectorAll:()=>[],addEventListener:(name,fn)=>{events[name]=fn;}};
  globalThis.location={hash:"#watch",port:"4375"};
  globalThis.window={addEventListener:(name,fn)=>{events[name]=fn;},scrollTo(){}};
- globalThis.fetch=async url=>Response.json(url==="/api/bootstrap"?bootstrap:url.startsWith("/api/analysis/")?{index:60,matched:["SQL"],gaps:[],evidence:["SQL"],advice:["Test"],cv:"Brouillon fictif",letter:{subject:"Candidature",body:"Bonjour"},followup:{subject:"Relance",body:"Bonjour"},profileId:"principal",profileLabel:"CV SQL fictif",profileOptions:[{...profile,index:60,matched:1,gaps:0},{...second,index:20,matched:0,gaps:1}]}:{messages:[]});
+ const draft={id:"draft-fixture",jobId:"fixture",profileId:"principal",profileLabel:"CV SQL fictif",title:"Offre fictive",company:"Entreprise fictive",index:60,created:"2026-01-01",status:"à vérifier",label:"Brouillon fictif",text:"CV fictif",engine:"Règles locales",evidence:["SQL"],advice:["Relire"],aiProposal:"Une proposition IA",hasAI:true};
+ const agentData={agents:AGENTS,settings:agentSettings(),cloud:{used:0,available:false},drafts:[draft],pending:1,logs:[],ranking:null};
+ const certData=scoreCertifications(CERT_CATALOG.map(c=>({...c,status:"À évaluer",progress:0,costEur:null,plannedDate:"",obtainedDate:"",expiryDate:"",notes:"",priceCheckedOn:""})),bootstrap.jobs,profile);
+ globalThis.fetch=async url=>Response.json(url==="/api/bootstrap"?bootstrap:url==="/api/agents/status"?agentData:url.startsWith("/api/agents/drafts/")?draft:url.startsWith("/api/certifications")?certData:url.startsWith("/api/analysis/")?{index:60,matched:["SQL"],gaps:[],evidence:["SQL"],advice:["Test"],cv:"Brouillon fictif",letter:{subject:"Candidature",body:"Bonjour"},followup:{subject:"Relance",body:"Bonjour"},profileId:"principal",profileLabel:"CV SQL fictif",profileOptions:[{...profile,index:60,matched:1,gaps:0},{...second,index:20,matched:0,gaps:1}]}:{messages:[]});
  await import("../public/app.mjs");
  assert.match(node("#content").innerHTML,/Recherche Adzuna France/);
  assert.match(node("#content").innerHTML,/watch-auto/);
  assert.match(node("#content").innerHTML,/QA fictif/);
- for(const [page,label] of [["cv","Télécharger PDF"],["mail","Synchroniser Outlook"],["settings","Type de compte Microsoft"]]){
+ for(const [page,label] of [["cv","Télécharger PDF"],["mail","Synchroniser Outlook"],["settings","Type de compte Microsoft"],["agents","Exécuter le cycle"],["certifications","Catalogue et plan de certification"]]){
   location.hash="#"+page;events.hashchange();await new Promise(r=>setImmediate(r));assert.ok(node("#content").innerHTML.includes(label),page);
  }
  location.hash="#cv";events.hashchange();await new Promise(r=>setImmediate(r));assert.match(node("#content").innerHTML,/CV QA fictif/);
@@ -22,4 +27,8 @@ test("interface : les pages veille, CV, messagerie et paramètres se rendent san
  await click({action:"open-job",id:"fixture"});
  await click({action:"job-tab",tab:"cv"});assert.match(node("#dialog").innerHTML,/Profil source/);assert.match(node("#dialog").innerHTML,/CV QA fictif/);
  await click({action:"job-tab",tab:"apply"});assert.match(node("#dialog").innerHTML,/CV enregistré à joindre/);assert.match(node("#dialog").innerHTML,/test-version/);
+ await click({action:"go-agents"});assert.match(node("#content").innerHTML,/Proposition IA disponible/);
+ await click({action:"agent-draft",id:"draft-fixture"});assert.match(node("#dialog").innerHTML,/Proposition OpenAI séparée/);
+ await click({action:"go-certifications"});assert.match(node("#content").innerHTML,/ISTQB Certified Tester/);
+ await click({action:"cert-edit",id:"itil-foundation"});assert.match(node("#dialog").innerHTML,/Prix|Coût vérifié/);assert.match(node("#dialog").innerHTML,/Enregistrer le suivi/);
 });

@@ -35,6 +35,8 @@ Les données restent dans `runtime/`, ignoré par Git. Une sauvegarde JSON est d
 - Jusqu'à 20 profils CV indépendants avec comparaison pour chaque offre ; historique des CV ciblés relié à leur profil source.
 - Jusqu'à 10 recherches enregistrées, chacune avec ses critères, sa fréquence et son dernier résultat.
 - Sélection d'un CV enregistré de la même offre comme pièce jointe PDF, envoi Outlook confirmé et provenance conservée dans l'historique.
+- Orchestrateur local : cinq agents spécialisés, exécutions manuelles et planifiées, journal persistant, classement des offres, propositions CV à valider et suivi des résultats.
+- Centre de compétences et certifications : références officielles, mentions dans les annonces, écarts de mots-clés, progression, échéances et budget personnel.
 
 ### Veille Adzuna
 
@@ -78,7 +80,41 @@ Dans **CV & documents** ou **CV & analyse** d'une offre, vérifier le texte et c
 
 ### Analyse IA
 
-Le moteur local fonctionne hors connexion. Une clé OpenAI peut être configurée pour une analyse ou rédaction avancée. Les appels API peuvent être facturés ; uniquement le CV et l’offre sélectionnée sont transmis après chaque consentement. Les brouillons exigent une relecture et ne doivent jamais inventer d'expérience, de diplôme ni de compétence.
+Le moteur local fonctionne hors connexion. Une clé OpenAI peut être configurée pour une analyse ou rédaction avancée. Les appels API peuvent être facturés ; uniquement le CV et l’offre sélectionnée sont transmis après un consentement individuel ou l'autorisation facultative d'optimisation automatique ci-dessous. Les brouillons exigent une relecture et ne doivent jamais inventer d'expérience, de diplôme ni de compétence.
+
+### Agents et automatisations (v1.3)
+
+Ouvrir **Agents IA**. L'orchestrateur exécute des workflows locaux déterministes et persiste leur état dans SQLite :
+
+| Agent | Effet |
+|---|---|
+| Job Hunter | Exécute une recherche Adzuna enregistrée et importe les résultats autorisés, sans doublons. Les recherches déjà planifiées dans Veille passent par le journal des agents. |
+| Job Analyst | Classe les offres à étudier, à reprendre ou à préparer selon les mots-clés retrouvés dans le meilleur des profils CV. |
+| CV Optimizer | Propose des CV ciblés indépendants, limites configurables et dédoublonnage par empreinte de la source. Il ne modifie pas les CV source. |
+| Skills & Certifications | Agrège les compétences des offres en cours et les rapproche du profil actif et du catalogue. |
+| Performance Analyst | Compile les candidatures enregistrées, les réponses selon le statut actuel, les relances dues et les statistiques par famille. |
+
+Le bouton **Exécuter le cycle** lance les quatre traitements locaux (analyse, CV, compétences et performance). Pour la recherche autonome, activer les recherches planifiées dans **Veille** avec des identifiants Adzuna valides. Une recherche et un cycle ne sont pas exécutés simultanément. Activer ensuite le cycle automatique dans Agents (6 à 168 heures). Le serveur doit rester en fonctionnement ; un arrêt du processus suspend les tâches et un run en cours est marqué interrompu au redémarrage.
+
+Les agents créent au plus 1 à 10 nouveaux brouillons par cycle, 100 en attente au maximum, et un indice minimal configurable. Les brouillons sont séparés des versions de CV. Ouvrir une proposition, la corriger et confirmer **Valider comme version CV**. Si les données source ont changé, une relecture explicite est requise. L'approbation enregistre uniquement une version locale ; elle ne dépose ni n'envoie aucune candidature.
+
+**IA générative facultative :** configurer OpenAI dans Paramètres. On peut reformuler un brouillon individuellement après consentement, ou autoriser les reformulations automatiques dans Agents IA. Cette seconde option est désactivée par défaut ; elle envoie uniquement le CV source et l'annonce au fournisseur, avec un plafond persistant de 1 à 3 tentatives automatiques par jour. Les appels manuels ne sont pas compris dans ce plafond et tous les appels peuvent être facturés ; ce plafond compte les appels, pas un montant garanti en euros. Les propositions OpenAI sont stockées séparément du brouillon local ; il faut les sélectionner, les relire et les valider. Les agents n'ont pas accès aux mots de passe, aux jetons de messagerie, ni à un outil d'envoi automatique.
+
+Le journal conserve les 250 dernières exécutions (40 affichées) ; il indique les erreurs et les exécutions interrompues. Les indices restent indicatifs et la stratégie de suivi n'établit pas de causalité entre un CV et une réponse. Une analyse approfondie des résultats par version, des entretiens et des formulaires est à développer.
+
+### Centre de compétences et certifications
+
+Ouvrir **Certifications**. Le catalogue initial propose 14 programmes (certifications et attestations distinguées), avec liens vers les organismes officiels contrôlés le 20 décembre 2026. ITIL Foundation (Version 5), ISTQB CTFL, Oracle SQL, EDB PostgreSQL, ServiceNow, Microsoft, AWS, HashiCorp, Linux Foundation, Databricks et des attestations de cours Redis en font notamment partie. On peut ajouter ses propres programmes avec leurs mots-clés et liens officiels.
+
+Le tableau distingue :
+
+- **Nom/code cité** : au moins un identifiant ou nom reconnu dans une offre, compte unique par annonce. Une mention n'implique pas que la certification soit obligatoire.
+- **Offres liées** : compétences associées au programme retrouvées dans le texte de l'offre.
+- **Écarts CV** : annonces associées dont au moins une compétence n'a pas été retrouvée dans le profil actif. Si le CV est vide, la valeur est inconnue.
+
+Le tri utilise cinq points par mention directe et un point par annonce avec écart de compétence. L'absence de mot-clé ne prouve pas l'absence de compétence. Le programme peut être filtré par famille de métier et statut personnel. Les offres sans descriptif complet sont signalées ; les fréquences sont propres à la base locale, pas une statistique nationale.
+
+Le suivi comporte statut, progression, prix vérifié en euros et date de vérification, examen prévu, date d'obtention/expiration et notes. Une certification n'est marquée obtenue qu'après une déclaration explicite avec date. Quelques tarifs publics de référence sont renseignés dans leur devise d'origine ; ils sont indicatifs et peuvent évoluer ou exclure taxes, formation et frais locaux. Le prix personnel en euros est à renseigner après vérification auprès de l'organisme. Aucune inscription ou dépense n'est réalisée par l'application.
 
 ## Architecture
 
@@ -87,9 +123,9 @@ Le moteur local fonctionne hors connexion. Une clé OpenAI peut être configuré
 - Architecture mono-utilisateur, écoute localhost, validation Host/Origin et jeton CSRF.
 - Secrets chiffrés en AES-256-GCM avec une clé locale. Ils ne sont jamais inclus dans les exports JSON. Le chiffrement ne protège pas contre un accès complet au runtime de la session Windows.
 
-### Vérifications 1.2
+### Vérifications 1.3
 
-`npm test` : 16 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF multipage et extraction native, associations de versions et pièces jointes, planification multi-recherche, extraction de liens, recherche Adzuna simulée, pagination/erreurs Outlook simulées, et rendu des vues principales. L'extracteur Poppler externe est simulé dans les tests ; son exécutable doit être installé pour la validation sur des CV externes. Les services externes restent à valider avec les identifiants et consentements réels de l'utilisateur.
+`npm test` : 23 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. Adzuna, Outlook et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.3 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

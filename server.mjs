@@ -12,6 +12,8 @@ import {profileRepository} from "./lib/profiles.mjs";
 import {watchRepository} from "./lib/watch-presets.mjs";
 import {extractPdfText} from "./lib/pdf-text.mjs";
 import {versionAttachment} from "./lib/application-docs.mjs";
+import {certificationRepository,scoreCertifications} from "./lib/certifications.mjs";
+import {agentEngine} from "./lib/agents.mjs";
 
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
 const DATA=process.env.JOBPILOT_DATA||path.join(ROOT,"runtime");
@@ -36,6 +38,7 @@ const event=(id,kind,detail)=>db.prepare("INSERT INTO events(job_id,kind,detail,
 if(!get("initialized")){set("profile",emptyProfile);set("initialized",true);set("importStats",{importedRows:0,duplicates:0});}
 const profiles=profileRepository(db,{get,set,dataDir:DATA});
 const watches=watchRepository({get,set});
+const certifications=certificationRepository(db);
 const versionColumns=new Set(db.prepare("PRAGMA table_info(versions)").all().map(row=>row.name));
 if(!versionColumns.has("profile_id"))db.exec("ALTER TABLE versions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'principal'");
 if(!versionColumns.has("profile_label"))db.exec("ALTER TABLE versions ADD COLUMN profile_label TEXT NOT NULL DEFAULT 'CV principal'");
@@ -132,7 +135,19 @@ async function runWatch(input,autoImport=false){
   return {...result,stats,presetId:preset.id};
  }catch(e){watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
 }
-const watchTimer=setInterval(()=>{const next=watches.due()[0];if(next&&!watchBusy&&get("watchCredentials"))runWatch(next,true).catch(()=>{});},60000);watchTimer.unref();
+const agents=agentEngine(db,{get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
+ const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
+ event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
+}});
+// A single scheduler sequences permitted provider searches and local workflows.
+const agentTimer=setInterval(async()=>{
+ if(agents.busy())return;
+ const next=watches.due()[0],last=get("watchLastRun");
+ if(next&&!watchBusy&&get("watchCredentials")&&!(Date.now()<Date.parse(get("watchPausedUntil","")))&&(!last||Date.now()-Date.parse(last)>=10000)){
+  try{await agents.run("hunter",{presetId:next.id},"planifié");}catch{}
+ }
+ if(!agents.busy()&&agents.due())try{await agents.run("daily",{},"planifié");}catch{}
+},60000);agentTimer.unref();
 async function aiText(job,mode,profile){
  const ai=secrets("ai");if(!ai?.key)fail("Configure une clé API OpenAI dans Paramètres.",400);
  if(!profile.cv.trim())fail("Le profil CV sélectionné est vide.");
@@ -150,6 +165,24 @@ const server=http.createServer(async(req,res)=>{
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
    return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
+  if(p==="/api/agents/status"&&req.method==="GET")return response(res,200,agents.status());
+  if(p==="/api/agents/config"&&req.method==="POST"){const b=await body(req);return response(res,200,{settings:agents.configure(b)});}
+  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via Adzuna.");return response(res,200,await agents.run(b.agent,{presetId:b.presetId}));}
+  if(p.startsWith("/api/agents/drafts/")){
+   const [id,operation]=p.slice("/api/agents/drafts/".length).split("/");
+   if(req.method==="GET"&&!operation)return response(res,200,agents.draftDetail(id));
+   if(req.method==="POST"&&operation==="approve")return response(res,201,agents.approve(id,await body(req)));
+   if(req.method==="POST"&&operation==="dismiss"){const b=await body(req);if(b.confirm!==true)fail("Confirme l'écartement du brouillon.");return response(res,200,agents.dismiss(id));}
+   if(req.method==="POST"&&operation==="rewrite"){
+    const b=await body(req);if(b.confirm!==true)fail("Consentement requis pour transmettre le CV et l'offre à OpenAI.");
+    const d=agents.draftDetail(id);if(d.status!=="à vérifier"||d.stale)fail("Brouillon déjà traité ou source modifiée : génère un nouveau brouillon.",409);
+    const profile=profiles.requireProfile(d.profileId),job=requiredJob(d.jobId),text=await aiText(job,"cv",profile);
+    event(job.id,"ai","Proposition de reformulation IA demandée pour un brouillon ; non validée");return response(res,200,{text,warning:"Brouillon IA : compare au CV source et vérifie chaque fait, date et compétence avant validation."});
+   }
+  }
+  if(p==="/api/certifications"&&req.method==="GET"){const family=u.searchParams.get("family")||"";if(family&&!CATEGORIES.includes(family))fail("Famille invalide.");return response(res,200,scoreCertifications(certifications.all(),allJobs(),profiles.active(),family));}
+  if(p==="/api/certifications"&&req.method==="POST")return response(res,201,certifications.create(await body(req)));
+  if(p.startsWith("/api/certifications/")&&req.method==="PATCH")return response(res,200,certifications.update(p.slice("/api/certifications/".length),await body(req)));
   if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};putJob(j);event(j.id,"add","Offre ajoutée");return response(res,201,j);}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
   if(p==="/api/watch/config"&&req.method==="POST"){
@@ -205,7 +238,7 @@ const server=http.createServer(async(req,res)=>{
    db.prepare("INSERT INTO sends VALUES(?,?,?)").run(sendId,"tentative",now());
    try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})});else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);throw e;}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v2",date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload))});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup()});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

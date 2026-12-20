@@ -5,6 +5,9 @@ import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {randomBytes,randomUUID,createHash,createCipheriv,createDecipheriv,timingSafeEqual} from "node:crypto";
 import {STATUSES,CATEGORIES,analyze,recommend,makeCV,makeLetter,classifyMail,matchMail,safeUrl,normalize} from "./public/core.mjs";
+import {watchSettings,searchAdzuna,offerLinks} from "./lib/watch.mjs";
+import {graphRequest,inboxPages} from "./lib/outlook.mjs";
+import {createCvPdf} from "./lib/cv-pdf.mjs";
 
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
 const DATA=process.env.JOBPILOT_DATA||path.join(ROOT,"runtime");
@@ -51,6 +54,8 @@ function importJobs(rows){
    const url=safeUrl(row.url),fingerprint=[company,title,location].map(normalize).join("|");
    if(byTitle.has(fingerprint)||(url&&byUrl.has(url))){duplicates++;continue;}
    const j={id:"import-"+randomUUID(),title,company,location,category:CATEGORIES.includes(row.category)?row.category:"Support / SI",contract:clean(row.contract,100),salary:clean(row.salary,150),experience:clean(row.experience,200)||"À vérifier",skills:clean(row.skills,2000),description:clean(row.description,40000),hint:clean(row.hint,5000),remote:clean(row.remote,150),hours:clean(row.hours,150),availability:"À revérifier",status:"À étudier",source:clean(row.source,200)||"Import local",imported:localDate(),url:url||"https://www.google.com/search?q="+encodeURIComponent(company+" "+title+" "+location+" emploi"),linkType:url?"source":"search"};
+   if(row.published)j.published=clean(row.published,50);
+   if(row.sourceId)j.sourceId=clean(row.sourceId,150);
    putJob(j);byTitle.add(fingerprint);if(url)byUrl.add(url);added++;
   }
   const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates});db.exec("COMMIT");
@@ -65,38 +70,59 @@ function patchJob(j,b){
  if(j.status!==before){if(j.status==="Candidature envoyée"&&!j.appliedAt)j.appliedAt=localDate();if(j.status==="Candidature envoyée"&&!j.nextAction)j.nextAction=datePlus(7);event(j.id,"status",before+" → "+j.status);}
  j.updatedAt=now();putJob(j);return j;
 }
-function oauthConfig(){return get("outlookConfig",{clientId:"",send:false,auto:false});}
-const tokenEndpoint="https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+function oauthConfig(){return {clientId:"",send:false,auto:false,accountType:"consumers",...get("outlookConfig",{})};}
+const authority=()=> "https://login.microsoftonline.com/"+(oauthConfig().accountType==="common"?"common":"consumers")+"/oauth2/v2.0";
 const scopes=()=>["openid","profile","offline_access","https://graph.microsoft.com/User.Read","https://graph.microsoft.com/Mail.Read",...(oauthConfig().send?["https://graph.microsoft.com/Mail.Send"]:[])].join(" ");
-async function exchange(params){const resp=await fetch(tokenEndpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(25000)});const d=await resp.json();if(!resp.ok)fail("Microsoft : "+clean(d.error_description||d.error,450),401);return {...d,expiresAt:Date.now()+Number(d.expires_in||3600)*1000};}
+async function exchange(params){let resp;try{resp=await fetch(authority()+"/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(25000),redirect:"error"});}catch{fail("Impossible de joindre Microsoft.",502);}const d=await resp.json();if(!resp.ok||!d.access_token)fail("Microsoft : autorisation refusée ("+clean(d.error||resp.status,100)+"). Reconnecte le compte si nécessaire.",401);return {...d,expiresAt:Date.now()+Number(d.expires_in||3600)*1000};}
 let refreshInFlight=null;
-async function outlookToken(){
- const t=secrets("outlookToken");if(!t)fail("Connecte d’abord Outlook dans Paramètres.",401);if(t.expiresAt>Date.now()+60000)return t.access_token;
+let sessionGeneration=0;
+async function outlookToken(force=false){
+ const t=secrets("outlookToken");if(!t)fail("Connecte d'abord Outlook dans Paramètres.",401);if(!force&&t.expiresAt>Date.now()+60000)return t.access_token;
  if(!t.refresh_token)fail("Session expirée : reconnecte Outlook.",401);
- if(!refreshInFlight)refreshInFlight=exchange({client_id:oauthConfig().clientId,grant_type:"refresh_token",refresh_token:t.refresh_token,scope:scopes()}).then(n=>{storeSecret("outlookToken",{...n,refresh_token:n.refresh_token||t.refresh_token});return n.access_token;}).finally(()=>{refreshInFlight=null;});
+ if(!refreshInFlight){const generation=sessionGeneration;refreshInFlight=exchange({client_id:oauthConfig().clientId,grant_type:"refresh_token",refresh_token:t.refresh_token,scope:scopes()}).then(n=>{if(generation!==sessionGeneration)fail("Session Outlook modifiée.",401);storeSecret("outlookToken",{...n,refresh_token:n.refresh_token||t.refresh_token});return n.access_token;}).finally(()=>{refreshInFlight=null;});}
  return refreshInFlight;
 }
 async function graph(endpoint,opts={}){
- const token=await outlookToken();
- const r=await fetch("https://graph.microsoft.com/v1.0"+endpoint,{...opts,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",...opts.headers},signal:AbortSignal.timeout(30000)});
- const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{}
- if(!r.ok)fail("Microsoft Graph : "+clean(data.error?.message||"HTTP "+r.status,350),r.status===401?401:502);
- return {data,status:r.status};
+ return graphRequest(endpoint,opts,{token:()=>outlookToken(),refresh:()=>outlookToken(true)});
 }
+const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(m.id,JSON.stringify(m));
+function clearOutlookMails(){for(const r of db.prepare("SELECT id,payload FROM mails").all())if(!JSON.parse(r.payload).manual)db.prepare("DELETE FROM mails WHERE id=?").run(r.id);set("lastSync",null);set("syncDetails",null);set("syncError","");}
 let syncBusy=false;
 async function syncMail(){
  if(syncBusy)return {skipped:true};syncBusy=true;
  try{
-  const query=new URLSearchParams({"$top":"100","$select":"id,subject,from,receivedDateTime,bodyPreview,webLink,isRead","$orderby":"receivedDateTime desc"});
-  const {data}=await graph("/me/mailFolders/inbox/messages?"+query);
-  for(const m of data.value||[]){const old=db.prepare("SELECT payload FROM mails WHERE id=?").get(m.id);const prior=old?JSON.parse(old.payload):{};
-   const mail={...prior,id:m.id,subject:m.subject||"(sans objet)",sender:m.from?.emailAddress?.name||"",address:m.from?.emailAddress?.address||"",preview:m.bodyPreview||"",received:m.receivedDateTime,webLink:safeUrl(m.webLink),isRead:m.isRead};
-   mail.category=classifyMail(mail);db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(mail.id,JSON.stringify(mail));
-  }
-  set("lastSync",now());set("syncError","");return {count:data.value?.length||0};
+  const generation=sessionGeneration,{messages,pages,truncated}=await inboxPages(graph);
+  if(generation!==sessionGeneration)fail("Session Outlook modifiée.",401);
+  const existing=db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)).filter(m=>!m.manual);
+  const byId=new Map(existing.map(m=>[m.id,m])),byInternet=new Map(existing.filter(m=>m.internetMessageId).map(m=>[m.internetMessageId,m]));
+  let added=0,updated=0;
+  db.exec("BEGIN");try{for(const m of messages){
+   const prior=byId.get(m.id)||byInternet.get(m.internetMessageId)||{};
+   const mail={...prior,id:m.id,internetMessageId:m.internetMessageId||prior.internetMessageId||"",subject:m.subject||"(sans objet)",sender:m.from?.emailAddress?.name||"",address:m.from?.emailAddress?.address||"",preview:m.bodyPreview||"",received:m.receivedDateTime,webLink:safeUrl(m.webLink),isRead:m.isRead};
+   mail.category=classifyMail(mail);if(prior.id&&prior.id!==m.id)db.prepare("DELETE FROM mails WHERE id=?").run(prior.id);
+   putMail(mail);byId.set(mail.id,mail);if(mail.internetMessageId)byInternet.set(mail.internetMessageId,mail);prior.id?updated++:added++;
+  }db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}
+  const result={count:messages.length,added,updated,pages,truncated};set("lastSync",now());set("syncDetails",result);set("syncError","");return result;
  }catch(e){set("syncError",e.message);throw e;}finally{syncBusy=false;}
 }
 const timer=setInterval(()=>{if(oauthConfig().auto&&get("outlookToken"))syncMail().catch(()=>{});},5*60*1000);timer.unref();
+let watchBusy=false;
+const watchConfig=()=>watchSettings(get("watchConfig",{}));
+function publicWatch(){return {...watchConfig(),configured:Boolean(get("watchCredentials")),lastRun:get("watchLastRun"),lastError:get("watchLastError",""),lastResult:get("watchLastResult")};}
+async function runWatch(input,autoImport=false){
+ if(watchBusy)fail("Une recherche est déjà en cours.",409);
+ const credentials=secrets("watchCredentials"),q=watchSettings(input);
+ if(!credentials||!q.keywords)fail("Configure Adzuna et les mots-clés dans Veille.");
+ const last=get("watchLastRun");
+ if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
+ watchBusy=true;set("watchLastRun",now());
+ try{const result=await searchAdzuna(credentials,q);
+  const stats=autoImport?importJobs(result.results):null;
+  set("watchLastResult",{found:result.results.length,...(stats||{}),autoImport});set("watchLastError","");
+  return {...result,stats};
+ }catch(e){set("watchLastError",e.message);fail(e.message,502);}finally{watchBusy=false;}
+}
+const watchTimer=setInterval(()=>{const q=watchConfig(),last=get("watchLastRun");if(q.auto&&q.keywords&&get("watchCredentials")&&(!last||Date.now()-Date.parse(last)>=q.intervalHours*3600000))runWatch(q,true).catch(()=>{});},60000);watchTimer.unref();
 async function aiText(job,mode){
  const ai=secrets("ai");if(!ai?.key)fail("Configure une clé API OpenAI dans Paramètres.",400);
  const profile=get("profile");
@@ -112,26 +138,37 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="GET"&&req.method!=="HEAD"){if(![ORIGIN,"http://127.0.0.1:"+PORT].includes(req.headers.origin)||req.headers["x-jobpilot-csrf"]!==csrf)return response(res,403,{error:"Origine ou session non autorisée"});}
   if(p==="/api/bootstrap"&&req.method==="GET"){
    const profile=get("profile"),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
-   return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(path.join(DATA,"CV-original.pdf"))},jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created FROM versions ORDER BY created DESC").all()});
+   return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(path.join(DATA,"CV-original.pdf"))},jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created FROM versions ORDER BY created DESC").all()});
   }
   if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};putJob(j);event(j.id,"add","Offre ajoutée");return response(res,201,j);}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
+  if(p==="/api/watch/config"&&req.method==="POST"){
+   if(watchBusy)fail("Attends la fin de la recherche.",409);
+   const b=await body(req);if(b.remove){storeSecret("watchCredentials",null);set("watchConfig",{...watchConfig(),auto:false});return response(res,200,publicWatch());}
+   const previous=secrets("watchCredentials"),appId=clean(b.appId,150)||previous?.appId,appKey=clean(b.appKey,250)||previous?.appKey,q=watchSettings(b);
+   if(b.appId||b.appKey){if(!appId||!appKey)fail("App ID et App Key requis.");storeSecret("watchCredentials",{appId,appKey});}
+   if(q.auto&&(!appId||!appKey||!q.keywords))fail("La veille planifiée nécessite une clé et des mots-clés.");
+   set("watchConfig",q);return response(res,200,publicWatch());
+  }
+  if(p==="/api/watch/search"&&req.method==="POST"){const b=await body(req);return response(res,200,await runWatch(b,b.import===true));}
   if(p.startsWith("/api/jobs/")&&req.method==="PATCH"){return response(res,200,patchJob(requiredJob(decodeURIComponent(p.slice(10))),await body(req)));}
   if(p.startsWith("/api/analysis/")&&req.method==="GET"){const j=requiredJob(decodeURIComponent(p.slice(14))),cv=get("profile").cv;return response(res,200,{...recommend(j,cv),cv:makeCV(j,cv),letter:makeLetter(j,cv,"candidature",get("profile").name),followup:makeLetter(j,cv,"relance",get("profile").name)});}
   if(p==="/api/profile"&&req.method==="PATCH"){const b=await body(req),existing=get("profile");if(clean(b.cv).length<100)fail("Le CV doit contenir au moins 100 caractères");set("profile",{...existing,cv:clean(b.cv,60000),name:clean(b.name,150)||existing.name,headline:clean(b.headline,150)||existing.headline});return response(res,200,{ok:true});}
   if(p==="/api/cv/original"&&req.method==="GET"){const f=path.join(DATA,"CV-original.pdf");if(!fs.existsSync(f))fail("PDF source indisponible",404);res.writeHead(200,{"Content-Type":"application/pdf","Cache-Control":"no-store","Content-Disposition":"inline; filename=CV-original.pdf","X-Content-Type-Options":"nosniff"});fs.createReadStream(f).pipe(res);return;}
   if(p==="/api/cv/original"&&req.method==="POST"){const b=await body(req);if(typeof b.base64!=="string"||b.base64.length>4194304||!/^[A-Za-z0-9+/=]+$/.test(b.base64))fail("PDF invalide ou trop volumineux (3 Mo maximum)");const bytes=Buffer.from(b.base64,"base64");if(bytes.length>3*1024*1024||bytes.subarray(0,5).toString()!=="%PDF-")fail("Sélectionne un PDF valide");fs.writeFileSync(path.join(DATA,"CV-original.pdf"),bytes,{mode:0o600});return response(res,201,{ok:true});}
+  if(p==="/api/cv/pdf"&&req.method==="POST"){const b=await body(req);let pdf;try{if(typeof b.text!=="string")fail("Le texte du CV est requis");pdf=createCvPdf(b.text);}catch(e){fail(e.message);}const name=normalize(b.filename||"CV").replace(/ /g,"_").replace(/[^a-z0-9_-]/g,"").slice(0,100)||"cv";res.writeHead(200,{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+name+'.pdf"',"Content-Length":pdf.length,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});return res.end(pdf);}
   if(p==="/api/versions"&&req.method==="POST"){const b=await body(req);requiredJob(b.jobId);const id=randomUUID();db.prepare("INSERT INTO versions VALUES(?,?,?,?,?)").run(id,b.jobId,clean(b.label,180)||"CV adapté",clean(b.text,60000),now());event(b.jobId,"cv","Version du CV enregistrée");return response(res,201,{id});}
   if(p.startsWith("/api/versions/")&&req.method==="GET"){const v=db.prepare("SELECT * FROM versions WHERE id=?").get(p.slice(14));if(!v)fail("Version introuvable",404);return response(res,200,v);}
   if(p==="/api/ai/config"&&req.method==="POST"){const b=await body(req);if(b.remove){storeSecret("ai",null);return response(res,200,{ok:true});}const previous=secrets("ai");const key=clean(b.key,500)||previous?.key;if(!key)fail("Clé requise");storeSecret("ai",{key,model:clean(b.model,80)||"gpt-4.1-mini"});return response(res,200,{ok:true});}
   if(p==="/api/ai/generate"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Consentement requis pour transmettre le CV et l’offre à OpenAI");if(!["cv","letter","analysis"].includes(b.mode))fail("Mode invalide");return response(res,200,{text:await aiText(requiredJob(b.jobId),b.mode)});}
-  if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9-]{36}$/i.test(b.clientId||""))fail("ID d’application Microsoft (GUID) invalide");const old=oauthConfig();if(old.clientId!==b.clientId||old.send!==Boolean(b.send)){storeSecret("outlookToken",null);set("outlookAccount",null);db.exec("DELETE FROM mails");}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto)});return response(res,200,{ok:true});}
-  if(p==="/api/outlook/connect"&&req.method==="POST"){if(!oauthConfig().clientId)fail("Configure d’abord l’ID d’application Microsoft");for(const [k,v] of oauth)if(v.exp<Date.now())oauth.delete(k);const state=randomBytes(32).toString("base64url"),verifier=randomBytes(48).toString("base64url");oauth.set(state,{verifier,exp:Date.now()+10*60*1000});const q=new URLSearchParams({client_id:oauthConfig().clientId,response_type:"code",redirect_uri:ORIGIN+"/oauth/callback",response_mode:"query",scope:scopes(),state,code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",prompt:"select_account"});return response(res,200,{url:"https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?"+q});}
-  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now())fail("Session de connexion expirée",401);if(u.searchParams.get("error"))fail("Autorisation Microsoft non accordée : "+clean(u.searchParams.get("error"),100));const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});storeSecret("outlookToken",token);const {data}=await graph("/me?$select=displayName,mail,userPrincipalName");set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);res.writeHead(303,{Location:"/#mail"});return res.end();}
-  if(p==="/api/outlook/disconnect"&&req.method==="POST"){storeSecret("outlookToken",null);set("outlookAccount",null);set("lastSync",null);set("syncError","");db.exec("DELETE FROM mails");return response(res,200,{ok:true});}
+  if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId||""))fail("ID d'application Microsoft (GUID) invalide");const old=oauthConfig(),accountType=b.accountType==="common"?"common":"consumers";if(old.clientId!==b.clientId||old.send!==Boolean(b.send)||old.accountType!==accountType){if(syncBusy||refreshInFlight)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto),accountType});return response(res,200,{ok:true});}
+  if(p==="/api/outlook/connect"&&req.method==="POST"){if(!oauthConfig().clientId)fail("Configure d'abord l'ID d'application Microsoft");oauth.clear();const state=randomBytes(32).toString("base64url"),verifier=randomBytes(48).toString("base64url");oauth.set(state,{verifier,exp:Date.now()+10*60*1000,generation:sessionGeneration});const q=new URLSearchParams({client_id:oauthConfig().clientId,response_type:"code",redirect_uri:ORIGIN+"/oauth/callback",response_mode:"query",scope:scopes(),state,code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",prompt:"select_account"});return response(res,200,{url:authority()+"/authorize?"+q});}
+  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now()||x.generation!==sessionGeneration)fail("Session de connexion expirée",401);if(u.searchParams.get("error")||!u.searchParams.get("code"))fail("Autorisation Microsoft non accordée.");const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});const {data}=await graphRequest("/me?$select=id,displayName,mail,userPrincipalName",{}, {token:async()=>token.access_token});if(!data.id)fail("Identité Microsoft non vérifiée.",502);if(x.generation!==sessionGeneration||syncBusy||refreshInFlight)fail("Session modifiée. Reconnecte Outlook.",409);if(get("outlookAccountId")?get("outlookAccountId")!==data.id:normalize(get("outlookAccount",""))!==normalize(data.mail||data.userPrincipalName||data.displayName))clearOutlookMails();sessionGeneration++;storeSecret("outlookToken",token);set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);set("outlookAccountId",data.id);res.writeHead(303,{Location:"/#mail","Referrer-Policy":"no-referrer"});return res.end();}
+  if(p==="/api/outlook/disconnect"&&req.method==="POST"){if(syncBusy||refreshInFlight)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);set("outlookAccount",null);set("outlookAccountId",null);clearOutlookMails();return response(res,200,{ok:true});}
+  if(p==="/api/outlook/test"&&req.method==="POST"){const {data}=await graph("/me?$select=id,displayName,mail,userPrincipalName");return response(res,200,{ok:true,account:data.mail||data.userPrincipalName||data.displayName});}
   if(p==="/api/outlook/sync"&&req.method==="POST")return response(res,200,await syncMail());
   if(p==="/api/mail"&&req.method==="GET"){const jobs=allJobs();const messages=db.prepare("SELECT payload FROM mails").all().map(x=>JSON.parse(x.payload)).map(m=>({...m,suggestions:matchMail(m,jobs)})).sort((a,b)=>String(b.received).localeCompare(String(a.received)));return response(res,200,{messages,lastSync:get("lastSync")});}
-  if(p==="/api/mail/content"&&req.method==="POST"){const b=await body(req);const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(b.mailId);if(!row)fail("Message introuvable",404);const m=JSON.parse(row.payload);if(m.manual)return response(res,200,{text:m.preview});const {data}=await graph("/me/messages/"+encodeURIComponent(m.id)+"?$select=body",{headers:{Prefer:'outlook.body-content-type="text"'}});return response(res,200,{text:clean(data.body?.content,60000)});}
+  if(p==="/api/mail/content"&&req.method==="POST"){const b=await body(req);const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(b.mailId);if(!row)fail("Message introuvable",404);const m=JSON.parse(row.payload);if(m.manual)return response(res,200,{text:m.preview,links:offerLinks(m.preview)});const {data}=await graph("/me/messages/"+encodeURIComponent(m.id)+"?$select=body",{headers:{Prefer:'outlook.body-content-type="text"'}});const text=clean(data.body?.content,60000);let links=offerLinks(text);if(!links.length&&m.category!=="Autre"){try{const html=await graph("/me/messages/"+encodeURIComponent(m.id)+"?$select=body",{headers:{Prefer:'outlook.body-content-type="html"'}});links=offerLinks(clean(html.data.body?.content,200000));}catch{}}return response(res,200,{text,links});}
   if(p==="/api/mail/import"&&req.method==="POST"){const b=await body(req),m={id:"manual-"+randomUUID(),subject:clean(b.subject,300),sender:clean(b.sender,250),address:clean(b.address,250),preview:clean(b.preview,10000),received:b.received||now(),webLink:"",manual:true};if(!m.subject||!m.preview)fail("Objet et contenu requis");m.category=classifyMail(m);db.prepare("INSERT INTO mails VALUES(?,?)").run(m.id,JSON.stringify(m));return response(res,201,m);}
   if(p==="/api/mail/link"&&req.method==="POST"){const b=await body(req),row=db.prepare("SELECT payload FROM mails WHERE id=?").get(b.mailId);if(!row)fail("Message introuvable",404);const m=JSON.parse(row.payload),j=requiredJob(b.jobId);m.linkedJob=j.id;db.prepare("UPDATE mails SET payload=? WHERE id=?").run(JSON.stringify(m),m.id);if(b.status&&STATUSES.includes(b.status))patchJob(j,{status:b.status});event(j.id,"mail","Message associé : "+m.subject);return response(res,200,{ok:true});}
   if(p==="/api/outlook/send"&&req.method==="POST"){

@@ -2,6 +2,9 @@
 
 ## P0 — Utilisation quotidienne fiable
 
+- [x] Outlook : sélection du type de compte, test de connexion, OAuth PKCE, pagination bornée, identifiants immuables, rafraîchissement et reprise limitée des lectures, conservation des imports manuels.
+- [x] Export de CV PDF A4 local et multipage avec texte sélectionnable ; conservation intégrale du texte source dans la version ciblée.
+
 - [ ] Connexion Outlook et Gmail : OAuth, tests réels en lecture, révocation, erreurs de jeton, autorisation distincte des envois.
 - [ ] Import Excel et Markdown avec récupération des hyperliens, dédoublonnage prudent, validation et aperçu avant import.
 - [ ] Import PDF du CV avec extraction locale du texte et gestion de plusieurs profils métiers.
@@ -11,6 +14,10 @@
 - [ ] Notifications locales d’échéances, suivi des erreurs, tests d’intégration de bout en bout.
 
 ## P1 — Recherche assistée et veille
+
+- [x] Connecteur Adzuna France (identifiants privés, 1–2 pages par recherche, import sélectif, planification, dédoublonnage, erreurs de quota).
+- [x] Détection de liens d'offres dans les alertes de messagerie, ajout après validation du titre et de l'entreprise.
+- [ ] Ajouter plusieurs recherches enregistrées par famille, filtres expérience et salaire vérifiés, historique et alertes de veille.
 
 - [ ] Connecteurs documentés/API autorisées (France Travail, flux de sites carrière, alertes mail) ; recherches par famille, salaire, distance, contrat et expérience.
 - [ ] Collecte planifiée avec quotas et cache ; enrichissement du descriptif et détection de republications.

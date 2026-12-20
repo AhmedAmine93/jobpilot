@@ -46,8 +46,8 @@ export function makeCV(job,cv){
  if(!cv.trim())return "Ajoute ton CV source dans CV & documents avant de générer une version ciblée.";
  const a=analyze(job,cv);
  const content=cv.split("\n");
- // Préserve intégralement le CV source et ses dates ; ajoute une synthèse ciblée.
- return [content[0],targetTitle(job),content[2]||"", "", "SYNTHÈSE CIBLÉE",a.matched.length?"Compétences du CV à mettre en avant : "+a.matched.join(", ")+".":"Profil et expériences ci-dessous.", "",...content.slice(3)].join("\n");
+ // L’objectif est explicitement distingué du profil réel ; aucune ligne source n'est perdue.
+ return [content[0],"OBJECTIF : "+job.title,"","SYNTHÈSE CIBLÉE",a.matched.length?"Compétences du CV en lien avec l’offre : "+a.matched.join(", ")+".":"Profil et expériences ci-dessous.","",...content.slice(1)].join("\n");
 }
 export function makeLetter(job,cv,kind="candidature",name="Candidat"){
  const a=analyze(job,cv);
@@ -59,6 +59,8 @@ export function makeLetter(job,cv,kind="candidature",name="Candidat"){
 }
 export function classifyMail(mail){
  const t=normalize((mail.subject||"")+" "+(mail.preview||""));
+ const subject=normalize(mail.subject||"");
+ if(/alerte (emploi|d emploi|d offres)|job alert|nouvelles offres|offres pour vous|offres d emploi pour|jobs for you|new jobs/.test(subject))return "Alerte d’offres";
  if(/ne pouvons pas donner suite|candidature non retenue|malheureusement|regret de vous informer|not selected|not be moving forward|negative a votre candidature/.test(t))return "Refus";
  if(/entretien|interview|creneau|rendez vous|disponibilites pour|exchange with you/.test(t))return "Entretien";
  if(/promesse d embauche|offre de contrat|job offer|proposition d embauche/.test(t))return "Offre reçue";

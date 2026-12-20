@@ -52,9 +52,9 @@ export function makeCV(job,cv){
 export function makeLetter(job,cv,kind="candidature",name="Candidat"){
  const a=analyze(job,cv);
  if(!cv.trim()){const subject=(kind==="relance"?"Relance candidature – ":"Candidature – ")+job.title;return {subject,body:"Bonjour,\n\nJe souhaite échanger au sujet du poste de "+job.title+" chez "+job.company+".\n\n[Ajoute tes compétences et expériences pertinentes avant l’envoi.]\n\nBien cordialement,\n"+name};}
- const focus=a.matched.length?a.matched.slice(0,6).join(", "):"support applicatif, ingénierie backend et données";
+ const focus=a.matched.slice(0,6).join(", ");
  const subject=(kind==="relance"?"Relance candidature – ":"Candidature – ")+job.title;
- const body=kind==="relance"?`Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de ${job.title} chez ${job.company}. Mon intérêt demeure entier et je serais ravi d'échanger sur les besoins de votre équipe.\n\nJe reste à votre disposition pour tout complément.\n\nBien cordialement,\n${name}`:`Bonjour,\n\nJe souhaite vous présenter ma candidature au poste de ${job.title} chez ${job.company}. Mon parcours en ingénierie applicative et support technico-fonctionnel m'a permis de développer des compétences directement liées à vos besoins : ${focus}.\n\nJe serais ravi d'échanger avec vous sur les missions et les attentes du poste.\n\nBien cordialement,\n${name}`;
+ const body=kind==="relance"?`Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de ${job.title} chez ${job.company}. Mon intérêt demeure entier et je serais ravi d'échanger sur les besoins de votre équipe.\n\nJe reste à votre disposition pour tout complément.\n\nBien cordialement,\n${name}`:`Bonjour,\n\nJe souhaite vous présenter ma candidature au poste de ${job.title} chez ${job.company}.${focus?" Mon CV présente notamment les compétences suivantes en lien avec votre annonce : "+focus+".":" Je serais heureux de vous présenter mon parcours et d'étudier son adéquation avec vos besoins."}\n\nJe serais ravi d'échanger avec vous sur les missions et les attentes du poste.\n\nBien cordialement,\n${name}`;
  return {subject,body};
 }
 export function classifyMail(mail){

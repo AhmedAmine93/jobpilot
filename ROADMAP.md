@@ -7,7 +7,9 @@
 
 - [ ] Connexion Outlook et Gmail : OAuth, tests réels en lecture, révocation, erreurs de jeton, autorisation distincte des envois.
 - [ ] Import Excel et Markdown avec récupération des hyperliens, dédoublonnage prudent, validation et aperçu avant import.
-- [ ] Import PDF du CV avec extraction locale du texte et gestion de plusieurs profils métiers.
+- [x] Profils métiers multiples, profil actif, comparaison des CV par offre et attribution des versions.
+- [x] Import PDF par profil, extraction native des exports v1.2 et intégration du moteur externe Poppler, aperçu avant remplacement.
+- [ ] Valider Poppler sur de vrais PDF externes, ajout d'OCR et gestion des mises en page complexes.
 - [ ] Vérification de la présence du descriptif, de la disponibilité et du lien source ; horodatage du dernier contrôle.
 - [ ] Édition de chaque annonce, correction des données, archivage réversible.
 - [ ] Sauvegarde/restauration chiffrée, migrations SQLite et validation des sauvegardes.
@@ -17,7 +19,8 @@
 
 - [x] Connecteur Adzuna France (identifiants privés, 1–2 pages par recherche, import sélectif, planification, dédoublonnage, erreurs de quota).
 - [x] Détection de liens d'offres dans les alertes de messagerie, ajout après validation du titre et de l'entreprise.
-- [ ] Ajouter plusieurs recherches enregistrées par famille, filtres expérience et salaire vérifiés, historique et alertes de veille.
+- [x] Plusieurs recherches enregistrées par famille et planification indépendante, quotas et pause collective.
+- [ ] Filtres expérience et salaire vérifiés, historique détaillé et notifications de veille.
 
 - [ ] Connecteurs documentés/API autorisées (France Travail, flux de sites carrière, alertes mail) ; recherches par famille, salaire, distance, contrat et expérience.
 - [ ] Collecte planifiée avec quotas et cache ; enrichissement du descriptif et détection de republications.
@@ -31,7 +34,8 @@
 - [ ] Lettre, message LinkedIn, courriel, questions de formulaire et préparation à l'entretien adaptés à l'annonce.
 - [ ] Détection des prérequis manquants et plan de montée en compétences / certifications.
 - [ ] Assistant navigateur de préremplissage des champs autorisés ; revue finale par le candidat. Respect des règles de chaque portail, aucune tentative de contourner CAPTCHA ou limitation.
-- [ ] Journal des candidatures avec trace du dépôt confirmé, version de CV utilisée et pièce jointe.
+- [x] Choix d'un CV cible enregistré pour joindre un PDF à un envoi Outlook confirmé, version utilisée et événement d'envoi enregistrés.
+- [ ] Journal complet des dépôts sur portails externes, preuve de dépôt et traçabilité des autres pièces jointes.
 
 ## P2 — Assistant de suivi
 

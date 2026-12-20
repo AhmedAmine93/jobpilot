@@ -6,3 +6,9 @@
 .source-credit{display:inline-flex;align-items:center;justify-content:center;min-width:116px;min-height:23px;margin:4px 0;color:#145b73;font-size:14px;font-weight:700;border:1px solid #d6e5e9;border-radius:4px;text-decoration:none;background:#f0f8fa}
 .source-credit:hover{text-decoration:underline}
 .watch-select{width:18px;height:18px;accent-color:#246d80}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+.preset-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px;border:1px solid var(--border,#dce5eb);border-radius:10px;background:#fff}
+.preset-card.selected{border-color:#287884;background:#f3faf9;box-shadow:inset 3px 0 0 #287884}
+.preset-card .status-row strong{overflow-wrap:anywhere}
+.preset-card .actions{margin-top:auto}
+.preset-card .hint,.preset-card .small{margin:0}

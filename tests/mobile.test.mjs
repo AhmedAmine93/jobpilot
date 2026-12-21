@@ -42,12 +42,12 @@ test("mobile : écoute privée explicite, HTTPS et configuration désactivée pa
  assert.equal(mobileConfig({}),null);
  for(const ip of ["10.1.2.3","172.16.0.2","192.168.3.8","127.0.0.1","100.64.1.1"])assert.equal(privateBind(ip),true,ip);
  for(const ip of ["0.0.0.0","8.8.8.8","172.32.0.1","100.128.0.1","::","localhost","169.254.1.1"])assert.equal(privateBind(ip),false,ip);
- assert.throws(()=>mobileConfig({JOBPILOT_MOBILE:"1",JOBPILOT_MOBILE_HOST:"0.0.0.0"}));
- assert.throws(()=>mobileConfig({JOBPILOT_MOBILE:"1",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_ORIGIN:"http://127.0.0.1:4376"}));
+ assert.throws(()=>mobileConfig({JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"0.0.0.0"}));
+ assert.throws(()=>mobileConfig({JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_ORIGIN:"http://127.0.0.1:4376"}));
 });
 
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
-test("API v1.7 : vrai HTTPS vérifié, association PC/mobile, scopes, conflit de profil et révocation",{timeout:30000,skip:!openssl&&"OpenSSL absent : génération TLS de test indisponible"},async()=>{
+test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuvé, push désactivé et révocation",{timeout:30000,skip:!openssl&&"OpenSSL absent : génération TLS de test indisponible"},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-mobile-")),port=4390,mPort=4391,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
  const cert=path.join(dir,"fixture-cert.pem"),key=path.join(dir,"fixture-key.pem");
  const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"});assert.equal(gen.status,0);
@@ -61,7 +61,7 @@ test("API v1.7 : vrai HTTPS vérifié, association PC/mobile, scopes, conflit de
   const req=https.request(mOrigin+url,{method,headers,ca,rejectUnauthorized:true,checkServerIdentity:(_,certificate)=>checkServerIdentity("127.0.0.1",certificate),timeout:5000},res=>{let s="";res.on("data",b=>{s+=b;});res.on("end",()=>{const ct=res.headers["content-type"]||"";resolve({status:res.statusCode,data:ct.includes("json")?JSON.parse(s):s,headers:res.headers});});});
   req.on("error",reject);req.on("timeout",()=>req.destroy(Error("Timeout")));req.end(raw||undefined);
  });
- const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
+ const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
   for(let i=0;i<30;i++){const m=(await admin("/api/mobile/status")).data;if(m.enabled)return;await new Promise(r=>setTimeout(r,100));}throw Error("TLS absent");
  };
  async function pair(scopes){
@@ -85,12 +85,12 @@ test("API v1.7 : vrai HTTPS vérifié, association PC/mobile, scopes, conflit de
   assert.equal((await mobile("/api/bootstrap")).status,404);
   assert.equal((await mobile("/", "GET",undefined,{host:"evil.invalid"})).status,403);
   const restricted=await pair(["activity"]);
-  assert.equal((await mobile("/api/v1/profile")).status,403);assert.equal((await mobile("/api/v1/career")).status,403);
+  assert.equal((await mobile("/api/v1/profile")).status,403);assert.equal((await mobile("/api/v1/approvals")).status,403);assert.equal((await mobile("/api/v1/career")).status,403);
   assert.equal((await mobile("/api/v1/agents")).status,403);
   assert.equal((await mobile("/api/v1/events/read","POST",{through:0},{intent:false})).status,403);
   await admin("/api/mobile/devices/"+restricted.id,"DELETE",{confirm:true});
   assert.equal((await mobile("/api/v1/events")).status,401);
-  const d=await pair(["activity","profile","career","control"]),p=(await mobile("/api/v1/profile")).data;
+  const d=await pair(["activity","profile","career","control","approvals"]),p=(await mobile("/api/v1/profile")).data;
   assert.equal(p.id,"principal");assert.equal(p.version,1);assert.ok(!("cv"in p));
   const other=(await admin("/api/profiles","POST",{label:"Autre fictif",activate:false})).data;
   const c={...emptyCandidate(),skills:[{id:"fixture-skill",name:"SQL",level:3}]};
@@ -109,6 +109,21 @@ test("API v1.7 : vrai HTTPS vérifié, association PC/mobile, scopes, conflit de
   assert.equal((await mobile("/api/v1/alerts/read","POST",{ids:alerts.items.map(a=>a.id)})).status,200);
   await admin("/api/mail/import","POST",{subject:"Entretien fictif",preview:"Proposition d’entretien — CONTENU_PRIVE_FIXTURE",address:"fixture@example.invalid"});
   const career=await mobile("/api/v1/career");assert.equal(career.status,200);assert.ok(career.data.mails.some(x=>x.subject==="Entretien fictif"));assert.ok(!JSON.stringify(career.data).includes("CONTENU_PRIVE_FIXTURE"));assert.ok(!JSON.stringify(career.data).includes("fixture@example.invalid"));
+  assert.equal((await mobile("/api/v1/push")).data.available,false);
+  assert.equal((await mobile("/api/v1/push/subscribe","POST",{confirm:true,subscription:{}})).status,409);
+  const ccv="CV fictif\nExpérience SQL et Docker sur un projet fictif.";
+  const cv=(await admin("/api/profile","PATCH",{cv:ccv,expectedVersion:3})).data.profile;assert.equal(cv.version,4);
+  const j=(await admin("/api/jobs","POST",{title:"Démo SQL Docker",company:"Entreprise fictive",description:"SQL Docker",skills:"SQL, Docker",category:"Bases de données",status:"À étudier",experience:"2 ans"})).data;
+  assert.ok(j.id);await admin("/api/agents/config","POST",{minScore:20,maxDrafts:2});
+  const run=await admin("/api/agents/run","POST",{agent:"cv"});assert.equal(run.status,200);assert.equal(run.data.result.created,1);
+  const ds=(await mobile("/api/v1/approvals")).data.drafts;assert.equal(ds.length,1);
+  const draft=(await mobile("/api/v1/approvals/"+ds[0].id)).data;assert.ok(draft.text);
+  const url="/api/v1/approvals/"+draft.id,prep=(await mobile(url+"/prepare","POST",{confirm:true,decision:"approve",draftDigest:draft.digest,text:draft.text})).data;
+  assert.ok(prep.approvalId);const decision={confirm:true,approvalId:prep.approvalId,decision:prep.decision,digest:prep.digest,text:prep.text};
+  assert.equal((await mobile(url+"/execute","POST",{...decision,text:"Texte changé"})).status,409);
+  assert.equal((await mobile(url+"/execute","POST",decision)).data.state,"saved");
+  assert.equal((await mobile(url+"/execute","POST",decision)).status,409);
+  const boot=(await admin("/api/bootstrap")).data;assert.equal(boot.profile.cv,ccv);assert.equal(boot.jobs.find(x=>x.id===j.id).status,"À étudier");assert.ok(boot.versions.some(x=>x.job_id===j.id));
   assert.equal((await mobile("/api/v1/agents/pause","POST",{paused:true,confirm:true})).data.paused,true);
   assert.equal((await mobile("/api/v1/agents/run","POST",{role:"daily",confirm:true})).status,403);
   assert.equal((await mobile("/api/v1/agents/run","POST",{role:"analyst",confirm:true})).status,202);

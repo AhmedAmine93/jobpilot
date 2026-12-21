@@ -1,8 +1,8 @@
 # JobPilot — cahier des charges du compagnon mobile et des agents locaux
 
-**Référence logicielle : 1.7.0 (dev) · Statut : architecture cible, prototype web mobile livré · 21 décembre 2026**
+**Référence logicielle : 1.8.0 (dev) · Statut : architecture cible, prototype web mobile livré · 21 décembre 2026**
 
-Cette extension du [rapport consolidé](RAPPORT_RESTE_A_FAIRE.md) décrit les lots J à N. Voir le [bilan v1.7.0](AVANCEMENT_V1_7.md) pour le périmètre implémenté. Le premier compagnon est web, sans framework ni dépendance npm ; il ne remplace pas le futur build natif. Le push et le relais distant ne sont pas livrés. Les exemples sont fictifs. L'objectif est de distribuer JobPilot à des utilisateurs indépendants, sans profil, offre, CV, email ou secret préconfiguré.
+Cette extension du [rapport consolidé](RAPPORT_RESTE_A_FAIRE.md) décrit les lots J à N. Voir le [bilan v1.8.0](AVANCEMENT_V1_8.md) pour le périmètre implémenté. Le premier compagnon est web, sans framework ni dépendance npm ; il ne remplace pas le futur build natif. Le Web Push facultatif et la validation locale des CV sont implémentés en 1.8 avec recette simulée pour le service push. Le relais distant et le push natif ne sont pas livrés. Les exemples sont fictifs. L'objectif est de distribuer JobPilot à des utilisateurs indépendants, sans profil, offre, CV, email ou secret préconfiguré.
 
 ## 1. Architecture cible et principes
 

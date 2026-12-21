@@ -152,6 +152,7 @@ async function handle(act,el){const id=el.dataset.id;
  case "mobile-copy":await navigator.clipboard.writeText(state.mobileInvite.secret);toast("Code temporaire copié.");break;
  case "mobile-cancel":if(confirm("Annuler toute invitation en attente ?")){await api("/api/mobile/cancel","POST",{confirm:true});state.mobileInvite=null;await loadCareer("mobile");render();}break;
  case "mobile-confirm":{const comparison=$("#mobile-comparison").value.trim();if(!confirm("Confirmer cet appareil avec les permissions affichées ?"))break;await api("/api/mobile/confirm","POST",{id,comparison,confirm:true});state.mobileInvite=null;await loadCareer("mobile");render();toast("Appareil autorisé. Termine la connexion sur le téléphone.");break;}
+ case "mobile-push-disable":if(confirm("Désactiver les notifications push de cet appareil ?")){await api("/api/mobile/push/"+encodeURIComponent(id),"DELETE",{confirm:true});await loadCareer("mobile");render();toast("Push désactivé sur le PC.");}break;
  case "mobile-revoke":if(confirm("Révoquer cet appareil ? Il perdra immédiatement l’accès au PC.")){await api("/api/mobile/devices/"+encodeURIComponent(id),"DELETE",{confirm:true});await loadCareer("mobile");render();toast("Appareil révoqué.");}break;
  case "queue-refresh":await loadCareer("queue");render();break;
  case "queue-pause":state.queue=await api("/api/queue/config","PATCH",{paused:!state.queue.paused});render();break;

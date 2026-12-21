@@ -19,8 +19,8 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},hidden:false};
  globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
- let version=1,candidate=emptyCandidate();
- const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control"],expiresAt:"2026-12-28T10:00:00Z"};
+ let version=1,candidate=emptyCandidate(),approved=false;
+ const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals"],expiresAt:"2026-12-28T10:00:00Z"};
  const profile=()=>({id:"principal",label:"Profil de test",version,candidate:structuredClone(candidate)});
  globalThis.fetch=async (url,opts)=>{
   if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
@@ -29,6 +29,11 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   if(url==="/api/v1/career")return Response.json({counts:{jobs:1,applications:0},jobs:[{title:"Offre fictive",company:"Entreprise fictive",status:"À étudier"}],mails:[],versions:[],blocks:[]});
   if(url==="/api/v1/profile"&&opts.method==="PATCH"){const b=JSON.parse(opts.body);assert.equal(b.expectedVersion,version);candidate=b.candidate;version++;return Response.json(profile());}
   if(url==="/api/v1/profile")return Response.json(profile());
+  if(url==="/api/v1/push")return Response.json({available:false,reason:"Push désactivé",subscribed:false});
+  if(url==="/api/v1/approvals")return Response.json({drafts:approved?[]:[{id:"draft-ui",title:"Offre fictive",company:"Entreprise fictive",created:"2026-12-21T11:00:00Z"}]});
+  if(url==="/api/v1/approvals/draft-ui")return Response.json({id:"draft-ui",title:"Offre fictive",company:"Entreprise fictive",digest:"digest",text:"CV fictif",aiProposal:"",evidence:[],advice:[],stale:false});
+  if(url==="/api/v1/approvals/draft-ui/prepare"){const b=JSON.parse(opts.body);assert.equal(b.text,"CV fictif relu");return Response.json({approvalId:"a",decision:"approve",digest:"fixed",text:b.text,expiresAt:"2026-12-21T11:05:00Z"});}
+  if(url==="/api/v1/approvals/draft-ui/execute"){const b=JSON.parse(opts.body);assert.equal(b.text,"CV fictif relu");assert.equal(b.digest,"fixed");approved=true;return Response.json({state:"saved",versionId:"v1"});}
   if(url==="/api/v1/agents")return Response.json({counts:{queued:1},tasks:[{id:"t1",role:"analyst",state:"queued",attempt:1,createdAt:"2026-12-21T10:00:00Z"}],paused:false});
   return Response.json({error:"Non prévu"},{status:404});
  };
@@ -42,7 +47,12 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   const field=node("main").walk().find(e=>e.tagName==="LABEL"&&e.textContent==="Nom");assert.ok(field);
   const input=field.walk().find(e=>e.tagName==="INPUT");input.value="SQL";input.listeners.input();
   await click("main","Enregistrer le profil");assert.equal(candidate.skills[0].name,"SQL");assert.equal(version,2);
+  await click("nav","CV");assert.match(node("main").textContent,/Brouillons en attente/);
+  await click("main","Relire");assert.match(node("main").textContent,/Brouillon de CV/);
+  const area=node("main").walk().find(e=>e.tagName==="TEXTAREA");assert.ok(area);area.value="CV fictif relu";area.listeners.input();
+  await click("main","Préparer la validation");assert.match(node("main").textContent,/CV fictif relu/);
+  await click("main","Confirmer définitivement");assert.equal(approved,true);assert.match(node("main").textContent,/Aucun brouillon/);
   await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
-  await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);
+  await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);assert.match(node("main").textContent,/Notifications push/);
  }finally{globalThis.setInterval=interval;}
 });

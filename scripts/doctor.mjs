@@ -3,6 +3,7 @@ import {constants} from "node:fs";
 import net from "node:net";
 import {createSecureContext} from "node:tls";
 import {mobileConfig} from "../lib/mobile-server.mjs";
+import {validSubject} from "../lib/mobile-push.mjs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
@@ -62,6 +63,11 @@ if(process.env.JOBPILOT_MOBILE==="1"){
  try{const c=mobileConfig();createSecureContext({key:c.key,cert:c.cert,minVersion:"TLSv1.2"});const r=await portAvailable(c.port,c.host);add("Compagnon HTTPS",r.ok,r.ok?"Certificat, clé, nom SAN et écoute privée vérifiés ; confiance du téléphone à vérifier séparément.":r.detail);}
  catch{add("Compagnon HTTPS",false,"Configuration invalide : vérifie l’adresse privée, l’origine, le port, les fichiers TLS et le nom SAN.");}
 }else add("Compagnon HTTPS",false,"Désactivé ; application PC autonome disponible.",false);
+if(process.env.JOBPILOT_PUSH==="1"){
+ let installed=false;try{const m=await import("web-push");installed=typeof m.default?.generateRequestDetails==="function";}catch{}
+ const ok=installed&&process.env.JOBPILOT_MOBILE==="1"&&validSubject(process.env.JOBPILOT_PUSH_SUBJECT);
+ add("Push web",ok,ok?"Module de transport et contact VAPID détectés ; aucun appel externe réalisé.":"Active le compagnon, installe web-push et renseigne un contact VAPID valide.");
+}else add("Push web",false,"Désactivé ; journal et alertes locales restent disponibles.",false);
 const data=await dataDirectory();add("Données",data.ok,data.detail);
 const ollama=await localOllama();add("Ollama",ollama,ollama?"Port local détecté, modèle à vérifier dans JobPilot.":"Non détecté ; mode léger disponible.",false);
 const poppler=spawnSync("pdftotext",["-v"],{stdio:"ignore",timeout:3000,windowsHide:true});

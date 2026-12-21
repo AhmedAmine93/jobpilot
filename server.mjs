@@ -23,6 +23,8 @@ import {taskQueue} from "./lib/task-queue.mjs";
 import {notificationRepository} from "./lib/notifications.mjs";
 import {calendarRepository,outlookBusy} from "./lib/calendar.mjs";
 import {replyRepository} from "./lib/replies.mjs";
+import {mobileApprovals} from "./lib/mobile-approvals.mjs";
+import {makePushDriver,pushRepository} from "./lib/mobile-push.mjs";
 import {mobilePairing} from "./lib/mobile-pairing.mjs";
 import {mobileConfig,mobileListener} from "./lib/mobile-server.mjs";
 import {MOBILE_ICONS} from "./lib/mobile-icons.mjs";
@@ -214,6 +216,9 @@ async function aiText(job,mode,profile){
 }
 // The companion uses a separate, optional HTTPS listener with a strict route allowlist.
 const pairing=mobilePairing(db,{activity,profileExists:id=>{try{return profiles.requireProfile(id).id===id;}catch{return false;}}});
+const approvals=mobileApprovals(db,{agents});
+const pushDriver=await makePushDriver({enabled:process.env.JOBPILOT_MOBILE==="1"&&process.env.JOBPILOT_PUSH==="1",subject:process.env.JOBPILOT_PUSH_SUBJECT,getKeys:()=>secrets("mobileVapid"),saveKeys:v=>storeSecret("mobileVapid",v)});
+const mobilePush=pushRepository(db,{driver:pushDriver,seal,unseal,notifications});
 function updateMobileProfile(id,b){
  if(agents.busy())fail("Attends la fin du cycle avant de modifier le profil.",409);
  return transaction(()=>{const q=profiles.updateCandidate(id,b);activity.emit("profile.updated",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.version});return q;});
@@ -227,9 +232,10 @@ function mobileCareer(d){
   mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
-const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},devices:pairing.devices(),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
+const pushTimer=setInterval(()=>{if(companion?.status().enabled)mobilePush.tick().catch(()=>{});else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
+const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer(async(req,res)=>{
  try{
@@ -244,7 +250,8 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);return response(res,201,pairing.invite(b));}
   if(p==="/api/mobile/confirm"&&req.method==="POST"){if(!companion?.status().enabled)fail("Canal HTTPS mobile indisponible.",409);return response(res,200,pairing.confirm(await body(req)));}
   if(p==="/api/mobile/cancel"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme l’annulation de l’invitation.");return response(res,200,pairing.cancel());}
-  if(p.startsWith("/api/mobile/devices/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la révocation de cet appareil.");return response(res,200,pairing.revoke(p.slice("/api/mobile/devices/".length)));}
+  if(p.startsWith("/api/mobile/push/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la désactivation du push.");const id=p.slice("/api/mobile/push/".length);if(!pairing.devices().some(d=>d.id===id))fail("Appareil inconnu.",404);mobilePush.remove(id);return response(res,200,{ok:true});}
+  if(p.startsWith("/api/mobile/devices/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la révocation de cet appareil.");const id=p.slice("/api/mobile/devices/".length);const r=pairing.revoke(id);mobilePush.remove(id);return response(res,200,r);}
   if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit,actor:u.searchParams.get("actor"),eventType:u.searchParams.get("type"),entityId:u.searchParams.get("entityId")}));}
   if(p==="/api/activity/read"&&req.method==="POST"){const b=await body(req);if(b.profileId)profiles.requireProfile(b.profileId);return response(res,200,activity.markRead(b.profileId||null,b.through));}
   if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());

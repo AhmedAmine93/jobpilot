@@ -4,7 +4,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
-## Version 1.7.0 — Assistant carrière local et hybride
+## Version 1.8.0 — Assistant carrière local et hybride
 
 JobPilot est conçu pour une installation **individuelle sur son ordinateur**. Aucun compte JobPilot, GPU, abonnement OpenAI ou serveur distant n'est nécessaire pour le moteur léger. Les connecteurs Internet sont facultatifs. Voir [le guide d'installation](INSTALLATION.md).
 
@@ -66,7 +66,9 @@ Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) 
 
 **Nouveautés 1.7.0 :** prototype de compagnon web mobile installable sur navigateur compatible, canal HTTPS privé séparé et désactivé par défaut, invitations temporaires confirmées sur PC et appareils révocables. Journal et alertes synchronisés, suivi en lecture, édition versionnée du profil lié et contrôle facultatif de quatre agents locaux. Voir [MOBILE.md](MOBILE.md) et [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md). Les tests TLS et API sont réels en environnement de test, pas une recette sur téléphone.
 
-**Extensions non encore disponibles :** builds natifs Android/iOS, push système, QR et association hors réseau privé, écriture calendrier, automatisation générale des dépôts, isolation complète des agents, mesures GPU et benchmark. Les événements locaux existent pour les étapes actuellement prises en charge. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). Le compagnon web nécessite un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
+**Nouveautés 1.8.0 :** validation locale des brouillons CV depuis le compagnon, permission dédiée, autorisation unique à durée courte, refus des brouillons obsolètes et du texte modifié. Web Push facultatif, générique, routage persistant par appareil, regroupement, désabonnement/révocation et traitement borné des refus 429 ; provider et chiffrement testés via substituts. Installer le module optionnel et suivre [PUSH.md](PUSH.md), voir [AVANCEMENT_V1_8.md](AVANCEMENT_V1_8.md). Aucun push n'est activé par défaut.
+
+**Extensions non encore disponibles :** builds natifs Android/iOS, recette push réelle, QR et association hors réseau privé, écriture calendrier, automatisation générale des dépôts, isolation complète des agents, mesures GPU et benchmark. Les événements locaux existent pour les étapes actuellement prises en charge. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). Le compagnon web nécessite un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
 
 ## Ajouter ses données localement
 
@@ -179,7 +181,7 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 
 ### Vérifications
 
-`npm test` : 52 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.7 ajoute les tests d'association, scopes, HTTPS avec certificat temporaire vérifié, révocation, conflits PC/mobile et rendu simulé du compagnon. Le scénario TLS est ignoré si OpenSSL est absent. La v1.6 ajoute les tests de file durable, préférences, agenda et envoi contrôlé (fournisseurs simulés). La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
+`npm test` : 58 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.8 ajoute contrôles d'approbation CV, routage push, permissions/révocation, refus et états incertains, et test du service worker ; pas d'appel réel push ni module installé dans l'environnement de test. La v1.7 ajoute les tests d'association, scopes, HTTPS avec certificat temporaire vérifié, révocation, conflits PC/mobile et rendu simulé du compagnon. Le scénario TLS est ignoré si OpenSSL est absent. La v1.6 ajoute les tests de file durable, préférences, agenda et envoi contrôlé (fournisseurs simulés). La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

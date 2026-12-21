@@ -19,6 +19,11 @@ import {boardSettings,searchSources} from "./lib/sources.mjs";
 import {activityRepository} from "./lib/activity.mjs";
 import {candidateSkillEvidence,candidateSearch} from "./lib/candidate-profile.mjs";
 import {hardwareInfo,HARDWARE_PRESETS} from "./lib/hardware.mjs";
+import {taskQueue} from "./lib/task-queue.mjs";
+import {notificationRepository} from "./lib/notifications.mjs";
+import {calendarRepository,outlookBusy} from "./lib/calendar.mjs";
+import {replyRepository} from "./lib/replies.mjs";
+import {agentContext} from "./lib/agent-contracts.mjs";
 import {gmailService,imapInbox,IMAP_HOSTS} from "./lib/mail-providers.mjs";
 
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +49,7 @@ const event=(id,kind,detail)=>db.prepare("INSERT INTO events(job_id,kind,detail,
 if(!get("initialized")){set("profile",emptyProfile);set("initialized",true);set("importStats",{importedRows:0,duplicates:0});}
 const profiles=profileRepository(db,{get,set,dataDir:DATA});
 const activity=activityRepository(db);
+const notifications=notificationRepository(db,{get,set});
 function transaction(fn){db.exec("SAVEPOINT career_change");try{const result=fn();db.exec("RELEASE career_change");return result;}catch(e){db.exec("ROLLBACK TO career_change; RELEASE career_change");throw e;}}
 const watches=watchRepository({get,set});
 const certifications=certificationRepository(db);
@@ -94,9 +100,9 @@ function patchJob(j,b,actor="candidate"){return transaction(()=>{
  if(j.status!==before){activity.emit(j.status==="Candidature envoyée"?(actor==="connector"?"application.submission.accepted":"application.submission.recorded"):"application.status.updated",{actor,entityKind:"job",entityId:j.id});}
  return j;
  });}
-function oauthConfig(){return {clientId:"",send:false,auto:false,accountType:"consumers",...get("outlookConfig",{})};}
+function oauthConfig(){return {clientId:"",send:false,auto:false,calendar:false,accountType:"consumers",...get("outlookConfig",{})};}
 const authority=()=> "https://login.microsoftonline.com/"+(oauthConfig().accountType==="common"?"common":"consumers")+"/oauth2/v2.0";
-const scopes=()=>["openid","profile","offline_access","https://graph.microsoft.com/User.Read","https://graph.microsoft.com/Mail.Read",...(oauthConfig().send?["https://graph.microsoft.com/Mail.Send"]:[])].join(" ");
+const scopes=()=>["openid","profile","offline_access","https://graph.microsoft.com/User.Read","https://graph.microsoft.com/Mail.Read",...(oauthConfig().send?["https://graph.microsoft.com/Mail.Send"]:[]),...(oauthConfig().calendar?["https://graph.microsoft.com/Calendars.ReadBasic"]:[])].join(" ");
 async function exchange(params){let resp;try{resp=await fetch(authority()+"/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(25000),redirect:"error"});}catch{fail("Impossible de joindre Microsoft.",502);}const d=await resp.json();if(!resp.ok||!d.access_token)fail("Microsoft : autorisation refusée ("+clean(d.error||resp.status,100)+"). Reconnecte le compte si nécessaire.",401);return {...d,expiresAt:Date.now()+Number(d.expires_in||3600)*1000};}
 let refreshInFlight=null;
 let sessionGeneration=0;
@@ -109,6 +115,7 @@ async function outlookToken(force=false){
 async function graph(endpoint,opts={}){
  return graphRequest(endpoint,opts,{token:()=>outlookToken(),refresh:()=>outlookToken(true)});
 }
+const mailById=id=>{if(typeof id!=="string"||id.length>500)return null;const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(id);return row?JSON.parse(row.payload):null;};
 const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(m.id,JSON.stringify(m));
 function mailActivity(mail,prior={}){
  if(prior.id&&prior.category===mail.category)return;
@@ -116,7 +123,7 @@ function mailActivity(mail,prior={}){
  if(types[mail.category])activity.emit(types[mail.category],{actor:"mail",entityKind:"mail",entityId:mail.id,dedup:mail.internetMessageId||mail.id});
 }
 function clearProviderMails(provider){for(const r of db.prepare("SELECT id,payload FROM mails").all()){const m=JSON.parse(r.payload);if(!m.manual&&(m.provider||"outlook")===provider)db.prepare("DELETE FROM mails WHERE id=?").run(r.id);}}
- function clearOutlookMails(){clearProviderMails("outlook");set("lastSync",null);set("syncDetails",null);set("syncError","");}
+ function clearOutlookMails(){calendar.clear("outlook");clearProviderMails("outlook");set("lastSync",null);set("syncDetails",null);set("syncError","");}
 let syncBusy=false;
 async function syncMail(){
  if(syncBusy)return {skipped:true};syncBusy=true;
@@ -136,7 +143,23 @@ async function syncMail(){
  }catch(e){set("syncError",e.message);throw e;}finally{syncBusy=false;}
 }
 function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of messages){const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(m.id),prior=row?JSON.parse(row.payload):{};const mail={...prior,...m,category:classifyMail(m)};putMail(mail);mailActivity(mail,prior);}activity.emit("mail.sync.completed",{actor:"connector"});db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}}
- const gmail=gmailService({get,set,secrets,storeSecret,origin:ORIGIN,persist:persistProviderMails,clear:clearProviderMails});
+ const gmail=gmailService({get,set,secrets,storeSecret,origin:ORIGIN,persist:persistProviderMails,clear:clearProviderMails,clearCalendar:()=>calendar.clear("google")});
+ const calendar=calendarRepository(db,{activity,providers:()=>[{id:"outlook",enabled:oauthConfig().calendar===true,connected:!!get("outlookToken")},{id:"google",enabled:gmail.status().calendar,connected:gmail.status().connected&&gmail.status().calendarGranted}]});
+ let calendarSyncBusy=false;
+ async function syncCalendar(provider){
+  if(calendarSyncBusy)fail("Une consultation calendrier est déjà en cours.",409);
+  if(!["outlook","google"].includes(provider))fail("Fournisseur calendrier inconnu.");
+  if(provider==="outlook"&&(!oauthConfig().calendar||!get("outlookToken")))fail("Autorise la lecture du calendrier Outlook et reconnecte le compte.",403);
+  if(provider==="google"&&(!gmail.status().calendar||!gmail.status().calendarGranted||!gmail.status().connected))fail("Autorise les disponibilités Google et reconnecte le compte.",403);
+  calendarSyncBusy=true;const start=now(),end=new Date(Date.now()+7*86400000).toISOString();
+  try{const snapshot=provider==="outlook"?await outlookBusy(graph,start,end):await gmail.freeBusy(start,end);return calendar.store(provider,snapshot);}
+  catch(e){calendar.clear(provider);activity.emit("calendar.sync.failed",{actor:"calendar",entityKind:"calendar"});throw e;}finally{calendarSyncBusy=false;}
+ }
+ const replies=replyRepository(db,{activity,mailById,activeName:()=>profiles.active().name,account:()=>get("outlookAccountId"),canSend:()=>oauthConfig().send===true&&!!get("outlookToken"),
+  send:async({to,subject,body,accountRef})=>{if(accountRef!==get("outlookAccountId")||!oauthConfig().send||!get("outlookToken"))fail("Compte Outlook non autorisé.",403);
+   return graph("/me/sendMail",{method:"POST",body:JSON.stringify({message:{subject,body:{contentType:"Text",content:body},toRecipients:[{emailAddress:{address:to}}]},saveToSentItems:true})});
+  }});
+ const noticeTimer=setInterval(()=>{try{calendar.reminders();notifications.route();}catch{}},5000);noticeTimer.unref();
  let imapBusy=false;
  const imapStatus=()=>{const c=secrets("imapConfig");return {configured:!!c,provider:c?.provider||"yahoo",user:c?.user||"",auto:!!c?.auto,lastSync:get("imapLastSync"),error:get("imapError","")};};
  async function syncImap(){if(imapBusy)fail("Synchronisation IMAP déjà en cours.",409);const c=secrets("imapConfig");if(!c)fail("Configure IMAP dans Paramètres.",401);imapBusy=true;try{const r=await imapInbox(c);persistProviderMails(r.messages);set("imapLastSync",now());set("imapError","");return {count:r.messages.length,truncated:r.truncated};}catch(e){set("imapError",e.message);throw e;}finally{imapBusy=false;}}
@@ -168,14 +191,16 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")}
  const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
-// A single scheduler sequences permitted provider searches and local workflows.
-const agentTimer=setInterval(async()=>{
- if(agents.busy())return;
+// A single local worker executes persisted tasks, never external writes.
+const queue=taskQueue(db,{run:(role,input,trigger)=>agents.run(role,input,trigger),busy:()=>agents.busy(),activity});
+const workerTimer=setInterval(()=>{queue.execute().catch(()=>{});},1000);workerTimer.unref();
+const agentTimer=setInterval(()=>{
+ if(queue.paused())return;
  const next=watches.due()[0],last=get("watchLastRun");
  if(next&&!watchBusy&&(get("watchCredentials")||get("boards",[]).length)&&!(Date.now()<Date.parse(get("watchPausedUntil","")))&&(!last||Date.now()-Date.parse(last)>=10000)){
-  try{await agents.run("hunter",{presetId:next.id},"planifié");}catch{}
+  try{queue.enqueue("hunter",{presetId:next.id},"scheduled");}catch{}
  }
- if(!agents.busy()&&agents.due())try{await agents.run("daily",{},"planifié");}catch{}
+ if(agents.due())try{queue.enqueue("daily",{},"scheduled");}catch{}
 },60000);agentTimer.unref();
 async function aiText(job,mode,profile){
  const ai=secrets("ai");if(!ai?.key)fail("Configure une clé API OpenAI dans Paramètres.",400);
@@ -194,8 +219,28 @@ const server=http.createServer(async(req,res)=>{
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
    return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
-  if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit}));}
+  if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit,actor:u.searchParams.get("actor"),eventType:u.searchParams.get("type"),entityId:u.searchParams.get("entityId")}));}
   if(p==="/api/activity/read"&&req.method==="POST"){const b=await body(req);if(b.profileId)profiles.requireProfile(b.profileId);return response(res,200,activity.markRead(b.profileId||null,b.through));}
+  if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());
+  if(p==="/api/notifications/preferences"&&req.method==="PATCH"){notifications.configure(await body(req));return response(res,200,notifications.status());}
+  if(p==="/api/notifications/read"&&req.method==="POST"){const b=await body(req);return response(res,200,notifications.read(b.ids));}
+  if(p==="/api/queue"&&req.method==="GET")return response(res,200,queue.status());
+  if(p==="/api/queue/config"&&req.method==="PATCH"){const b=await body(req);return response(res,200,queue.setPaused(b.paused));}
+  if(p==="/api/queue/tasks"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte via les sources configurées.");return response(res,202,queue.enqueue(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
+  if(p.startsWith("/api/queue/tasks/")&&req.method==="POST"){const [id,op]=p.slice("/api/queue/tasks/".length).split("/");const b=await body(req);if(op==="cancel")return response(res,200,queue.cancel(id));if(op==="retry")return response(res,202,queue.retry(id,b.confirm));}
+  if(p==="/api/calendar"&&req.method==="GET")return response(res,200,calendar.status());
+  if(p==="/api/calendar/blocks"&&req.method==="POST")return response(res,201,calendar.add(await body(req)));
+  if(p.startsWith("/api/calendar/blocks/")&&req.method==="DELETE")return response(res,200,calendar.remove(p.slice("/api/calendar/blocks/".length)));
+  if(p==="/api/calendar/check"&&req.method==="POST"){const b=await body(req);const ctx=agentContext("calendar",{check:()=>calendar.check(b)});return response(res,200,ctx.call("check"));}
+  if(p==="/api/calendar/sync"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme la lecture des disponibilités de ton agenda principal.");const ctx=agentContext("calendar",{sync:()=>syncCalendar(b.provider)});return response(res,200,await ctx.call("sync"));}
+  if(p==="/api/replies"&&req.method==="GET")return response(res,200,{drafts:replies.list()});
+  if(p==="/api/replies"&&req.method==="POST"){const b=await body(req);const ctx=agentContext("reply",{prepare:()=>replies.create(b.mailId)});return response(res,201,ctx.call("prepare"));}
+  if(p.startsWith("/api/replies/")){const [id,op]=p.slice("/api/replies/".length).split("/");
+   if(req.method==="GET"&&!op)return response(res,200,replies.detail(id));if(req.method==="PATCH"&&!op)return response(res,200,replies.edit(id,await body(req)));
+   if(req.method==="POST"&&op==="discard"){const b=await body(req);return response(res,200,replies.discard(id,b.confirm));}
+   if(req.method==="POST"&&op==="approval")return response(res,201,replies.approval(id,await body(req)));
+   if(req.method==="POST"&&op==="send")return response(res,200,await replies.execute(id,await body(req)));
+  }
   if(p==="/api/candidate"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));return response(res,200,{profileId:q.id,version:q.version,candidate:q.candidate});}
   if(p==="/api/candidate"&&req.method==="PATCH"){
    if(agents.busy())fail("Attends la fin du cycle avant de modifier le profil.",409);
@@ -220,7 +265,7 @@ const server=http.createServer(async(req,res)=>{
    if(p==="/api/inference/models"&&req.method==="POST")return response(res,200,{models:await inference.models()});
    if(p==="/api/agents/status"&&req.method==="GET")return response(res,200,agents.status());
   if(p==="/api/agents/config"&&req.method==="POST"){const b=await body(req);const settings=agents.configure(b);set("hardwarePreset","custom");return response(res,200,{settings});}
-  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await agents.run(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
+  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await queue.runNow(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
   if(p.startsWith("/api/agents/drafts/")){
    const [id,operation]=p.slice("/api/agents/drafts/".length).split("/");
    if(req.method==="GET"&&!operation)return response(res,200,agents.draftDetail(id));
@@ -286,10 +331,10 @@ const server=http.createServer(async(req,res)=>{
     storeSecret("imapConfig",{provider,user,password,auto:b.auto===true});return response(res,200,imapStatus());
    }
    if(p==="/api/imap/sync"&&req.method==="POST")return response(res,200,await syncImap());
-   if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId||""))fail("ID d'application Microsoft (GUID) invalide");const old=oauthConfig(),accountType=b.accountType==="common"?"common":"consumers";if(old.clientId!==b.clientId||old.send!==Boolean(b.send)||old.accountType!==accountType){if(syncBusy||refreshInFlight)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto),accountType});return response(res,200,{ok:true});}
+   if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId||""))fail("ID d'application Microsoft (GUID) invalide");const old=oauthConfig(),accountType=b.accountType==="common"?"common":"consumers";if(old.clientId!==b.clientId||old.send!==Boolean(b.send)||old.calendar!==Boolean(b.calendar)||old.accountType!==accountType){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);calendar.clear("outlook");}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto),calendar:Boolean(b.calendar),accountType});return response(res,200,{ok:true});}
   if(p==="/api/outlook/connect"&&req.method==="POST"){if(!oauthConfig().clientId)fail("Configure d'abord l'ID d'application Microsoft");oauth.clear();const state=randomBytes(32).toString("base64url"),verifier=randomBytes(48).toString("base64url");oauth.set(state,{verifier,exp:Date.now()+10*60*1000,generation:sessionGeneration});const q=new URLSearchParams({client_id:oauthConfig().clientId,response_type:"code",redirect_uri:ORIGIN+"/oauth/callback",response_mode:"query",scope:scopes(),state,code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",prompt:"select_account"});return response(res,200,{url:authority()+"/authorize?"+q});}
-  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now()||x.generation!==sessionGeneration)fail("Session de connexion expirée",401);if(u.searchParams.get("error")||!u.searchParams.get("code"))fail("Autorisation Microsoft non accordée.");const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});const {data}=await graphRequest("/me?$select=id,displayName,mail,userPrincipalName",{}, {token:async()=>token.access_token});if(!data.id)fail("Identité Microsoft non vérifiée.",502);if(x.generation!==sessionGeneration||syncBusy||refreshInFlight)fail("Session modifiée. Reconnecte Outlook.",409);if(get("outlookAccountId")?get("outlookAccountId")!==data.id:normalize(get("outlookAccount",""))!==normalize(data.mail||data.userPrincipalName||data.displayName))clearOutlookMails();sessionGeneration++;storeSecret("outlookToken",token);set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);set("outlookAccountId",data.id);res.writeHead(303,{Location:"/#mail","Referrer-Policy":"no-referrer"});return res.end();}
-  if(p==="/api/outlook/disconnect"&&req.method==="POST"){if(syncBusy||refreshInFlight)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);set("outlookAccount",null);set("outlookAccountId",null);clearOutlookMails();return response(res,200,{ok:true});}
+  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now()||x.generation!==sessionGeneration)fail("Session de connexion expirée",401);if(u.searchParams.get("error")||!u.searchParams.get("code"))fail("Autorisation Microsoft non accordée.");const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});const {data}=await graphRequest("/me?$select=id,displayName,mail,userPrincipalName",{}, {token:async()=>token.access_token});if(!data.id)fail("Identité Microsoft non vérifiée.",502);if(x.generation!==sessionGeneration||syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Session modifiée. Reconnecte Outlook.",409);if(get("outlookAccountId")?get("outlookAccountId")!==data.id:normalize(get("outlookAccount",""))!==normalize(data.mail||data.userPrincipalName||data.displayName))clearOutlookMails();calendar.clear("outlook");sessionGeneration++;storeSecret("outlookToken",token);set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);set("outlookAccountId",data.id);res.writeHead(303,{Location:"/#mail","Referrer-Policy":"no-referrer"});return res.end();}
+  if(p==="/api/outlook/disconnect"&&req.method==="POST"){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);set("outlookAccount",null);set("outlookAccountId",null);clearOutlookMails();return response(res,200,{ok:true});}
   if(p==="/api/outlook/test"&&req.method==="POST"){const {data}=await graph("/me?$select=id,displayName,mail,userPrincipalName");return response(res,200,{ok:true,account:data.mail||data.userPrincipalName||data.displayName});}
   if(p==="/api/outlook/sync"&&req.method==="POST")return response(res,200,await syncMail());
   if(p==="/api/mail"&&req.method==="GET"){const jobs=allJobs();const messages=db.prepare("SELECT payload FROM mails").all().map(x=>JSON.parse(x.payload)).map(m=>({...m,suggestions:matchMail(m,jobs)})).sort((a,b)=>String(b.received).localeCompare(String(a.received)));return response(res,200,{messages,lastSync:get("lastSync")});}
@@ -310,7 +355,7 @@ const server=http.createServer(async(req,res)=>{
    db.prepare("INSERT INTO sends VALUES(?,?,?)").run(sendId,"tentative",now());
    try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

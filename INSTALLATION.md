@@ -1,8 +1,10 @@
-# Installer, configurer et lancer JobPilot 1.5.0
+# Installer, configurer et lancer JobPilot 1.6.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
 **Nouveautés PC en 1.5.0 :** ouvrir « Profil professionnel » pour renseigner les compétences (0–5), expériences, diplômes et certifications, puis enregistrer. L'action « Créer une veille depuis le profil enregistré » prépare une recherche non planifiée, sans appel externe. Dans « Activité », les étapes enregistrées sont actualisées toutes les quatre secondes lorsque la page est visible. Dans « Agents IA », choisir un préréglage matériel : il applique les limites de contexte et de travail au moteur de règles, désactive les appels automatiques OpenAI et ne télécharge aucun modèle. Le mode local Ollama et hybride restent configurables séparément. Les données existantes sont conservées ; une sauvegarde préalable reste recommandée.
+
+**Nouveautés PC en 1.6.0 :** utiliser « File des agents » pour suivre, suspendre, annuler les tâches en attente ou relancer une tâche interrompue (maximum trois tentatives). « Notifications » permet de choisir les types d’événements, la fréquence et les heures silencieuses. « Agenda » vérifie les conflits d’horaires à partir des calendriers principaux synchronisés et des créneaux saisis localement. « Réponses » centralise les brouillons préparés depuis Messagerie ; relire et enregistrer le texte avant toute autorisation d’envoi Outlook. Le moteur de règles fonctionne toujours sans clé ni modèle.
 
 **Compagnon mobile :** Android/iOS, association sécurisée, notifications push et édition à distance restent prévus dans [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md). Ne pas exposer le port du serveur sur Internet pour tenter de le relier à un téléphone. Les agents locaux ont besoin d'un hôte en fonctionnement.
 
@@ -39,7 +41,7 @@ git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.
 cd jobpilot
 ```
 
-La branche `dev` contient la version 1.5.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
+La branche `dev` contient la version 1.6.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
 
 **Option B — sans Git.** Sur [la branche dev](https://github.com/AhmedAmine93/jobpilot/tree/dev), cliquer sur **Code → Download ZIP**. Décompresser dans un dossier personnel accessible (par exemple Documents), puis ouvrir le dossier contenant `package.json`, `server.mjs` et `Lancer-JobPilot.bat`. Ne pas démarrer depuis l'intérieur du ZIP.
 
@@ -183,6 +185,8 @@ Toutes les autorisations sont propres à l'utilisateur. Les messages sont class�
 
 Dans [Microsoft Entra](https://entra.microsoft.com/), créer une inscription d'application compatible (compte personnel ou professionnel selon le besoin), en suivant la [documentation Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) ; utiliser la redirection mobile/bureau `http://localhost:4375/oauth/callback` et permissions déléguées User.Read, Mail.Read. Mail.Send est facultatif et nécessite une autorisation séparée. Copier uniquement l'ID client (ID d'application) dans **Paramètres → Microsoft Outlook**, choisir le type de compte, enregistrer, puis cliquer sur Se connecter à Microsoft. Une fois autorisé, ouvrir **Messagerie → Synchroniser Outlook**. Activer la lecture planifiée seulement si souhaité. L'envoi n'est réalisé qu'après validation explicite du contenu, du destinataire et de la pièce jointe.
 
+Pour consulter les disponibilités Outlook, ajouter la permission déléguée `Calendars.ReadBasic` ([documentation Graph](https://learn.microsoft.com/en-us/graph/api/calendar-list-calendarview?view=graph-rest-1.0)), activer l’option calendrier dans les paramètres Outlook, enregistrer puis reconnecter le compte. La consultation se lance dans Agenda, sur les sept prochains jours. Seules les plages occupées sont conservées ; les agendas secondaires ne sont pas consultés.
+
 ### Gmail
 
 1. Dans [Google Cloud Console](https://console.cloud.google.com/), créer un projet individuel et activer Gmail API.
@@ -190,6 +194,8 @@ Dans [Microsoft Entra](https://entra.microsoft.com/), créer une inscription d'a
 3. Créer un client OAuth 2.0 de type **Application Web**, URI autorisée : `http://localhost:4375/oauth/gmail/callback` (adapter si le port est modifié).
 4. Saisir l'ID client et le secret dans Paramètres > Gmail, puis cliquer sur Connecter Gmail. Consentir à la scope de lecture `gmail.readonly`.
 5. Dans Messagerie, synchroniser Gmail ou activer la synchronisation automatique toutes les 15 minutes.
+
+Pour consulter les disponibilités Google, activer également Google Calendar API dans Google Cloud Console, autoriser la scope `https://www.googleapis.com/auth/calendar.freebusy` ([documentation FreeBusy](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)), activer l’option calendrier dans JobPilot et reconnecter le compte. Dans Agenda, cliquer sur « Consulter 7 jours ». Les permissions supplémentaires sont facultatives. La vérification ne déclare pas de disponibilité certaine : une lecture doit être complète, couvrir le créneau et dater de moins de 15 minutes. Aucun rendez-vous n’est créé sur les agendas externes.
 
 Les connexions sont locales ; le client OAuth et les jetons ne figurent pas dans un export JSON. Consulter [la documentation Google](https://developers.google.com/workspace/gmail/api/auth/web-server). Pour révoquer complètement l'autorisation, retirer l'application du compte Google en plus de la déconnexion locale. Une distribution grand public avec identifiants OAuth communs nécessiterait de satisfaire les obligations de consentement et de vérification Google. Cette première version permet uniquement la configuration individuelle.
 

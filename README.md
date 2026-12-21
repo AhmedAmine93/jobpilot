@@ -4,7 +4,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
-## Version 1.5.0 — Assistant carrière local et hybride
+## Version 1.6.0 — Assistant carrière local et hybride
 
 JobPilot est conçu pour une installation **individuelle sur son ordinateur**. Aucun compte JobPilot, GPU, abonnement OpenAI ou serveur distant n'est nécessaire pour le moteur léger. Les connecteurs Internet sont facultatifs. Voir [le guide d'installation](INSTALLATION.md).
 
@@ -62,7 +62,9 @@ Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) 
 
 **Nouveautés 1.5.0 :** profil professionnel versionné sur PC (compétences 0–5, expériences, diplômes et certifications liés), critères réutilisables en veille, couverture du profil déclaratif distincte de celle du CV source, journal d'activité persistant et préréglages matériels en mode règles. Le dispatch des sept agents actuels est limité à des capacités fixes côté serveur. Voir le [bilan de l'itération](AVANCEMENT_V1_5.md).
 
-**Extensions non encore disponibles :** compagnon Android/iOS, push, association distante sécurisée, véritable lecture calendrier, automatisation générale des dépôts, isolation complète des agents, mesures GPU et benchmark. Les événements locaux existent pour les étapes actuellement prises en charge. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). L'application mobile sera associée à un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
+**Nouveautés 1.6.0 :** file SQLite persistante à priorité (un agent à la fois, pause, annulation avant démarrage, reprise manuelle), préférences de notifications locales et heures silencieuses, filtres d’activité, brouillons de réponse aux recruteurs avec autorisation d’envoi à usage unique depuis Outlook, consultation facultative des disponibilités des agendas principaux Google/Outlook et rappels locaux d’entretien. Voir le [bilan 1.6](AVANCEMENT_V1_6.md) et le [guide](INSTALLATION.md). Les tâches en attente utilisent le profil courant à leur démarrage. Aucun accès calendrier ni envoi automatique n’est activé par défaut.
+
+**Extensions non encore disponibles :** compagnon Android/iOS, push, association distante sécurisée, écriture calendrier, automatisation générale des dépôts, isolation complète des agents, mesures GPU et benchmark. Les événements locaux existent pour les étapes actuellement prises en charge. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). L'application mobile sera associée à un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
 
 ## Ajouter ses données localement
 
@@ -175,7 +177,7 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 
 ### Vérifications
 
-`npm test` : 41 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
+`npm test` : 48 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.6 ajoute les tests de file durable, préférences, agenda et envoi contrôlé (fournisseurs simulés). La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

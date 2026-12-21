@@ -21,6 +21,7 @@ import {agentEngine} from "./lib/agents.mjs";
 import {inferenceService} from "./lib/inference.mjs";
 import {franceTravailClient} from "./lib/france-travail.mjs";
 import {offerIndex,mergeSources,sourcesOf} from "./lib/job-identity.mjs";
+import {verifyJobAvailability,verificationContext,sourceSignature,applyVerification,observeSearchResult,CLOSED_AVAILABILITY} from "./lib/offer-health.mjs";
 import {boardSettings,searchSources} from "./lib/sources.mjs";
 import {activityRepository} from "./lib/activity.mjs";
 import {candidateSkillEvidence,candidateSearch} from "./lib/candidate-profile.mjs";
@@ -97,7 +98,7 @@ function requiredJob(id){const j=jobById(id);if(!j)fail("Offre introuvable",404)
 function importJobs(rows){
  if(!Array.isArray(rows)||rows.length>3000)fail("Fournis une liste de 1 à 3 000 offres.");
  const index=offerIndex(allJobs());
- let added=0,duplicates=0,invalid=0;db.exec("BEGIN");try{
+ let added=0,duplicates=0,invalid=0,conflicts=0;const conflictDetails=[];db.exec("BEGIN");try{
   for(const row of rows){if(!row||typeof row!=="object"){invalid++;continue;}
    const title=clean(row.title,300),company=clean(row.company,200),location=clean(row.location,200);if(!title||!company){invalid++;continue;}
    const url=safeUrl(row.url);
@@ -105,15 +106,18 @@ function importJobs(rows){
    if(row.published)j.published=clean(row.published,50);
    if(row.sourceId)j.sourceId=clean(row.sourceId,150);
     if(Array.isArray(row.selectionUnknown))j.selectionUnknown=row.selectionUnknown.slice(0,10).map(x=>clean(x,100));
-   j.sources=sourcesOf({...j,sources:row.sources});
+   j.sources=sourcesOf({...j,providerRef:row.providerRef,sources:row.sources});
    // Keep the existing record and all candidate-side fields; only add source references.
-   const match=index.find(j);
-   if(match){duplicates++;match.sources=mergeSources(match,j);putJob(match);index.add(match);continue;}
+   const {match,ambiguous,candidateCount}=index.inspect(j);
+   if(ambiguous){conflicts++;if(conflictDetails.length<10)conflictDetails.push({title,company,candidateCount});continue;}
+   if(match){duplicates++;const before=sourceSignature(match);match.sources=mergeSources(match,j);
+    if(before!==sourceSignature(match)&&match.health&&match.availability!=="À revérifier"){match.availability="À revérifier";event(match.id,"availability","Références ajoutées : vérification à actualiser.");activity.emit("offer.availability.review",{actor:"connector",entityKind:"job",entityId:match.id});}
+    putJob(match);index.add(match);continue;}
    if(Array.isArray(row.selectionTrace))j.selectionTrace=row.selectionTrace.slice(0,10).filter(x=>x&&["matched","unknown","excluded"].includes(x.status)).map(x=>({label:clean(x.label,100),status:x.status,found:x.found==null?null:clean(x.found,200),expected:clean(x.expected,200)}));
    putJob(j);activity.emit("offer.discovered",{actor:"connector",entityKind:"job",entityId:j.id,dedup:j.id});index.add(j);added++;
   }
-  const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates});db.exec("COMMIT");
- }catch(e){db.exec("ROLLBACK");throw e;}return {added,duplicates,invalid};
+  const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates,conflicts:(prev.conflicts||0)+conflicts});db.exec("COMMIT");
+ }catch(e){db.exec("ROLLBACK");throw e;}return {added,duplicates,invalid,conflicts,...(conflicts?{conflictDetails}:{})};
 }
 async function body(req){let size=0,buf=[];for await(const chunk of req){size+=chunk.length;if(size>6_000_000)fail("Requête trop volumineuse",413);buf.push(chunk);}try{return JSON.parse(Buffer.concat(buf).toString("utf8")||"{}");}catch{fail("JSON invalide");}}
 function patchJob(j,b,actor="candidate"){return transaction(()=>{
@@ -191,23 +195,60 @@ function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of mess
  async function syncImap(){if(imapBusy)fail("Synchronisation IMAP déjà en cours.",409);const c=secrets("imapConfig");if(!c)fail("Configure IMAP dans Paramètres.",401);imapBusy=true;try{const r=await imapInbox(c);persistProviderMails(r.messages);set("imapLastSync",now());set("imapError","");return {count:r.messages.length,truncated:r.truncated};}catch(e){set("imapError",e.message);throw e;}finally{imapBusy=false;}}
  const otherMailTimer=setInterval(()=>{if(gmail.status().auto&&gmail.status().connected)gmail.sync().catch(()=>{});if(imapStatus().auto&&imapStatus().configured)syncImap().catch(()=>{});},15*60*1000);otherMailTimer.unref();
  const timer=setInterval(()=>{if(oauthConfig().auto&&get("outlookToken"))syncMail().catch(()=>{});},5*60*1000);timer.unref();
-let watchBusy=false;
+let watchBusy=false,healthBusy=false,healthLastAt=0;
+const healthProviderPause=new Map();
 const franceTravail=franceTravailClient({credentials:()=>secrets("franceTravailCredentials")});
 const watchConfigured=()=>Boolean(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length);
 function publicWatch(){return {...watches.selected(),configured:watchConfigured(),franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
 async function runWatch(input,autoImport=false){
- if(watchBusy)fail("Une recherche est déjà en cours.",409);
+ if(watchBusy||healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
  const credentials=secrets("watchCredentials"),preset=watches.requirePreset(input.id),q=watchSettings(preset);
  if(!watchConfigured()||!q.keywords)fail("Configure une source et les mots-clés dans Veille.");
  const last=get("watchLastRun");
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,franceTravail:get("franceTravailCredentials")?franceTravail:null,boards:get("boards",[]),query:q});
+ try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,franceTravail:get("franceTravailCredentials")?franceTravail:null,boards:get("boards",[]),query:q,providerPause:healthProviderPause});
   const stats=autoImport?importJobs(result.results):null;
-  watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,...(stats||{}),autoImport},lastError:""});
+  markSearchObservations(result.results);
+  watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,sourceConflicts:result.conflicts,...(stats||{}),autoImport},lastError:""});
   activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id});return {...result,stats,presetId:preset.id};
  }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id});watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
+}
+function markSearchObservations(incoming){
+ const index=offerIndex(allJobs()),at=now();
+ transaction(()=>{for(const row of incoming){
+  const match=index.find(row);if(!match)continue;
+  const j=requiredJob(match.id),next=observeSearchResult(j,row,at);
+  if(next.availability!==j.availability){event(j.id,"availability","Annonce revue dans une recherche : vérifier de nouveau la source.");activity.emit("offer.availability.review",{actor:"hunter",entityKind:"job",entityId:j.id});}
+  putJob(next);index.add(next);
+ }});
+}
+async function checkJobAvailability(b){
+ if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(k=>!["ids","confirm"].includes(k))||b.confirm!==true||!Array.isArray(b.ids)||!b.ids.length||b.ids.length>5||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>typeof id!=="string"||!id||id.length>100))fail("Confirme de 1 à 5 identifiants d’offres distincts.");
+ if(watchBusy||healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
+ if(Date.now()-healthLastAt<10000)fail("Attends dix secondes avant une nouvelle vérification.",429);
+ const list=b.ids.map(requiredJob);
+ const context=verificationContext(8,healthProviderPause),boards=get("boards",[]),ft=get("franceTravailCredentials")?franceTravail:null,results=[];
+ healthBusy=true;healthLastAt=Date.now();
+ try{
+  for(const snapshot of list){
+   const report=await verifyJobAvailability(snapshot,{boards,franceTravail:ft,context});
+   const current=jobById(snapshot.id);
+   if(!current||sourceSignature(current)!==sourceSignature(snapshot)){results.push({id:snapshot.id,title:snapshot.title,skipped:true,reason:"Références modifiées pendant la vérification."});continue;}
+   const j=applyVerification(current,report);
+   transaction(()=>{
+    putJob(j);event(j.id,"availability","Vérification de la source : "+report.availability+" ("+report.checkedAt+").");
+    activity.emit("offer.availability.checked",{actor:"hunter",entityKind:"job",entityId:j.id,dedup:report.checkedAt});
+    if(current.availability!==j.availability){
+     const type=CLOSED_AVAILABILITY.includes(j.availability)?"offer.availability.unavailable":j.availability==="Consultable"?"offer.availability.restored":"offer.availability.review";
+     activity.emit(type,{actor:"hunter",entityKind:"job",entityId:j.id,dedup:report.checkedAt});
+    }
+   });
+   results.push({id:j.id,title:j.title,availability:j.availability,report});
+  }
+  return {results,remainingChecks:context.remaining};
+ }finally{healthBusy=false;}
 }
 const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")});
  function mailReport(){
@@ -261,7 +302,7 @@ function mobileCareer(d){
  const mails=db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)).filter(m=>m.category&&m.category!=="Autre").sort((a,b)=>String(b.received||"").localeCompare(String(a.received||""))).slice(0,40).map(m=>({id:m.id,subject:clean(m.subject,300),category:m.category,received:m.received||""}));
  const versions=db.prepare("SELECT id,job_id,label,created FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(d.profileId);
  return {counts:{jobs:jobs.length,applications:jobs.filter(j=>j.appliedAt||["Candidature envoyée","Réponse reçue","Entretien","Offre reçue","Refus"].includes(j.status)).length},
-  jobs:jobs.sort(byRecent).slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:j.status,appliedAt:j.appliedAt||""})),
+  jobs:jobs.sort(byRecent).slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:j.status,availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:j.appliedAt||""})),
   mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
 }
 let companion=null,companionConfigError=null;
@@ -335,7 +376,7 @@ const server=http.createServer(async(req,res)=>{
    return response(res,200,{profileId:q.id,version:q.version,candidate:q.candidate});
   }
   if(p==="/api/candidate/search"&&req.method==="POST"){
-   if(watchBusy||agents.busy())fail("Attends la fin de la recherche ou du cycle.",409);
+   if(watchBusy||healthBusy||agents.busy())fail("Attends la fin de la recherche ou du cycle.",409);
    const b=await body(req),q=profiles.requireProfile(b.profileId);if(q.version!==b.expectedVersion)fail("Profil modifié : recharge-le.",409);
    return response(res,201,watches.save(candidateSearch(q)));
   }
@@ -400,11 +441,12 @@ const server=http.createServer(async(req,res)=>{
    const ctx=agentContext("skills",{planLearning:()=>p.endsWith("/preview")?learning.preview(q.id,b):learning.save(q.id,b)});
    return response(res,p.endsWith("/preview")?200:201,ctx.call("planLearning"));
   }
-  if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
+  if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};const existing=offerIndex(allJobs()).inspect(j);if(existing.ambiguous)fail("Plusieurs offres correspondent à ces références. Vérifie les liens avant d’ajouter.",409);if(existing.match)return response(res,200,{...existing.match,duplicate:true});transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
+  if(p==="/api/jobs/availability/check"&&req.method==="POST"){const b=await body(req),ctx=agentContext("hunter",{checkAvailability:()=>checkJobAvailability(b)});return response(res,200,await ctx.call("checkAvailability"));}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
-  if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
+  if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
   if(p==="/api/watch/france-travail"&&req.method==="POST"){
-   if(watchBusy)fail("Attends la fin de la recherche.",409);
+   if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);
    const b=await body(req);
    if(b.remove===true){storeSecret("franceTravailCredentials",null);franceTravail.clear();if(!watchConfigured())watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
    const clientId=clean(b.clientId,250),clientSecret=clean(b.clientSecret,500);
@@ -413,7 +455,7 @@ const server=http.createServer(async(req,res)=>{
    return response(res,200,publicWatch());
   }
    if(p==="/api/watch/config"&&req.method==="POST"){
-   if(watchBusy)fail("Attends la fin de la recherche.",409);
+   if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);
    const b=await body(req);if(b.remove){storeSecret("watchCredentials",null);if(!watchConfigured())watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
    const previous=secrets("watchCredentials"),appId=clean(b.appId,150)||previous?.appId,appKey=clean(b.appKey,250)||previous?.appKey,q=watchSettings({...b.create===true?{}:watches.requirePreset(b.id),...b});
    if((b.appId||b.appKey)&&(!appId||!appKey))fail("App ID et App Key requis.");
@@ -423,7 +465,7 @@ const server=http.createServer(async(req,res)=>{
    return response(res,200,publicWatch());
   }
   if(p==="/api/watch/select"&&req.method==="POST"){const b=await body(req);watches.select(b.id);return response(res,200,publicWatch());}
-  if(p==="/api/watch/delete"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req);watches.remove(b.id);return response(res,200,publicWatch());}
+  if(p==="/api/watch/delete"&&req.method==="POST"){if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);const b=await body(req);watches.remove(b.id);return response(res,200,publicWatch());}
   if(p==="/api/watch/search"&&req.method==="POST"){const b=await body(req);return response(res,200,await runWatch(b,b.import===true));}
   if(p.startsWith("/api/jobs/")&&req.method==="PATCH"){return response(res,200,patchJob(requiredJob(decodeURIComponent(p.slice(10))),await body(req)));}
   if(p.startsWith("/api/analysis/")&&req.method==="GET"){const j=requiredJob(decodeURIComponent(p.slice(14))),profile=profiles.requireProfile(u.searchParams.get("profileId")),cv=profile.cv;return response(res,200,{...recommend(j,cv),...candidateSkillEvidence(profile,j),cv:makeCV(j,cv),letter:makeLetter(j,cv,"candidature",profile.name),followup:makeLetter(j,cv,"relance",profile.name),profileId:profile.id,profileLabel:profile.label,profileOptions:profiles.compare(j)});}

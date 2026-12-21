@@ -28,4 +28,31 @@ Pas de scraping derrière connexion ni contournement de CAPTCHA, pas de comptage
 
 Chaque critère actif expose son seuil, la valeur détectée et son état (compatible, non compatible, inconnu). Le filtre strict exclut aussi les informations inconnues. L'expérience structurée ou textuelle est indicative (mois convertis en années). Le salaire annuel annoncé ou le mensuel explicitement annoncé est comparé au minimum demandé ; conversion mensuelle sur 12 mois, sauf mention explicite de 13 ou 14 mois, sans convertir TJM ou taux horaire. Une date d'actualisation n'est pas une date de publication. Les informations inconnues restent à vérifier, pas à inventer.
 
-La déduplication privilégie l'identifiant propre à la source ou le lien direct canonique sans paramètres publicitaires. Deux références distinctes ne sont pas fusionnées sur le seul titre, entreprise et lieu ; une ancienne importation sans aucun identifiant ni URL utilise un rapprochement textuel minimal. Les références supplémentaires sont associées à la fiche existante, sans écraser notes, dates, statut, CV ni historique. Les doublons non identifiables (par exemple deux liens d'agrégateurs sans référence commune) peuvent subsister ; vérifier avant de candidater. Le score de compatibilité CV reste un indice local, différent d'un score ATS externe garanti.
+La déduplication privilégie l'identifiant propre à la source ou le lien direct canonique sans paramètres publicitaires. Deux références distinctes ne sont pas fusionnées sur le seul titre, entreprise et lieu ; une ancienne importation sans identifiant ni URL exploitable n’est rapprochée que sur des données descriptives suffisamment précises et identiques. Une URL de recherche ou une page générique ne constitue pas un identifiant de poste. Les fragments potentiellement identifiants sont conservés. En cas de plusieurs correspondances compatibles, la ligne est mise de côté dans le rapport de conflit, sans fusion ni création automatique. Les références supplémentaires sont associées à la fiche existante, sans écraser notes, dates, statut, CV ni historique. Les doublons non identifiables (par exemple deux liens d'agrégateurs sans référence commune) peuvent subsister ; vérifier avant de candidater. Le score de compatibilité CV reste un indice local, différent d'un score ATS externe garanti.
+
+
+## Disponibilité des annonces (2.4)
+
+Le bouton **Vérifier la disponibilité** dans une fiche et **Vérifier des annonces** dans la liste permettent de contrôler une à cinq annonces, après confirmation. Le contrôle utilise exclusivement une référence structurée et un fournisseur configuré :
+
+- France Travail : détail par identifiant via le même client OAuth autorisé ; aucun accès sans clé configurée.
+- Greenhouse : détail du poste via le tableau configuré, et date limite si une échéance explicite valide est fournie.
+- Lever : détail par identifiant sur l'instance globale ou européenne correctement associée. La recherche parcourt jusqu'à trois pages de 100 entrées selon le paramètre de pages et expose les échecs partiels ou pages répétées.
+- Adzuna et les liens externes : pas de contrôle de détail automatique dans cet incrément. Les observations positives d'une recherche serveur, notamment planifiée, sont mémorisées pour les annonces existantes ou importées automatiquement ; elles ne prouvent pas la disponibilité finale et une absence dans la recherche ne signifie jamais un retrait.
+
+Le contrôle par détail utilise GET, domaines et paramètres bornés, sans redirection ; aucun lien importé n'est interrogé. Les références ATS anciennes sont utilisables uniquement si un seul tableau configuré correspond à leur identifiant et libellé. Une même référence est contrôlée une seule fois par lot, avec au plus huit contrôles logiques distants et dix secondes entre lots. Les réponses 429 mettent le fournisseur ATS en pause partagée par recherche et contrôle en mémoire, avec Retry-After ; France Travail conserve sa protection OAuth et quota.
+
+| État | Signification |
+|---|---|
+| Consultable | Au moins une API a renvoyé la référence attendue. Ne garantit pas la possibilité de candidater. |
+| Retirée présumée | Toutes les références connues contrôlées sont indisponibles (404/410 ou échéance explicite dépassée), aucune référence inconnue. Ce n'est pas une preuve de clôture par l'employeur. |
+| Date limite dépassée | Toutes les références fournissent une échéance explicite dépassée. |
+| Non confirmée | Vérification incomplète ou impossible (source non couverte, quota, erreur réseau/autorisation, format inattendu, etc.). |
+| À revérifier | Pas de vérification récente/exploitable, références ajoutées ou annonce revue après un retrait présumé. |
+
+Une nouvelle observation ne change pas un statut de candidature ; les agents de classement et de préparation de CV excluent les annonces présumées retirées ou à échéance dépassée jusqu'à un nouveau contrôle. Le candidat choisit les actions explicites. Le journal et l'historique des vingt dernières vérifications gardent les dates et états ; la PWA affiche l'état et la dernière date de vérification en lecture seule. Pas de contrôle automatique périodique des détails, ni de scraping ou de dépôt externe. Les données fournisseur ont été testées en simulation, pas avec les vrais comptes.
+
+Documentation des points d'accès :
+- [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
+- [Lever Postings API](https://github.com/Lever/postings-api)
+- [Portail développeurs France Travail](https://francetravail.io/data/api)

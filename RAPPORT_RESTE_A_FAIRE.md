@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 2.3.0 (branches dev et main)** · **Date : 21 décembre 2026**  
+**Version de référence : 2.4.0 (branches dev et main)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,11 +30,11 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 2.3.0 | État / limite principale |
+| Domaine | Fonction disponible en 2.4.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
-| Offres | France Travail (accès restreint), Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes | Connecteurs testés en simulation ; accès réels et nouvelles sources à valider |
+| Offres | France Travail (accès restreint), Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes ; déduplication conservatrice, contrôle de disponibilité par identifiant et historique | Vérification explicite et observations de la veille ; connecteurs simulés, accès réels, vérifications périodiques et nouvelles sources à valider |
 | Critères | Mots-clés, zone, contrat, âge, salaire, expérience détectée, télétravail ; traces et gestion des inconnues | Extraction textuelle indicative, distance et exigences détaillées à améliorer |
 | CV | CV source, PDF, profils, comparaison, brouillons, export PDF textuel | OCR, DOCX, modèles avancés, preuves par fait et historique complet à ajouter |
 | Candidatures | Dossier versionné, planificateur, réponse formulaires, CV PDF approuvé, validation PC/mobile, preuve déclarée et envoi Outlook exact | Pas de dépôt automatique ATS ; preuve externe et recette réelle à traiter |
@@ -51,7 +51,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
 | Compagnon | Web mobile installable, pairage confirmé, API HTTPS privée, permissions et révocation, approbations locales CV et dossier | QR, application native, approbation des actes externes, cache métier protégé et recette sur téléphone à réaliser |
 | Agent Négociation | Comparaison locale versionnée des conditions déclarées, score d’alignement avec incertitude, brouillons de questions et échéances | Pas d’import automatique du contrat ni de valeur de marché ; pas d’acceptation ou d’envoi ; mobile en lecture seule |
-| Qualité | 98 tests automatisés locaux (89 historiques + 9 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Qualité | 109 tests automatisés locaux (98 historiques + 11 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -93,7 +93,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 49 partiellement implémentés.** Voir [AVANCEMENT_V2_3.md](AVANCEMENT_V2_3.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 49 partiellement implémentés.** Voir [AVANCEMENT_V2_4.md](AVANCEMENT_V2_4.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -136,7 +136,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-021 | P1 | Extension navigateur à action explicite pour importer l'annonce affichée | Import du contenu accessible à l'utilisateur, prévisualisation, refus si portail non autorisé |
 | JP-022 | P1 | Import Excel, HTML/Markdown autorisés et CSV enrichi | Mapping des colonnes, validation de fichiers, récupération des URL, rapport des doublons |
 | JP-023 | P1 | Filtres métier, expérience, séniorité, distance, salaire, horaires, contrat, remote et inconnues | Résultats explicables, tests de cas ambigus et données manquantes |
-| JP-024 | P1 | Enrichissement, contrôle de disponibilité, dates et republications | Conservation de la provenance et de l'historique, annonces périmées signalées |
+| JP-024 | P1 | Enrichissement, contrôle de disponibilité, dates et republications (partiel v2.4) | Conservation de la provenance et de l'historique, annonces périmées signalées |
 
 ### Lot D — Analyse et adaptation du CV (8 tickets)
 
@@ -367,3 +367,5 @@ Le rapport est le cahier de reprise proposé ; l'état des tickets doit être ac
 - [Bilan v2.2.0, tests et tickets](AVANCEMENT_V2_2.md) — JP-054 et JP-055 partiels ; Interview Coach textuel, révisions, mobile et quiz locaux.
 
 - [Bilan v2.3.0 et tests](AVANCEMENT_V2_3.md) — JP-056 partiel, conditions déclarées et négociation locale.
+
+- [Bilan v2.4.0 et tests](AVANCEMENT_V2_4.md) — JP-018/019/024 restent partiels ; identité et disponibilité renforcées.

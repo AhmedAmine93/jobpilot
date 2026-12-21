@@ -17,7 +17,7 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
  try{
   await start();let r=await req("/api/bootstrap");assert.equal(r.status,200);csrf=r.data.csrf;assert.equal(r.data.jobs.length,0);assert.equal(r.data.profile.cv,"");assert.equal(r.data.outlook.connected,false);
   const sample={title:"Poste fictif SQL",company:"Entreprise fictive",category:"Bases de données",url:"https://example.invalid/test",description:"Oracle SQL Terraform"};
-  r=await req("/api/jobs/import","POST",{jobs:[sample,sample,{title:"Invalide"}]});assert.deepEqual(r.data,{added:1,duplicates:1,invalid:1});
+  r=await req("/api/jobs/import","POST",{jobs:[sample,sample,{title:"Invalide"}]});assert.deepEqual(r.data,{added:1,duplicates:1,invalid:1,conflicts:0});
   r=await req("/api/bootstrap");const id=r.data.jobs[0].id;assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].index,0);
   const cv="Candidat fictif\nProfil ingénierie logicielle et données.\nCompétences : Oracle, SQL, PostgreSQL, API REST, tests et documentation.";
   assert.equal((await req("/api/profile","PATCH",{name:"Candidat fictif",cv})).status,200);
@@ -27,6 +27,13 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal(duplicate.data.duplicates,1);
   const maintained=(await req("/api/bootstrap")).data.jobs.find(j=>j.id===id);
   assert.equal(maintained.status,"Candidature envoyée");assert.equal(maintained.notes,"Test isolé");assert.ok(maintained.sources.some(x=>x.sourceId==="FAKE_REF"));
+  assert.equal((await req("/api/jobs/availability/check","POST",{ids:[id],confirm:true},false)).status,403);
+  assert.equal((await req("/api/jobs/availability/check","POST",{ids:[id],confirm:false})).status,400);
+  assert.equal((await req("/api/jobs/availability/check","POST",{ids:[id],confirm:true,url:"http://127.0.0.1:4376"})).status,400);
+  r=await req("/api/jobs/availability/check","POST",{ids:[id],confirm:true});assert.equal(r.status,200);assert.equal(r.data.results[0].availability,"Non confirmée");assert.ok(r.data.results[0].report.checks.every(c=>c.state==="unknown"));
+  const verified=(await req("/api/bootstrap")).data.jobs.find(j=>j.id===id);assert.equal(verified.status,"Candidature envoyée");assert.equal(verified.notes,"Test isolé");assert.equal(verified.health.history.length,1);
+  const addedAgain=await req("/api/jobs","POST",{...sample});assert.equal(addedAgain.status,200);assert.equal(addedAgain.data.id,id);assert.equal(addedAgain.data.duplicate,true);
+
   r=await req("/api/analysis/"+id);assert.ok(r.data.matched.includes("Oracle"));assert.ok(r.data.gaps.includes("Terraform"));
   const v=await req("/api/versions","POST",{jobId:id,label:"Version de test",text:r.data.cv});assert.equal(v.status,201);assert.equal((await req("/api/versions/"+v.data.id)).status,200);
   const m=await req("/api/mail/import","POST",{sender:"Entreprise fictive",subject:"Entretien",preview:"Proposition d'entretien"});assert.equal(m.data.category,"Entretien");
@@ -100,7 +107,7 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await fetch(origin+"/api/cv/original?profileId=principal")).status,404);
   assert.equal((await req("/api/profiles/activate","POST",{id:"principal"})).status,200);
   assert.equal((await req("/api/bootstrap")).data.profile.cv,cv);
-  await stop();await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].status,"Entretien");assert.equal(r.data.profile.name,"Candidat fictif");
+  await stop();await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].status,"Entretien");assert.equal(r.data.jobs[0].availability,"Non confirmée");assert.equal(r.data.jobs[0].health.history.length,1);assert.equal(r.data.profile.name,"Candidat fictif");
   assert.equal(r.data.profiles.length,2);assert.equal(r.data.versions.length,2);
   assert.match(await (await fetch(origin+"/")).text(),/JobPilot/);
  }finally{await stop();const resolved=path.resolve(dir);assert.ok(resolved.startsWith(path.resolve(os.tmpdir())+path.sep+"jobpilot-test-"));fs.rmSync(resolved,{recursive:true,force:true});}

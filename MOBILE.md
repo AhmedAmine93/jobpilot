@@ -1,4 +1,4 @@
-# JobPilot 2.3 — Compagnon mobile (prototype web)
+# JobPilot 2.4 — Compagnon mobile (prototype web)
 
 Le PC reste le moteur autonome : aucun compte JobPilot, serveur tiers ou GPU n'est nécessaire au moteur PC. Le push web facultatif contacte les services des navigateurs, sans clé OpenAI. Le compagnon web adapte son interface aux téléphones et possède un manifeste d'installation. Il ne s'agit pas encore d'une application native distribuée dans l'App Store ou Google Play. Ne l'utilise pas pour des données réelles tant que tu n'as pas vérifié le canal TLS, les permissions et la révocation dans ton environnement.
 
@@ -64,3 +64,7 @@ Le PC doit être allumé, accessible et le serveur actif. Les agents continuent 
 ## Propositions et négociation (2.3)
 
 Pour consulter les propositions reçues et leurs brouillons non envoyés, associer le téléphone avec la permission **Propositions en lecture seule** (scope `negotiation`). Un appareil déjà associé doit être révoqué puis associé à nouveau pour recevoir cette permission. Affichage limité au profil associé, avec critères, fourchette de compatibilité, échéances et questions préparées. La saisie, les modifications et la préparation restent sur le PC. Aucune acceptation ni transmission depuis le compagnon. Les alertes Web Push, si activées, restent génériques ; elles nécessitent les conditions décrites ci-dessus. Voir [NEGOCIATION.md](NEGOCIATION.md).
+
+## Disponibilité des offres (2.4)
+
+Le suivi mobile (permission `career`) affiche aussi l’état de disponibilité enregistré sur le PC et la date du dernier contrôle. Les alertes de retrait présumé et d’annonce retrouvée alimentent le journal ; le push générique nécessite la configuration décrite plus haut. La vérification des API doit être déclenchée sur le PC, pas sur le compagnon. État de disponibilité et statut de candidature restent distincts.

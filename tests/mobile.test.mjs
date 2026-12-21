@@ -85,6 +85,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   assert.equal((await mobile("/api/bootstrap")).status,404);
   assert.equal((await mobile("/", "GET",undefined,{host:"evil.invalid"})).status,403);
   const restricted=await pair(["activity"]);
+  assert.equal((await mobile("/api/v1/jobs/availability/check","POST",{ids:["fixture"],confirm:true})).status,404);
   assert.equal((await mobile("/api/v1/negotiation")).status,403);
   assert.equal((await mobile("/api/v1/profile")).status,403);assert.equal((await mobile("/api/v1/approvals")).status,403);assert.equal((await mobile("/api/v1/applications")).status,403);assert.equal((await mobile("/api/v1/career")).status,403);assert.equal((await mobile("/api/v1/learning")).status,403);assert.equal((await mobile("/api/v1/interviews")).status,403);
   assert.equal((await mobile("/api/v1/agents")).status,403);

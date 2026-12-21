@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v2.3.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v2.4.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -123,4 +123,12 @@ Voir [AVANCEMENT_V2_1.md](AVANCEMENT_V2_1.md). Prochaine priorité : JP-054/055 
 
 ## Version 2.2 — Interview Coach local
 
-Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md). JP-056 partiellement livré en v2.3 : comparaison, brouillons et rappels locaux, consultation mobile. Voir [AVANCEMENT_V2_3.md](AVANCEMENT_V2_3.md). Prochaine priorité : extension autorisée des sources et des candidatures assistées, puis recette réelle.
+Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md). JP-056 partiellement livré en v2.3 : comparaison, brouillons et rappels locaux, consultation mobile. Voir [AVANCEMENT_V2_3.md](AVANCEMENT_V2_3.md). 
+
+## Version 2.4 — Disponibilité des annonces et identité multisource
+
+- [x] Vérification explicite par identifiant des offres France Travail, Greenhouse et Lever configurés, statut de disponibilité séparé du suivi, historique et journal. Pagination Lever bornée et conservation de résultats partiels.
+- [x] Déduplication conservatrice, rapprochements ambigus à examiner et conservation des identifiants/source ATS.
+- [ ] Vérifications exactes périodiques dans la file des agents, nouveaux connecteurs autorisés, revue réelle des fournisseurs et candidatures assistées sur les portails.
+
+Voir [AVANCEMENT_V2_4.md](AVANCEMENT_V2_4.md). JP-018/019/024 restent partiels.

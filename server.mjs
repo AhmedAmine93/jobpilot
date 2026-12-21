@@ -23,6 +23,9 @@ import {taskQueue} from "./lib/task-queue.mjs";
 import {notificationRepository} from "./lib/notifications.mjs";
 import {calendarRepository,outlookBusy} from "./lib/calendar.mjs";
 import {replyRepository} from "./lib/replies.mjs";
+import {mobilePairing} from "./lib/mobile-pairing.mjs";
+import {mobileConfig,mobileListener} from "./lib/mobile-server.mjs";
+import {MOBILE_ICONS} from "./lib/mobile-icons.mjs";
 import {agentContext} from "./lib/agent-contracts.mjs";
 import {gmailService,imapInbox,IMAP_HOSTS} from "./lib/mail-providers.mjs";
 
@@ -209,6 +212,24 @@ async function aiText(job,mode,profile){
  const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+ai.key,"Content-Type":"application/json"},body:JSON.stringify({model:ai.model||"gpt-4.1-mini",instructions,input:"CV source :\n"+profile.cv+"\n\nOffre :\n"+JSON.stringify({title:job.title,company:job.company,category:job.category,experience:job.experience,skills:job.skills,description:job.description,hint:job.hint}),max_output_tokens:3500,store:false}),signal:AbortSignal.timeout(90000)});
  const d=await r.json();if(!r.ok)fail("OpenAI : "+clean(d.error?.message||"Erreur API "+r.status,400),502);const text=(d.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("\n");if(!text)fail("Réponse IA vide",502);return text;
 }
+// The companion uses a separate, optional HTTPS listener with a strict route allowlist.
+const pairing=mobilePairing(db,{activity,profileExists:id=>{try{return profiles.requireProfile(id).id===id;}catch{return false;}}});
+function updateMobileProfile(id,b){
+ if(agents.busy())fail("Attends la fin du cycle avant de modifier le profil.",409);
+ return transaction(()=>{const q=profiles.updateCandidate(id,b);activity.emit("profile.updated",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.version});return q;});
+}
+function mobileCareer(d){
+ const jobs=allJobs(),byRecent=(a,b)=>String(b.updatedAt||b.appliedAt||b.createdAt||b.published||"").localeCompare(String(a.updatedAt||a.appliedAt||a.createdAt||a.published||""));
+ const mails=db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)).filter(m=>m.category&&m.category!=="Autre").sort((a,b)=>String(b.received||"").localeCompare(String(a.received||""))).slice(0,40).map(m=>({id:m.id,subject:clean(m.subject,300),category:m.category,received:m.received||""}));
+ const versions=db.prepare("SELECT id,job_id,label,created FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(d.profileId);
+ return {counts:{jobs:jobs.length,applications:jobs.filter(j=>j.appliedAt||["Candidature envoyée","Réponse reçue","Entretien","Offre reçue","Refus"].includes(j.status)).length},
+  jobs:jobs.sort(byRecent).slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:j.status,appliedAt:j.appliedAt||""})),
+  mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
+}
+let companion=null,companionConfigError=null;
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
+const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},devices:pairing.devices(),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer(async(req,res)=>{
  try{
@@ -219,6 +240,11 @@ const server=http.createServer(async(req,res)=>{
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
    return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
+  if(p==="/api/mobile/status"&&req.method==="GET")return response(res,200,mobileAdminStatus());
+  if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);return response(res,201,pairing.invite(b));}
+  if(p==="/api/mobile/confirm"&&req.method==="POST"){if(!companion?.status().enabled)fail("Canal HTTPS mobile indisponible.",409);return response(res,200,pairing.confirm(await body(req)));}
+  if(p==="/api/mobile/cancel"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme l’annulation de l’invitation.");return response(res,200,pairing.cancel());}
+  if(p.startsWith("/api/mobile/devices/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la révocation de cet appareil.");return response(res,200,pairing.revoke(p.slice("/api/mobile/devices/".length)));}
   if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit,actor:u.searchParams.get("actor"),eventType:u.searchParams.get("type"),entityId:u.searchParams.get("entityId")}));}
   if(p==="/api/activity/read"&&req.method==="POST"){const b=await body(req);if(b.profileId)profiles.requireProfile(b.profileId);return response(res,200,activity.markRead(b.profileId||null,b.through));}
   if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());

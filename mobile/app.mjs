@@ -1,0 +1,101 @@
+const $=id=>document.getElementById(id),main=$("main"),nav=$("nav"),connection=$("connection");
+const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,online:false,lastSync:null,epoch:0};
+let pair=null,pairTimer=null,polling=false,messageTimer=null;
+const roles={hunter:"Recherche d’offres",analyst:"Analyse des offres",cv:"Adaptation des CV",mail:"Analyse des mails",skills:"Compétences & certifications",performance:"Analyse des résultats",daily:"Orchestrateur",candidate:"Candidat",connector:"Connecteur",system:"Système",calendar:"Agenda",reply:"Réponses"};
+const taskLabels={queued:"En attente",running:"En cours",succeeded:"Terminée",failed:"Échec",interrupted:"Interrompue",canceled:"Annulée"};
+const scopes={activity:"Activité",career:"Offres & suivi",profile:"Profil",control:"Agents"};
+const date=v=>v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"—";
+function el(tag,props={},...children){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==="class")e.className=v;else if(k.startsWith("on")&&typeof v==="function")e.addEventListener(k.slice(2),v);else if(k==="hidden"||k==="disabled"||k==="checked")e[k]=!!v;else if(v!==null&&v!==undefined)e.setAttribute(k,String(v));}for(const c of children.flat(Infinity))if(c!==null&&c!==undefined)e.append(typeof c==="object"?c:document.createTextNode(String(c)));return e;}
+const card=(...c)=>el("section",{class:"card"},c),txt=(v,cls="")=>el("p",{class:cls},v),pill=(v,cls="")=>el("span",{class:"pill "+cls},v),actions=(...c)=>el("div",{class:"actions"},c),heading=(v,desc)=>el("div",{},el("h1",{},v),txt(desc,"muted"));
+function message(v){$("message").textContent=v;$("message").hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$("message").hidden=true,5000);}
+function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");}
+function clearPrivate(){state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
+async function api(url,method="GET",payload){
+ let r;try{r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",headers:method==="GET"?{}:{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"},...(payload===undefined?{}:{body:JSON.stringify(payload)})});}catch{status(false);throw Error("PC inaccessible. Aucune action hors ligne n’est enregistrée.");}
+ const v=await r.json();if(!r.ok){const e=Error(v.error||"Requête non aboutie.");e.status=r.status;if(r.status===401&&state.device){clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");}throw e;}status(true);return v;
+}
+function button(label,fn,cls=""){return el("button",{class:cls,type:"button",onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await fn();}catch(err){message(err.message);}finally{b.disabled=false;}}},label);}
+function field(label,input){return el("label",{class:"field"},label,input);}
+function renderPair(note=""){
+ nav.hidden=true;connection.textContent="Non associé";const name=el("input",{maxlength:80,autocomplete:"off",placeholder:"Mon téléphone"}),secret=el("input",{maxlength:43,autocomplete:"off",autocapitalize:"none",spellcheck:"false",type:"password",placeholder:"Code temporaire transmis par le PC"});
+ const start=button("Demander l’association",async()=>{if(!name.value.trim())throw Error("Renseigne un nom pour cet appareil.");const r=await api("pair/request","POST",{deviceLabel:name.value,secret:secret.value.trim()});secret.value="";pair={...r,localDeadline:Date.now()+5*60000};renderWaiting();scheduleClaim();},"primary");
+ main.replaceChildren(heading("Ton espace carrière","Associe cet appareil à ton installation JobPilot."),card(el("h2",{},"Connexion sécurisée"),txt("Sur le PC, ouvre Compagnon mobile et crée une invitation. Saisis le code temporaire ici."),field("Nom de l’appareil",name),field("Code d’invitation",secret),start,note?txt(note,"warning"):null),card(txt("Le code expire après cinq minutes. Le PC doit confirmer le code de comparaison. Aucune clé IA ni aucun mot de passe de messagerie ne quitte le PC.","muted")));
+}
+function renderWaiting(){main.replaceChildren(heading("Confirme sur le PC","Vérifie que le même code est affiché sur les deux appareils."),card(el("h2",{},"Code de comparaison"),el("div",{class:"comparison"},pair.comparison),txt("Dans JobPilot sur le PC, saisis ce code pour autoriser l’appareil. L’association se terminera ici automatiquement."),txt("Valide jusqu’au "+date(pair.expiresAt),"muted"),button("Annuler",()=>{pair=null;clearTimeout(pairTimer);renderPair();},"danger")));}
+function scheduleClaim(){clearTimeout(pairTimer);pairTimer=setTimeout(async()=>{if(!pair)return;if(Date.now()>=pair.localDeadline){pair=null;return renderPair("Invitation expirée. Demande une nouvelle invitation sur le PC.");}
+ const current=pair;try{const r=await api("pair/claim","POST",{requestId:current.requestId,claim:current.claim});if(pair!==current)return;if(r.pending)return scheduleClaim();pair=null;await startSession();}catch(e){if(pair!==current)return;if(e.status===401){pair=null;renderPair(e.message);}else if(e.status===429||!e.status){scheduleClaim();}else{pair=null;renderPair(e.message);}}},3000);}
+function stat(n,label){return el("div",{class:"stat"},el("strong",{},String(n)),el("span",{},label));}
+function row(title,sub,extra=null,cls=""){return el("div",{class:"row "+cls},el("div",{},el("strong",{},title),txt(sub,"muted")),extra);}
+function renderNav(){
+ nav.hidden=false;const items=[["activity","◷","Activité"],["career","▤","Suivi"],["profile","◉","Profil"],["control","◎","Agents"],["account","⚙","Compte"]];
+ nav.replaceChildren(...items.filter(([id])=>id==="account"||state.device.scopes.includes(id)).map(([id,symbol,label])=>{const b=button(label,()=>navigate(id));b.replaceChildren(el("span",{class:"nav-symbol","aria-hidden":"true"},symbol),label);if(id===state.view)b.setAttribute("aria-current","page");return b;}));
+}
+async function startSession(){const r=await api("session");state.device=r.device;state.profileLabel=r.profileLabel;state.view="activity";state.cursor=null;state.events=[];state.epoch++;renderNav();await refreshActivity(true);render();}
+async function refreshActivity(initial=false){
+ const epoch=state.epoch;let cursor=state.cursor,feed=state.events.slice(),last;
+ for(let page=0;page<4;page++){const q=(cursor===null?"limit=60":"after="+cursor+"&limit=100"),r=await api("events?"+q);if(epoch!==state.epoch)return;
+  const seen=new Set(feed.map(e=>e.id));for(const e of r.events)if(!seen.has(e.id))feed.push(e);feed=feed.map(e=>({...e,read:e.sequence<=r.readThrough})).slice(-300);cursor=Math.max(cursor??0,r.cursor);last=r;if(!r.hasMore)break;}
+ const a=await api("alerts");if(epoch!==state.epoch)return;
+ if(!initial&&a.unread>state.alerts.unread)message("Nouvelle activité JobPilot. Consulte tes alertes.");
+ Object.assign(state,{events:feed,cursor,latest:last.latest,unread:last.unread,hasMore:last.hasMore,alerts:a});
+}
+function activityPage(){
+ const a=state.alerts,e=state.events.slice().reverse();
+ const hero=el("section",{class:"card hero"},el("h1",{},"Ton suivi en direct"),txt(state.profileLabel),el("small",{},"Dernière synchronisation : "+date(state.lastSync)));
+ const alertCard=card(el("h2",{},"Alertes disponibles"),a.items.length?a.items.map(x=>row(x.summary,date(x.readyAt),pill(x.mode==="digest"?"Résumé":"Alerte",x.severity))):txt("Aucune alerte en attente.","muted"),a.items.length?actions(button("Marquer les alertes comme lues",async()=>{state.alerts=await api("alerts/read","POST",{ids:a.items.map(x=>x.id)});render();},"primary")):null);
+ const journal=card(el("h2",{},"Journal des agents"),txt("Les événements sont enregistrés sur le PC. Les heures silencieuses s’appliquent aux alertes, pas au journal.","muted"),e.length?e.map(x=>row(x.summary,(roles[x.actor]||x.actor)+" · "+date(x.occurredAt),pill(x.read?"Lu":"Nouveau",x.severity),x.read?"":"event-unread")):txt("Aucune activité enregistrée.","muted"),actions(button("Actualiser",async()=>{await refreshActivity();render();}),button("Marquer le journal comme lu",async()=>{await api("events/read","POST",{through:state.cursor??0});await refreshActivity();render();}),button("Rejouer depuis le début",async()=>{state.events=[];state.cursor=0;await refreshActivity();render();})),state.hasMore?txt("Rattrapage en cours. Actualise pour récupérer la suite.","muted"):null);
+ main.replaceChildren(hero,el("div",{class:"summary"},stat(a.unread,"Alertes non lues"),stat(state.unread,"Événements non lus")),alertCard,journal);
+}
+function careerPage(){
+ const c=state.career;if(!c)return main.replaceChildren(heading("Suivi","Actualise pour récupérer les données du PC."),button("Actualiser",()=>navigate("career")));
+ const list=(items,renderRow,empty)=>items?.length?items.map(renderRow):txt(empty,"muted");
+ main.replaceChildren(heading("Suivi des candidatures","Les données affichées sont les derniers éléments enregistrés sur ton PC."),el("div",{class:"summary"},stat(c.counts.jobs,"Offres"),stat(c.counts.applications,"Candidatures suivies")),
+ card(el("h2",{},"Offres récentes"),list(c.jobs,x=>row(x.title,x.company+" · "+(x.location||"Lieu non précisé"),pill(x.status)),"Aucune offre.")),
+ card(el("h2",{},"Derniers mails classés"),list(c.mails,x=>row(x.subject||"Message",date(x.received),pill(x.category)),"Aucun mail de recrutement."),txt("Contenu et pièces jointes restent sur le PC.","muted")),
+ card(el("h2",{},"CV enregistrés"),list(c.versions,x=>row(x.label,date(x.created)), "Aucun CV adapté enregistré pour ce profil.")),
+ card(el("h2",{},"Agenda local"),list(c.blocks,x=>row(x.label,date(x.start)+" – "+date(x.end),pill(x.kind==="interview"?"Entretien":"Occupé")),"Aucun créneau à afficher.")),button("Actualiser",()=>navigate("career")));
+}
+const levels=["Aucune pratique","Notions","Pratique assistée","Autonome","Avancé","Expert"];
+const qualStates=["visée","en cours","obtenue","expirée"];
+function editField(label,obj,key,{type="text",max=180,options=null,number=false,nullable=false}={}){
+ let input;if(options){input=el("select",{},options.map(([v,l])=>el("option",{value:v},l)));input.value=obj[key]??"";}else{input=el("input",{type,maxlength:type==="text"?max:null,min:number?0:null});input.value=obj[key]??"";}
+ input.addEventListener("input",()=>{obj[key]=number?(input.value===""&&nullable?null:Number(input.value)):input.value;state.dirty=true;});return field(label,input);
+}
+function editCheck(label,obj,key){const x=el("input",{type:"checkbox",checked:obj[key]});x.addEventListener("change",()=>{obj[key]=x.checked;state.dirty=true;});return el("label",{class:"checkbox"},x,label);}
+function skillLinks(item,skills){
+ const d=el("details",{},el("summary",{},"Compétences associées"));for(const s of skills){const x=el("input",{type:"checkbox",checked:item.skillIds.includes(s.id)});x.addEventListener("change",()=>{item.skillIds=x.checked?[...new Set([...item.skillIds,s.id])]:item.skillIds.filter(id=>id!==s.id);state.dirty=true;});d.append(el("label",{class:"checkbox"},x,s.name||"Compétence sans nom"));}
+ if(!skills.length)d.append(txt("Ajoute d’abord des compétences.","muted"));return d;
+}
+function profilePage(){
+ if(!state.profile)return main.replaceChildren(heading("Profil professionnel","Charge ton profil depuis le PC."),button("Charger",()=>navigate("profile")));
+ const p=state.profile,c=p.candidate;
+ const add=(arr,f)=>button("Ajouter",()=>{arr.push({id:crypto.randomUUID(),...f});state.dirty=true;render();},"primary");
+ const remove=(arr,item,isSkill=false)=>button("Retirer",()=>{if(!confirm("Retirer cet élément du brouillon local ?"))return;arr.splice(arr.indexOf(item),1);if(isSkill)for(const x of [...c.experiences,...c.degrees,...c.certifications])x.skillIds=x.skillIds.filter(id=>id!==item.id);state.dirty=true;render();},"danger");
+ const skills=card(el("h2",{},"Compétences"),txt("Niveaux déclarés : de 0 à 5. N’ajoute que des compétences réelles.","muted"),c.skills.map(s=>el("div",{class:"profile-row"},editField("Nom",s,"name",{max:100}),editField("Niveau",s,"level",{options:[["","Inconnu"],...levels.map((x,i)=>[String(i),i+" · "+x])],number:true,nullable:true}),remove(c.skills,s,true))),add(c.skills,{name:"",level:null}));
+ const ex=card(el("h2",{},"Expériences"),c.experiences.map(x=>el("div",{class:"profile-row"},editField("Intitulé",x,"title",{max:150}),editField("Organisation",x,"organization",{max:150}),editField("Début",x,"start",{type:"date"}),editField("Fin (vide si en cours)",x,"end",{type:"date"}),editField("Description",x,"description",{max:1500}),skillLinks(x,c.skills),remove(c.experiences,x))),add(c.experiences,{title:"",organization:"",start:"",end:"",description:"",skillIds:[]}));
+ const qualifications=(title,arr)=>card(el("h2",{},title),arr.map(x=>el("div",{class:"profile-row"},editField("Intitulé",x,"title"),editField("Organisme",x,"organization",{max:150}),editField("Statut",x,"status",{options:qualStates.map(s=>[s,s])}),editField("Date d’obtention (si obtenue)",x,"obtained",{type:"date"}),editField("Expiration (facultative)",x,"expiry",{type:"date"}),skillLinks(x,c.skills),remove(arr,x))),add(arr,{title:"",organization:"",status:"visée",obtained:"",expiry:"",skillIds:[]}));
+ const t=c.target,target=card(el("h2",{},"Critères de recherche"),editField("Métiers / mots-clés",t,"keywords"),editField("Localisation",t,"location",{max:150}),editField("Ancienneté maximale de l’offre (jours)",t,"days",{type:"number",number:true}),editField("Expérience maximale (années)",t,"maxExperience",{type:"number",number:true,nullable:true}),editField("Salaire annuel minimum (€)",t,"minSalary",{type:"number",number:true,nullable:true}),editField("Contrat",t,"contract",{options:[["","Tous"],...["CDI","CDD","Alternance","Stage","Intérim","Freelance"].map(s=>[s,s])]}),editCheck("Télétravail",t,"remote"),editCheck("Exclure les critères inconnus",t,"strictUnknown"));
+ const saveProfile=async()=>{if(!state.online)throw Error("PC inaccessible : aucun enregistrement hors ligne.");if(!confirm("Enregistrer ces changements sur le PC ?"))return;try{const r=await api("profile","PATCH",{expectedVersion:p.version,candidate:c});state.profile=r;state.dirty=false;render();message("Profil enregistré sur le PC.");}catch(e){if(e.status===409)message("Conflit de version : tes modifications restent à l’écran. Recharge uniquement si tu acceptes de les perdre.");throw e;}};
+ main.replaceChildren(heading(p.label,"Profil version "+p.version+" · Les agents lisent ces informations."),card(txt("Enregistre les faits exacts. Un conflit de version n’écrase jamais le profil du PC.","muted"),actions(button("Enregistrer le profil",saveProfile,"primary"),button("Recharger depuis le PC",async()=>{if(state.dirty&&!confirm("Abandonner les modifications non enregistrées ?"))return;state.profile=await api("profile");state.dirty=false;render();}))),skills,ex,qualifications("Diplômes",c.degrees),qualifications("Certifications",c.certifications),target,button("Enregistrer le profil",saveProfile,"primary"));
+}
+function agentsPage(){
+ const q=state.queue;if(!q)return main.replaceChildren(heading("Agents","Récupère l’état de la file du PC."),button("Actualiser",()=>navigate("control")));
+ main.replaceChildren(heading("Agents locaux","Les agents tournent sur le PC, pas sur ton téléphone."),el("div",{class:"summary"},stat(q.counts.queued||0,"En attente"),stat(q.counts.running||0,"En cours")),
+ card(el("h2",{},q.paused?"File suspendue":"File active"),txt("La suspension préserve les tâches en attente et laisse finir l’exécution en cours.","muted"),actions(button(q.paused?"Reprendre":"Suspendre",async()=>{if(!confirm(q.paused?"Reprendre la file sur le PC ?":"Suspendre les nouvelles exécutions ?"))return;await api("agents/pause","POST",{confirm:true,paused:!q.paused});await navigate("control");},"primary"),button("Actualiser",()=>navigate("control")))),
+ card(el("h2",{},"Lancer un agent local"),txt("Seuls les quatre agents déterministes suivants sont autorisés depuis ce compagnon. La veille externe et les reformulations restent sur le PC.","muted"),actions(...["analyst","mail","skills","performance"].map(role=>button(roles[role],async()=>{if(!confirm("Ajouter cette tâche locale à la file ?"))return;await api("agents/run","POST",{role,confirm:true});await navigate("control");})))),
+ card(el("h2",{},"Tâches récentes"),q.tasks.length?q.tasks.map(t=>row(roles[t.role]||t.role,date(t.createdAt)+" · tentative "+t.attempt,pill(taskLabels[t.state]||t.state))):txt("Aucune tâche.","muted")));
+}
+function accountPage(){const d=state.device;main.replaceChildren(heading("Appareil associé",d.label),card(el("h2",{},"Permissions"),d.scopes.map(s=>row(scopes[s]||s,"Accordée depuis le PC")),txt("Expiration : "+date(d.expiresAt),"muted"),txt("Pour modifier les permissions, révoque puis associe de nouveau l’appareil sur le PC.","muted")),card(el("h2",{},"Confidentialité"),txt("Le compagnon ne conserve aucun CV, mail, profil ou journal sur disque. Les informations affichées en mémoire sont effacées à la déconnexion. Hors ligne, aucune action n’est rejouée."),txt("Pour installer : utilise le menu du navigateur et l’option d’ajout à l’écran d’accueil lorsqu’elle est proposée. Les notifications à distance et les builds natifs ne sont pas inclus."),button("Déconnecter et révoquer",async()=>{if(!confirm("Révoquer la session de cet appareil ?"))return;await api("logout","POST",{});clearPrivate();renderPair("Appareil révoqué.");},"danger")));}
+function render(){if(!state.device)return;renderNav();({activity:activityPage,career:careerPage,profile:profilePage,control:agentsPage,account:accountPage}[state.view]||activityPage)();}
+async function navigate(view){
+ if(!state.device||view!=="account"&&!state.device.scopes.includes(view))return;
+ if(state.view==="profile"&&view!=="profile"&&state.dirty&&!confirm("Quitter le profil sans enregistrer ?"))return;
+ if(state.view==="profile"&&view!=="profile"){state.profile=null;state.dirty=false;}
+ const epoch=state.epoch;
+ if(view==="activity")await refreshActivity();if(view==="career")state.career=await api("career");if(view==="control")state.queue=await api("agents");if(view==="profile"&&!state.profile){state.profile=await api("profile");state.dirty=false;}
+ if(epoch!==state.epoch||!state.device)return;state.view=view;render();window.scrollTo(0,0);
+}
+async function poll(){if(polling||!state.device||document.hidden)return;polling=true;const epoch=state.epoch;try{await api("session");if(epoch!==state.epoch)return;await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();}catch(e){if(!e.status)status(false);}finally{polling=false;}}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+startSession().catch(e=>{if(e.status===401)renderPair();else{status(false);renderPair("PC inaccessible. Vérifie la connexion HTTPS puis réessaie.");}});
+setInterval(poll,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});

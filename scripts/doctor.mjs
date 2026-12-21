@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import {constants} from "node:fs";
 import net from "node:net";
+import {createSecureContext} from "node:tls";
+import {mobileConfig} from "../lib/mobile-server.mjs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
@@ -11,11 +13,11 @@ const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const checks=[];
 const add=(id,ok,detail,required=true)=>checks.push({id,ok,detail,required});
 
-function portAvailable(port){
+function portAvailable(port,host="localhost"){
  return new Promise(resolve=>{
   const server=net.createServer();
   server.once("error",e=>resolve({ok:false,detail:e.code||"Erreur réseau"}));
-  server.listen(port,"localhost",()=>server.close(()=>resolve({ok:true,detail:"Disponible sur localhost"})));
+  server.listen(port,host,()=>server.close(()=>resolve({ok:true,detail:host==="localhost"?"Disponible sur localhost":"Disponible sur l’interface privée"})));
  });
 }
 function localOllama(){
@@ -56,6 +58,10 @@ if(major>=24){
 const portText=process.env.PORT||"4375",port=Number(portText);
 if(!/^\d+$/.test(portText)||!Number.isInteger(port)||port<1||port>65535)add("Port",false,"PORT doit être un entier de 1 à 65535.");
 else{const r=await portAvailable(port);add("Port "+port,r.ok,r.detail+(r.ok?"":" — fermer l'autre serveur ou choisir un port libre."));}
+if(process.env.JOBPILOT_MOBILE==="1"){
+ try{const c=mobileConfig();createSecureContext({key:c.key,cert:c.cert,minVersion:"TLSv1.2"});const r=await portAvailable(c.port,c.host);add("Compagnon HTTPS",r.ok,r.ok?"Certificat, clé, nom SAN et écoute privée vérifiés ; confiance du téléphone à vérifier séparément.":r.detail);}
+ catch{add("Compagnon HTTPS",false,"Configuration invalide : vérifie l’adresse privée, l’origine, le port, les fichiers TLS et le nom SAN.");}
+}else add("Compagnon HTTPS",false,"Désactivé ; application PC autonome disponible.",false);
 const data=await dataDirectory();add("Données",data.ok,data.detail);
 const ollama=await localOllama();add("Ollama",ollama,ollama?"Port local détecté, modèle à vérifier dans JobPilot.":"Non détecté ; mode léger disponible.",false);
 const poppler=spawnSync("pdftotext",["-v"],{stdio:"ignore",timeout:3000,windowsHide:true});
@@ -63,7 +69,7 @@ add("Poppler",poppler.status===0,poppler.status===0?"Commande détectée.":"Facu
 const optional=["imapflow","mailparser"].map(name=>{try{import.meta.resolve(name);return true;}catch{return false;}});
 add("IMAP",optional.every(Boolean),optional.every(Boolean)?"Modules détectés (connexion non testée).":"Modules optionnels absents ; Gmail/Outlook et imports restent disponibles.",false);
 
-console.log("\nDiagnostic JobPilot — aucun identifiant lu ni affiché\n");
+console.log("\nDiagnostic JobPilot — aucune clé ni donnée personnelle affichée\n");
 for(const c of checks)console.log("["+ (c.ok?"OK":c.required?"ERREUR":"OPTION") +"] "+c.id+" : "+c.detail);
 const ready=checks.every(c=>c.ok||!c.required);
 console.log(ready?"\nPrêt à démarrer : npm start.":"\nCorrige les erreurs avant de lancer JobPilot.");

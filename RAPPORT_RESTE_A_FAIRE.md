@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 1.6.0 (branche dev)** · **Date : 21 décembre 2026**  
+**Version de référence : 1.7.0 (branche dev)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -9,9 +9,9 @@
 
 JobPilot répond déjà à une part importante du besoin en mode individuel : centralisation des annonces, classement de correspondance CV/offre, brouillons de CV, suivi, messagerie et agents planifiables. Le moteur léger ne nécessite pas de GPU ni de clé OpenAI. Ollama et le superviseur OpenAI sont facultatifs.
 
-**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le premier socle PC est livré ; le compagnon mobile Android/iOS, la remontée exhaustive avec push, les preuves documentaires, l'isolation complète et les benchmarks restent à développer.
+**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le socle PC et le prototype web mobile sont livrés ; les builds natifs Android/iOS, la remontée exhaustive avec push, les preuves documentaires, l'isolation complète et les benchmarks restent à développer.
 
-Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La version 1.4.1 était dédiée à la documentation et au démarrage. La version 1.5.0 livre le premier incrément du profil structuré, du journal local, des contrats de dispatch et des préréglages. Voir [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md) pour le premier socle et [AVANCEMENT_V1_6.md](AVANCEMENT_V1_6.md) pour les nouvelles fonctions, la recette locale et les limites.
+Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La version 1.4.1 était dédiée à la documentation et au démarrage. La version 1.5.0 livre le premier incrément du profil structuré, du journal local, des contrats de dispatch et des préréglages. Voir [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md), [AVANCEMENT_V1_6.md](AVANCEMENT_V1_6.md) et [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md) pour les incréments et recettes.
 
 ### Définition du produit terminé
 
@@ -30,7 +30,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 1.6.0 | État / limite principale |
+| Domaine | Fonction disponible en 1.7.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
@@ -45,15 +45,16 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Agent Agenda | Lecture facultative des disponibilités des agendas principaux, créneaux manuels et rappels locaux | Tests fournisseurs réels, agendas secondaires, deadlines et écriture confirmée à construire |
 | Certifications | Catalogue initial IT de 14 programmes, progression et écarts | Catalogue multi-métiers, actualisation, plan de formation et quiz à développer |
 | Orchestrateur | File durable SQLite, priorités, pause, annulation en attente, reprise manuelle ; superviseur OpenAI optionnel | Backoff, timeout par tâche, budget global, workers distribués à construire |
-| Notifications et mobilité | Journal local typé, outbox routée localement, filtres, modes, horaires silencieux et lecture | Push, app mobile, rétention, pairage sécurisé et recettes à construire |
-| Profil structuré | Compétences, niveaux, expériences, diplômes, certifications liés ; version et saisie PC ; veille dérivée | Preuves documentaires, extraction structurée assistée et synchronisation mobile à construire |
+| Notifications et mobilité | Journal local typé, outbox routée localement, filtres, modes, horaires silencieux et lecture | Compagnon web HTTPS avec curseurs et lecture par appareil ; push, rétention et recette appareils ouverts |
+| Profil structuré | Compétences, niveaux, expériences, diplômes, certifications liés ; version et saisie PC ; veille dérivée | Édition mobile versionnée testée ; preuves documentaires, import assisté et recette appareils ouverts |
 | Contrats d'agents | Contrats de dispatch des sept rôles actuels ; paramètres et capacités bornés | Pas de sandbox OS, tokens par tâche, isolation par utilisateur et permissions fines à renforcer |
 | Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
-| Qualité | 48 tests automatisés locaux réussis (41 historiques + 7 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Compagnon | Web mobile installable, pairage temporaire confirmé, API HTTPS privée, permissions et révocation | QR, application native, push, approbations mobiles, cache métier protégé et recette sur téléphone à réaliser |
+| Qualité | 52 tests automatisés locaux réussis (48 historiques + 4 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
-Le serveur écoute sur localhost, avec contrôle d'origine et protection CSRF sur les opérations d'écriture. Les jetons et clés configurés sont chiffrés en local avec une clé détenue sur le même ordinateur. La base, les documents et les mails **ne sont pas intégralement chiffrés**. Une machine ou un compte OS compromis peut donc exposer les données. Ne pas exposer le serveur sur Internet ni partager un dossier runtime. Un export JSON et une copie de runtime doivent être considérés comme des fichiers privés.
+Le serveur principal écoute sur localhost, avec contrôle d'origine et protection CSRF sur les opérations d'écriture. La v1.7 ajoute un second serveur HTTPS facultatif lié à une IPv4 privée, avec API mobile dédiée, session révocable et permissions. Ne jamais exposer ces ports sur Internet. Les jetons et clés configurés sont chiffrés en local avec une clé détenue sur le même ordinateur. La base, les documents et les mails **ne sont pas intégralement chiffrés**. Une machine ou un compte OS compromis peut donc exposer les données. Ne pas exposer le serveur sur Internet ni partager un dossier runtime. Un export JSON et une copie de runtime doivent être considérés comme des fichiers privés.
 
 L'audit initial du dépôt et de ses six commits antérieurs à ce rapport n'a détecté aucun secret ni fichier personnel selon les contrôles réalisés. Cet audit ciblé ne remplace pas un audit de sécurité complet.
 
@@ -61,7 +62,7 @@ L'audit initial du dépôt et de ses six commits antérieurs à ce rapport n'a d
 
 ```text
 Navigateur / interface desktop (un candidat)
-Compagnon mobile Android/iOS (à réaliser) : pairage + canal sécurisé
+Compagnon web mobile HTTPS privé (prototype 1.7) → builds natifs et push à réaliser
            │
            ▼
 API locale + contrôle des permissions
@@ -91,7 +92,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **3 tickets reçus sur le périmètre local (JP-076, JP-089, JP-091) ; 109 restent ouverts, dont 24 partiellement implémentés.** Voir [AVANCEMENT_V1_6.md](AVANCEMENT_V1_6.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 30 partiellement implémentés.** Voir [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -345,6 +346,8 @@ Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-
 
 ### Documents associés
 
+- [Bilan v1.7.0, tests et tickets](AVANCEMENT_V1_7.md)
+- [Guide du compagnon mobile](MOBILE.md)
 - [Bilan v1.6.0, tests et tickets](AVANCEMENT_V1_6.md)
 - [Bilan v1.5.0, tests et tickets](AVANCEMENT_V1_5.md)
 - [Spécification mobile, notifications, profils et contrats d'agents](SPEC_MOBILE_AGENTS.md)

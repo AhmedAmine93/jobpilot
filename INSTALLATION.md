@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 1.6.0
+# Installer, configurer et lancer JobPilot 1.7.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -6,7 +6,7 @@ Ce guide est destiné à une personne qui découvre JobPilot. L'installation sta
 
 **Nouveautés PC en 1.6.0 :** utiliser « File des agents » pour suivre, suspendre, annuler les tâches en attente ou relancer une tâche interrompue (maximum trois tentatives). « Notifications » permet de choisir les types d’événements, la fréquence et les heures silencieuses. « Agenda » vérifie les conflits d’horaires à partir des calendriers principaux synchronisés et des créneaux saisis localement. « Réponses » centralise les brouillons préparés depuis Messagerie ; relire et enregistrer le texte avant toute autorisation d’envoi Outlook. Le moteur de règles fonctionne toujours sans clé ni modèle.
 
-**Compagnon mobile :** Android/iOS, association sécurisée, notifications push et édition à distance restent prévus dans [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md). Ne pas exposer le port du serveur sur Internet pour tenter de le relier à un téléphone. Les agents locaux ont besoin d'un hôte en fonctionnement.
+**Compagnon mobile (1.7.0) :** prototype web installable, canal HTTPS privé facultatif, invitation temporaire, validation PC, permissions et révocation, journal et édition du profil depuis un navigateur mobile. Suivre [MOBILE.md](MOBILE.md) pour le certificat, les variables PowerShell et la procédure d’association. Le diagnostic vérifie aussi le canal mobile s’il est activé. Les builds natifs Android/iOS, le push et la recette sur téléphone restent à réaliser. Ne pas exposer le serveur sur Internet ; les agents ont besoin d’un PC actif.
 
 ## 1. Installation rapide (mode léger)
 
@@ -41,7 +41,7 @@ git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.
 cd jobpilot
 ```
 
-La branche `dev` contient la version 1.6.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
+La branche `dev` contient la version 1.7.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
 
 **Option B — sans Git.** Sur [la branche dev](https://github.com/AhmedAmine93/jobpilot/tree/dev), cliquer sur **Code → Download ZIP**. Décompresser dans un dossier personnel accessible (par exemple Documents), puis ouvrir le dossier contenant `package.json`, `server.mjs` et `Lancer-JobPilot.bat`. Ne pas démarrer depuis l'intérieur du ZIP.
 

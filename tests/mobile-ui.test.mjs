@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {emptyCandidate} from "../lib/candidate-profile.mjs";
+
+class Element{
+ constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attrs={};this.listeners={};this.value="";this.checked=false;this.hidden=false;}
+ append(...nodes){this.children.push(...nodes);}
+ replaceChildren(...nodes){this.children=nodes;}
+ setAttribute(k,v){this.attrs[k]=v;if(k==="value")this.value=v;}
+ addEventListener(k,f){this.listeners[k]=f;}
+ set textContent(v){this.children=[String(v)];}
+ get textContent(){return this.children.map(x=>typeof x==="string"?x:x.textContent).join("");}
+ async click(){await this.listeners.click?.({currentTarget:this});}
+ walk(){return [this,...this.children.flatMap(x=>typeof x==="string"?[]:x.walk())];}
+}
+test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM simulé",async()=>{
+ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element("div"));return nodes.get(id);},interval=globalThis.setInterval;
+ globalThis.setInterval=()=>0;
+ globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},hidden:false};
+ globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
+ Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
+ let version=1,candidate=emptyCandidate();
+ const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control"],expiresAt:"2026-12-28T10:00:00Z"};
+ const profile=()=>({id:"principal",label:"Profil de test",version,candidate:structuredClone(candidate)});
+ globalThis.fetch=async (url,opts)=>{
+  if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
+  if(url.startsWith("/api/v1/events?"))return Response.json({events:[{sequence:1,id:"e1",summary:"Offre détectée",actor:"hunter",severity:"info",occurredAt:"2026-12-21T10:00:00Z",read:false}],cursor:1,latest:1,readThrough:0,unread:1,hasMore:false});
+  if(url==="/api/v1/alerts")return Response.json({unread:1,items:[{id:"e1",summary:"Offre détectée",severity:"info",readyAt:"2026-12-21T10:00:00Z",mode:"all"}]});
+  if(url==="/api/v1/career")return Response.json({counts:{jobs:1,applications:0},jobs:[{title:"Offre fictive",company:"Entreprise fictive",status:"À étudier"}],mails:[],versions:[],blocks:[]});
+  if(url==="/api/v1/profile"&&opts.method==="PATCH"){const b=JSON.parse(opts.body);assert.equal(b.expectedVersion,version);candidate=b.candidate;version++;return Response.json(profile());}
+  if(url==="/api/v1/profile")return Response.json(profile());
+  if(url==="/api/v1/agents")return Response.json({counts:{queued:1},tasks:[{id:"t1",role:"analyst",state:"queued",attempt:1,createdAt:"2026-12-21T10:00:00Z"}],paused:false});
+  return Response.json({error:"Non prévu"},{status:404});
+ };
+ const click=async(root,label)=>{const b=node(root).walk().find(e=>e.tagName==="BUTTON"&&e.textContent.includes(label));assert.ok(b,label);await b.click();};
+ try{
+  await import("../mobile/app.mjs");await new Promise(r=>setImmediate(r));
+  assert.match(node("main").textContent,/Ton suivi en direct/);assert.match(node("main").textContent,/Offre détectée/);
+  await click("nav","Suivi");assert.match(node("main").textContent,/Offre fictive/);
+  await click("nav","Profil");assert.match(node("main").textContent,/Compétences/);assert.match(node("main").textContent,/Diplômes/);
+  await click("main","Ajouter");
+  const field=node("main").walk().find(e=>e.tagName==="LABEL"&&e.textContent==="Nom");assert.ok(field);
+  const input=field.walk().find(e=>e.tagName==="INPUT");input.value="SQL";input.listeners.input();
+  await click("main","Enregistrer le profil");assert.equal(candidate.skills[0].name,"SQL");assert.equal(version,2);
+  await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
+  await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);
+ }finally{globalThis.setInterval=interval;}
+});

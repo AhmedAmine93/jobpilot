@@ -1,8 +1,8 @@
 # JobPilot — cahier des charges du compagnon mobile et des agents locaux
 
-**Référence logicielle : 1.4.1 (dev) · Statut : spécification à réaliser · 20 décembre 2026**
+**Référence logicielle : 1.5.0 (dev) · Statut : architecture cible, premier incrément PC livré · 21 décembre 2026**
 
-Cette extension du [rapport consolidé](RAPPORT_RESTE_A_FAIRE.md) décrit les lots J à N. Aucun écran mobile, relais de notification ou nouveau moteur n'est déclaré livré par ce document. Les exemples sont fictifs. L'objectif est de distribuer JobPilot à des utilisateurs indépendants, sans profil, offre, CV, email ou secret préconfiguré.
+Cette extension du [rapport consolidé](RAPPORT_RESTE_A_FAIRE.md) décrit les lots J à N. Voir le [bilan v1.5.0](AVANCEMENT_V1_5.md) pour le périmètre effectivement implémenté. Aucun écran mobile, relais de notification ou nouveau moteur n'est déclaré livré par ce document. Les exemples sont fictifs. L'objectif est de distribuer JobPilot à des utilisateurs indépendants, sans profil, offre, CV, email ou secret préconfiguré.
 
 ## 1. Architecture cible et principes
 

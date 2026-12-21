@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 1.4.1 (branche dev)** · **Date : 20 décembre 2026**  
+**Version de référence : 1.5.0 (branche dev)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -9,9 +9,9 @@
 
 JobPilot répond déjà à une part importante du besoin en mode individuel : centralisation des annonces, classement de correspondance CV/offre, brouillons de CV, suivi, messagerie et agents planifiables. Le moteur léger ne nécessite pas de GPU ni de clé OpenAI. Ollama et le superviseur OpenAI sont facultatifs.
 
-**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le compagnon mobile Android/iOS, la remontée de toutes les étapes et notifications, le profil candidat structuré avec preuves, les contrats d'agents et les préréglages matériels sont ajoutés au périmètre, **à développer**.
+**Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le premier socle PC est livré ; le compagnon mobile Android/iOS, la remontée exhaustive avec push, les preuves documentaires, l'isolation complète et les benchmarks restent à développer.
 
-Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La nouvelle version 1.4.1 est une mise à jour de documentation et de démarrage, non une nouvelle version fonctionnelle des agents.
+Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La version 1.4.1 était dédiée à la documentation et au démarrage. La version 1.5.0 livre le premier incrément du profil structuré, du journal local, des contrats de dispatch et des préréglages. Voir [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md) pour les critères vérifiés et les limites.
 
 ### Définition du produit terminé
 
@@ -30,7 +30,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 1.4.1 | État / limite principale |
+| Domaine | Fonction disponible en 1.5.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
@@ -44,11 +44,11 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Agent Mail / Performance | Classification, rapprochements, statistiques de suivi | Threads, événements, délais, alertes et tableaux avancés partiels |
 | Certifications | Catalogue initial IT de 14 programmes, progression et écarts | Catalogue multi-métiers, actualisation, plan de formation et quiz à développer |
 | Orchestrateur | Planification SQLite, journal, repli local ; superviseur OpenAI optionnel, un essai/jour | File durable, reprise fine, budget global, workers distribués à construire |
-| Notifications et mobilité | Journal d'orchestration et interface web locale | Événements métiers complets, association mobile, synchronisation et push Android/iOS à construire |
-| Profil structuré | Profils et CV source, critères de recherche | Niveaux, relations de preuves, parcours partagé PC/mobile et versions à construire |
-| Contrats d'agents | Rôles et tâches locales existants | Autorisations fines par tâche, isolation stricte, quotas et tests négatifs à renforcer |
-| Configurations PC | Mode léger et Ollama facultatif | Détection machine, préréglages, limites dynamiques, mesures CPU/GPU à construire |
-| Qualité | 34 tests automatisés locaux après ajout du diagnostic | Services externes simulés ; couverture E2E, sécurité, performance et OS à compléter |
+| Notifications et mobilité | Journal local typé, outbox, curseurs, lecture, interface activité PC | Journal partiel, pas de distribution outbox, push et app mobile à construire |
+| Profil structuré | Compétences, niveaux, expériences, diplômes, certifications liés ; version et saisie PC ; veille dérivée | Preuves documentaires, extraction structurée assistée et synchronisation mobile à construire |
+| Contrats d'agents | Contrats de dispatch des sept rôles actuels ; paramètres et capacités bornés | Pas de sandbox OS, tokens par tâche, isolation par utilisateur et permissions fines à renforcer |
+| Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
+| Qualité | 41 tests automatisés locaux réussis (34 historiques + 7 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -90,7 +90,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N.
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **2 tickets reçus (JP-089, JP-091) ; 110 restent ouverts, dont plusieurs partiellement implémentés.** Les statuts détaillés du premier incrément sont dans [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -340,10 +340,11 @@ Décisions du propriétaire encore nécessaires : licence de distribution, polit
 
 ## 8. Prochaine action recommandée
 
-Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-018, JP-041 et JP-065**, en intégrant dès les migrations **JP-073, JP-074, JP-089, JP-092, JP-097, JP-098 et JP-101** et en prototypant le diagnostic JP-105. Tester le moteur léger sur un PC sans modèle, vérifier la chaîne d'une offre fictive de bout en bout et une vraie intégration avec des comptes de test autorisés. Ensuite réaliser le pairage et le compagnon mobile avec flux de notifications et approbations, plutôt que commencer par un service cloud ou distribuer plusieurs workers.
+Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-018, JP-041 et JP-065**, en poursuivant **JP-073, JP-074, JP-092, JP-097, JP-098 et JP-101** et le diagnostic JP-105, après le socle JP-089/091 reçu. Tester le moteur léger sur un PC sans modèle, vérifier la chaîne d'une offre fictive de bout en bout et une vraie intégration avec des comptes de test autorisés. Ensuite réaliser le pairage et le compagnon mobile avec flux de notifications et approbations, plutôt que commencer par un service cloud ou distribuer plusieurs workers.
 
 ### Documents associés
 
+- [Bilan v1.5.0, tests et tickets](AVANCEMENT_V1_5.md)
 - [Spécification mobile, notifications, profils et contrats d'agents](SPEC_MOBILE_AGENTS.md)
 - [Guide complet d'installation, configuration et dépannage](INSTALLATION.md)
 - [README — démarrage rapide et fonctionnalités](README.md)

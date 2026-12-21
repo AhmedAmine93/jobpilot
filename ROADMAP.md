@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v1.4.1](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v1.5.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -100,4 +100,15 @@ Automatiser la recherche, la collecte autorisée, la qualification, les brouillo
 - [ ] Lot M : contrats spécialisés, contexte minimal, permissions, quotas et contrôle des actes.
 - [ ] Lot N : préréglages selon matériel, modèle partagé, benchmarks réels et aucun repli cloud implicite.
 
-Les cinq lots complètent les précédents ; leur documentation ne constitue pas un développement fonctionnel. Un hôte actif est nécessaire pour les agents locaux. La version logicielle 1.4.1 reste inchangée.
+Les cinq lots complètent les précédents ; leur documentation ne constitue pas un développement fonctionnel. Un hôte actif est nécessaire pour les agents locaux. À cette étape de documentation, la version logicielle 1.4.1 restait inchangée.
+
+## Version 1.5.0 — socle local (21 décembre 2026)
+
+- [x] Profil candidat, relations structurées, version et gestion des conflits sur PC (JP-089, JP-091).
+- [x] Profil de recherche dérivé, classement et certifications tenant compte des compétences déclarées.
+- [x] Journal local avec événements typés, outbox, curseurs, lecture et interface.
+- [x] Dispatch des rôles et premier diagnostic/préréglages locaux.
+- [x] 41 tests : 34 historiques + 7 nouveaux, sans fournisseur externe.
+- [ ] Étendre l'outbox au compagnon mobile, les contrats à toutes les opérations et les profils aux preuves/imports structurés ; tester les PC réels.
+
+[Bilan détaillé et tickets restant ouverts](AVANCEMENT_V1_5.md). Les cases décrivent les livrables de l'incrément, pas la clôture de tous les tickets des lots.

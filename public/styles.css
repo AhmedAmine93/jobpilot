@@ -12,3 +12,15 @@
 .preset-card .status-row strong{overflow-wrap:anywhere}
 .preset-card .actions{margin-top:auto}
 .preset-card .hint,.preset-card .small{margin:0}
+
+/* Structured profile and local activity */
+.candidate-row{padding:16px;border:1px solid var(--border,#d9e2ed);border-radius:12px;background:var(--surface,#fff)}
+.candidate-remove{justify-content:flex-end}
+.profile-skill-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.profile-skill-links .check{margin:0}
+.activity-item{display:flex;gap:14px;align-items:center;padding:12px 10px;border-bottom:1px solid var(--border,#d9e2ed)}
+.activity-item>div:nth-child(2){flex:1;min-width:0}
+.activity-item.unread{background:rgba(22,124,187,.06);border-radius:8px}
+.activity-dot{width:10px;height:10px;border-radius:50%;background:#7392ac;flex-shrink:0}
+.activity-dot.success{background:#22986a}.activity-dot.warning{background:#d49324}.activity-dot.error{background:#d45858}
+@media(max-width:680px){.activity-item{align-items:flex-start;flex-wrap:wrap}.candidate-row{padding:12px}}

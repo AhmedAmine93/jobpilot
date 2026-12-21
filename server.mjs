@@ -16,6 +16,9 @@ import {certificationRepository,scoreCertifications} from "./lib/certifications.
 import {agentEngine} from "./lib/agents.mjs";
 import {inferenceService} from "./lib/inference.mjs";
 import {boardSettings,searchSources} from "./lib/sources.mjs";
+import {activityRepository} from "./lib/activity.mjs";
+import {candidateSkillEvidence,candidateSearch} from "./lib/candidate-profile.mjs";
+import {hardwareInfo,HARDWARE_PRESETS} from "./lib/hardware.mjs";
 import {gmailService,imapInbox,IMAP_HOSTS} from "./lib/mail-providers.mjs";
 
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +43,8 @@ const jobById=id=>{const r=db.prepare("SELECT payload FROM jobs WHERE id=?").get
 const event=(id,kind,detail)=>db.prepare("INSERT INTO events(job_id,kind,detail,created) VALUES(?,?,?,?)").run(id,kind,detail,new Date().toISOString());
 if(!get("initialized")){set("profile",emptyProfile);set("initialized",true);set("importStats",{importedRows:0,duplicates:0});}
 const profiles=profileRepository(db,{get,set,dataDir:DATA});
+const activity=activityRepository(db);
+function transaction(fn){db.exec("SAVEPOINT career_change");try{const result=fn();db.exec("RELEASE career_change");return result;}catch(e){db.exec("ROLLBACK TO career_change; RELEASE career_change");throw e;}}
 const watches=watchRepository({get,set});
 const certifications=certificationRepository(db);
 const versionColumns=new Set(db.prepare("PRAGMA table_info(versions)").all().map(row=>row.name));
@@ -73,20 +78,22 @@ function importJobs(rows){
    if(row.published)j.published=clean(row.published,50);
    if(row.sourceId)j.sourceId=clean(row.sourceId,150);
     if(Array.isArray(row.selectionUnknown))j.selectionUnknown=row.selectionUnknown.slice(0,10).map(x=>clean(x,100));
-   putJob(j);byTitle.add(fingerprint);if(url)byUrl.add(url);added++;
+   putJob(j);activity.emit("offer.discovered",{actor:"connector",entityKind:"job",entityId:j.id,dedup:j.id});byTitle.add(fingerprint);if(url)byUrl.add(url);added++;
   }
   const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates});db.exec("COMMIT");
  }catch(e){db.exec("ROLLBACK");throw e;}return {added,duplicates,invalid};
 }
 async function body(req){let size=0,buf=[];for await(const chunk of req){size+=chunk.length;if(size>6_000_000)fail("Requête trop volumineuse",413);buf.push(chunk);}try{return JSON.parse(Buffer.concat(buf).toString("utf8")||"{}");}catch{fail("JSON invalide");}}
-function patchJob(j,b){
+function patchJob(j,b,actor="candidate"){return transaction(()=>{
  const before=j.status;
  for(const field of ["notes","description","skills","contact","nextAction","interview","appliedAt","cvVersion"])if(Object.hasOwn(b,field))j[field]=clean(b[field],field==="description"?40000:5000);
  if(Object.hasOwn(b,"favorite"))j.favorite=Boolean(b.favorite);
  if(b.status!==undefined){if(!STATUSES.includes(b.status))fail("Statut invalide");j.status=b.status;}
  if(j.status!==before){if(j.status==="Candidature envoyée"&&!j.appliedAt)j.appliedAt=localDate();if(j.status==="Candidature envoyée"&&!j.nextAction)j.nextAction=datePlus(7);event(j.id,"status",before+" → "+j.status);}
- j.updatedAt=now();putJob(j);return j;
-}
+ j.updatedAt=now();putJob(j);
+ if(j.status!==before){activity.emit(j.status==="Candidature envoyée"?(actor==="connector"?"application.submission.accepted":"application.submission.recorded"):"application.status.updated",{actor,entityKind:"job",entityId:j.id});}
+ return j;
+ });}
 function oauthConfig(){return {clientId:"",send:false,auto:false,accountType:"consumers",...get("outlookConfig",{})};}
 const authority=()=> "https://login.microsoftonline.com/"+(oauthConfig().accountType==="common"?"common":"consumers")+"/oauth2/v2.0";
 const scopes=()=>["openid","profile","offline_access","https://graph.microsoft.com/User.Read","https://graph.microsoft.com/Mail.Read",...(oauthConfig().send?["https://graph.microsoft.com/Mail.Send"]:[])].join(" ");
@@ -103,6 +110,11 @@ async function graph(endpoint,opts={}){
  return graphRequest(endpoint,opts,{token:()=>outlookToken(),refresh:()=>outlookToken(true)});
 }
 const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(m.id,JSON.stringify(m));
+function mailActivity(mail,prior={}){
+ if(prior.id&&prior.category===mail.category)return;
+ const types={"Entretien":"interview.detected","Offre reçue":"application.offer.received","Refus":"application.rejection.received","Réponse potentielle":"mail.recruiter.received"};
+ if(types[mail.category])activity.emit(types[mail.category],{actor:"mail",entityKind:"mail",entityId:mail.id,dedup:mail.internetMessageId||mail.id});
+}
 function clearProviderMails(provider){for(const r of db.prepare("SELECT id,payload FROM mails").all()){const m=JSON.parse(r.payload);if(!m.manual&&(m.provider||"outlook")===provider)db.prepare("DELETE FROM mails WHERE id=?").run(r.id);}}
  function clearOutlookMails(){clearProviderMails("outlook");set("lastSync",null);set("syncDetails",null);set("syncError","");}
 let syncBusy=false;
@@ -118,12 +130,12 @@ async function syncMail(){
    const prior=byId.get(m.id)||byInternet.get(m.internetMessageId)||{};
    const mail={...prior,provider:"outlook",id:m.id,internetMessageId:m.internetMessageId||prior.internetMessageId||"",subject:m.subject||"(sans objet)",sender:m.from?.emailAddress?.name||"",address:m.from?.emailAddress?.address||"",preview:m.bodyPreview||"",received:m.receivedDateTime,webLink:safeUrl(m.webLink),isRead:m.isRead};
    mail.category=classifyMail(mail);if(prior.id&&prior.id!==m.id)db.prepare("DELETE FROM mails WHERE id=?").run(prior.id);
-   putMail(mail);byId.set(mail.id,mail);if(mail.internetMessageId)byInternet.set(mail.internetMessageId,mail);prior.id?updated++:added++;
+   putMail(mail);mailActivity(mail,prior);byId.set(mail.id,mail);if(mail.internetMessageId)byInternet.set(mail.internetMessageId,mail);prior.id?updated++:added++;
   }db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}
-  const result={count:messages.length,added,updated,pages,truncated};set("lastSync",now());set("syncDetails",result);set("syncError","");return result;
+  const result={count:messages.length,added,updated,pages,truncated};set("lastSync",now());set("syncDetails",result);set("syncError","");activity.emit("mail.sync.completed",{actor:"connector"});return result;
  }catch(e){set("syncError",e.message);throw e;}finally{syncBusy=false;}
 }
-function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of messages){const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(m.id),prior=row?JSON.parse(row.payload):{};putMail({...prior,...m,category:classifyMail(m)});}db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}}
+function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of messages){const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(m.id),prior=row?JSON.parse(row.payload):{};const mail={...prior,...m,category:classifyMail(m)};putMail(mail);mailActivity(mail,prior);}activity.emit("mail.sync.completed",{actor:"connector"});db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}}
  const gmail=gmailService({get,set,secrets,storeSecret,origin:ORIGIN,persist:persistProviderMails,clear:clearProviderMails});
  let imapBusy=false;
  const imapStatus=()=>{const c=secrets("imapConfig");return {configured:!!c,provider:c?.provider||"yahoo",user:c?.user||"",auto:!!c?.auto,lastSync:get("imapLastSync"),error:get("imapError","")};};
@@ -140,11 +152,11 @@ async function runWatch(input,autoImport=false){
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- try{const result=await searchSources({credentials,boards:get("boards",[]),query:q});
+ try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,boards:get("boards",[]),query:q});
   const stats=autoImport?importJobs(result.results):null;
   watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,...(stats||{}),autoImport},lastError:""});
-  return {...result,stats,presetId:preset.id};
- }catch(e){watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
+  activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id});return {...result,stats,presetId:preset.id};
+ }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id});watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
 }
 const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")});
  function mailReport(){
@@ -152,7 +164,7 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")}
   for(const m of messages.filter(m=>m.category==="Alerte d’offres"))for(const url of offerLinks(m.preview))links.add(url);
   return {messages:messages.length,relevant:relevant.length,unlinked:relevant.filter(m=>!m.linkedJob&&m.category!=="Alerte d’offres").length,alertLinks:links.size};
  }
- const agents=agentEngine(db,{inference,mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
+ const agents=agentEngine(db,{inference,activity,mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
  const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
@@ -182,11 +194,33 @@ const server=http.createServer(async(req,res)=>{
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
    return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
-  if(p==="/api/inference/config"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle.",409);const result=inference.configure(await body(req));if(result.settings.mode!=="rules"&&agents.settings().cloudReview)agents.configure({cloudReview:false});return response(res,200,result);}
+  if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit}));}
+  if(p==="/api/activity/read"&&req.method==="POST"){const b=await body(req);if(b.profileId)profiles.requireProfile(b.profileId);return response(res,200,activity.markRead(b.profileId||null,b.through));}
+  if(p==="/api/candidate"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));return response(res,200,{profileId:q.id,version:q.version,candidate:q.candidate});}
+  if(p==="/api/candidate"&&req.method==="PATCH"){
+   if(agents.busy())fail("Attends la fin du cycle avant de modifier le profil.",409);
+   const b=await body(req);const q=transaction(()=>{const q=profiles.updateCandidate(b.profileId,b);activity.emit("profile.updated",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.version});return q;});
+   return response(res,200,{profileId:q.id,version:q.version,candidate:q.candidate});
+  }
+  if(p==="/api/candidate/search"&&req.method==="POST"){
+   if(watchBusy||agents.busy())fail("Attends la fin de la recherche ou du cycle.",409);
+   const b=await body(req),q=profiles.requireProfile(b.profileId);if(q.version!==b.expectedVersion)fail("Profil modifié : recharge-le.",409);
+   return response(res,201,watches.save(candidateSearch(q)));
+  }
+  if(p==="/api/hardware"&&req.method==="GET")return response(res,200,{...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom")});
+  if(p==="/api/hardware/preset"&&req.method==="POST"){
+   if(agents.busy()||inference.status().busy)fail("Attends la fin du traitement.",409);
+   const b=await body(req);if(b.preset==="custom"){set("hardwarePreset","custom");return response(res,200,{...hardwareInfo({dataDir:DATA}),selected:"custom"});}
+   if(!Object.hasOwn(HARDWARE_PRESETS,b.preset))fail("Préréglage inconnu.");
+   const cfg=HARDWARE_PRESETS[b.preset];
+   transaction(()=>{inference.configure({mode:"rules",strategy:false,context:cfg.context,localLimit:cfg.localLimit});agents.configure({maxDrafts:cfg.maxDrafts,cloudReview:false});set("hardwarePreset",b.preset);});
+   return response(res,200,{...hardwareInfo({dataDir:DATA}),selected:b.preset});
+  }
+  if(p==="/api/inference/config"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle.",409);const result=inference.configure(await body(req));set("hardwarePreset","custom");if(result.settings.mode!=="rules"&&agents.settings().cloudReview)agents.configure({cloudReview:false});return response(res,200,result);}
    if(p==="/api/inference/models"&&req.method==="POST")return response(res,200,{models:await inference.models()});
    if(p==="/api/agents/status"&&req.method==="GET")return response(res,200,agents.status());
-  if(p==="/api/agents/config"&&req.method==="POST"){const b=await body(req);return response(res,200,{settings:agents.configure(b)});}
-  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await agents.run(b.agent,{presetId:b.presetId}));}
+  if(p==="/api/agents/config"&&req.method==="POST"){const b=await body(req);const settings=agents.configure(b);set("hardwarePreset","custom");return response(res,200,{settings});}
+  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await agents.run(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
   if(p.startsWith("/api/agents/drafts/")){
    const [id,operation]=p.slice("/api/agents/drafts/".length).split("/");
    if(req.method==="GET"&&!operation)return response(res,200,agents.draftDetail(id));
@@ -203,7 +237,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/certifications"&&req.method==="GET"){const family=u.searchParams.get("family")||"";if(family&&!CATEGORIES.includes(family))fail("Famille invalide.");return response(res,200,scoreCertifications(certifications.all(),allJobs(),profiles.active(),family));}
   if(p==="/api/certifications"&&req.method==="POST")return response(res,201,certifications.create(await body(req)));
   if(p.startsWith("/api/certifications/")&&req.method==="PATCH")return response(res,200,certifications.update(p.slice("/api/certifications/".length),await body(req)));
-  if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};putJob(j);event(j.id,"add","Offre ajoutée");return response(res,201,j);}
+  if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
   if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!boards.length&&!get("watchCredentials"))watches.disableAll();return response(res,200,publicWatch());}
    if(p==="/api/watch/config"&&req.method==="POST"){
@@ -220,10 +254,10 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/watch/delete"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req);watches.remove(b.id);return response(res,200,publicWatch());}
   if(p==="/api/watch/search"&&req.method==="POST"){const b=await body(req);return response(res,200,await runWatch(b,b.import===true));}
   if(p.startsWith("/api/jobs/")&&req.method==="PATCH"){return response(res,200,patchJob(requiredJob(decodeURIComponent(p.slice(10))),await body(req)));}
-  if(p.startsWith("/api/analysis/")&&req.method==="GET"){const j=requiredJob(decodeURIComponent(p.slice(14))),profile=profiles.requireProfile(u.searchParams.get("profileId")),cv=profile.cv;return response(res,200,{...recommend(j,cv),cv:makeCV(j,cv),letter:makeLetter(j,cv,"candidature",profile.name),followup:makeLetter(j,cv,"relance",profile.name),profileId:profile.id,profileLabel:profile.label,profileOptions:profiles.compare(j)});}
-  if(p==="/api/profiles"&&req.method==="POST"){return response(res,201,profiles.summary(profiles.create(await body(req))));}
-  if(p==="/api/profiles/activate"&&req.method==="POST"){const b=await body(req);return response(res,200,profiles.summary(profiles.activate(b.id)));}
-  if(p==="/api/profile"&&req.method==="PATCH"){const b=await body(req);return response(res,200,{ok:true,profile:profiles.summary(profiles.update(b.id,b))});}
+  if(p.startsWith("/api/analysis/")&&req.method==="GET"){const j=requiredJob(decodeURIComponent(p.slice(14))),profile=profiles.requireProfile(u.searchParams.get("profileId")),cv=profile.cv;return response(res,200,{...recommend(j,cv),...candidateSkillEvidence(profile,j),cv:makeCV(j,cv),letter:makeLetter(j,cv,"candidature",profile.name),followup:makeLetter(j,cv,"relance",profile.name),profileId:profile.id,profileLabel:profile.label,profileOptions:profiles.compare(j)});}
+  if(p==="/api/profiles"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle.",409);const b=await body(req);return response(res,201,transaction(()=>{const q=profiles.create(b);activity.emit("profile.created",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.id});return profiles.summary(q);}));}
+  if(p==="/api/profiles/activate"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle.",409);const b=await body(req);return response(res,200,profiles.summary(profiles.activate(b.id)));}
+  if(p==="/api/profile"&&req.method==="PATCH"){const b=await body(req);if(agents.busy())fail("Attends la fin du cycle.",409);return response(res,200,transaction(()=>{const q=profiles.update(b.id,b);activity.emit("profile.updated",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.version});return {ok:true,profile:profiles.summary(q)};}));}
   if(p==="/api/cv/original"&&req.method==="GET"){const f=profiles.pdfPath(u.searchParams.get("profileId"));if(!fs.existsSync(f))fail("PDF source indisponible",404);res.writeHead(200,{"Content-Type":"application/pdf","Cache-Control":"no-store","Content-Disposition":"inline; filename=CV-original.pdf","X-Content-Type-Options":"nosniff"});fs.createReadStream(f).pipe(res);return;}
   if(p==="/api/cv/original"&&req.method==="POST"){
    const b=await body(req),profile=profiles.requireProfile(b.profileId);if(typeof b.base64!=="string"||b.base64.length>4194304||!/^[A-Za-z0-9+/=]+$/.test(b.base64))fail("PDF invalide ou trop volumineux (3 Mo maximum)");const bytes=Buffer.from(b.base64,"base64");if(bytes.length>3*1024*1024||bytes.subarray(0,5).toString()!=="%PDF-")fail("Sélectionne un PDF valide");
@@ -261,7 +295,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/mail"&&req.method==="GET"){const jobs=allJobs();const messages=db.prepare("SELECT payload FROM mails").all().map(x=>JSON.parse(x.payload)).map(m=>({...m,suggestions:matchMail(m,jobs)})).sort((a,b)=>String(b.received).localeCompare(String(a.received)));return response(res,200,{messages,lastSync:get("lastSync")});}
   if(p==="/api/mail/content"&&req.method==="POST"){const b=await body(req);const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(b.mailId);if(!row)fail("Message introuvable",404);const m=JSON.parse(row.payload);if(m.manual||m.provider==="imap")return response(res,200,{text:m.preview,links:offerLinks(m.preview)});
     if(m.provider==="gmail"){const content=await gmail.content(m);return response(res,200,{text:content.text||m.preview,links:offerLinks(content.linkText||m.preview)});}const {data}=await graph("/me/messages/"+encodeURIComponent(m.id)+"?$select=body",{headers:{Prefer:'outlook.body-content-type="text"'}});const text=clean(data.body?.content,60000);let links=offerLinks(text);if(!links.length&&m.category!=="Autre"){try{const html=await graph("/me/messages/"+encodeURIComponent(m.id)+"?$select=body",{headers:{Prefer:'outlook.body-content-type="html"'}});links=offerLinks(clean(html.data.body?.content,200000));}catch{}}return response(res,200,{text,links});}
-  if(p==="/api/mail/import"&&req.method==="POST"){const b=await body(req),m={id:"manual-"+randomUUID(),subject:clean(b.subject,300),sender:clean(b.sender,250),address:clean(b.address,250),preview:clean(b.preview,10000),received:b.received||now(),webLink:"",manual:true};if(!m.subject||!m.preview)fail("Objet et contenu requis");m.category=classifyMail(m);db.prepare("INSERT INTO mails VALUES(?,?)").run(m.id,JSON.stringify(m));return response(res,201,m);}
+  if(p==="/api/mail/import"&&req.method==="POST"){const b=await body(req),m={id:"manual-"+randomUUID(),subject:clean(b.subject,300),sender:clean(b.sender,250),address:clean(b.address,250),preview:clean(b.preview,10000),received:b.received||now(),webLink:"",manual:true};if(!m.subject||!m.preview)fail("Objet et contenu requis");m.category=classifyMail(m);transaction(()=>{putMail(m);mailActivity(m);});return response(res,201,m);}
   if(p==="/api/mail/link"&&req.method==="POST"){const b=await body(req),row=db.prepare("SELECT payload FROM mails WHERE id=?").get(b.mailId);if(!row)fail("Message introuvable",404);const m=JSON.parse(row.payload),j=requiredJob(b.jobId);m.linkedJob=j.id;db.prepare("UPDATE mails SET payload=? WHERE id=?").run(JSON.stringify(m),m.id);if(b.status&&STATUSES.includes(b.status))patchJob(j,{status:b.status});event(j.id,"mail","Message associé : "+m.subject);return response(res,200,{ok:true});}
   if(p==="/api/outlook/send"&&req.method==="POST"){
    const b=await body(req);if(b.confirm!==true)fail("Confirme explicitement l’envoi");if(!oauthConfig().send)fail("Autorise Mail.Send dans les paramètres puis reconnecte Outlook",403);
@@ -274,9 +308,9 @@ const server=http.createServer(async(req,res)=>{
    if(b.versionId){if(typeof b.versionId!=="string")fail("Version invalide.");attachedVersion=db.prepare("SELECT * FROM versions WHERE id=?").get(b.versionId);message.attachments=[versionAttachment(attachedVersion,j.id)];}
    if(b.attachment){const a=b.attachment;if(typeof a.base64!=="string"||!/^[a-zA-Z0-9+/=]+$/.test(a.base64)||a.base64.length>4_100_000)fail("Pièce jointe invalide ou supérieure à 3 Mo");message.attachments=[{"@odata.type":"#microsoft.graph.fileAttachment",name:clean(a.name,150),contentType:clean(a.type,100)||"application/octet-stream",contentBytes:a.base64}];}
    db.prepare("INSERT INTO sends VALUES(?,?,?)").run(sendId,"tentative",now());
-   try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})});else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);throw e;}
+   try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

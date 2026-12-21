@@ -23,6 +23,10 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await req("/api/profile","PATCH",{name:"Candidat fictif",cv})).status,200);
   assert.equal((await req("/api/jobs/"+id,"PATCH",{status:"Candidature envoyée"},false)).status,403);
   r=await req("/api/jobs/"+id,"PATCH",{status:"Candidature envoyée",notes:"Test isolé"});assert.equal(r.status,200);assert.ok(r.data.appliedAt);assert.ok(r.data.nextAction);
+  const duplicate=await req("/api/jobs/import","POST",{jobs:[{...sample,url:sample.url+"?utm_source=fixture",source:"Source fictive",sourceId:"FAKE_REF"}]});
+  assert.equal(duplicate.data.duplicates,1);
+  const maintained=(await req("/api/bootstrap")).data.jobs.find(j=>j.id===id);
+  assert.equal(maintained.status,"Candidature envoyée");assert.equal(maintained.notes,"Test isolé");assert.ok(maintained.sources.some(x=>x.sourceId==="FAKE_REF"));
   r=await req("/api/analysis/"+id);assert.ok(r.data.matched.includes("Oracle"));assert.ok(r.data.gaps.includes("Terraform"));
   const v=await req("/api/versions","POST",{jobId:id,label:"Version de test",text:r.data.cv});assert.equal(v.status,201);assert.equal((await req("/api/versions/"+v.data.id)).status,200);
   const m=await req("/api/mail/import","POST",{sender:"Entreprise fictive",subject:"Entretien",preview:"Proposition d'entretien"});assert.equal(m.data.category,"Entretien");
@@ -44,6 +48,19 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await req("/api/watch/boards","POST",{boards:"greenhouse:demo:Entreprise fictive"})).data.configured,true);
   assert.equal((await req("/api/watch/config","POST",{keywords:"SQL",maxExperience:3,minSalary:35000,contract:"CDI",strictUnknown:true})).data.maxExperience,3);
   assert.equal((await req("/api/watch/boards","POST",{boards:""})).data.configured,false);
+  assert.equal((await req("/api/watch/france-travail","POST",{clientId:"fake-ft-id",clientSecret:"fake-ft-secret"})).status,400);
+  const ft=await req("/api/watch/france-travail","POST",{clientId:"fake-ft-id",clientSecret:"fake-ft-secret",authorized:true});
+  assert.equal(ft.status,200);assert.equal(ft.data.franceTravailConfigured,true);assert.equal(ft.data.configured,true);
+  assert.ok(!JSON.stringify(ft).includes("fake-ft-secret"));
+  assert.ok(!JSON.stringify((await req("/api/bootstrap")).data).includes("fake-ft-id"));
+  assert.ok(!JSON.stringify((await req("/api/backup")).data).includes("fake-ft-secret"));
+  const secretRow=new DatabaseSync(path.join(dir,"jobpilot.sqlite"),{readOnly:true});
+  assert.ok(!secretRow.prepare("SELECT value FROM settings WHERE key='franceTravailCredentials'").get().value.includes("fake-ft-secret"));secretRow.close();
+  assert.equal((await req("/api/watch/config","POST",{auto:true,keywords:"SQL"})).status,200);
+  assert.equal((await req("/api/watch/config","POST",{remove:true})).data.configured,true);
+  assert.equal((await req("/api/watch/france-travail","POST",{remove:true})).data.configured,false);
+  assert.ok((await req("/api/bootstrap")).data.watch.presets.every(p=>!p.auto));
+
 
   assert.equal((await req("/api/outlook/send","POST",{confirm:false})).status,400);
   assert.equal((await req("/api/outlook/test","POST",{})).status,401);

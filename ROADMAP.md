@@ -29,7 +29,8 @@
 - [ ] Assistant de préparation aux certifications : plan d'étude, quiz, échéances et notifications.
 - [ ] Filtres expérience et salaire vérifiés, historique détaillé et notifications de veille.
 
-- [ ] Connecteurs documentés/API autorisées (France Travail, flux de sites carrière, alertes mail) ; recherches par famille, salaire, distance, contrat et expérience.
+- [x] Adaptateur France Travail (OAuth, recherche paginée et provenance) et traces des filtres ; tests simulés.
+- [ ] Valider l’accès réel France Travail ; compléter les autres sources autorisées et les filtres de distance.
 - [ ] Collecte planifiée avec quotas et cache ; enrichissement du descriptif et détection de republications.
 - [ ] File de priorités explicable selon besoins, salaire, compétences prouvées, conditions et historique.
 - [ ] Un agent de veille propose les nouvelles offres ; un agent d’analyse prépare les recommandations ; un agent de suivi détecte les réponses.
@@ -75,7 +76,7 @@ Automatiser la recherche, la collecte autorisée, la qualification, les brouillo
 - [x] Objectif de couverture et certificats existants ; catégories non IT, compétences explicites.
 - [ ] Tests sur comptes réels Gmail/Outlook/IMAP, Adzuna, Lever/Greenhouse, modèles Ollama CPU/GPU.
 - [ ] Envoi Gmail avec pièce jointe et consentement distinct ; SMTP sécurisé selon fournisseur ; OAuth/IMAP personnalisé, multi-comptes et synchronisation incrémentale.
-- [ ] Gestion de connecteurs de sources supplémentaires selon contrats/API (France Travail, APEC, sites sectoriels), collecte d'alertes avec validation, extension navigateur pour importer l'annonce affichée à la demande.
+- [ ] Gestion de connecteurs de sources supplémentaires selon contrats/API (APEC, sites sectoriels) et recette réelle France Travail, collecte d'alertes avec validation, extension navigateur pour importer l'annonce affichée à la demande.
 - [ ] Candidature assistée sur formulaires ATS autorisés, détection de doublons, validation avant dépôt, preuve du dépôt.
 - [ ] Agent entretien (questions, préparation et simulation), Agent formations (catalogues plus larges, prix et prérequis actualisés).
 - [ ] File persistante Redis/PostgreSQL et agents distribués sur plusieurs PC ; authentification des workers, reprise, observabilité.

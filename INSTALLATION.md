@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 1.8.0
+# Installer, configurer et lancer JobPilot 1.9.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -41,7 +41,7 @@ git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.
 cd jobpilot
 ```
 
-La branche `dev` contient la version 1.8.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
+La branche `dev` contient la version 1.9.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
 
 **Option B — sans Git.** Sur [la branche dev](https://github.com/AhmedAmine93/jobpilot/tree/dev), cliquer sur **Code → Download ZIP**. Décompresser dans un dossier personnel accessible (par exemple Documents), puis ouvrir le dossier contenant `package.json`, `server.mjs` et `Lancer-JobPilot.bat`. Ne pas démarrer depuis l'intérieur du ZIP.
 
@@ -171,11 +171,12 @@ L'API est facturée séparément de ChatGPT. Pour éviter tout coût OpenAI, lai
 
 ## 4. Sources d'offres
 
+- **France Travail** : demander un accès à son API Offres d’emploi via [France Travail IO](https://francetravail.io/). Après autorisation, créer/configurer son application selon le portail et saisir Client ID et secret dans Veille → France Travail. Confirmer l’autorisation d’usage et lancer une recherche. Les clés sont chiffrées en local. Voir [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md).
 - **Adzuna France** : créer des identifiants personnels sur [le portail développeur](https://developer.adzuna.com/) selon les conditions et quotas du compte, puis les saisir dans Veille.
 - **Sites carrières Greenhouse et Lever** : repérer l'identifiant public sur le site carrière d'une entreprise, puis configurer un tableau par ligne dans Veille. Par exemple, pour une entreprise fictive, `greenhouse:identifiant:Nom affiché`, `lever:identifiant:Nom affiché` ou `lever-eu:identifiant:Nom affiché`. Chaque tableau interroge uniquement son API documentée ([Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api)). Il n'existe pas de recherche globale de tous leurs clients. Les résultats sont bornés et filtrés ; la localisation des tableaux d'entreprise est filtrée textuellement.
 - **Alertes mail et autres sites** : configurer des alertes auprès des portails souhaités, ouvrir leurs liens depuis Messagerie ou utiliser le raccourci Portails d'emploi. Importer les annonces obtenues via JSON ou CSV. Aucun scraping de comptes connectés, aucun contournement de restrictions et aucune couverture exhaustive de tous les sites.
 
-Créer et enregistrer les filtres par métier : mots-clés, zone, âge des annonces, contrat, maximum d'expérience requise, salaire brut annuel minimum et télétravail. Le maximum d'expérience compare une estimation textuelle du minimum exigé ; pour une fourchette de 3 à 5 ans, le minimum détecté est 3. Ne pas confondre avec l'expérience réelle du candidat. Une date ou un salaire non mentionné reste inconnu. Cocher « exclure aussi les offres dont les critères demandés ne sont pas vérifiables » pour appliquer une politique stricte. Les descriptifs incomplets, termes ambiguës et champs déduits doivent être vérifiés.
+Créer et enregistrer les filtres par métier : mots-clés, zone, âge des annonces, contrat, maximum d'expérience requise, salaire brut annuel minimum et télétravail. Les critères affichent leur valeur déduite, le seuil et leur résultat. Le maximum d'expérience compare une estimation textuelle du minimum exigé ; pour une fourchette de 3 à 5 ans, le minimum détecté est 3. Ne pas confondre avec l'expérience réelle du candidat. Une date ou un salaire non mentionné reste inconnu. Les salaires mensuels clairement déclarés sont annualisés sur 12 mois, ou 13–14 si explicitement mentionnés ; les taux horaires/journaliers restent inconnus. Cocher « exclure aussi les offres dont les critères demandés ne sont pas vérifiables » pour appliquer une politique stricte. Les descriptifs incomplets, termes ambiguës et champs déduits doivent être vérifiés.
 
 ## 5. Connexions mail
 

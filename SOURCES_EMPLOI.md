@@ -1,0 +1,31 @@
+# Sources d'emploi — JobPilot 1.9.0
+
+## Configuration France Travail
+
+1. Consulter [France Travail IO](https://francetravail.io/) et la [fiche officielle de l'API sur data.gouv.fr](https://www.data.gouv.fr/dataservices/api-recherce-doffres-demploi). L'accès est restreint ; la demande d'accès et l'usage envisagé sont examinés. Ne pas s'attendre à un accès automatique pour un particulier.
+2. Après accord, suivre le portail pour créer/configurer son application et obtenir ses propres identifiants client, avec les droits de recherche Offres d'emploi v2. Respecter les quotas, conditions de réutilisation, durée de conservation et règles d'attribution qui s'appliquent à l'autorisation.
+3. Démarrer JobPilot, ouvrir **Veille → France Travail · API Offres d'emploi**, saisir les deux identifiants, confirmer disposer de l'autorisation, enregistrer. L'état « configuré » n'est pas une preuve de connexion : seule une recherche acceptée confirme l'accès.
+4. Dans la recherche enregistrée, saisir les mots-clés, le lieu, l'ancienneté (1–30 jours) et les critères. France Travail accepte la région Île-de-France (aussi IDF), une liste de codes départementaux (ex. 75,92,93,94,95) ou une ville recherchée textuellement dans les résultats renvoyés. Pour la région, JobPilot utilise le code 11 ; pour la liste de départements, le paramètre département ; pour une ville, la couverture est partielle (collecte nationale bornée, filtrage local). Les autres connecteurs interprètent leur propre champ lieu ; les codes départementaux ne sont pas un filtre intersource garanti.
+5. Le nombre de pages est commun aux sources paginées (1 à 2) : France Travail plafonne à 50 offres par page, Adzuna à 20. Aperçu et import sélectif, ou collecte planifiée avec l'ordinateur allumé. Le compte et les quotas peuvent limiter davantage les résultats.
+6. Retirer les identifiants dans Veille à tout moment. La planification continue si une autre source est configurée. La révocation de l'accès chez le fournisseur se fait aussi auprès de France Travail. Supprimer les annonces selon les obligations de réutilisation : la déconnexion ne supprime pas automatiquement les données précédemment importées.
+
+Le connecteur utilise un POST OAuth2 client_credentials vers le point d'accès France Travail, puis une requête GET vers son API de recherche v2. Les identifiants sont chiffrés par le coffre local et ne sont ni dans l'export ni renvoyés par le bootstrap ; le jeton OAuth reste en mémoire avec péremption. Un 401 de recherche permet un renouvellement unique, un 429 interrompt la collecte de cette source (pause en mémoire, Retry-After respecté, pause globale si toutes les sources échouent). Aucune URL personnalisée n'est interrogée par le connecteur, aucune annonce, donnée de CV ou de messagerie ne sert de prompt OpenAI à la recherche. Les mots-clés et zone sont transmis au fournisseur concerné. Les erreurs ne reproduisent pas les corps de réponse ou secrets.
+
+## Couverture actuelle
+
+| Source | Accès implémenté | Limite / état de recette |
+|---|---|---|
+| France Travail | API officielle sur autorisation | OAuth, pagination et erreurs simulés ; recette réelle indispensable |
+| Adzuna France | API et compte personnel | Tests simulés, quota et autorisation à vérifier |
+| Greenhouse | API publique par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
+| Lever global / UE | API de postes par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
+| APEC, LinkedIn, HelloWork, Indeed, Welcome to the Jungle, autres portails | Alertes reçues (liens connus), import manuel ou ouverture externe | Aucune intégration de recherche automatisée de ces portails ; vérifier les règles d'utilisation de chaque site |
+| Autres sites d'entreprise, agrégateurs et portails sectoriels | Import manuel de données obtenues légitimement | Adaptateurs à construire selon accès autorisé |
+
+Pas de scraping derrière connexion ni contournement de CAPTCHA, pas de comptage garanti de candidats, pas de promesse de couverture exhaustive. Les sources sont isolées : une erreur sur l'une ne supprime pas les résultats valides des autres.
+
+## Lire les résultats
+
+Chaque critère actif expose son seuil, la valeur détectée et son état (compatible, non compatible, inconnu). Le filtre strict exclut aussi les informations inconnues. L'expérience structurée ou textuelle est indicative (mois convertis en années). Le salaire annuel annoncé ou le mensuel explicitement annoncé est comparé au minimum demandé ; conversion mensuelle sur 12 mois, sauf mention explicite de 13 ou 14 mois, sans convertir TJM ou taux horaire. Une date d'actualisation n'est pas une date de publication. Les informations inconnues restent à vérifier, pas à inventer.
+
+La déduplication privilégie l'identifiant propre à la source ou le lien direct canonique sans paramètres publicitaires. Deux références distinctes ne sont pas fusionnées sur le seul titre, entreprise et lieu ; une ancienne importation sans aucun identifiant ni URL utilise un rapprochement textuel minimal. Les références supplémentaires sont associées à la fiche existante, sans écraser notes, dates, statut, CV ni historique. Les doublons non identifiables (par exemple deux liens d'agrégateurs sans référence commune) peuvent subsister ; vérifier avant de candidater. Le score de compatibilité CV reste un indice local, différent d'un score ATS externe garanti.

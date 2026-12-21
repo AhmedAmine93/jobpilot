@@ -15,6 +15,8 @@ import {versionAttachment} from "./lib/application-docs.mjs";
 import {certificationRepository,scoreCertifications} from "./lib/certifications.mjs";
 import {agentEngine} from "./lib/agents.mjs";
 import {inferenceService} from "./lib/inference.mjs";
+import {franceTravailClient} from "./lib/france-travail.mjs";
+import {offerIndex,mergeSources,sourcesOf} from "./lib/job-identity.mjs";
 import {boardSettings,searchSources} from "./lib/sources.mjs";
 import {activityRepository} from "./lib/activity.mjs";
 import {candidateSkillEvidence,candidateSearch} from "./lib/candidate-profile.mjs";
@@ -79,17 +81,21 @@ function clean(v,max=10000){return String(v??"").trim().slice(0,max);}
 function requiredJob(id){const j=jobById(id);if(!j)fail("Offre introuvable",404);return j;}
 function importJobs(rows){
  if(!Array.isArray(rows)||rows.length>3000)fail("Fournis une liste de 1 à 3 000 offres.");
- const byTitle=new Set(),byUrl=new Set();for(const j of allJobs()){byTitle.add([j.company,j.title,j.location].map(normalize).join("|"));if(j.linkType==="source"&&safeUrl(j.url))byUrl.add(safeUrl(j.url));}
+ const index=offerIndex(allJobs());
  let added=0,duplicates=0,invalid=0;db.exec("BEGIN");try{
   for(const row of rows){if(!row||typeof row!=="object"){invalid++;continue;}
    const title=clean(row.title,300),company=clean(row.company,200),location=clean(row.location,200);if(!title||!company){invalid++;continue;}
-   const url=safeUrl(row.url),fingerprint=[company,title,location].map(normalize).join("|");
-   if(byTitle.has(fingerprint)||(url&&byUrl.has(url))){duplicates++;continue;}
+   const url=safeUrl(row.url);
    const j={id:"import-"+randomUUID(),title,company,location,category:CATEGORIES.includes(row.category)?row.category:"Autres métiers",contract:clean(row.contract,100),salary:clean(row.salary,150),experience:clean(row.experience,200)||"À vérifier",skills:clean(row.skills,2000),description:clean(row.description,40000),hint:clean(row.hint,5000),remote:clean(row.remote,150),hours:clean(row.hours,150),availability:"À revérifier",status:"À étudier",source:clean(row.source,200)||"Import local",imported:localDate(),url:url||"https://www.google.com/search?q="+encodeURIComponent(company+" "+title+" "+location+" emploi"),linkType:url?"source":"search"};
    if(row.published)j.published=clean(row.published,50);
    if(row.sourceId)j.sourceId=clean(row.sourceId,150);
     if(Array.isArray(row.selectionUnknown))j.selectionUnknown=row.selectionUnknown.slice(0,10).map(x=>clean(x,100));
-   putJob(j);activity.emit("offer.discovered",{actor:"connector",entityKind:"job",entityId:j.id,dedup:j.id});byTitle.add(fingerprint);if(url)byUrl.add(url);added++;
+   j.sources=sourcesOf({...j,sources:row.sources});
+   // Keep the existing record and all candidate-side fields; only add source references.
+   const match=index.find(j);
+   if(match){duplicates++;match.sources=mergeSources(match,j);putJob(match);index.add(match);continue;}
+   if(Array.isArray(row.selectionTrace))j.selectionTrace=row.selectionTrace.slice(0,10).filter(x=>x&&["matched","unknown","excluded"].includes(x.status)).map(x=>({label:clean(x.label,100),status:x.status,found:x.found==null?null:clean(x.found,200),expected:clean(x.expected,200)}));
+   putJob(j);activity.emit("offer.discovered",{actor:"connector",entityKind:"job",entityId:j.id,dedup:j.id});index.add(j);added++;
   }
   const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates});db.exec("COMMIT");
  }catch(e){db.exec("ROLLBACK");throw e;}return {added,duplicates,invalid};
@@ -171,18 +177,20 @@ function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of mess
  const otherMailTimer=setInterval(()=>{if(gmail.status().auto&&gmail.status().connected)gmail.sync().catch(()=>{});if(imapStatus().auto&&imapStatus().configured)syncImap().catch(()=>{});},15*60*1000);otherMailTimer.unref();
  const timer=setInterval(()=>{if(oauthConfig().auto&&get("outlookToken"))syncMail().catch(()=>{});},5*60*1000);timer.unref();
 let watchBusy=false;
-function publicWatch(){return {...watches.selected(),configured:Boolean(get("watchCredentials")||get("boards",[]).length),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
+const franceTravail=franceTravailClient({credentials:()=>secrets("franceTravailCredentials")});
+const watchConfigured=()=>Boolean(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length);
+function publicWatch(){return {...watches.selected(),configured:watchConfigured(),franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
 async function runWatch(input,autoImport=false){
  if(watchBusy)fail("Une recherche est déjà en cours.",409);
  const credentials=secrets("watchCredentials"),preset=watches.requirePreset(input.id),q=watchSettings(preset);
- if((!credentials&&!get("boards",[]).length)||!q.keywords)fail("Configure une source et les mots-clés dans Veille.");
+ if(!watchConfigured()||!q.keywords)fail("Configure une source et les mots-clés dans Veille.");
  const last=get("watchLastRun");
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,boards:get("boards",[]),query:q});
+ try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,franceTravail:get("franceTravailCredentials")?franceTravail:null,boards:get("boards",[]),query:q});
   const stats=autoImport?importJobs(result.results):null;
-  watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,...(stats||{}),autoImport},lastError:""});
+  watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,...(stats||{}),autoImport},lastError:""});
   activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id});return {...result,stats,presetId:preset.id};
  }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id});watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
 }
@@ -202,7 +210,7 @@ const workerTimer=setInterval(()=>{queue.execute().catch(()=>{});},1000);workerT
 const agentTimer=setInterval(()=>{
  if(queue.paused())return;
  const next=watches.due()[0],last=get("watchLastRun");
- if(next&&!watchBusy&&(get("watchCredentials")||get("boards",[]).length)&&!(Date.now()<Date.parse(get("watchPausedUntil","")))&&(!last||Date.now()-Date.parse(last)>=10000)){
+ if(next&&!watchBusy&&watchConfigured()&&!(Date.now()<Date.parse(get("watchPausedUntil","")))&&(!last||Date.now()-Date.parse(last)>=10000)){
   try{queue.enqueue("hunter",{presetId:next.id},"scheduled");}catch{}
  }
  if(agents.due())try{queue.enqueue("daily",{},"scheduled");}catch{}
@@ -317,13 +325,22 @@ const server=http.createServer(async(req,res)=>{
   if(p.startsWith("/api/certifications/")&&req.method==="PATCH")return response(res,200,certifications.update(p.slice("/api/certifications/".length),await body(req)));
   if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
-  if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!boards.length&&!get("watchCredentials"))watches.disableAll();return response(res,200,publicWatch());}
+  if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
+  if(p==="/api/watch/france-travail"&&req.method==="POST"){
+   if(watchBusy)fail("Attends la fin de la recherche.",409);
+   const b=await body(req);
+   if(b.remove===true){storeSecret("franceTravailCredentials",null);franceTravail.clear();if(!watchConfigured())watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
+   const clientId=clean(b.clientId,250),clientSecret=clean(b.clientSecret,500);
+   if(b.authorized!==true||!clientId||!clientSecret)fail("Identifiants et autorisation d’accès France Travail requis.");
+   storeSecret("franceTravailCredentials",{clientId,clientSecret});franceTravail.clear();set("watchPausedUntil",null);
+   return response(res,200,publicWatch());
+  }
    if(p==="/api/watch/config"&&req.method==="POST"){
    if(watchBusy)fail("Attends la fin de la recherche.",409);
-   const b=await body(req);if(b.remove){storeSecret("watchCredentials",null);watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
+   const b=await body(req);if(b.remove){storeSecret("watchCredentials",null);if(!watchConfigured())watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
    const previous=secrets("watchCredentials"),appId=clean(b.appId,150)||previous?.appId,appKey=clean(b.appKey,250)||previous?.appKey,q=watchSettings({...b.create===true?{}:watches.requirePreset(b.id),...b});
    if((b.appId||b.appKey)&&(!appId||!appKey))fail("App ID et App Key requis.");
-   if(q.auto&&((!appId||!appKey)&&!get("boards",[]).length||!q.keywords))fail("La veille planifiée nécessite une source et des mots-clés.");
+   if(q.auto&&((!appId||!appKey)&&!get("boards",[]).length&&!get("franceTravailCredentials")||!q.keywords))fail("La veille planifiée nécessite une source et des mots-clés.");
    watches.save(b);
    if(b.appId||b.appKey){storeSecret("watchCredentials",{appId,appKey});if(appId!==previous?.appId||appKey!==previous?.appKey)set("watchPausedUntil",null);}
    return response(res,200,publicWatch());

@@ -4,7 +4,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
-## Version 1.8.0 — Assistant carrière local et hybride
+## Version 1.9.0 — Assistant carrière local et hybride
 
 JobPilot est conçu pour une installation **individuelle sur son ordinateur**. Aucun compte JobPilot, GPU, abonnement OpenAI ou serveur distant n'est nécessaire pour le moteur léger. Les connecteurs Internet sont facultatifs. Voir [le guide d'installation](INSTALLATION.md).
 
@@ -16,7 +16,7 @@ JobPilot est conçu pour une installation **individuelle sur son ordinateur**. A
 
 Les agents locaux continuent même en cas d'échec du modèle ; aucun basculement automatique vers l'API OpenAI. Le mode historique de reformulation complète OpenAI reste facultatif, uniquement en mode léger sur consentement distinct (désactivé par défaut). Le mode hybride n'envoie ni CV ni annonce ni mail à OpenAI. Les tokens réellement remontés par Ollama et le superviseur OpenAI, les tentatives et plafonds sont visibles dans Agents IA. Le prix de l'API est distinct de l'abonnement ChatGPT.
 
-**Recherche multisource :** Adzuna sur clé personnelle, et tableaux carrières publics Greenhouse / Lever (global ou UE) configurés par l'utilisateur. Recherche enregistrée par mots-clés, zone, période, expérience minimale exigée maximale, contrat, rémunération annuelle et télétravail. Les critères non disponibles sont signalés et peuvent être exclus ; l'extraction reste indicative. Les alertes emploi reçues par mail, les recherches externes et les imports complètent les sources accessibles. Le projet ne peut pas collecter l'intégralité des sites en France ni passer outre les restrictions d'accès.
+**Recherche multisource :** France Travail (API à accès restreint, après autorisation), Adzuna sur clé personnelle, et tableaux carrières publics Greenhouse / Lever (global ou UE) configurés par l'utilisateur. Recherche enregistrée par mots-clés, zone, période, expérience minimale exigée maximale, contrat, rémunération annuelle et télétravail. Les critères non disponibles sont signalés et peuvent être exclus ; chaque résultat expose les critères évalués et les sources. L'extraction reste indicative. Les alertes emploi reçues par mail, les recherches externes et les imports complètent les sources accessibles. Le projet ne peut pas collecter l'intégralité des sites en France ni passer outre les restrictions d'accès.
 
 **Mail :** Outlook via Microsoft Graph (lecture, envoi explicitement autorisé), Gmail via OAuth Google (lecture seule), IMAP TLS pour plusieurs fournisseurs, avec mots de passe d'application quand autorisés. Les sources coexistent, leurs messages sont distingués ; un agent local rapproche et classe les réponses. Gmail et IMAP sont limités aux 50 messages récents par synchronisation, Outlook à 300 ; l'envoi direct Gmail/SMTP et la synchronisation incrémentale complète restent à faire.
 
@@ -66,6 +66,8 @@ Le [rapport de reprise et cahier des charges restant](RAPPORT_RESTE_A_FAIRE.md) 
 
 **Nouveautés 1.7.0 :** prototype de compagnon web mobile installable sur navigateur compatible, canal HTTPS privé séparé et désactivé par défaut, invitations temporaires confirmées sur PC et appareils révocables. Journal et alertes synchronisés, suivi en lecture, édition versionnée du profil lié et contrôle facultatif de quatre agents locaux. Voir [MOBILE.md](MOBILE.md) et [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md). Les tests TLS et API sont réels en environnement de test, pas une recette sur téléphone.
 
+**Nouveautés 1.9.0 :** connecteur France Travail OAuth, filtrage explicable, conversions prudentes des durées et salaires déclarés, conservation des références et du suivi lors des réimports. Voir [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md) et [AVANCEMENT_V1_9.md](AVANCEMENT_V1_9.md).
+
 **Nouveautés 1.8.0 :** validation locale des brouillons CV depuis le compagnon, permission dédiée, autorisation unique à durée courte, refus des brouillons obsolètes et du texte modifié. Web Push facultatif, générique, routage persistant par appareil, regroupement, désabonnement/révocation et traitement borné des refus 429 ; provider et chiffrement testés via substituts. Installer le module optionnel et suivre [PUSH.md](PUSH.md), voir [AVANCEMENT_V1_8.md](AVANCEMENT_V1_8.md). Aucun push n'est activé par défaut.
 
 **Extensions non encore disponibles :** builds natifs Android/iOS, recette push réelle, QR et association hors réseau privé, écriture calendrier, automatisation générale des dépôts, isolation complète des agents, mesures GPU et benchmark. Les événements locaux existent pour les étapes actuellement prises en charge. Voir la [spécification détaillée](SPEC_MOBILE_AGENTS.md). Le compagnon web nécessite un hôte actif et authentifié ; le push sera facultatif, le journal durable restera la référence, et aucune exposition du serveur local sur Internet n'est recommandée.
@@ -93,6 +95,10 @@ Les données restent dans `runtime/`, ignoré par Git. Une sauvegarde JSON est d
 - Sélection d'un CV enregistré de la même offre comme pièce jointe PDF, envoi Outlook confirmé et provenance conservée dans l'historique.
 - Orchestrateur local : six agents spécialisés, exécutions manuelles et planifiées, journal persistant, classement des offres, propositions CV à valider et suivi des résultats.
 - Centre de compétences et certifications : références officielles, mentions dans les annonces, écarts de mots-clés, progression, échéances et budget personnel.
+
+### Veille France Travail
+
+Demander un accès autorisé à l’API Offres d’emploi sur [France Travail IO](https://francetravail.io/). Après acceptation, saisir son identifiant et secret client dans Veille → France Travail, confirmer l’autorisation puis lancer une recherche. Aucun accès n’est fourni par JobPilot. Voir [le guide des sources](SOURCES_EMPLOI.md).
 
 ### Veille Adzuna
 
@@ -181,7 +187,7 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 
 ### Vérifications
 
-`npm test` : 58 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.8 ajoute contrôles d'approbation CV, routage push, permissions/révocation, refus et états incertains, et test du service worker ; pas d'appel réel push ni module installé dans l'environnement de test. La v1.7 ajoute les tests d'association, scopes, HTTPS avec certificat temporaire vérifié, révocation, conflits PC/mobile et rendu simulé du compagnon. Le scénario TLS est ignoré si OpenSSL est absent. La v1.6 ajoute les tests de file durable, préférences, agenda et envoi contrôlé (fournisseurs simulés). La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
+`npm test` : 65 tests automatisés couvrent la base, sécurité CSRF, persistance, migration v1.1, profils CV, PDF, pièces jointes, planification multi-recherche, extraction de liens, nouveaux agents, contrôle de consentement et plafond OpenAI persistant, validation des brouillons, centre de certifications, et rendu simulé des interfaces. La v1.9 ajoute OAuth et pagination France Travail simulés, traçabilité, défauts de données et dédoublonnage conservateur. La v1.8 ajoute contrôles d'approbation CV, routage push, permissions/révocation, refus et états incertains, et test du service worker ; pas d'appel réel push ni module installé dans l'environnement de test. La v1.7 ajoute les tests d'association, scopes, HTTPS avec certificat temporaire vérifié, révocation, conflits PC/mobile et rendu simulé du compagnon. Le scénario TLS est ignoré si OpenSSL est absent. La v1.6 ajoute les tests de file durable, préférences, agenda et envoi contrôlé (fournisseurs simulés). La v1.5 ajoute les tests de profil versionné, références, contexte, événements, diagnostic et reprise de bout en bout. Adzuna, Greenhouse, Outlook, Gmail, IMAP, Ollama et OpenAI sont testés avec des substituts ; les connexions réelles restent à valider avec les identifiants et consentements de l'utilisateur. L'extracteur Poppler externe doit être installé pour les CV externes. La v1.4 ajoute des tables SQLite sans effacer les tables précédentes.
 
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 

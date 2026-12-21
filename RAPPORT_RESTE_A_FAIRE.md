@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 1.8.0 (branche dev)** · **Date : 21 décembre 2026**  
+**Version de référence : 1.9.0 (branche dev)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,12 +30,12 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 1.8.0 | État / limite principale |
+| Domaine | Fonction disponible en 1.9.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
-| Offres | Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes | Connecteurs testés en simulation ; accès réels et nouvelles sources à valider |
-| Critères | Mots-clés, zone, contrat, âge, salaire, expérience détectée, télétravail ; gestion des inconnues | Extraction textuelle indicative, distance et exigences détaillées à améliorer |
+| Offres | France Travail (accès restreint), Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes | Connecteurs testés en simulation ; accès réels et nouvelles sources à valider |
+| Critères | Mots-clés, zone, contrat, âge, salaire, expérience détectée, télétravail ; traces et gestion des inconnues | Extraction textuelle indicative, distance et exigences détaillées à améliorer |
 | CV | CV source, PDF, profils, comparaison, brouillons, export PDF textuel | OCR, DOCX, modèles avancés, preuves par fait et historique complet à ajouter |
 | Candidatures | Suivi, statuts, notes, version CV, envoi Outlook confirmé | Pas de dépôt automatique généraliste ; formulaires ATS et preuves externes à traiter |
 | Mail | Outlook lecture/envoi ; Gmail lecture ; IMAP TLS lecture optionnelle | OAuth/IMAP réels à valider, Gmail/SMTP envoi absent, fenêtre de lecture bornée |
@@ -50,7 +50,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Contrats d'agents | Contrats de dispatch des sept rôles actuels ; paramètres et capacités bornés | Pas de sandbox OS, tokens par tâche, isolation par utilisateur et permissions fines à renforcer |
 | Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
 | Compagnon | Web mobile installable, pairage confirmé, API HTTPS privée, permissions et révocation, approbations locales CV | QR, application native, approbation des actes externes, cache métier protégé et recette sur téléphone à réaliser |
-| Qualité | 58 tests automatisés locaux réussis (52 historiques + 6 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Qualité | 65 tests automatisés locaux réussis (58 historiques + 7 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -92,7 +92,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 32 partiellement implémentés.** Voir [AVANCEMENT_V1_8.md](AVANCEMENT_V1_8.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 36 partiellement implémentés.** Voir [AVANCEMENT_V1_9.md](AVANCEMENT_V1_9.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -346,6 +346,7 @@ Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-
 
 ### Documents associés
 
+- [Bilan v1.9.0, tests et tickets](AVANCEMENT_V1_9.md)
 - [Bilan v1.8.0, tests et tickets](AVANCEMENT_V1_8.md)
 - [Guide du Web Push facultatif](PUSH.md)
 - [Bilan v1.7.0, tests et tickets](AVANCEMENT_V1_7.md)

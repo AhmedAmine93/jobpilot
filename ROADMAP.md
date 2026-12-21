@@ -38,6 +38,9 @@
 
 ## P1 — Dossiers de candidature
 
+- [x] Dossier local par offre : planificateur, profil source, CV, lettre, réponses, révisions, validation PC/compagnon, PDF figé et preuve déclarée ; envoi Outlook contrôlé et état incertain (tests simulés).
+- [ ] Extension ATS autorisée, dépôt externe prouvé, autres canaux de messagerie, recette réelle et portefeuille de pièces.
+
 - [ ] CV personnalisé réellement restructuré : modèle ATS, CV par famille, versions DOCX/PDF éditables ; comparaison avant/après et preuves du CV source.
 - [ ] Lettre, message LinkedIn, courriel, questions de formulaire et préparation à l'entretien adaptés à l'annonce.
 - [ ] Détection des prérequis manquants et plan de montée en compétences / certifications.

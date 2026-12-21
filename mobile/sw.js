@@ -1,5 +1,5 @@
 // Only the public application shell is cached. Never intercept or cache API responses.
-const CACHE="jobpilot-companion-shell-v2";
+const CACHE="jobpilot-companion-shell-v3";
 const ASSETS=["/","/app.mjs","/style.css","/manifest.webmanifest","/icon-192.png","/icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("jobpilot-companion-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

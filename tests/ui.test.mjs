@@ -21,14 +21,15 @@ test("interface : veille, CV, messagerie, agents et certifications se rendent sa
  assert.match(node("#content").innerHTML,/Recherche France Travail, Adzuna/);
  assert.match(node("#content").innerHTML,/watch-auto/);assert.match(node("#content").innerHTML,/watch-exp/);assert.match(node("#content").innerHTML,/watch-boards/);
  assert.match(node("#content").innerHTML,/QA fictif/);
- for(const [page,label] of [["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Catalogue et plan de certification"]]){
+ for(const [page,label] of [["pipeline","Dossiers de candidature"],["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Catalogue et plan de certification"]]){
   location.hash="#"+page;events.hashchange();await new Promise(r=>setImmediate(r));assert.ok(node("#content").innerHTML.includes(label),page);
  }
  location.hash="#cv";events.hashchange();await new Promise(r=>setImmediate(r));assert.match(node("#content").innerHTML,/CV QA fictif/);
  const click=async(dataset)=>events.click({target:{closest:selector=>selector==="[data-action]"?{dataset}:null},preventDefault(){}});
  await click({action:"open-job",id:"fixture"});
  await click({action:"job-tab",tab:"cv"});assert.match(node("#dialog").innerHTML,/Profil source/);assert.match(node("#dialog").innerHTML,/CV QA fictif/);
- await click({action:"job-tab",tab:"apply"});assert.match(node("#dialog").innerHTML,/CV enregistré à joindre/);assert.match(node("#dialog").innerHTML,/test-version/);
+ await click({action:"job-tab",tab:"apply"});assert.match(node("#dialog").innerHTML,/CV enregistré à joindre/);assert.match(node("#dialog").innerHTML,/test-version/);assert.match(node("#dialog").innerHTML,/Dossier de candidature versionné/);
+ await click({action:"dossier-start",id:"fixture"});assert.match(node("#dialog").innerHTML,/Préparer le dossier/);
  await click({action:"go-agents"});assert.match(node("#content").innerHTML,/Proposition IA disponible/);assert.match(node("#content").innerHTML,/Configuration du PC/);
  await click({action:"agent-draft",id:"draft-fixture"});assert.match(node("#dialog").innerHTML,/Proposition OpenAI séparée/);
  await click({action:"go-certifications"});assert.match(node("#content").innerHTML,/ISTQB Certified Tester/);

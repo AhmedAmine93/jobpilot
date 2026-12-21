@@ -11,6 +11,7 @@ import {createCvPdf} from "./lib/cv-pdf.mjs";
 import {profileRepository} from "./lib/profiles.mjs";
 import {watchRepository} from "./lib/watch-presets.mjs";
 import {extractPdfText} from "./lib/pdf-text.mjs";
+import {applicationRepository} from "./lib/applications.mjs";
 import {versionAttachment} from "./lib/application-docs.mjs";
 import {certificationRepository,scoreCertifications} from "./lib/certifications.mjs";
 import {agentEngine} from "./lib/agents.mjs";
@@ -63,6 +64,12 @@ const certifications=certificationRepository(db);
 const versionColumns=new Set(db.prepare("PRAGMA table_info(versions)").all().map(row=>row.name));
 if(!versionColumns.has("profile_id"))db.exec("ALTER TABLE versions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'principal'");
 if(!versionColumns.has("profile_label"))db.exec("ALTER TABLE versions ADD COLUMN profile_label TEXT NOT NULL DEFAULT 'CV principal'");
+const sendColumns=new Set(db.prepare("PRAGMA table_info(sends)").all().map(row=>row.name));
+if(!sendColumns.has("job_id"))db.exec("ALTER TABLE sends ADD COLUMN job_id TEXT");
+if(!sendColumns.has("kind"))db.exec("ALTER TABLE sends ADD COLUMN kind TEXT");
+db.exec("CREATE INDEX IF NOT EXISTS sends_job_id ON sends(job_id,kind)");
+const legacySending=new Set();
+
 const keyFile=path.join(DATA,"local.key");if(!fs.existsSync(keyFile))fs.writeFileSync(keyFile,randomBytes(32),{mode:0o600});
 const key=fs.readFileSync(keyFile);
 function seal(value){const iv=randomBytes(12),c=createCipheriv("aes-256-gcm",key,iv);const payload=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),payload]).toString("base64");}
@@ -204,6 +211,16 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")}
  const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
+const applicationAccount=()=>oauthConfig().send&&get("outlookToken")&&get("outlookAccountId")?{ref:get("outlookAccountId"),label:get("outlookAccount")||"Compte Outlook connecté"}:null;
+const applications=applicationRepository(db,{jobById,allJobs,requireProfile:profiles.requireProfile,versionById:id=>typeof id==="string"?db.prepare("SELECT * FROM versions WHERE id=?").get(id):null,
+ legacyAttempt:id=>!!db.prepare("SELECT id FROM sends WHERE job_id=? AND kind='candidature' LIMIT 1").get(id),legacyBusy:id=>legacySending.has(id),
+ account:applicationAccount,activity,
+ saveVersion:d=>{const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,d.jobId,clean(d.label,180),d.cv,now(),d.profileId,d.profileLabel);event(d.jobId,"cv","Version du dossier de candidature validée");return id;},
+ onRecorded:(id,proof)=>{const j=requiredJob(id),pending=["À étudier","À préparer","À reprendre"].includes(j.status);patchJob(j,{...(pending?{status:"Candidature envoyée"}:{}),appliedAt:j.appliedAt||proof.date,cvVersion:j.cvVersion&&!pending?j.cvVersion:proof.versionId,...(proof.recipient?{contact:proof.recipient}:{})},proof.actor);},
+ send:async({to,subject,body,pdf,accountRef})=>{if(applicationAccount()?.ref!==accountRef)fail("Compte Outlook modifié.",403);
+  const message={subject,body:{contentType:"Text",content:body},toRecipients:[{emailAddress:{address:to}}],attachments:[{"@odata.type":"#microsoft.graph.fileAttachment",name:"CV.pdf",contentType:"application/pdf",contentBytes:pdf.toString("base64")}]};
+  return graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});
+ }});
 // A single local worker executes persisted tasks, never external writes.
 const queue=taskQueue(db,{run:(role,input,trigger)=>agents.run(role,input,trigger),busy:()=>agents.busy(),activity});
 const workerTimer=setInterval(()=>{queue.execute().catch(()=>{});},1000);workerTimer.unref();
@@ -240,7 +257,7 @@ function mobileCareer(d){
   mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,applications,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
 const pushTimer=setInterval(()=>{if(companion?.status().enabled)mobilePush.tick().catch(()=>{});else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
 const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
@@ -252,7 +269,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="GET"&&req.method!=="HEAD"){if(![ORIGIN,"http://127.0.0.1:"+PORT].includes(req.headers.origin)||req.headers["x-jobpilot-csrf"]!==csrf)return response(res,403,{error:"Origine ou session non autorisée"});}
   if(p==="/api/bootstrap"&&req.method==="GET"){
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
-   return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
+   return response(res,200,{profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),applications:applications.list(),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
   if(p==="/api/mobile/status"&&req.method==="GET")return response(res,200,mobileAdminStatus());
   if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);return response(res,201,pairing.invite(b));}
@@ -274,6 +291,27 @@ const server=http.createServer(async(req,res)=>{
   if(p.startsWith("/api/calendar/blocks/")&&req.method==="DELETE")return response(res,200,calendar.remove(p.slice("/api/calendar/blocks/".length)));
   if(p==="/api/calendar/check"&&req.method==="POST"){const b=await body(req);const ctx=agentContext("calendar",{check:()=>calendar.check(b)});return response(res,200,ctx.call("check"));}
   if(p==="/api/calendar/sync"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme la lecture des disponibilités de ton agenda principal.");const ctx=agentContext("calendar",{sync:()=>syncCalendar(b.provider)});return response(res,200,await ctx.call("sync"));}
+  if(p==="/api/applications"&&req.method==="GET")return response(res,200,{dossiers:applications.list()});
+  if(p==="/api/applications/plan"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));const ctx=agentContext("application",{plan:()=>applications.plan(q.id)});return response(res,200,{profileId:q.id,suggestions:ctx.call("plan")});}
+  if(p==="/api/applications"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle des agents.",409);const b=await body(req);const ctx=agentContext("application",{prepare:()=>applications.create(b)});return response(res,201,ctx.call("prepare"));}
+  if(p.startsWith("/api/applications/")){
+   const parts=p.slice("/api/applications/".length).split("/");if(parts.length>2)fail("Route introuvable.",404);
+   const [id,op]=parts;
+   if(req.method==="GET"&&!op)return response(res,200,applications.detail(id));
+   if(req.method==="GET"&&op==="history")return response(res,200,applications.history(id,Number(u.searchParams.get("revision"))));
+   if(req.method==="GET"&&op==="pdf"){const pdf=applications.pdf(id);res.writeHead(200,{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=CV-JobPilot.pdf","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});return res.end(pdf);}
+   if(req.method==="PATCH"&&!op)return response(res,200,applications.edit(id,await body(req)));
+   if(req.method==="POST"&&["regenerate","reopen","approve","record","authorize","send"].includes(op)){
+    const b=await body(req);
+    if(["regenerate","reopen","approve"].includes(op)&&agents.busy())fail("Attends la fin du cycle des agents.",409);
+    if(op==="regenerate")return response(res,200,applications.regenerate(id,b));
+    if(op==="reopen")return response(res,200,applications.reopen(id,b));
+    if(op==="approve")return response(res,200,applications.approve(id,b));
+    if(op==="record")return response(res,200,applications.record(id,b));
+    if(op==="authorize")return response(res,201,applications.prepareSend(id,b));
+    if(op==="send")return response(res,200,await applications.execute(id,b));
+   }
+  }
   if(p==="/api/replies"&&req.method==="GET")return response(res,200,{drafts:replies.list()});
   if(p==="/api/replies"&&req.method==="POST"){const b=await body(req);const ctx=agentContext("reply",{prepare:()=>replies.create(b.mailId)});return response(res,201,ctx.call("prepare"));}
   if(p.startsWith("/api/replies/")){const [id,op]=p.slice("/api/replies/".length).split("/");
@@ -381,10 +419,10 @@ const server=http.createServer(async(req,res)=>{
     storeSecret("imapConfig",{provider,user,password,auto:b.auto===true});return response(res,200,imapStatus());
    }
    if(p==="/api/imap/sync"&&req.method==="POST")return response(res,200,await syncImap());
-   if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId||""))fail("ID d'application Microsoft (GUID) invalide");const old=oauthConfig(),accountType=b.accountType==="common"?"common":"consumers";if(old.clientId!==b.clientId||old.send!==Boolean(b.send)||old.calendar!==Boolean(b.calendar)||old.accountType!==accountType){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);calendar.clear("outlook");}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto),calendar:Boolean(b.calendar),accountType});return response(res,200,{ok:true});}
+   if(p==="/api/outlook/config"&&req.method==="POST"){const b=await body(req);if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.clientId||""))fail("ID d'application Microsoft (GUID) invalide");const old=oauthConfig(),accountType=b.accountType==="common"?"common":"consumers";if(old.clientId!==b.clientId||old.send!==Boolean(b.send)||old.calendar!==Boolean(b.calendar)||old.accountType!==accountType){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy()||applications.busy()||legacySending.size)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);calendar.clear("outlook");}set("outlookConfig",{clientId:b.clientId,send:Boolean(b.send),auto:Boolean(b.auto),calendar:Boolean(b.calendar),accountType});return response(res,200,{ok:true});}
   if(p==="/api/outlook/connect"&&req.method==="POST"){if(!oauthConfig().clientId)fail("Configure d'abord l'ID d'application Microsoft");oauth.clear();const state=randomBytes(32).toString("base64url"),verifier=randomBytes(48).toString("base64url");oauth.set(state,{verifier,exp:Date.now()+10*60*1000,generation:sessionGeneration});const q=new URLSearchParams({client_id:oauthConfig().clientId,response_type:"code",redirect_uri:ORIGIN+"/oauth/callback",response_mode:"query",scope:scopes(),state,code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",prompt:"select_account"});return response(res,200,{url:authority()+"/authorize?"+q});}
-  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now()||x.generation!==sessionGeneration)fail("Session de connexion expirée",401);if(u.searchParams.get("error")||!u.searchParams.get("code"))fail("Autorisation Microsoft non accordée.");const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});const {data}=await graphRequest("/me?$select=id,displayName,mail,userPrincipalName",{}, {token:async()=>token.access_token});if(!data.id)fail("Identité Microsoft non vérifiée.",502);if(x.generation!==sessionGeneration||syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Session modifiée. Reconnecte Outlook.",409);if(get("outlookAccountId")?get("outlookAccountId")!==data.id:normalize(get("outlookAccount",""))!==normalize(data.mail||data.userPrincipalName||data.displayName))clearOutlookMails();calendar.clear("outlook");sessionGeneration++;storeSecret("outlookToken",token);set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);set("outlookAccountId",data.id);res.writeHead(303,{Location:"/#mail","Referrer-Policy":"no-referrer"});return res.end();}
-  if(p==="/api/outlook/disconnect"&&req.method==="POST"){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy())fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);set("outlookAccount",null);set("outlookAccountId",null);clearOutlookMails();return response(res,200,{ok:true});}
+  if(p==="/oauth/callback"&&req.method==="GET"){const state=u.searchParams.get("state"),x=oauth.get(state);oauth.delete(state);if(!x||x.exp<Date.now()||x.generation!==sessionGeneration)fail("Session de connexion expirée",401);if(u.searchParams.get("error")||!u.searchParams.get("code"))fail("Autorisation Microsoft non accordée.");const token=await exchange({client_id:oauthConfig().clientId,grant_type:"authorization_code",code:u.searchParams.get("code"),redirect_uri:ORIGIN+"/oauth/callback",code_verifier:x.verifier,scope:scopes()});const {data}=await graphRequest("/me?$select=id,displayName,mail,userPrincipalName",{}, {token:async()=>token.access_token});if(!data.id)fail("Identité Microsoft non vérifiée.",502);if(x.generation!==sessionGeneration||syncBusy||refreshInFlight||calendarSyncBusy||replies.busy()||applications.busy()||legacySending.size)fail("Session modifiée. Reconnecte Outlook.",409);if(get("outlookAccountId")?get("outlookAccountId")!==data.id:normalize(get("outlookAccount",""))!==normalize(data.mail||data.userPrincipalName||data.displayName))clearOutlookMails();calendar.clear("outlook");sessionGeneration++;storeSecret("outlookToken",token);set("outlookAccount",data.mail||data.userPrincipalName||data.displayName);set("outlookAccountId",data.id);res.writeHead(303,{Location:"/#mail","Referrer-Policy":"no-referrer"});return res.end();}
+  if(p==="/api/outlook/disconnect"&&req.method==="POST"){if(syncBusy||refreshInFlight||calendarSyncBusy||replies.busy()||applications.busy()||legacySending.size)fail("Attends la fin de la synchronisation.",409);sessionGeneration++;oauth.clear();storeSecret("outlookToken",null);set("outlookAccount",null);set("outlookAccountId",null);clearOutlookMails();return response(res,200,{ok:true});}
   if(p==="/api/outlook/test"&&req.method==="POST"){const {data}=await graph("/me?$select=id,displayName,mail,userPrincipalName");return response(res,200,{ok:true,account:data.mail||data.userPrincipalName||data.displayName});}
   if(p==="/api/outlook/sync"&&req.method==="POST")return response(res,200,await syncMail());
   if(p==="/api/mail"&&req.method==="GET"){const jobs=allJobs();const messages=db.prepare("SELECT payload FROM mails").all().map(x=>JSON.parse(x.payload)).map(m=>({...m,suggestions:matchMail(m,jobs)})).sort((a,b)=>String(b.received).localeCompare(String(a.received)));return response(res,200,{messages,lastSync:get("lastSync")});}
@@ -396,16 +434,20 @@ const server=http.createServer(async(req,res)=>{
    const b=await body(req);if(b.confirm!==true)fail("Confirme explicitement l’envoi");if(!oauthConfig().send)fail("Autorise Mail.Send dans les paramètres puis reconnecte Outlook",403);
    const j=requiredJob(b.jobId),to=clean(b.to,250),subject=clean(b.subject,300),content=clean(b.body,15000),sendId=clean(b.sendId,100);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)||!subject||!content||!sendId)fail("Destinataire, objet et texte requis");
+   const kind=b.kind==="relance"?"relance":"candidature";
+   if(applications.busy()||legacySending.has(j.id))fail("Un envoi est déjà en cours.",409);
+   if(kind==="candidature"&&(applications.findJob(j.id)||j.appliedAt||!["À étudier","À reprendre","À préparer"].includes(j.status)||db.prepare("SELECT id FROM sends WHERE job_id=? AND kind='candidature' LIMIT 1").get(j.id)))fail("Dossier ou candidature déjà existant : utilise le dossier ou vérifie le suivi.",409);
+   if(kind==="relance"&&!j.appliedAt)fail("Enregistre d’abord la candidature initiale avant de relancer.",409);
    if(db.prepare("SELECT id FROM sends WHERE id=?").get(sendId))fail("Envoi déjà tenté : vérifie les éléments envoyés avant toute nouvelle tentative",409);
    const message={subject,body:{contentType:"Text",content},toRecipients:[{emailAddress:{address:to}}]};
    if(b.attachment&&b.versionId)fail("Choisis un CV enregistré ou un fichier, pas les deux.");
    let attachedVersion=null;
    if(b.versionId){if(typeof b.versionId!=="string")fail("Version invalide.");attachedVersion=db.prepare("SELECT * FROM versions WHERE id=?").get(b.versionId);message.attachments=[versionAttachment(attachedVersion,j.id)];}
    if(b.attachment){const a=b.attachment;if(typeof a.base64!=="string"||!/^[a-zA-Z0-9+/=]+$/.test(a.base64)||a.base64.length>4_100_000)fail("Pièce jointe invalide ou supérieure à 3 Mo");message.attachments=[{"@odata.type":"#microsoft.graph.fileAttachment",name:clean(a.name,150),contentType:clean(a.type,100)||"application/octet-stream",contentBytes:a.base64}];}
-   db.prepare("INSERT INTO sends VALUES(?,?,?)").run(sendId,"tentative",now());
-   try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}
+   db.prepare("INSERT INTO sends(id,status,created,job_id,kind) VALUES(?,?,?,?,?)").run(sendId,"tentative",now(),j.id,kind);legacySending.add(j.id);
+   try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}finally{legacySending.delete(j.id);}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

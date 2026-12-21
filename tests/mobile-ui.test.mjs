@@ -19,8 +19,8 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},hidden:false};
  globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
- let version=1,candidate=emptyCandidate(),approved=false;
- const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals"],expiresAt:"2026-12-28T10:00:00Z"};
+ let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false;
+ const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals","applications"],expiresAt:"2026-12-28T10:00:00Z"};
  const profile=()=>({id:"principal",label:"Profil de test",version,candidate:structuredClone(candidate)});
  globalThis.fetch=async (url,opts)=>{
   if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
@@ -34,6 +34,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   if(url==="/api/v1/approvals/draft-ui")return Response.json({id:"draft-ui",title:"Offre fictive",company:"Entreprise fictive",digest:"digest",text:"CV fictif",aiProposal:"",evidence:[],advice:[],stale:false});
   if(url==="/api/v1/approvals/draft-ui/prepare"){const b=JSON.parse(opts.body);assert.equal(b.text,"CV fictif relu");return Response.json({approvalId:"a",decision:"approve",digest:"fixed",text:b.text,expiresAt:"2026-12-21T11:05:00Z"});}
   if(url==="/api/v1/approvals/draft-ui/execute"){const b=JSON.parse(opts.body);assert.equal(b.text,"CV fictif relu");assert.equal(b.digest,"fixed");approved=true;return Response.json({state:"saved",versionId:"v1"});}
+  const packet={id:"packet-ui",title:"Dossier fictif",company:"Entreprise fictive",revision:1,state:packetApproved?"approved":"draft",digest:"packet-digest",stale:false,snapshot:{profile:{label:"Profil de test"},cv:"CV du dossier fictif",recipient:"recruteur@example.invalid",subject:"Candidature fictive",body:"Lettre fictive",answers:[{question:"Disponibilité",answer:"",source:"À renseigner",required:false}],customQuestions:[]}};
+  if(url==="/api/v1/applications")return Response.json({dossiers:[packet]});
+  if(url==="/api/v1/applications/packet-ui")return Response.json(packet);
+  if(url==="/api/v1/applications/packet-ui/approve"){const b=JSON.parse(opts.body);assert.deepEqual(b,{confirm:true,factsReviewed:true,expectedRevision:1,digest:"packet-digest"});packetApproved=true;return Response.json({...packet,state:"approved"});}
   if(url==="/api/v1/agents")return Response.json({counts:{queued:1},tasks:[{id:"t1",role:"analyst",state:"queued",attempt:1,createdAt:"2026-12-21T10:00:00Z"}],paused:false});
   return Response.json({error:"Non prévu"},{status:404});
  };
@@ -52,6 +56,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   const area=node("main").walk().find(e=>e.tagName==="TEXTAREA");assert.ok(area);area.value="CV fictif relu";area.listeners.input();
   await click("main","Préparer la validation");assert.match(node("main").textContent,/CV fictif relu/);
   await click("main","Confirmer définitivement");assert.equal(approved,true);assert.match(node("main").textContent,/Aucun brouillon/);
+  await click("nav","Dossiers");assert.match(node("main").textContent,/Dossiers de candidature/);
+  await click("main","Ouvrir");assert.match(node("main").textContent,/CV du dossier fictif/);
+  const check=node("main").walk().find(e=>e.tagName==="INPUT"&&e.attrs.type==="checkbox");assert.ok(check);check.checked=true;
+  await click("main","Valider le dossier");assert.equal(packetApproved,true);assert.match(node("main").textContent,/Validé localement/);
   await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
   await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);assert.match(node("main").textContent,/Notifications push/);
  }finally{globalThis.setInterval=interval;}

@@ -27,7 +27,7 @@ test("interface : veille, CV, messagerie, agents et certifications se rendent sa
  };
  await import("../public/app.mjs");
  assert.match(node("#content").innerHTML,/Recherche France Travail, Adzuna/);
- assert.match(node("#content").innerHTML,/watch-auto/);assert.match(node("#content").innerHTML,/watch-exp/);assert.match(node("#content").innerHTML,/watch-boards/);
+ assert.match(node("#content").innerHTML,/watch-auto/);assert.match(node("#content").innerHTML,/watch-exp/);assert.match(node("#content").innerHTML,/watch-boards/);assert.match(node("#content").innerHTML,/Surveillance périodique des annonces/);assert.match(node("#content").innerHTML,/availability-enabled/);
  assert.match(node("#content").innerHTML,/QA fictif/);
  for(const [page,label] of [["pipeline","Dossiers de candidature"],["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Mon plan de formation"],["interviews","Nouvelle séance"],["negotiation","Mes critères de décision"]]){
   location.hash="#"+page;events.hashchange();await new Promise(r=>setImmediate(r));assert.ok(node("#content").innerHTML.includes(label),page);

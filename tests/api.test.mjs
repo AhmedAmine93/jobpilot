@@ -16,6 +16,15 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
  const req=async(u,method="GET",body,valid=true)=>{const r=await fetch(origin+u,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();let r=await req("/api/bootstrap");assert.equal(r.status,200);csrf=r.data.csrf;assert.equal(r.data.jobs.length,0);assert.equal(r.data.profile.cv,"");assert.equal(r.data.outlook.connected,false);
+  assert.equal(r.data.watch.availabilitySchedule.enabled,false);
+  const monitorConfig={expectedVersion:0,enabled:true,intervalHours:6,batchSize:2,confirm:true};
+  assert.equal((await req("/api/watch/availability","POST",monitorConfig,false)).status,403);
+  assert.equal((await req("/api/watch/availability","POST",{...monitorConfig,confirm:false})).status,400);
+  assert.equal((await req("/api/watch/availability","POST",monitorConfig)).data.enabled,true);
+  assert.equal((await req("/api/watch/availability","POST",monitorConfig)).status,409);
+  assert.equal((await req("/api/queue/tasks","POST",{agent:"availability",confirm:true})).status,403);
+  assert.equal((await req("/api/watch/availability","POST",{expectedVersion:1,enabled:false,intervalHours:12,batchSize:2})).data.enabled,false);
+
   const sample={title:"Poste fictif SQL",company:"Entreprise fictive",category:"Bases de données",url:"https://example.invalid/test",description:"Oracle SQL Terraform"};
   r=await req("/api/jobs/import","POST",{jobs:[sample,sample,{title:"Invalide"}]});assert.deepEqual(r.data,{added:1,duplicates:1,invalid:1,conflicts:0});
   r=await req("/api/bootstrap");const id=r.data.jobs[0].id;assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].index,0);
@@ -107,7 +116,7 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await fetch(origin+"/api/cv/original?profileId=principal")).status,404);
   assert.equal((await req("/api/profiles/activate","POST",{id:"principal"})).status,200);
   assert.equal((await req("/api/bootstrap")).data.profile.cv,cv);
-  await stop();await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].status,"Entretien");assert.equal(r.data.jobs[0].availability,"Non confirmée");assert.equal(r.data.jobs[0].health.history.length,1);assert.equal(r.data.profile.name,"Candidat fictif");
+  await stop();await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].status,"Entretien");assert.equal(r.data.jobs[0].availability,"Non confirmée");assert.equal(r.data.jobs[0].health.history.length,1);assert.equal(r.data.watch.availabilitySchedule.version,2);assert.equal(r.data.watch.availabilitySchedule.enabled,false);assert.equal(r.data.profile.name,"Candidat fictif");
   assert.equal(r.data.profiles.length,2);assert.equal(r.data.versions.length,2);
   assert.match(await (await fetch(origin+"/")).text(),/JobPilot/);
  }finally{await stop();const resolved=path.resolve(dir);assert.ok(resolved.startsWith(path.resolve(os.tmpdir())+path.sep+"jobpilot-test-"));fs.rmSync(resolved,{recursive:true,force:true});}

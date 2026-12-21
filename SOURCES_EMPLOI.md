@@ -50,9 +50,16 @@ Le contrôle par détail utilise GET, domaines et paramètres bornés, sans redi
 | Non confirmée | Vérification incomplète ou impossible (source non couverte, quota, erreur réseau/autorisation, format inattendu, etc.). |
 | À revérifier | Pas de vérification récente/exploitable, références ajoutées ou annonce revue après un retrait présumé. |
 
-Une nouvelle observation ne change pas un statut de candidature ; les agents de classement et de préparation de CV excluent les annonces présumées retirées ou à échéance dépassée jusqu'à un nouveau contrôle. Le candidat choisit les actions explicites. Le journal et l'historique des vingt dernières vérifications gardent les dates et états ; la PWA affiche l'état et la dernière date de vérification en lecture seule. Pas de contrôle automatique périodique des détails, ni de scraping ou de dépôt externe. Les données fournisseur ont été testées en simulation, pas avec les vrais comptes.
+Une nouvelle observation ne change pas un statut de candidature ; les agents de classement et de préparation de CV excluent les annonces présumées retirées ou à échéance dépassée jusqu'à un nouveau contrôle. Le candidat choisit les actions explicites. Le journal et l'historique des vingt dernières vérifications gardent les dates et états ; la PWA affiche l'état et la dernière date de vérification en lecture seule. Pas de scraping ni de dépôt externe. Les données fournisseur ont été testées en simulation, pas avec les vrais comptes.
 
 Documentation des points d'accès :
 - [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
 - [Lever Postings API](https://github.com/Lever/postings-api)
 - [Portail développeurs France Travail](https://francetravail.io/data/api)
+
+
+## Surveillance périodique facultative (2.5)
+
+Dans **Veille**, activer la surveillance périodique et confirmer l’autorisation. Désactivée par défaut, elle utilise uniquement les API précédemment configurées, dans la file SQLite des agents. Choisir 6, 12, 24, 48 ou 168 heures et 1 à 5 offres par cycle (24 heures et 3 offres par défaut). Le moteur sélectionne les annonces à étudier, préparer ou reprendre, jamais les dossiers déjà envoyés, refusés ou archivés. Les contrôles les plus anciens sont prioritaires, y compris les annonces présumées retirées qui pourraient réapparaître. Au plus huit vérifications logiques de références par lot.
+
+Les tâches attendent leur tour et respectent la pause de la file ; elles ne démarrent pas sans consentement. Désactivation, changement de configuration ou pause arrête le lot entre références ; une requête déjà engagée, y compris un échange OAuth, peut finir. Une tentative interrompue au redémarrage est signalée et ne repart pas automatiquement avant l’intervalle choisi. Aucun rattrapage des cycles passés lorsque le PC est éteint. La vérification manuelle reste disponible dans Offres, indépendante de cette option. Le compagnon peut consulter la file et le suivi mais ne peut pas lancer ni activer la surveillance. Aucun modèle IA n'est appelé ; les quotas des fournisseurs restent applicables.

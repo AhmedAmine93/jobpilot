@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 2.4.0
+# Installer, configurer et lancer JobPilot 2.5.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -259,3 +259,5 @@ Lancer `npm test`. La version de développement inclut des scénarios simulés p
 **Propositions & négociation (2.3)** : ouvrir Propositions, renseigner ses propres critères, puis enregistrer les conditions effectivement reçues. Les calculs et brouillons sont locaux, sans configuration IA. Voir [NEGOCIATION.md](NEGOCIATION.md) et [MOBILE.md](MOBILE.md) pour la permission de lecture mobile.
 
 **Contrôler la disponibilité (2.4)** : configurer au moins une source compatible dans Veille, puis ouvrir une offre et choisir **Vérifier la disponibilité** ; la liste Offres propose aussi un lot de cinq. Les liens importés ne sont jamais ouverts automatiquement. Voir [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md).
+
+**Surveillance périodique (2.5)** : dans Veille, active explicitement la surveillance, choisis une fréquence (6, 12, 24, 48 ou 168 heures) et 1 à 5 annonces par cycle. Seules les références des API déjà configurées sont contrôlées ; la pause de la file ou la désactivation empêche les nouveaux contrôles. Le PC doit rester allumé. Voir [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md).

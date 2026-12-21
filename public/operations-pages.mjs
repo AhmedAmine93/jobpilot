@@ -1,6 +1,6 @@
 const TASK_LABEL={queued:"En attente",running:"En cours",succeeded:"Terminée",failed:"Échec",interrupted:"Interrompue",canceled:"Annulée"};
 const REPLY_LABEL={draft:"À relire",sending:"Envoi en cours",accepted:"Accepté par Outlook",uncertain:"Envoi incertain",discarded:"Écarté"};
-const ROLES={hunter:"Job Hunter",analyst:"Job Analyst",cv:"CV Optimizer",mail:"Mail Analyst",skills:"Compétences & certifications",performance:"Performance",daily:"Cycle complet"};
+const ROLES={hunter:"Job Hunter",availability:"Surveillance des annonces",analyst:"Job Analyst",cv:"CV Optimizer",mail:"Mail Analyst",skills:"Compétences & certifications",performance:"Performance",daily:"Cycle complet"};
 const date=v=>v?new Date(v).toLocaleString("fr-FR"):"—";
 export function operationsPages({state,esc,action,pageHead,panel,notice,empty,head}){
  const field=(title,html)=>'<label class="field"><span>'+esc(title)+'</span>'+html+'</label>';

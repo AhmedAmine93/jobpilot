@@ -21,6 +21,7 @@ import {agentEngine} from "./lib/agents.mjs";
 import {inferenceService} from "./lib/inference.mjs";
 import {franceTravailClient} from "./lib/france-travail.mjs";
 import {offerIndex,mergeSources,sourcesOf} from "./lib/job-identity.mjs";
+import {availabilitySchedule,availabilityEligible,executeAvailabilityCycle} from "./lib/availability-schedule.mjs";
 import {verifyJobAvailability,verificationContext,sourceSignature,applyVerification,observeSearchResult,CLOSED_AVAILABILITY} from "./lib/offer-health.mjs";
 import {boardSettings,searchSources} from "./lib/sources.mjs";
 import {activityRepository} from "./lib/activity.mjs";
@@ -197,9 +198,11 @@ function persistProviderMails(messages){db.exec("BEGIN");try{for(const m of mess
  const timer=setInterval(()=>{if(oauthConfig().auto&&get("outlookToken"))syncMail().catch(()=>{});},5*60*1000);timer.unref();
 let watchBusy=false,healthBusy=false,healthLastAt=0;
 const healthProviderPause=new Map();
+const availabilityMonitor=availabilitySchedule({get,set});
+const availabilityConfig=()=>({boards:get("boards",[]),ftEnabled:!!get("franceTravailCredentials"),providerPause:healthProviderPause});
 const franceTravail=franceTravailClient({credentials:()=>secrets("franceTravailCredentials")});
 const watchConfigured=()=>Boolean(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length);
-function publicWatch(){return {...watches.selected(),configured:watchConfigured(),franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
+function publicWatch(){return {...watches.selected(),configured:watchConfigured(),franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),availabilitySchedule:availabilityMonitor.status(),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
 async function runWatch(input,autoImport=false){
  if(watchBusy||healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
  const credentials=secrets("watchCredentials"),preset=watches.requirePreset(input.id),q=watchSettings(preset);
@@ -224,7 +227,7 @@ function markSearchObservations(incoming){
   putJob(next);index.add(next);
  }});
 }
-async function checkJobAvailability(b){
+async function checkJobAvailability(b,{canContinue=()=>true,scheduled=false}={}){
  if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(k=>!["ids","confirm"].includes(k))||b.confirm!==true||!Array.isArray(b.ids)||!b.ids.length||b.ids.length>5||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>typeof id!=="string"||!id||id.length>100))fail("Confirme de 1 à 5 identifiants d’offres distincts.");
  if(watchBusy||healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
  if(Date.now()-healthLastAt<10000)fail("Attends dix secondes avant une nouvelle vérification.",429);
@@ -233,7 +236,10 @@ async function checkJobAvailability(b){
  healthBusy=true;healthLastAt=Date.now();
  try{
   for(const snapshot of list){
-   const report=await verifyJobAvailability(snapshot,{boards,franceTravail:ft,context});
+   if(!canContinue())break;
+   if(scheduled&&!availabilityEligible(jobById(snapshot.id)||{})){results.push({id:snapshot.id,title:snapshot.title,skipped:true,reason:"Offre hors périmètre."});continue;}
+   const report=await verifyJobAvailability(snapshot,{boards,franceTravail:ft,context,canContinue});
+   if(report.interrupted||!canContinue())break;
    const current=jobById(snapshot.id);
    if(!current||sourceSignature(current)!==sourceSignature(snapshot)){results.push({id:snapshot.id,title:snapshot.title,skipped:true,reason:"Références modifiées pendant la vérification."});continue;}
    const j=applyVerification(current,report);
@@ -247,8 +253,13 @@ async function checkJobAvailability(b){
    });
    results.push({id:j.id,title:j.title,availability:j.availability,report});
   }
-  return {results,remainingChecks:context.remaining};
+  return {results,remainingChecks:context.remaining,interrupted:results.length<list.length};
  }finally{healthBusy=false;}
+}
+function runAvailabilityCycle(){
+ return executeAvailabilityCycle({monitor:availabilityMonitor,jobs:allJobs,config:availabilityConfig,paused:()=>queue.paused(),coolingDown:()=>Date.now()-healthLastAt<10000,check:(ids,canContinue)=>{
+  const ctx=agentContext("availability",{checkAvailability:()=>checkJobAvailability({ids,confirm:true},{scheduled:true,canContinue})});return ctx.call("checkAvailability");
+ }});
 }
 const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai")});
  function mailReport(){
@@ -271,7 +282,7 @@ const applications=applicationRepository(db,{jobById,allJobs,requireProfile:prof
   return graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});
  }});
 // A single local worker executes persisted tasks, never external writes.
-const queue=taskQueue(db,{run:(role,input,trigger)=>agents.run(role,input,trigger),busy:()=>agents.busy(),activity});
+const queue=taskQueue(db,{run:(role,input,trigger)=>role==="availability"?runAvailabilityCycle():agents.run(role,input,trigger),busy:()=>agents.busy()||watchBusy||healthBusy,activity});
 const workerTimer=setInterval(()=>{queue.execute().catch(()=>{});},1000);workerTimer.unref();
 const agentTimer=setInterval(()=>{
  if(queue.paused())return;
@@ -280,6 +291,7 @@ const agentTimer=setInterval(()=>{
   try{queue.enqueue("hunter",{presetId:next.id},"scheduled");}catch{}
  }
  if(agents.due())try{queue.enqueue("daily",{},"scheduled");}catch{}
+ if(availabilityMonitor.status().enabled&&!watchBusy&&!healthBusy&&!queue.hasActive("availability")&&availabilityMonitor.plan(allJobs(),availabilityConfig()).length)try{queue.enqueue("availability",{},"scheduled");}catch{}
 },60000);agentTimer.unref();
 async function aiText(job,mode,profile){
  const ai=secrets("ai");if(!ai?.key)fail("Configure une clé API OpenAI dans Paramètres.",400);
@@ -333,7 +345,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/notifications/read"&&req.method==="POST"){const b=await body(req);return response(res,200,notifications.read(b.ids));}
   if(p==="/api/queue"&&req.method==="GET")return response(res,200,queue.status());
   if(p==="/api/queue/config"&&req.method==="PATCH"){const b=await body(req);return response(res,200,queue.setPaused(b.paused));}
-  if(p==="/api/queue/tasks"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte via les sources configurées.");return response(res,202,queue.enqueue(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
+  if(p==="/api/queue/tasks"&&req.method==="POST"){const b=await body(req);if(b.agent==="availability")fail("Configure la surveillance dans Veille ; vérification manuelle dans Offres.",403);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte via les sources configurées.");return response(res,202,queue.enqueue(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
   if(p.startsWith("/api/queue/tasks/")&&req.method==="POST"){const [id,op]=p.slice("/api/queue/tasks/".length).split("/");const b=await body(req);if(op==="cancel")return response(res,200,queue.cancel(id));if(op==="retry")return response(res,202,queue.retry(id,b.confirm));}
   if(p==="/api/calendar"&&req.method==="GET")return response(res,200,calendar.status());
   if(p==="/api/calendar/blocks"&&req.method==="POST")return response(res,201,calendar.add(await body(req)));
@@ -393,7 +405,7 @@ const server=http.createServer(async(req,res)=>{
    if(p==="/api/inference/models"&&req.method==="POST")return response(res,200,{models:await inference.models()});
    if(p==="/api/agents/status"&&req.method==="GET")return response(res,200,agents.status());
   if(p==="/api/agents/config"&&req.method==="POST"){const b=await body(req);const settings=agents.configure(b);set("hardwarePreset","custom");return response(res,200,{settings});}
-  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await queue.runNow(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
+  if(p==="/api/agents/run"&&req.method==="POST"){const b=await body(req);if(b.agent==="availability")fail("Configure la surveillance dans Veille ; vérification manuelle dans Offres.",403);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte et l'import d'offres via les sources configurées.");return response(res,200,await queue.runNow(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
   if(p.startsWith("/api/agents/drafts/")){
    const [id,operation]=p.slice("/api/agents/drafts/".length).split("/");
    if(req.method==="GET"&&!operation)return response(res,200,agents.draftDetail(id));
@@ -466,6 +478,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(p==="/api/watch/select"&&req.method==="POST"){const b=await body(req);watches.select(b.id);return response(res,200,publicWatch());}
   if(p==="/api/watch/delete"&&req.method==="POST"){if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);const b=await body(req);watches.remove(b.id);return response(res,200,publicWatch());}
+  if(p==="/api/watch/availability"&&req.method==="POST"){const b=await body(req);const config=transaction(()=>{const v=availabilityMonitor.configure(b);activity.emit("offer.availability.schedule.saved",{actor:"candidate",entityKind:"search"});return v;});return response(res,200,config);}
   if(p==="/api/watch/search"&&req.method==="POST"){const b=await body(req);return response(res,200,await runWatch(b,b.import===true));}
   if(p.startsWith("/api/jobs/")&&req.method==="PATCH"){return response(res,200,patchJob(requiredJob(decodeURIComponent(p.slice(10))),await body(req)));}
   if(p.startsWith("/api/analysis/")&&req.method==="GET"){const j=requiredJob(decodeURIComponent(p.slice(14))),profile=profiles.requireProfile(u.searchParams.get("profileId")),cv=profile.cv;return response(res,200,{...recommend(j,cv),...candidateSkillEvidence(profile,j),cv:makeCV(j,cv),letter:makeLetter(j,cv,"candidature",profile.name),followup:makeLetter(j,cv,"relance",profile.name),profileId:profile.id,profileLabel:profile.label,profileOptions:profiles.compare(j)});}
@@ -528,7 +541,7 @@ const server=http.createServer(async(req,res)=>{
    db.prepare("INSERT INTO sends(id,status,created,job_id,kind) VALUES(?,?,?,?,?)").run(sendId,"tentative",now(),j.id,kind);legacySending.add(j.id);
    try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}finally{legacySending.delete(j.id);}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),interviewSessions:interviews.backup(),negotiation:negotiation.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),availabilitySchedule:availabilityMonitor.status(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),interviewSessions:interviews.backup(),negotiation:negotiation.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

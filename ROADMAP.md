@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v2.4.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v2.5.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -129,6 +129,11 @@ Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md). JP-056 partiellement livré en v2
 
 - [x] Vérification explicite par identifiant des offres France Travail, Greenhouse et Lever configurés, statut de disponibilité séparé du suivi, historique et journal. Pagination Lever bornée et conservation de résultats partiels.
 - [x] Déduplication conservatrice, rapprochements ambigus à examiner et conservation des identifiants/source ATS.
-- [ ] Vérifications exactes périodiques dans la file des agents, nouveaux connecteurs autorisés, revue réelle des fournisseurs et candidatures assistées sur les portails.
+- [x] Vérifications exactes périodiques facultatives dans la file des agents (v2.5).
+- [ ] Nouveaux connecteurs autorisés, revue réelle des fournisseurs et candidatures assistées sur les portails.
 
 Voir [AVANCEMENT_V2_4.md](AVANCEMENT_V2_4.md). JP-018/019/024 restent partiels.
+
+## Version 2.5 — Surveillance locale
+
+Voir [AVANCEMENT_V2_5.md](AVANCEMENT_V2_5.md). JP-024 et JP-103 restent partiels. Priorité suivante : réponses aux formulaires ATS et pièces justificatives locales, avec validation avant transmission.

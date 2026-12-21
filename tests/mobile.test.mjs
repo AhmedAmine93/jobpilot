@@ -85,12 +85,13 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   assert.equal((await mobile("/api/bootstrap")).status,404);
   assert.equal((await mobile("/", "GET",undefined,{host:"evil.invalid"})).status,403);
   const restricted=await pair(["activity"]);
+  assert.equal((await mobile("/api/v1/negotiation")).status,403);
   assert.equal((await mobile("/api/v1/profile")).status,403);assert.equal((await mobile("/api/v1/approvals")).status,403);assert.equal((await mobile("/api/v1/applications")).status,403);assert.equal((await mobile("/api/v1/career")).status,403);assert.equal((await mobile("/api/v1/learning")).status,403);assert.equal((await mobile("/api/v1/interviews")).status,403);
   assert.equal((await mobile("/api/v1/agents")).status,403);
   assert.equal((await mobile("/api/v1/events/read","POST",{through:0},{intent:false})).status,403);
   await admin("/api/mobile/devices/"+restricted.id,"DELETE",{confirm:true});
   assert.equal((await mobile("/api/v1/events")).status,401);
-  const d=await pair(["activity","profile","career","control","approvals","applications","learning","interview"]),p=(await mobile("/api/v1/profile")).data;
+  const d=await pair(["activity","profile","career","control","approvals","applications","learning","interview","negotiation"]),p=(await mobile("/api/v1/profile")).data;
   assert.equal(p.id,"principal");assert.equal(p.version,1);assert.ok(!("cv"in p));
   const other=(await admin("/api/profiles","POST",{label:"Autre fictif",activate:false})).data;
   const c={...emptyCandidate(),skills:[{id:"fixture-skill",name:"SQL",level:3}]};
@@ -135,8 +136,18 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   assert.equal((await mobile("/api/v1/interviews")).data.sessions.length,1);
   assert.equal((await mobile(interviewPath)).data.profileId,"principal");
   assert.equal((await mobile("/api/v1/interviews","POST",{confirm:true})).status,404);
-  const ownedCookie=sessionCookie,otherDevice=await pair(["activity","applications","learning","interview"],other.id);
+  const criteria=await admin("/api/negotiation/preferences","POST",{profileId:"principal",expectedProfileVersion:4,expectedRevision:0,criteria:{salaryMin:35000,targetSalary:38000,weights:{}}});assert.equal(criteria.status,200);
+  const proposal=await admin("/api/negotiation/offers","POST",{profileId:"principal",expectedProfileVersion:4,jobId:j.id,terms:{title:"Poste fictif",company:"Entreprise fictive",contract:"CDI",period:"annual",amount:36000}});assert.equal(proposal.status,201);
+  const propId=proposal.data.id,propPath="/api/v1/negotiation/"+propId;
+  assert.equal((await mobile("/api/v1/negotiation")).data.offers.length,1);
+  assert.equal((await mobile(propPath)).data.comparison.compensation.fixedAnnual,36000);
+  assert.equal((await mobile(propPath,"PATCH",{expectedRevision:1})).status,404);
+  assert.equal((await mobile("/api/v1/negotiation","POST",{confirm:true})).status,404);
+  const draftNegotiation=await admin("/api/negotiation/offers/"+propId+"/draft?profileId=principal","POST",{expectedRevision:1,expectedProfileVersion:4,expectedPreferencesRevision:1,confirm:true});assert.equal(draftNegotiation.status,201);
+  assert.equal((await mobile(propPath)).data.drafts.length,1);
+  const ownedCookie=sessionCookie,otherDevice=await pair(["activity","applications","learning","interview","negotiation"],other.id);
   assert.equal((await mobile("/api/v1/applications")).data.dossiers.length,0);assert.equal((await mobile("/api/v1/learning")).data.plan,null);assert.equal((await mobile("/api/v1/interviews")).data.sessions.length,0);assert.equal((await mobile(interviewPath)).status,404);
+  assert.equal((await mobile("/api/v1/negotiation")).data.offers.length,0);assert.equal((await mobile(propPath)).status,404);
   assert.equal((await mobile(mPath)).status,404);
   assert.equal((await mobile(mPath+"/approve","POST",{confirm:true,factsReviewed:true,expectedRevision:own.revision,digest:own.digest})).status,404);
   await admin("/api/mobile/devices/"+otherDevice.id,"DELETE",{confirm:true});sessionCookie=ownedCookie;
@@ -181,7 +192,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   assert.equal((await mobile("/api/outlook/send","POST",{confirm:true})).status,404);
   assert.equal((await mobile("/api/v1/replies/send","POST",{confirm:true})).status,404);
   const backup=(await admin("/api/backup")).data;assert.ok(!JSON.stringify(backup).includes(sessionCookie.split("=")[1]));
-  await stop();await start();assert.equal((await mobile("/api/v1/session")).data.device.id,d.id);assert.equal((await mobile(interviewPath)).data.answered,1);
+  await stop();await start();assert.equal((await mobile("/api/v1/session")).data.device.id,d.id);assert.equal((await mobile(interviewPath)).data.answered,1);assert.equal((await mobile(propPath)).data.drafts.length,1);
   assert.equal((await admin("/api/mobile/devices/"+d.id,"DELETE",{confirm:true})).status,200);
   assert.equal((await mobile("/api/v1/profile")).status,401);
  }finally{await stop();fs.rmSync(dir,{recursive:true,force:true});}

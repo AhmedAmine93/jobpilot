@@ -13,6 +13,7 @@ import {watchRepository} from "./lib/watch-presets.mjs";
 import {extractPdfText} from "./lib/pdf-text.mjs";
 import {applicationRepository} from "./lib/applications.mjs";
 import {versionAttachment} from "./lib/application-docs.mjs";
+import {negotiationRepository} from "./lib/negotiation.mjs";
 import {interviewRepository} from "./lib/interview.mjs";
 import {learningRepository,costEvidence,durationEvidence} from "./lib/learning.mjs";
 import {certificationRepository,scoreCertifications} from "./lib/certifications.mjs";
@@ -65,7 +66,8 @@ const watches=watchRepository({get,set});
 const certifications=certificationRepository(db,{activity});
 const learning=learningRepository(db,{certifications,profiles,allJobs,activity});
 const interviews=interviewRepository(db,{profiles,jobById,activity});
-const learningTimer=setInterval(()=>{try{learning.reminders();}catch{}try{interviews.reminders();}catch{}},60000);learningTimer.unref();
+const negotiation=negotiationRepository(db,{profiles,jobById,activity});
+const learningTimer=setInterval(()=>{try{learning.reminders();}catch{}try{interviews.reminders();}catch{}try{negotiation.reminders();}catch{}},60000);learningTimer.unref();
 
 const versionColumns=new Set(db.prepare("PRAGMA table_info(versions)").all().map(row=>row.name));
 if(!versionColumns.has("profile_id"))db.exec("ALTER TABLE versions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'principal'");
@@ -263,7 +265,7 @@ function mobileCareer(d){
   mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,applications,learning,interviews,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,applications,learning,interviews,negotiation,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
 const pushTimer=setInterval(()=>{if(companion?.status().enabled)mobilePush.tick().catch(()=>{});else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
 const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
@@ -372,6 +374,17 @@ const server=http.createServer(async(req,res)=>{
    if(req.method==="PATCH"&&!op){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,certifications.update(id,b,q.id));}
    if(req.method==="POST"&&op==="declare"){if(agents.busy())fail("Attends la fin du cycle des agents.",409);const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,learning.declare(q.id,id,b));}
   }
+  if(p==="/api/negotiation"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));const ctx=agentContext("negotiation",{compareOffers:()=>negotiation.list(q.id)});return response(res,200,ctx.call("compareOffers"));}
+  if(p==="/api/negotiation/preferences"&&req.method==="POST"){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,negotiation.savePreferences(q.id,b));}
+  if(p==="/api/negotiation/offers"&&req.method==="POST"){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,201,negotiation.create(q.id,b));}
+  if(p.startsWith("/api/negotiation/offers/")){
+   const parts=p.slice("/api/negotiation/offers/".length).split("/");const [id,op]=parts;if(parts.length>2)fail("Route introuvable.",404);
+   const q=profiles.requireProfile(u.searchParams.get("profileId"));
+   if(req.method==="GET"&&!op)return response(res,200,negotiation.get(q.id,id));
+   if(req.method==="GET"&&op==="history")return response(res,200,negotiation.version(id,q.id,Number(u.searchParams.get("revision"))));
+   if(req.method==="PATCH"&&!op)return response(res,200,negotiation.update(q.id,id,await body(req)));
+   if(req.method==="POST"&&op==="draft"){const b=await body(req);const ctx=agentContext("negotiation",{prepareNegotiation:()=>negotiation.prepare(q.id,id,b)});return response(res,201,ctx.call("prepareNegotiation"));}
+  }
   if(p==="/api/interviews"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));return response(res,200,interviews.list(q.id));}
   if(p==="/api/interviews"&&req.method==="POST"){const b=await body(req),q=profiles.requireProfile(b.profileId);const ctx=agentContext("interview",{prepareInterview:()=>interviews.create(q.id,b)});return response(res,201,ctx.call("prepareInterview"));}
   if(p.startsWith("/api/interviews/")){
@@ -473,7 +486,7 @@ const server=http.createServer(async(req,res)=>{
    db.prepare("INSERT INTO sends(id,status,created,job_id,kind) VALUES(?,?,?,?,?)").run(sendId,"tentative",now(),j.id,kind);legacySending.add(j.id);
    try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}finally{legacySending.delete(j.id);}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),interviewSessions:interviews.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),interviewSessions:interviews.backup(),negotiation:negotiation.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

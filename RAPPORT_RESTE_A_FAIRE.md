@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 2.2.0 (branches dev et main)** · **Date : 21 décembre 2026**  
+**Version de référence : 2.3.0 (branches dev et main)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,7 +30,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 2.2.0 | État / limite principale |
+| Domaine | Fonction disponible en 2.3.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
@@ -50,7 +50,8 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Contrats d'agents | Contrats de dispatch des sept rôles actuels ; paramètres et capacités bornés | Pas de sandbox OS, tokens par tâche, isolation par utilisateur et permissions fines à renforcer |
 | Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
 | Compagnon | Web mobile installable, pairage confirmé, API HTTPS privée, permissions et révocation, approbations locales CV et dossier | QR, application native, approbation des actes externes, cache métier protégé et recette sur téléphone à réaliser |
-| Qualité | 72 tests automatisés locaux réussis (65 historiques + 7 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Agent Négociation | Comparaison locale versionnée des conditions déclarées, score d’alignement avec incertitude, brouillons de questions et échéances | Pas d’import automatique du contrat ni de valeur de marché ; pas d’acceptation ou d’envoi ; mobile en lecture seule |
+| Qualité | 98 tests automatisés locaux (89 historiques + 9 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -92,7 +93,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 48 partiellement implémentés.** Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 49 partiellement implémentés.** Voir [AVANCEMENT_V2_3.md](AVANCEMENT_V2_3.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -187,7 +188,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-053 | P1 | Agent Learning Planner : plan de progression et ressources | Parcours organisé par compétence, disponibilité, budget et échéances |
 | JP-054 | P1 | Exercices, quiz originaux, corrections et révisions | Progression mesurable, pas de reproduction d'examens propriétaires |
 | JP-055 | P1 | Agent Interview Coach : questions RH/techniques, simulation, feedback | Questions ciblées, critères d'évaluation et plan d'amélioration |
-| JP-056 | P1 | Préparation de négociation et comparaison d'offres reçues | Conditions de travail, rémunération, avantages et incertitudes distingués, choix laissé à l'utilisateur |
+| JP-056 | P1 | Préparation de négociation et comparaison d'offres reçues (partiel v2.3) | Conditions de travail, rémunération, avantages et incertitudes distingués, choix laissé à l'utilisateur |
 
 ### Lot H — Orchestration locale, fiabilité et distribution des agents (8 tickets)
 
@@ -364,3 +365,5 @@ Le rapport est le cahier de reprise proposé ; l'état des tickets doit être ac
 - [Bilan v2.1.0, tests et tickets](AVANCEMENT_V2_1.md) — JP-050 à JP-053 partiels.
 
 - [Bilan v2.2.0, tests et tickets](AVANCEMENT_V2_2.md) — JP-054 et JP-055 partiels ; Interview Coach textuel, révisions, mobile et quiz locaux.
+
+- [Bilan v2.3.0 et tests](AVANCEMENT_V2_3.md) — JP-056 partiel, conditions déclarées et négociation locale.

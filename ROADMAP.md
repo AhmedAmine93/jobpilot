@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v2.2.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v2.3.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -123,4 +123,4 @@ Voir [AVANCEMENT_V2_1.md](AVANCEMENT_V2_1.md). Prochaine priorité : JP-054/055 
 
 ## Version 2.2 — Interview Coach local
 
-Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md). Prochaine priorité : JP-056, comparaison des propositions et préparation de négociation.
+Voir [AVANCEMENT_V2_2.md](AVANCEMENT_V2_2.md). JP-056 partiellement livré en v2.3 : comparaison, brouillons et rappels locaux, consultation mobile. Voir [AVANCEMENT_V2_3.md](AVANCEMENT_V2_3.md). Prochaine priorité : extension autorisée des sources et des candidatures assistées, puis recette réelle.

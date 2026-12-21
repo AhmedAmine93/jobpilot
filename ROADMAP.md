@@ -1,6 +1,8 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v2.5.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v2.6.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+
+**Priorité revue :** agents de navigation locale sur pages de recrutement autorisées ; les APIs existantes deviennent des sources facultatives. Premier lot expérimental [v2.6](AVANCEMENT_V2_6.md) ; validation réelle, couverture et candidatures assistées à suivre.
 
 ## P0 — Utilisation quotidienne fiable
 

@@ -1,5 +1,11 @@
 # Sources d'emploi — JobPilot 1.9.0
 
+## Recherche navigateur locale — priorité produit (2.6)
+
+JobPilot propose un premier agent navigateur Playwright/Chromium, sans appel direct aux API de recrutement. Trois adaptateurs expérimentaux de pages publiques (HelloWork, France Travail, Welcome to the Jungle) sont proposés sur consentement explicite. Aucun site n'est activé par défaut. Les API ci-dessous restent optionnelles et les usages historiques sont conservés jusqu'à changement de configuration.
+
+Les accès réels et les conditions propres à chaque site doivent être vérifiés. Si une page ou une règle robots.txt interdit la collecte, l'agent s'arrête sans contournement. L'extraction est limitée aux métadonnées JobPosting des fiches ; l'absence de résultats n'est pas la preuve qu'il n'y a pas d'annonces. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
+
 ## Configuration France Travail
 
 1. Consulter [France Travail IO](https://francetravail.io/) et la [fiche officielle de l'API sur data.gouv.fr](https://www.data.gouv.fr/dataservices/api-recherce-doffres-demploi). L'accès est restreint ; la demande d'accès et l'usage envisagé sont examinés. Ne pas s'attendre à un accès automatique pour un particulier.

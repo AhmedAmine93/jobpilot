@@ -24,6 +24,7 @@ import {offerIndex,mergeSources,sourcesOf} from "./lib/job-identity.mjs";
 import {availabilitySchedule,availabilityEligible,executeAvailabilityCycle} from "./lib/availability-schedule.mjs";
 import {verifyJobAvailability,verificationContext,sourceSignature,applyVerification,observeSearchResult,CLOSED_AVAILABILITY} from "./lib/offer-health.mjs";
 import {boardSettings,searchSources} from "./lib/sources.mjs";
+import {BROWSER_SITES,browserDefaults,browserSettings,isBrowserInstalled} from "./lib/browser-search.mjs";
 import {activityRepository} from "./lib/activity.mjs";
 import {candidateSkillEvidence,candidateSearch} from "./lib/candidate-profile.mjs";
 import {hardwareInfo,HARDWARE_PRESETS} from "./lib/hardware.mjs";
@@ -201,8 +202,9 @@ const healthProviderPause=new Map();
 const availabilityMonitor=availabilitySchedule({get,set});
 const availabilityConfig=()=>({boards:get("boards",[]),ftEnabled:!!get("franceTravailCredentials"),providerPause:healthProviderPause});
 const franceTravail=franceTravailClient({credentials:()=>secrets("franceTravailCredentials")});
-const watchConfigured=()=>Boolean(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length);
-function publicWatch(){return {...watches.selected(),configured:watchConfigured(),franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),availabilitySchedule:availabilityMonitor.status(),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
+const browserWatch=()=>get("browserWatch",browserDefaults());
+const watchConfigured=()=>Boolean(browserWatch().sites.length||browserWatch().includeApis&&(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length));
+function publicWatch(){return {...watches.selected(),configured:watchConfigured(),browser:{...browserWatch(),modeSaved:!!get("browserWatch"),installed:isBrowserInstalled(),catalog:BROWSER_SITES.map(({id,name})=>({id,name}))},franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),availabilitySchedule:availabilityMonitor.status(),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
 async function runWatch(input,autoImport=false){
  if(watchBusy||healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
  const credentials=secrets("watchCredentials"),preset=watches.requirePreset(input.id),q=watchSettings(preset);
@@ -211,7 +213,7 @@ async function runWatch(input,autoImport=false){
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials,franceTravail:get("franceTravailCredentials")?franceTravail:null,boards:get("boards",[]),query:q,providerPause:healthProviderPause});
+ try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause});
   const stats=autoImport?importJobs(result.results):null;
   markSearchObservations(result.results);
   watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,sourceConflicts:result.conflicts,...(stats||{}),autoImport},lastError:""});
@@ -456,6 +458,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};const existing=offerIndex(allJobs()).inspect(j);if(existing.ambiguous)fail("Plusieurs offres correspondent à ces références. Vérifie les liens avant d’ajouter.",409);if(existing.match)return response(res,200,{...existing.match,duplicate:true});transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
   if(p==="/api/jobs/availability/check"&&req.method==="POST"){const b=await body(req),ctx=agentContext("hunter",{checkAvailability:()=>checkJobAvailability(b)});return response(res,200,await ctx.call("checkAvailability"));}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
+  if(p==="/api/watch/browser"&&req.method==="POST"){if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);const b=browserSettings(await body(req));set("browserWatch",b);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
   if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
   if(p==="/api/watch/france-travail"&&req.method==="POST"){
    if(watchBusy||healthBusy)fail("Attends la fin de la recherche ou de la vérification.",409);
@@ -471,7 +474,7 @@ const server=http.createServer(async(req,res)=>{
    const b=await body(req);if(b.remove){storeSecret("watchCredentials",null);if(!watchConfigured())watches.disableAll();set("watchPausedUntil",null);return response(res,200,publicWatch());}
    const previous=secrets("watchCredentials"),appId=clean(b.appId,150)||previous?.appId,appKey=clean(b.appKey,250)||previous?.appKey,q=watchSettings({...b.create===true?{}:watches.requirePreset(b.id),...b});
    if((b.appId||b.appKey)&&(!appId||!appKey))fail("App ID et App Key requis.");
-   if(q.auto&&((!appId||!appKey)&&!get("boards",[]).length&&!get("franceTravailCredentials")||!q.keywords))fail("La veille planifiée nécessite une source et des mots-clés.");
+   if(q.auto&&(!q.keywords||!watchConfigured()&&!(browserWatch().includeApis&&appId&&appKey)))fail("La veille planifiée nécessite une source et des mots-clés.");
    watches.save(b);
    if(b.appId||b.appKey){storeSecret("watchCredentials",{appId,appKey});if(appId!==previous?.appId||appKey!==previous?.appKey)set("watchPausedUntil",null);}
    return response(res,200,publicWatch());

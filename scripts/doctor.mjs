@@ -3,6 +3,7 @@ import {constants} from "node:fs";
 import net from "node:net";
 import {createSecureContext} from "node:tls";
 import {mobileConfig} from "../lib/mobile-server.mjs";
+import {isBrowserInstalled} from "../lib/browser-search.mjs";
 import {validSubject} from "../lib/mobile-push.mjs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -68,6 +69,7 @@ if(process.env.JOBPILOT_PUSH==="1"){
  const ok=installed&&process.env.JOBPILOT_MOBILE==="1"&&validSubject(process.env.JOBPILOT_PUSH_SUBJECT);
  add("Push web",ok,ok?"Module de transport et contact VAPID détectés ; aucun appel externe réalisé.":"Active le compagnon, installe web-push et renseigne un contact VAPID valide.");
 }else add("Push web",false,"Désactivé ; journal et alertes locales restent disponibles.",false);
+const browserInstalled=isBrowserInstalled();add("Playwright",browserInstalled,browserInstalled?"Module détecté ; Chromium et les sites sont à tester.":"Facultatif : npm run setup:browser pour la recherche navigateur.",false);
 const data=await dataDirectory();add("Données",data.ok,data.detail);
 const ollama=await localOllama();add("Ollama",ollama,ollama?"Port local détecté, modèle à vérifier dans JobPilot.":"Non détecté ; mode léger disponible.",false);
 const poppler=spawnSync("pdftotext",["-v"],{stdio:"ignore",timeout:3000,windowsHide:true});

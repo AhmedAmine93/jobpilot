@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 2.5.0 (branches dev et main)** · **Date : 21 décembre 2026**  
+**Version de référence : 2.6.0** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,11 +30,13 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 2.5.0 | État / limite principale |
+**Navigation locale prioritaire (2.6) :** premier agent expérimental avec Playwright, choix navigateur seul sans API, catalogue de trois adaptateurs et contrôles d’accès. Les sites réels n’ont pas été validés ; l’extraction structurée, les filtres locaux et le pipeline sont testés avec fixtures. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
+
+| Domaine | Fonction disponible en 2.6.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
-| Offres | France Travail (accès restreint), Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes ; déduplication conservatrice, contrôle de disponibilité par identifiant et historique | Vérification explicite et périodique facultative, observations de la veille ; connecteurs simulés, accès réels et nouvelles sources à valider |
+| Offres | Navigateur local expérimental (HelloWork, France Travail, WTTJ), France Travail (accès restreint), Adzuna France, Greenhouse, Lever global/UE, alertes mail, liens externes ; déduplication conservatrice, contrôle de disponibilité par identifiant et historique | Vérification explicite et périodique facultative, observations de la veille ; connecteurs simulés, accès réels et nouvelles sources à valider |
 | Critères | Mots-clés, zone, contrat, âge, salaire, expérience détectée, télétravail ; traces et gestion des inconnues | Extraction textuelle indicative, distance et exigences détaillées à améliorer |
 | CV | CV source, PDF, profils, comparaison, brouillons, export PDF textuel | OCR, DOCX, modèles avancés, preuves par fait et historique complet à ajouter |
 | Candidatures | Dossier versionné, planificateur, réponse formulaires, CV PDF approuvé, validation PC/mobile, preuve déclarée et envoi Outlook exact | Pas de dépôt automatique ATS ; preuve externe et recette réelle à traiter |
@@ -51,7 +53,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
 | Compagnon | Web mobile installable, pairage confirmé, API HTTPS privée, permissions et révocation, approbations locales CV et dossier | QR, application native, approbation des actes externes, cache métier protégé et recette sur téléphone à réaliser |
 | Agent Négociation | Comparaison locale versionnée des conditions déclarées, score d’alignement avec incertitude, brouillons de questions et échéances | Pas d’import automatique du contrat ni de valeur de marché ; pas d’acceptation ou d’envoi ; mobile en lecture seule |
-| Qualité | 115 tests automatisés locaux (109 historiques + 6 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Qualité | 121 tests automatisés locaux (115 historiques + 6 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -371,3 +373,5 @@ Le rapport est le cahier de reprise proposé ; l'état des tickets doit être ac
 - [Bilan v2.4.0 et tests](AVANCEMENT_V2_4.md) — JP-018/019/024 restent partiels ; identité et disponibilité renforcées.
 
 - [Bilan v2.5.0 et tests](AVANCEMENT_V2_5.md) — surveillance périodique bornée ; JP-024 et JP-103 restent partiels.
+
+- [Bilan v2.6.0](AVANCEMENT_V2_6.md) — navigateur local ; aucun ticket complet supplémentaire validé.

@@ -1,0 +1,35 @@
+// Offline browser smoke test. All requests are fulfilled from synthetic HTML;
+// production navigation never uses this fixture launch or bypasses its sandbox.
+import assert from "node:assert/strict";
+import {searchBrowser} from "../lib/browser-search.mjs";
+const {chromium}=await import("playwright");
+const host="https://www.hellowork.com",jobPath="/fr-fr/emplois/123456.html";
+const job={ "@type":"JobPosting",title:"Support SQL fictif",hiringOrganization:{name:"Société fictive"},description:"Support SQL, 2 ans d'expérience.",jobLocation:{address:{addressLocality:"Paris",addressCountry:"FR"}},datePosted:new Date().toISOString(),url:host+jobPath};
+const pages={
+ "/robots.txt":{body:"User-agent: *\nAllow: /",contentType:"text/plain"},
+ "/fr-fr/emploi/recherche.html":{body:'<html lang="fr"><head><title>Offres de test</title></head><body><a href="'+jobPath+'">Offre fictive</a><img src="https://example.invalid/blocked.png"></body></html>',contentType:"text/html"},
+ [jobPath]:{body:'<html lang="fr"><head><title>Fiche fictive</title><script type="application/ld+json">'+JSON.stringify(job)+'</script></head><body>Support SQL fictif</body></html>',contentType:"text/html"}
+};
+const visited=[];
+let real;
+const launch=async()=>{
+ // The explicit executable path is only for a local offline test runner.
+ const executablePath=process.env.JOBPILOT_BROWSER_TEST_EXECUTABLE;
+ real=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),chromiumSandbox:false});
+ return {close:()=>real.close(),newContext:async opts=>{
+  const ctx=await real.newContext(opts);
+  return {routeWebSocket:(...args)=>ctx.routeWebSocket(...args),newPage:()=>ctx.newPage(),
+   route:(pattern,handler)=>ctx.route(pattern,route=>handler({
+    request:()=>route.request(),abort:()=>route.abort(),
+    // No network access in this test: substitute only known fixture pages.
+    fetch:async()=>{const u=new URL(route.request().url()),fixture=u.origin===host&&pages[u.pathname];assert.ok(fixture,"Unexpected network request");visited.push(u.pathname);return {status:()=>200,fixture,dispose:async()=>{}};},
+    fulfill:({response})=>route.fulfill({status:200,...response.fixture})
+   }))};
+ }};
+};
+try{
+ const r=await searchBrowser("hellowork",{keywords:"SQL",location:"Paris",days:7,pages:1},{launch,wait:async()=>{}});
+ assert.equal(r.results.length,1);assert.equal(r.results[0].company,"Société fictive");
+ assert.deepEqual(visited,["/robots.txt","/fr-fr/emploi/recherche.html",jobPath]);
+ console.log("Chromium : navigation DOM et extraction JSON-LD sur 3 pages fictives réussies, zéro accès réseau.");
+}finally{await real?.close().catch(()=>{});}

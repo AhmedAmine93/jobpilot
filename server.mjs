@@ -13,6 +13,7 @@ import {watchRepository} from "./lib/watch-presets.mjs";
 import {extractPdfText} from "./lib/pdf-text.mjs";
 import {applicationRepository} from "./lib/applications.mjs";
 import {versionAttachment} from "./lib/application-docs.mjs";
+import {learningRepository,costEvidence,durationEvidence} from "./lib/learning.mjs";
 import {certificationRepository,scoreCertifications} from "./lib/certifications.mjs";
 import {agentEngine} from "./lib/agents.mjs";
 import {inferenceService} from "./lib/inference.mjs";
@@ -60,7 +61,10 @@ const activity=activityRepository(db);
 const notifications=notificationRepository(db,{get,set});
 function transaction(fn){db.exec("SAVEPOINT career_change");try{const result=fn();db.exec("RELEASE career_change");return result;}catch(e){db.exec("ROLLBACK TO career_change; RELEASE career_change");throw e;}}
 const watches=watchRepository({get,set});
-const certifications=certificationRepository(db);
+const certifications=certificationRepository(db,{activity});
+const learning=learningRepository(db,{certifications,profiles,allJobs,activity});
+const learningTimer=setInterval(()=>{try{learning.reminders();}catch{}},60000);learningTimer.unref();
+
 const versionColumns=new Set(db.prepare("PRAGMA table_info(versions)").all().map(row=>row.name));
 if(!versionColumns.has("profile_id"))db.exec("ALTER TABLE versions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'principal'");
 if(!versionColumns.has("profile_label"))db.exec("ALTER TABLE versions ADD COLUMN profile_label TEXT NOT NULL DEFAULT 'CV principal'");
@@ -257,7 +261,7 @@ function mobileCareer(d){
   mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,applications,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,approvals,applications,learning,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
 const pushTimer=setInterval(()=>{if(companion?.status().enabled)mobilePush.tick().catch(()=>{});else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
 const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
@@ -358,9 +362,21 @@ const server=http.createServer(async(req,res)=>{
     event(job.id,"ai","Proposition de reformulation IA demandée pour un brouillon ; non validée");return response(res,200,{text,provider:proposal.provider,warning:"Brouillon IA : compare au CV source et vérifie chaque fait, date et compétence avant validation."});
    }
   }
-  if(p==="/api/certifications"&&req.method==="GET"){const family=u.searchParams.get("family")||"";if(family&&!CATEGORIES.includes(family))fail("Famille invalide.");return response(res,200,scoreCertifications(certifications.all(),allJobs(),profiles.active(),family));}
-  if(p==="/api/certifications"&&req.method==="POST")return response(res,201,certifications.create(await body(req)));
-  if(p.startsWith("/api/certifications/")&&req.method==="PATCH")return response(res,200,certifications.update(p.slice("/api/certifications/".length),await body(req)));
+  if(p==="/api/certifications"&&req.method==="GET"){const family=u.searchParams.get("family")||"",q=profiles.requireProfile(u.searchParams.get("profileId"));if(family&&!CATEGORIES.includes(family))fail("Famille invalide.");const today=new Date().toISOString().slice(0,10),r=scoreCertifications(certifications.all(q.id),allJobs(),q,family,today);return response(res,200,{...r,certifications:r.certifications.map(c=>({...c,budgetPrice:costEvidence(c,today),budgetDuration:durationEvidence(c,today)}))});}
+  if(p==="/api/certifications"&&req.method==="POST"){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,201,certifications.create(b,q.id));}
+  if(p.startsWith("/api/certifications/")){
+   const parts=p.slice("/api/certifications/".length).split("/");if(parts.length>2)fail("Route introuvable.",404);
+   const [id,op]=parts;
+   if(req.method==="PATCH"&&!op){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,certifications.update(id,b,q.id));}
+   if(req.method==="POST"&&op==="declare"){if(agents.busy())fail("Attends la fin du cycle des agents.",409);const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,learning.declare(q.id,id,b));}
+  }
+  if(p==="/api/learning"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));return response(res,200,learning.get(q.id));}
+  if(p==="/api/learning/history"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));return response(res,200,learning.historical(q.id,Number(u.searchParams.get("revision"))));}
+  if((p==="/api/learning"||p==="/api/learning/preview")&&req.method==="POST"){
+   const b=await body(req),q=profiles.requireProfile(b.profileId);
+   const ctx=agentContext("skills",{planLearning:()=>p.endsWith("/preview")?learning.preview(q.id,b):learning.save(q.id,b)});
+   return response(res,p.endsWith("/preview")?200:201,ctx.call("planLearning"));
+  }
   if(p==="/api/jobs"&&req.method==="POST"){const b=await body(req);if(!clean(b.title)||!clean(b.company))fail("Poste et entreprise obligatoires");if(!CATEGORIES.includes(b.category))fail("Famille invalide");const j={id:"own-"+randomUUID(),title:clean(b.title,300),company:clean(b.company,200),category:b.category,location:clean(b.location,200),contract:clean(b.contract,100),salary:clean(b.salary,150),experience:clean(b.experience,200)||"À vérifier",description:clean(b.description,40000),skills:clean(b.skills,1000),url:safeUrl(b.url)||"https://www.google.com/search?q="+encodeURIComponent(b.company+" "+b.title+" emploi"),linkType:safeUrl(b.url)?"source":"search",source:"Ajout manuel",availability:"À revérifier",status:"À étudier",imported:localDate()};transaction(()=>{putJob(j);event(j.id,"add","Offre ajoutée");activity.emit("offer.discovered",{actor:"candidate",entityKind:"job",entityId:j.id,dedup:j.id});});return response(res,201,j);}
   if(p==="/api/jobs/import"&&req.method==="POST"){const b=await body(req);return response(res,201,importJobs(b.jobs));}
   if(p==="/api/watch/boards"&&req.method==="POST"){if(watchBusy)fail("Attends la fin de la recherche.",409);const b=await body(req),boards=boardSettings(b.boards);set("boards",boards);if(!watchConfigured())watches.disableAll();return response(res,200,publicWatch());}
@@ -447,7 +463,7 @@ const server=http.createServer(async(req,res)=>{
    db.prepare("INSERT INTO sends(id,status,created,job_id,kind) VALUES(?,?,?,?,?)").run(sendId,"tentative",now(),j.id,kind);legacySending.add(j.id);
    try{await graph("/me/sendMail",{method:"POST",body:JSON.stringify({message,saveToSentItems:true})});db.prepare("UPDATE sends SET status=? WHERE id=?").run("accepté",sendId);activity.emit("mail.reply.sent",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});event(j.id,"mail","Envoi accepté par Outlook vers "+to+(attachedVersion?" — CV joint : "+attachedVersion.label+" ("+attachedVersion.profile_label+")":""));if(b.kind!=="relance")patchJob(j,{status:"Candidature envoyée",contact:to,...(attachedVersion?{cvVersion:attachedVersion.id}:{})},"connector");else patchJob(j,{contact:to,nextAction:datePlus(7)});return response(res,200,{ok:true,cvVersion:attachedVersion?.id||null});}catch(e){db.prepare("UPDATE sends SET status=? WHERE id=?").run("incertain/échec",sendId);activity.emit("mail.reply.uncertain",{actor:"connector",entityKind:"job",entityId:j.id,dedup:sendId});throw e;}finally{legacySending.delete(j.id);}
   }
-  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
+  if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});

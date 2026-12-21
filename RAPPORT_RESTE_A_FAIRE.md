@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 2.0.0 (branche dev)** · **Date : 21 décembre 2026**  
+**Version de référence : 2.1.0 (branche dev)** · **Date : 21 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,7 +30,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
-| Domaine | Fonction disponible en 2.0.0 | État / limite principale |
+| Domaine | Fonction disponible en 2.1.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
@@ -43,7 +43,7 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Agent CV | Génération déterministe, choix d'extraits Ollama, validation | Pas de réécriture sémantique complète locale ; comparaison et preuves à enrichir |
 | Agent Mail / Performance / Réponse | Classification, rapprochements, statistiques, brouillons de réponse locaux et envoi Outlook contrôlé | Threads, déclenchement automatique des brouillons, délais d’envoi et autres fournisseurs à traiter |
 | Agent Agenda | Lecture facultative des disponibilités des agendas principaux, créneaux manuels et rappels locaux | Tests fournisseurs réels, agendas secondaires, deadlines et écriture confirmée à construire |
-| Certifications | Catalogue initial IT de 14 programmes, progression et écarts | Catalogue multi-métiers, actualisation, plan de formation et quiz à développer |
+| Certifications | 36 programmes multi-métiers, plan local par budget/temps, suivi par profil, rappels et compagnon | Données dynamiques, preuves, quiz et recette réelle à développer |
 | Orchestrateur | File durable SQLite, priorités, pause, annulation en attente, reprise manuelle ; superviseur OpenAI optionnel | Backoff, timeout par tâche, budget global, workers distribués à construire |
 | Notifications et mobilité | Journal local typé, outbox routée localement, filtres, modes, horaires silencieux et lecture | Compagnon web HTTPS, lecture par appareil, push générique optionnel avec états de tentative ; recette réelle et rétention globale ouvertes |
 | Profil structuré | Compétences, niveaux, expériences, diplômes, certifications liés ; version et saisie PC ; veille dérivée | Édition mobile versionnée testée ; preuves documentaires, import assisté et recette appareils ouverts |
@@ -92,7 +92,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 42 partiellement implémentés.** Voir [AVANCEMENT_V2_0.md](AVANCEMENT_V2_0.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **4 tickets reçus sur le périmètre local / prototype web (JP-076, JP-089, JP-091, JP-093) ; 108 restent ouverts, dont 46 partiellement implémentés.** Voir [AVANCEMENT_V2_1.md](AVANCEMENT_V2_1.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -360,3 +360,5 @@ Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-
 - [Feuille de route historique](ROADMAP.md)
 
 Le rapport est le cahier de reprise proposé ; l'état des tickets doit être actualisé après chaque recette, avec le commit, les tests et les éventuelles limitations observées.
+
+- [Bilan v2.1.0, tests et tickets](AVANCEMENT_V2_1.md) — JP-050 à JP-053 partiels.

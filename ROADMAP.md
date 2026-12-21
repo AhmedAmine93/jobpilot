@@ -1,6 +1,6 @@
 # Feuille de route JobPilot
 
-> Voir le [rapport de reprise actualisé v1.5.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
+> Voir le [rapport de reprise actualisé v2.1.0](RAPPORT_RESTE_A_FAIRE.md) pour le backlog consolidé de 112 tickets, les critères de réception et l'ordre des versions. Cette feuille de route conserve les étapes historiques.
 
 ## P0 — Utilisation quotidienne fiable
 
@@ -116,3 +116,7 @@ Les cinq lots complètent les précédents ; leur documentation ne constitue pas
 - [ ] Étendre l'outbox au compagnon mobile, les contrats à toutes les opérations et les profils aux preuves/imports structurés ; tester les PC réels.
 
 [Bilan détaillé et tickets restant ouverts](AVANCEMENT_V1_5.md). Les cases décrivent les livrables de l'incrément, pas la clôture de tous les tickets des lots.
+
+## Version 2.1 — Formation multi-métiers
+
+Voir [AVANCEMENT_V2_1.md](AVANCEMENT_V2_1.md). Prochaine priorité : JP-054/055 (quiz originaux et coaching entretien).

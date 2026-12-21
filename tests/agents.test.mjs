@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {agentEngine,rankCandidates,performanceReport} from "../lib/agents.mjs";
-import {certificationRepository,scoreCertifications} from "../lib/certifications.mjs";
+import {certificationRepository,scoreCertifications,CERT_CATALOG} from "../lib/certifications.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -93,7 +93,7 @@ test("API agents et certifications : approbation sans envoyer, persistance aprè
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const req=async(url,method="GET",body)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
-  await start();assert.equal((await req("/api/agents/status")).data.pending,0);assert.equal((await req("/api/certifications")).data.certifications.length,14);
+  await start();assert.equal((await req("/api/agents/status")).data.pending,0);assert.equal((await req("/api/certifications")).data.certifications.length,CERT_CATALOG.length);
   assert.equal((await req("/api/agents/run","POST",{agent:"hunter"})).status,400);
   assert.equal((await req("/api/agents/config","POST",{cloudReview:true})).status,400);
   await req("/api/profile","PATCH",{cv:p1.cv});

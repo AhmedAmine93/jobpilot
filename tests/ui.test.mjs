@@ -21,7 +21,7 @@ test("interface : veille, CV, messagerie, agents et certifications se rendent sa
  assert.match(node("#content").innerHTML,/Recherche France Travail, Adzuna/);
  assert.match(node("#content").innerHTML,/watch-auto/);assert.match(node("#content").innerHTML,/watch-exp/);assert.match(node("#content").innerHTML,/watch-boards/);
  assert.match(node("#content").innerHTML,/QA fictif/);
- for(const [page,label] of [["pipeline","Dossiers de candidature"],["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Catalogue et plan de certification"]]){
+ for(const [page,label] of [["pipeline","Dossiers de candidature"],["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Mon plan de formation"]]){
   location.hash="#"+page;events.hashchange();await new Promise(r=>setImmediate(r));assert.ok(node("#content").innerHTML.includes(label),page);
  }
  location.hash="#cv";events.hashchange();await new Promise(r=>setImmediate(r));assert.match(node("#content").innerHTML,/CV QA fictif/);
@@ -33,6 +33,6 @@ test("interface : veille, CV, messagerie, agents et certifications se rendent sa
  await click({action:"go-agents"});assert.match(node("#content").innerHTML,/Proposition IA disponible/);assert.match(node("#content").innerHTML,/Configuration du PC/);
  await click({action:"agent-draft",id:"draft-fixture"});assert.match(node("#dialog").innerHTML,/Proposition OpenAI séparée/);
  await click({action:"go-certifications"});assert.match(node("#content").innerHTML,/ISTQB Certified Tester/);
- await click({action:"cert-edit",id:"itil-foundation"});assert.match(node("#dialog").innerHTML,/Prix|Coût vérifié/);assert.match(node("#dialog").innerHTML,/Enregistrer le suivi/);
+ await click({action:"cert-edit",id:"itil-foundation"});assert.match(node("#dialog").innerHTML,/Prix|Coût total vérifié/);assert.match(node("#dialog").innerHTML,/Enregistrer le suivi/);
 });
 

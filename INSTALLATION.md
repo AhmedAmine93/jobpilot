@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 2.1.0
+# Installer, configurer et lancer JobPilot 2.2.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -41,7 +41,7 @@ git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.
 cd jobpilot
 ```
 
-La branche `dev` contient la version 2.1.0 ; `main` est plus ancienne. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
+La branche `dev` est utilisée pour le développement ; les versions validées sont intégrées à `main`. Utiliser son propre compte GitHub autorisé et le mécanisme de connexion Git officiel. Ne jamais coller un jeton GitHub dans l'URL, le README ni un fichier versionné. Si l'accès est refusé, demander une autorisation au propriétaire.
 
 **Option B — sans Git.** Sur [la branche dev](https://github.com/AhmedAmine93/jobpilot/tree/dev), cliquer sur **Code → Download ZIP**. Décompresser dans un dossier personnel accessible (par exemple Documents), puis ouvrir le dossier contenant `package.json`, `server.mjs` et `Lancer-JobPilot.bat`. Ne pas démarrer depuis l'intérieur du ZIP.
 
@@ -81,7 +81,7 @@ Le cœur actuel est sans dépendance npm externe : **aucun npm install n'est req
 4. Aller dans **Agents IA**. Laisser le moteur Léger ; enregistrer la fréquence, l'indice minimum et l'objectif de couverture. Cliquer sur **Exécuter le cycle**, vérifier le journal et les brouillons.
 5. Ouvrir **Candidatures → Planifier des candidatures** ou l’onglet Candidater d’une offre. Choisir le profil, générer le dossier, relire et enregistrer les réponses ; valider sur PC ou via la permission Dossiers du compagnon. Télécharger le CV, ouvrir le portail puis déclarer le dépôt réel, ou autoriser l’envoi Outlook sur PC. Voir [APPLICATIONS.md](APPLICATIONS.md).
 6. Ouvrir **Relances & entretiens** pour suivre les dossiers.
-6. Aller dans **Compétences & certifications** pour calculer un plan local par budget, heures et objectifs, puis suivre les étapes. Voir [FORMATION.md](FORMATION.md). La veille automatique et la messagerie sont facultatives et se configurent aux sections suivantes.
+6. Dans **Interview Coach**, préparer une séance locale de révision RH ou technique (voir [INTERVIEW.md](INTERVIEW.md)). Aller dans **Compétences & certifications** pour calculer un plan local par budget, heures et objectifs, puis suivre les étapes. Voir [FORMATION.md](FORMATION.md). La veille automatique et la messagerie sont facultatives et se configurent aux sections suivantes.
 
 Le premier parcours ne transmet aucune donnée à OpenAI. Il ne réclame ni adresse mail connectée ni clé API. La planification cesse si le processus ou l'ordinateur s'arrête.
 

@@ -19,9 +19,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},hidden:false};
  globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
- let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false,learnProgress=0;
+ let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false,learnProgress=0,interviewAnswered=false;
+ const intSession=()=>({id:"int-ui",profileId:"principal",profileLabel:"Profil fictif",family:"Bases de données",mode:"mixte",revision:interviewAnswered?2:1,questionCount:1,answered:interviewAnswered?1:0,status:interviewAnswered?"completed":"active",quiz:{correct:0,answered:0,total:0},questions:[{id:"q-ui",kind:"scenario",family:"Bases de données",prompt:"Scénario fictif",why:["SQL"],rubric:["Diagnostic"]}],answers:interviewAnswered?[{questionId:"q-ui",kind:"scenario",value:"Réponse test",covered:[],missing:["Diagnostic"],example:"Correction fictive",note:"Indicatif"}]:[],reviewItems:1,reviewAt:"2026-12-22T10:00:00Z"});
  const learn=()=>({revision:1,profileId:"principal",plan:{profileLabel:"Profil fictif",totals:{budgetEur:0,hours:4,verificationCount:0},steps:[{id:"cert-ui",name:"Formation fictive",kind:"Attestation de formation",price:{amount:0},duration:{hours:4},startWeek:1,endWeek:1,reasons:["Objectif SQL"]}]},progress:[{id:"cert-ui",status:"En cours",progress:learnProgress,progressRevision:1}]});
- const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals","applications","learning"],expiresAt:"2026-12-28T10:00:00Z"};
+ const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals","applications","learning","interview"],expiresAt:"2026-12-28T10:00:00Z"};
  const profile=()=>({id:"principal",label:"Profil de test",version,candidate:structuredClone(candidate)});
  globalThis.fetch=async (url,opts)=>{
   if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
@@ -39,6 +40,9 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   if(url==="/api/v1/applications")return Response.json({dossiers:[packet]});
   if(url==="/api/v1/applications/packet-ui")return Response.json(packet);
   if(url==="/api/v1/applications/packet-ui/approve"){const b=JSON.parse(opts.body);assert.deepEqual(b,{confirm:true,factsReviewed:true,expectedRevision:1,digest:"packet-digest"});packetApproved=true;return Response.json({...packet,state:"approved"});}
+  if(url==="/api/v1/interviews")return Response.json({sessions:[intSession()]});
+  if(url==="/api/v1/interviews/int-ui")return Response.json(intSession());
+  if(url==="/api/v1/interviews/int-ui/answer"){assert.deepEqual(JSON.parse(opts.body),{expectedRevision:1,questionId:"q-ui",value:"Réponse test"});interviewAnswered=true;return Response.json(intSession());}
   if(url==="/api/v1/learning")return Response.json(learn());
   if(url==="/api/v1/learning/cert-ui/progress"){const b=JSON.parse(opts.body);assert.deepEqual(b,{expectedPlanRevision:1,expectedRevision:1,progress:65});learnProgress=b.progress;return Response.json(learn());}
   if(url==="/api/v1/agents")return Response.json({counts:{queued:1},tasks:[{id:"t1",role:"analyst",state:"queued",attempt:1,createdAt:"2026-12-21T10:00:00Z"}],paused:false});
@@ -64,6 +68,9 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   const check=node("main").walk().find(e=>e.tagName==="INPUT"&&e.attrs.type==="checkbox");assert.ok(check);check.checked=true;
   await click("main","Valider le dossier");assert.equal(packetApproved,true);assert.match(node("main").textContent,/Validé localement/);
   await click("nav","Formation");assert.match(node("main").textContent,/Formation fictive/);const progress=node("main").walk().find(e=>e.tagName==="INPUT"&&e.attrs.type==="number");progress.value="65";await click("main","Enregistrer la progression");assert.equal(learnProgress,65);
+  await click("nav","Entretiens");assert.match(node("main").textContent,/Mes entraînements/);
+  await click("main","Reprendre");assert.match(node("main").textContent,/Scénario fictif/);
+  node("main").walk().find(x=>x.tagName==="TEXTAREA").value="Réponse test";await click("main","Enregistrer et voir le retour");assert.equal(interviewAnswered,true);assert.match(node("main").textContent,/Séance terminée/);
   await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
   await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);assert.match(node("main").textContent,/Notifications push/);
  }finally{globalThis.setInterval=interval;}

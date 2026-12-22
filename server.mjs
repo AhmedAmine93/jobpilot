@@ -360,6 +360,7 @@ function applyHostPreset(preset){
  return {...hardwareInfo({dataDir:DATA}),selected:preset};
 }
 const workers=distributedWorkers(db,{profiles,jobById,seal,unseal,activity});
+const distributedTimer=setInterval(()=>{try{workers.maintain();}catch{}},15000);distributedTimer.unref();
 const pairing=mobilePairing(db,{activity,profileExists:id=>{try{return profiles.requireProfile(id).id===id;}catch{return false;}}});
 const approvals=mobileApprovals(db,{agents});
 const pushDriver=await makePushDriver({enabled:process.env.JOBPILOT_MOBILE==="1"&&process.env.JOBPILOT_PUSH==="1",subject:process.env.JOBPILOT_PUSH_SUBJECT,getKeys:()=>secrets("mobileVapid"),saveKeys:v=>storeSecret("mobileVapid",v)});
@@ -414,9 +415,9 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(await accountRoutes({p,req,res,u,accounts,profileId:profiles.active().id,body,response}))return;
   if(p==="/api/activity/health"&&req.method==="GET")return response(res,200,activity.health());
   if(p==="/api/workers"&&req.method==="GET")return response(res,200,{...workers.status(profiles.active().id),origin:companion?.status().origin||null});
-  if(p==="/api/workers/enroll"&&req.method==="POST"){if(DEMO||!companion?.status().enabled)fail("Active d’abord le canal HTTPS privé sur le PC hôte.",403);return response(res,201,workers.enroll(profiles.active().id,await body(req)));}
+  if(p==="/api/workers/enroll"&&req.method==="POST"){if(DEMO||!companion?.status().enabled)fail("Active d’abord le canal HTTPS privé sur le PC hôte.",403);const b=await body(req),p=profiles.active();if(b.profileId!==p.id)fail("Le profil actif a changé : actualise les workers.",409);return response(res,201,workers.enroll(p.id,b));}
   if(p==="/api/workers/revoke"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.revoke(profiles.active().id,b.id,b));}
-  if(p==="/api/workers/tasks"&&req.method==="POST")return response(res,201,workers.enqueue(profiles.active().id,await body(req)));
+  if(p==="/api/workers/tasks"&&req.method==="POST"){if(DEMO||!companion?.status().enabled)fail("Active d’abord le canal HTTPS privé sur le PC hôte.",403);const b=await body(req),p=profiles.active();if(b.profileId!==p.id)fail("Le profil actif a changé : actualise les workers.",409);return response(res,201,workers.enqueue(p.id,b));}
   if(p==="/api/workers/cancel"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.cancel(profiles.active().id,b.id,b));}
   if(p==="/api/diagnostics"&&req.method==="GET")return response(res,200,await diagnostics());
   // Career workshop: all operations local, explicit writes and bounded previews.

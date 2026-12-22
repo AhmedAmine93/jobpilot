@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 2.6.0
+# Installer, configurer et lancer JobPilot 2.7.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -278,3 +278,5 @@ Playwright installe Chromium (une connexion internet et de l'espace disque sont 
 Dans **Veille & recherche**, ouvrir **Agent navigateur local**, sélectionner uniquement les sites autorisant la collecte, confirmer et enregistrer avec les API décochées. Puis saisir les mots-clés et le lieu dans la recherche existante et lancer **Rechercher**. Aucun compte de recrutement, clé API ou modèle IA n'est nécessaire. L'option reste expérimentale et hors validation des portails réels ; utiliser l'import manuel si une page est inaccessible.
 
 `npm run test:browser` vérifie le moteur avec des pages fictives hors réseau, après installation de Playwright/Chromium. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
+
+En v2.7, une fiche peut aussi être lue à partir de microdonnées HTML ou de champs visibles explicitement libellés. Dans Veille, le bilan par site indique les pages, les liens, les fiches et les éventuels blocages ; dans Activité et Notifications, les événements de navigation sont consultables sur PC et sur le compagnon mobile. Voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).

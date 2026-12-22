@@ -6,6 +6,10 @@ JobPilot propose un premier agent navigateur Playwright/Chromium, sans appel dir
 
 Les accès réels et les conditions propres à chaque site doivent être vérifiés. Si une page ou une règle robots.txt interdit la collecte, l'agent s'arrête sans contournement. L'extraction est limitée aux métadonnées JobPosting des fiches ; l'absence de résultats n'est pas la preuve qu'il n'y a pas d'annonces. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
 
+### Améliorations de navigation (2.7)
+
+Les trois sites expérimentaux restent en attente de recette autorisée réelle. Le moteur reconnaît désormais les microdonnées JobPosting ou des champs HTML visibles, explicitement libellés et non ambigus en complément de JSON-LD. Une page suivante n'est ouverte que si elle conserve la recherche initiale et progresse numériquement sur le même chemin. Le bilan par site et les événements de navigation distinguent la collecte partielle et les blocages. La localisation France/IDF reste indicative ; aucune promesse de couverture exhaustive. Voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).
+
 ## Configuration France Travail
 
 1. Consulter [France Travail IO](https://francetravail.io/) et la [fiche officielle de l'API sur data.gouv.fr](https://www.data.gouv.fr/dataservices/api-recherce-doffres-demploi). L'accès est restreint ; la demande d'accès et l'usage envisagé sont examinés. Ne pas s'attendre à un accès automatique pour un particulier.

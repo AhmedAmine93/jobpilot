@@ -134,3 +134,13 @@ test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons p
   const backup=(await req("/api/backup")).data;assert.ok(backup.queue.length);assert.equal(backup.replies.length,1);assert.ok(!JSON.stringify(backup.activity).includes("PRIVATE_FIXTURE"));
  }finally{await stop();fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("journal navigateur : site autorisé explicite, événements privés et mode important",()=>{
+ const db=memory(),a=activityRepository(db),settings=new Map();
+ const n=notificationRepository(db,{get:(k,d)=>settings.get(k)??d,set:(k,v)=>settings.set(k,v)});
+ const emit=(type,id)=>a.emit("search.browser."+type,{actor:"hunter",entityKind:"search",entityId:id,runId:"fixture"});
+ n.configure({...DEFAULT_NOTIFICATIONS,mode:"important"});
+ emit("started","browser:hellowork");emit("partial","browser:hellowork");emit("blocked","browser:wttj");emit("failed","browser:private-fixture");
+ const events=a.list({actor:"hunter"}).events;assert.equal(events.length,4);assert.match(events[1].summary,/HelloWork/);assert.match(events[2].summary,/Welcome to the Jungle/);assert.doesNotMatch(events[3].summary,/private-fixture/);
+ const items=n.status().items;assert.equal(items.length,3);assert.ok(items.some(x=>x.summary.includes("HelloWork")));assert.ok(items.some(x=>x.summary.includes("Welcome to the Jungle")));assert.ok(items.every(x=>!x.summary.includes("private-fixture")));db.close();
+});

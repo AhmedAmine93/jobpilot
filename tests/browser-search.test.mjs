@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {browserSettings,robotsPolicy,extractBrowserJob,browserDetailLinks,searchBrowser} from "../lib/browser-search.mjs";
+import {browserSettings,robotsPolicy,extractBrowserJob,browserDetailLinks,searchBrowser,nextBrowserPage,browserLocationMatches} from "../lib/browser-search.mjs";
 import {searchSources} from "../lib/sources.mjs";
 const query={keywords:"SQL",location:"Paris",days:7,pages:2};
 const url="https://www.hellowork.com/fr-fr/emplois/123456.html";
@@ -30,10 +30,10 @@ test("extraction JobPosting : données explicites, filtres et aucun contenu inve
  assert.equal(extractBrowserJob("hellowork",url,{...detail,jsonld:[JSON.stringify([schema,schema])]},query),null);
  assert.equal(extractBrowserJob("hellowork",url,{...detail,jsonld:[JSON.stringify({...schema,validThrough:"2020-01-01"})]},query),null);
 });
-function fixture({robots="User-agent: *\nAllow: /",doc=detail,detailStatus=200}={}){
+function fixture({robots="User-agent: *\nAllow: /",doc=detail,detailStatus=200,list=listing,secondStatus=200}={}){
  let current="",closed=false;const visited=[],handlers={};
  const reply=(status,body="")=>({status:()=>status,ok:()=>status>=200&&status<300,text:async()=>body});
- const launch=async()=>({newContext:async options=>{assert.equal(options.serviceWorkers,"block");return {routeWebSocket:async (_,fn)=>{handlers.ws=fn;},route:async (_,fn)=>{handlers.route=fn;},newPage:async()=>({goto:async u=>{visited.push(u);current=u;return u.endsWith("/robots.txt")?reply(200,robots):u===url?reply(detailStatus):reply(200);},url:()=>current,evaluate:async()=>current===url?doc:listing})};},close:async()=>{closed=true;}});
+ const launch=async()=>({newContext:async options=>{assert.equal(options.serviceWorkers,"block");return {routeWebSocket:async (_,fn)=>{handlers.ws=fn;},route:async (_,fn)=>{handlers.route=fn;},newPage:async()=>({goto:async u=>{visited.push(u);current=u;return u.endsWith("/robots.txt")?reply(200,robots):u===url?reply(detailStatus):u.includes("page=2")?reply(secondStatus):reply(200);},url:()=>current,evaluate:async()=>current===url?doc:list})};},close:async()=>{closed=true;}});
  return {launch,visited,handlers,closed:()=>closed};
 }
 test("agent : ouvre la recherche puis une fiche, referme le navigateur",async()=>{
@@ -54,4 +54,51 @@ test("pipeline : navigateur seul, mêmes filtres et déduplication que les sourc
  const r=await searchSources({browserSites:["hellowork"],query:{...query,maxExperience:3,minSalary:32000,contract:"CDI"},browserSearch:async()=>{calls++;return {results:[j,j],total:2};},fetcher:()=>{throw Error("API non autorisée");}});
  assert.equal(calls,1);assert.equal(r.results.length,1);assert.equal(r.duplicates,1);assert.equal(r.sources[0].name,"HelloWork · Navigateur");
  const excluded=await searchSources({browserSites:["hellowork"],query:{...query,maxExperience:1},browserSearch:async()=>({results:[j],total:1})});assert.equal(excluded.rejected,1);
+});
+
+
+test("fallback HTML explicite : pas de création à partir d'une source ambiguë",()=>{
+ const dom={...detail,jsonld:[],domKind:"labelled",domJob:{...schema,baseSalary:undefined,salaryText:"35 000 € brut par an",experienceText:"2 ans"}};
+ const j=extractBrowserJob("hellowork",url,dom,query);assert.equal(j.company,schema.hiringOrganization.name);assert.equal(j.salary,"35 000 € brut par an");assert.equal(j.experience,"2 ans");
+ assert.equal(extractBrowserJob("hellowork",url,{...dom,ambiguous:true},query),null);
+ assert.equal(extractBrowserJob("hellowork",url,{...dom,domJob:{...dom.domJob,hiringOrganization:{name:""}}},query),null);
+ assert.equal(extractBrowserJob("hellowork",url,{...dom,domKind:"unverified"},query),null);
+});
+test("localisation francilienne : région, codes postaux, limites et pays explicitement étrangers",()=>{
+ const j={...schema,jobLocation:{address:{addressLocality:"Saint-Denis",postalCode:"93200",addressCountry:"FR"}}};
+ assert.ok(extractBrowserJob("hellowork",url,{...detail,jsonld:[JSON.stringify(j)]},{...query,location:"Île-de-France"}));
+ assert.equal(browserLocationMatches([{label:"Saint-Denis 93200",country:"FR"}],"IDF"),true);
+ assert.equal(browserLocationMatches([{label:"Parisot",country:"FR"}],"Paris"),false);
+ assert.equal(browserLocationMatches([{label:"Paris",country:"US"}],"IDF"),false);
+ assert.equal(browserLocationMatches([{label:"Lyon",country:""}],"France"),true);
+ assert.equal(browserLocationMatches([{label:"Berlin",country:""}],"France"),false);
+});
+test("pagination : navigation explicite, critères immuables, pas de suivi opaque ni de boucle",()=>{
+ const next=searchUrl+"&page=2";
+ assert.equal(nextBrowserPage("hellowork",searchUrl,searchUrl,next).href,next);
+ for(const link of [searchUrl,next+"&page=3",next+"&redirect=https://example.invalid",next.replace("k=SQL","k=RH"),next.replace("l=Paris",""),next.replace("page=2","page=9999"),next.replace("www.hellowork.com","evil.invalid")]){
+  assert.equal(nextBrowserPage("hellowork",searchUrl,searchUrl,link),null,link);
+ }
+ assert.equal(nextBrowserPage("hellowork",searchUrl,next,next),null);
+});
+test("agent : deuxième page en erreur, premières fiches préservées, budget observé",async()=>{
+ const f=fixture({list:{...listing,next:searchUrl+"&page=2"},secondStatus:429});
+ const r=await searchBrowser("hellowork",query,{launch:f.launch,wait:async()=>{}});
+ assert.deepEqual(f.visited,["https://www.hellowork.com/robots.txt",searchUrl,url,searchUrl+"&page=2"]);
+ assert.equal(r.results.length,1);assert.ok(r.retryAt>Date.now());assert.ok(r.partialError);
+ assert.deepEqual(r.diagnostics,{pages:1,links:1,details:1,skipped:0,parsed:1,pagination:"followed"});assert.equal(f.closed(),true);
+});
+test("agent : évènements par site, blocage indépendant et décompte des pages",async()=>{
+ const j=extractBrowserJob("hellowork",url,detail,query),events=[],pause=new Map();
+ const diagnostics={pages:1,links:2,details:2,skipped:1,parsed:1,pagination:"unavailable"};
+ const options={browserSites:["hellowork","wttj","francetravail"],query,onBrowserEvent:(id,phase)=>events.push([id,phase]),providerPause:pause,browserSearch:async id=>{
+  if(id==="wttj")throw Object.assign(Error("Contrôle d'accès"),{status:403});
+  if(id==="francetravail")throw Object.assign(Error("Navigateur indisponible"),{status:503});
+  return {results:[j],total:1,diagnostics,partialError:"1 fiche écartée"};
+ }};
+ const r=await searchSources(options);
+ assert.deepEqual(events,[["hellowork","started"],["hellowork","partial"],["wttj","started"],["wttj","blocked"],["francetravail","started"],["francetravail","failed"]]);
+ assert.deepEqual(r.sources[0].diagnostics,diagnostics);assert.ok(pause.get("browser:wttj")>Date.now());
+ events.length=0;await searchSources(options);assert.ok(!events.some(([id,phase])=>id==="wttj"&&phase==="started"));
+ await assert.rejects(searchSources({...options,browserSites:["francetravail"]}),e=>e.sources?.length===1&&e.sources[0].status===503);
 });

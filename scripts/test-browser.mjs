@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import {searchBrowser} from "../lib/browser-search.mjs";
 const {chromium}=await import("playwright");
-const host="https://www.hellowork.com",jobPath="/fr-fr/emplois/123456.html";
+const host="https://www.hellowork.com",jobPath="/fr-fr/emplois/123456.html",secondJob="/fr-fr/emplois/123457.html";
 const job={ "@type":"JobPosting",title:"Support SQL fictif",hiringOrganization:{name:"Société fictive"},description:"Support SQL, 2 ans d'expérience.",jobLocation:{address:{addressLocality:"Paris",addressCountry:"FR"}},datePosted:new Date().toISOString(),url:host+jobPath};
 const pages={
  "/robots.txt":{body:"User-agent: *\nAllow: /",contentType:"text/plain"},
- "/fr-fr/emploi/recherche.html":{body:'<html lang="fr"><head><title>Offres de test</title></head><body><a href="'+jobPath+'">Offre fictive</a><img src="https://example.invalid/blocked.png"></body></html>',contentType:"text/html"},
- [jobPath]:{body:'<html lang="fr"><head><title>Fiche fictive</title><script type="application/ld+json">'+JSON.stringify(job)+'</script></head><body>Support SQL fictif</body></html>',contentType:"text/html"}
+ "/fr-fr/emploi/recherche.html":{body:'<html lang="fr"><head><title>Offres de test</title></head><body><a href="'+jobPath+'">Offre fictive</a><a href="'+secondJob+'">Autre annonce fictive</a><img src="https://example.invalid/blocked.png"></body></html>',contentType:"text/html"},
+ [jobPath]:{body:'<html lang="fr"><head><title>Fiche fictive</title><script type="application/ld+json">'+JSON.stringify(job)+'</script></head><body>Support SQL fictif</body></html>',contentType:"text/html"},
+ [secondJob]:{body:'<html lang="fr"><head><title>Deuxième fiche</title></head><body><main><h1>DBA SQL fictif</h1><dl><dt>Entreprise</dt><dd>Autre société fictive</dd><dt>Lieu</dt><dd>Paris</dd><dt>Contrat</dt><dd>CDI</dd></dl><h2>Description du poste</h2><p>Administration SQL, 3 ans d’expérience.</p></main></body></html>',contentType:"text/html"}
 };
 const visited=[];
 let real;
@@ -29,7 +30,7 @@ const launch=async()=>{
 };
 try{
  const r=await searchBrowser("hellowork",{keywords:"SQL",location:"Paris",days:7,pages:1},{launch,wait:async()=>{}});
- assert.equal(r.results.length,1);assert.equal(r.results[0].company,"Société fictive");
- assert.deepEqual(visited,["/robots.txt","/fr-fr/emploi/recherche.html",jobPath]);
- console.log("Chromium : navigation DOM et extraction JSON-LD sur 3 pages fictives réussies, zéro accès réseau.");
+ assert.equal(r.results.length,2);assert.equal(r.results[0].company,"Société fictive");assert.equal(r.results[1].company,"Autre société fictive");
+ assert.deepEqual(visited,["/robots.txt","/fr-fr/emploi/recherche.html",jobPath,secondJob]);
+ console.log("Chromium : navigation et extraction JSON-LD/HTML sur 4 pages fictives réussies, zéro accès réseau.");
 }finally{await real?.close().catch(()=>{});}

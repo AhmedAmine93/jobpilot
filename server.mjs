@@ -213,12 +213,13 @@ async function runWatch(input,autoImport=false){
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id});const result=await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause});
+ const searchRunId=randomUUID();
+ try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});const result=await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause,onBrowserEvent:(id,phase)=>activity.emit("search.browser."+phase,{actor:"hunter",entityKind:"search",entityId:"browser:"+id,runId:searchRunId,dedup:searchRunId})});
   const stats=autoImport?importJobs(result.results):null;
   markSearchObservations(result.results);
   watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,sourceConflicts:result.conflicts,...(stats||{}),autoImport},lastError:""});
-  activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id});return {...result,stats,presetId:preset.id};
- }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id});watches.mark(preset.id,{lastError:e.message,lastResult:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
+  activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});return {...result,stats,presetId:preset.id};
+ }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});watches.mark(preset.id,{lastError:e.message,lastResult:Array.isArray(e.sources)?{found:0,sources:e.sources,autoImport}:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
 }
 function markSearchObservations(incoming){
  const index=offerIndex(allJobs()),at=now();

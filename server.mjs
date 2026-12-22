@@ -1,3 +1,7 @@
+import {nativePushRepository} from "./lib/native-push.mjs";
+import {distributedWorkers} from "./lib/distributed-workers.mjs";
+import {mailAccountRepository} from "./lib/mail-accounts.mjs";
+import {accountRoutes} from "./lib/account-routes.mjs";
 import {decodeUpload,previewDocument,createDocx,zipStored} from "./lib/office-docs.mjs";
 import {previewOffers} from "./lib/data-import.mjs";
 import {SOURCE_REGISTRY,requirements,factualDraft,skillReference} from "./lib/recruitment-tools.mjs";
@@ -109,6 +113,13 @@ function unseal(value){if(!value)return null;const p=Buffer.from(value,"base64")
 const secrets=k=>unseal(get(k));
 const storeSecret=(k,v)=>set(k,v?seal(v):null);
 const csrf=randomBytes(32).toString("hex");
+const accounts=mailAccountRepository(db,{seal,unseal,profiles,origin:ORIGIN,disabled:DEMO,activity,attachment:(profileId,versionId)=>{
+ if(typeof versionId!=="string"||versionId.length>100)fail("Version invalide.");
+ const v=db.prepare("SELECT text FROM versions WHERE id=? AND profile_id=?").get(versionId,profileId);
+ if(!v)fail("Version CV hors profil.",404);const pdf=createCvPdf(v.text);if(pdf.length>3*1024*1024)fail("CV trop volumineux.");return pdf;
+}});
+
+const accountTimer=setInterval(()=>{accounts.autoSync().catch(()=>{});},60000);accountTimer.unref();
 const oauth=new Map();
 const pdfBusy=new Set();
 const now=()=>new Date().toISOString();
@@ -119,7 +130,7 @@ function fail(message,status=400){const e=new Error(message);e.status=status;thr
 function redactError(v){return String(v??"Erreur").replace(/(?:Bearer\s+)[^\s]+/gi,"Bearer [masqué]").replace(/(?:sk-|gh[pousr]_)[A-Za-z0-9_-]{10,}/g,"[masqué]").replace(/(token|code|secret|password|key)=([^&\s]+)/gi,"$1=[masqué]").slice(0,400);}
 function clean(v,max=10000){return String(v??"").trim().slice(0,max);}
 function requiredJob(id){const j=jobById(id);if(!j)fail("Offre introuvable",404);return j;}
-function importJobs(rows){
+function importJobs(rows,discoveryProfileId=profiles.active().id){
  if(!Array.isArray(rows)||rows.length>3000)fail("Fournis une liste de 1 à 3 000 offres.");
  const index=offerIndex(allJobs());
  let added=0,duplicates=0,invalid=0,conflicts=0;const conflictDetails=[];db.exec("BEGIN");try{
@@ -138,12 +149,12 @@ function importJobs(rows){
     if(before!==sourceSignature(match)&&match.health&&match.availability!=="À revérifier"){match.availability="À revérifier";event(match.id,"availability","Références ajoutées : vérification à actualiser.");activity.emit("offer.availability.review",{actor:"connector",entityKind:"job",entityId:match.id});}
     putJob(match);index.add(match);continue;}
    if(Array.isArray(row.selectionTrace))j.selectionTrace=row.selectionTrace.slice(0,10).filter(x=>x&&["matched","unknown","excluded"].includes(x.status)).map(x=>({label:clean(x.label,100),status:x.status,found:x.found==null?null:clean(x.found,200),expected:clean(x.expected,200)}));
-   putJob(j);activity.emit("offer.discovered",{actor:"connector",entityKind:"job",entityId:j.id,dedup:j.id});index.add(j);added++;
+   putJob(j);activity.emit("offer.discovered",{actor:"connector",profileId:discoveryProfileId,entityKind:"job",entityId:j.id,dedup:j.id});index.add(j);added++;
   }
   const prev=get("importStats",{importedRows:0,duplicates:0});set("importStats",{importedRows:prev.importedRows+rows.length,duplicates:prev.duplicates+duplicates,conflicts:(prev.conflicts||0)+conflicts});db.exec("COMMIT");
  }catch(e){db.exec("ROLLBACK");throw e;}return {added,duplicates,invalid,conflicts,...(conflicts?{conflictDetails}:{})};
 }
-async function body(req){let size=0,buf=[];for await(const chunk of req){size+=chunk.length;if(size>6_000_000)fail("Requête trop volumineuse",413);buf.push(chunk);}try{return JSON.parse(Buffer.concat(buf).toString("utf8")||"{}");}catch{fail("JSON invalide");}}
+async function body(req){if((req.headers["content-type"]||"").split(";")[0]!=="application/json")fail("JSON requis.",415);if(Number(req.headers["content-length"]||0)>6_000_000)fail("Requête trop volumineuse",413);let size=0,buf=[];for await(const chunk of req){size+=chunk.length;if(size>6_000_000)fail("Requête trop volumineuse",413);buf.push(chunk);}let v;try{v=JSON.parse(Buffer.concat(buf).toString("utf8")||"{}");}catch{fail("JSON invalide");}if(!v||typeof v!=="object"||Array.isArray(v))fail("Objet JSON requis.");return v;}
 function patchJob(j,b,actor="candidate"){return transaction(()=>{
  const before=j.status;
  for(const field of ["notes","description","skills","contact","nextAction","interview","appliedAt","cvVersion","applicationChannel","outcomeReason"])if(Object.hasOwn(b,field))j[field]=clean(b[field],field==="description"?40000:5000);
@@ -177,7 +188,7 @@ const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLI
 function mailActivity(mail,prior={}){
  if(prior.id&&prior.category===mail.category)return;
  const types={"Entretien":"interview.detected","Offre reçue":"application.offer.received","Refus":"application.rejection.received","Réponse potentielle":"mail.recruiter.received"};
- if(types[mail.category])activity.emit(types[mail.category],{actor:"mail",entityKind:"mail",entityId:mail.id,dedup:mail.internetMessageId||mail.id});
+ if(types[mail.category])activity.emit(types[mail.category],{actor:"mail",profileId:"principal",entityKind:"mail",entityId:mail.id,dedup:mail.internetMessageId||mail.id});
 }
 function clearProviderMails(provider){for(const r of db.prepare("SELECT id,payload FROM mails").all()){const m=JSON.parse(r.payload);if(!m.manual&&(m.provider||"outlook")===provider)db.prepare("DELETE FROM mails WHERE id=?").run(r.id);}}
  function clearOutlookMails(){calendar.clear("outlook");clearProviderMails("outlook");set("lastSync",null);set("syncDetails",null);set("syncError","");}
@@ -238,13 +249,13 @@ async function runWatch(input,autoImport=false){
  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
  watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
- const searchRunId=randomUUID();
- try{activity.emit("search.started",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});const result=DEMO?demoSearch(q):await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause,onBrowserEvent:(id,phase)=>activity.emit("search.browser."+phase,{actor:"hunter",entityKind:"search",entityId:"browser:"+id,runId:searchRunId,dedup:searchRunId})});
-  const stats=autoImport?importJobs(result.results):null;
+ const searchRunId=randomUUID(),searchProfileId=profiles.active().id;
+ try{activity.emit("search.started",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});const result=DEMO?demoSearch(q):await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause,onBrowserEvent:(id,phase)=>activity.emit("search.browser."+phase,{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:"browser:"+id,runId:searchRunId,dedup:searchRunId})});
+  const stats=autoImport?importJobs(result.results,searchProfileId):null;
   markSearchObservations(result.results);
   watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,sourceConflicts:result.conflicts,...(stats||{}),autoImport},lastError:""});
-  activity.emit("search.completed",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});return {...result,stats,presetId:preset.id};
- }catch(e){activity.emit("search.failed",{actor:"hunter",entityKind:"search",entityId:preset.id,runId:searchRunId});watches.mark(preset.id,{lastError:e.message,lastResult:Array.isArray(e.sources)?{found:0,sources:e.sources,autoImport}:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
+  activity.emit("search.completed",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});return {...result,stats,presetId:preset.id};
+ }catch(e){activity.emit("search.failed",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});watches.mark(preset.id,{lastError:e.message,lastResult:Array.isArray(e.sources)?{found:0,sources:e.sources,autoImport}:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchBusy=false;}
 }
 function markSearchObservations(incoming){
  const index=offerIndex(allJobs()),at=now();
@@ -292,7 +303,7 @@ function runAvailabilityCycle(){
 const resources=resourceRepository(db,{get,set});
 const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai"),resource:resources});
  function mailReport(){
-  const messages=db.prepare("SELECT payload FROM mails").all().map(row=>JSON.parse(row.payload)),jobs=allJobs(),links=new Set(),relevant=messages.filter(m=>m.category!=="Autre"||matchMail(m,jobs).length);
+  const active=profiles.active().id,scoped=db.prepare("SELECT m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 1000").all(active).map(row=>unseal(row.payload)),messages=[...(active==="principal"?db.prepare("SELECT payload FROM mails").all().map(row=>JSON.parse(row.payload)):[]),...scoped],jobs=allJobs(),links=new Set(),relevant=messages.filter(m=>m.category!=="Autre"||matchMail(m,jobs).length);
   for(const m of messages.filter(m=>m.category==="Alerte d’offres"))for(const url of offerLinks(m.preview))links.add(url);
   return {messages:messages.length,relevant:relevant.length,unlinked:relevant.filter(m=>!m.linkedJob&&m.category!=="Alerte d’offres").length,alertLinks:links.size};
  }
@@ -348,26 +359,28 @@ function applyHostPreset(preset){
  const cfg=HARDWARE_PRESETS[preset];transaction(()=>{inference.configure({mode:"rules",strategy:false,context:cfg.context,localLimit:cfg.localLimit});agents.configure({maxDrafts:cfg.maxDrafts,cloudReview:false});set("hardwarePreset",preset);});
  return {...hardwareInfo({dataDir:DATA}),selected:preset};
 }
+const workers=distributedWorkers(db,{profiles,jobById,seal,unseal,activity});
 const pairing=mobilePairing(db,{activity,profileExists:id=>{try{return profiles.requireProfile(id).id===id;}catch{return false;}}});
 const approvals=mobileApprovals(db,{agents});
 const pushDriver=await makePushDriver({enabled:process.env.JOBPILOT_MOBILE==="1"&&process.env.JOBPILOT_PUSH==="1",subject:process.env.JOBPILOT_PUSH_SUBJECT,getKeys:()=>secrets("mobileVapid"),saveKeys:v=>storeSecret("mobileVapid",v)});
 const mobilePush=pushRepository(db,{driver:pushDriver,seal,unseal,notifications});
+const nativePush=nativePushRepository(db,{seal,unseal,enabled:!DEMO&&process.env.JOBPILOT_NATIVE_PUSH==="1"});
 function updateMobileProfile(id,b){
  if(agents.busy())fail("Attends la fin du cycle avant de modifier le profil.",409);
  return transaction(()=>{const q=profiles.updateCandidate(id,b);activity.emit("profile.updated",{actor:"candidate",profileId:q.id,entityKind:"profile",entityId:q.id,dedup:q.version});return q;});
 }
 function mobileCareer(d){
- const jobs=allJobs(),byRecent=(a,b)=>String(b.updatedAt||b.appliedAt||b.createdAt||b.published||"").localeCompare(String(a.updatedAt||a.appliedAt||a.createdAt||a.published||""));
- const mails=db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)).filter(m=>m.category&&m.category!=="Autre").sort((a,b)=>String(b.received||"").localeCompare(String(a.received||""))).slice(0,40).map(m=>({id:m.id,subject:clean(m.subject,300),category:m.category,received:m.received||""}));
  const versions=db.prepare("SELECT id,job_id,label,created FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(d.profileId);
- return {counts:{jobs:jobs.length,applications:jobs.filter(j=>j.appliedAt||["Candidature envoyée","Réponse reçue","Entretien","Offre reçue","Refus"].includes(j.status)).length},
-  jobs:jobs.sort(byRecent).slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:j.status,availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:j.appliedAt||""})),
-  mails,versions,blocks:calendar.status().blocks.slice(0,100).map(b=>({id:b.id,kind:b.kind,start:b.start,end:b.end,label:b.label}))};
+ const linked=new Set(db.prepare("SELECT job_id FROM versions WHERE profile_id=? UNION SELECT job_id FROM career_applications WHERE profile_id=? UNION SELECT job_id FROM agent_drafts WHERE profile_id=?").all(d.profileId,d.profileId,d.profileId).map(x=>x.job_id));
+ const jobs=allJobs().filter(j=>linked.has(j.id));
+ const mails=db.prepare("SELECT m.id,m.received,m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 40").all(d.profileId).map(r=>{const m=unseal(r.payload);return {id:r.id,subject:clean(m.subject,300),category:m.category||"À qualifier",received:r.received};});
+ const blocks=db.prepare("SELECT id,kind,label,due FROM workspace_deadlines WHERE profile_id=? AND done=0 ORDER BY due LIMIT 100").all(d.profileId).map(x=>({...x,start:x.due,end:x.due}));
+ return {counts:{jobs:jobs.length,applications:db.prepare("SELECT COUNT(*) AS n FROM career_applications WHERE profile_id=?").get(d.profileId).n},jobs:jobs.slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:"Voir le dossier du profil",availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:""})),mails,versions,blocks};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,hardware:()=>({...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom"),pressure:resources.pressure()}),applyHardware:applyHostPreset,approvals,applications,learning,interviews,negotiation,push:mobilePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,workers,hardware:()=>({...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom"),pressure:resources.pressure()}),applyHardware:applyHostPreset,approvals,applications,learning,interviews,negotiation,push:mobilePush,nativePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
-const pushTimer=setInterval(()=>{if(companion?.status().enabled)mobilePush.tick().catch(()=>{});else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
+const pushTimer=setInterval(()=>{if(companion?.status().enabled){mobilePush.tick().catch(()=>{});nativePush.tick().catch(()=>{});}else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
 const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
 if(DEMO){
  const q=profiles.update("principal",DEMO_PROFILE);
@@ -387,14 +400,24 @@ async function diagnostics(){
  return diagnosticPending;
 }
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".svg":"image/svg+xml"};
-const server=http.createServer(async(req,res)=>{
+const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersTimeout:10000,keepAliveTimeout:5000},async(req,res)=>{
  try{
   if(!["localhost:"+PORT,"127.0.0.1:"+PORT].includes(req.headers.host))return response(res,403,{error:"Hôte non autorisé"});
   const u=new URL(req.url,ORIGIN),p=u.pathname;
-  if(req.headers["sec-fetch-site"]==="cross-site")return response(res,403,{error:"Requête intersite refusée."});
+  if(![ORIGIN,"http://127.0.0.1:"+PORT].includes(u.origin))return response(res,403,{error:"Origine URL refusée."});
+  const oauthCallback=req.method==="GET"&&["/oauth/callback","/oauth/gmail/callback","/oauth/accounts/callback"].includes(p);
+  if(req.headers.origin&&![ORIGIN,"http://127.0.0.1:"+PORT].includes(req.headers.origin))return response(res,403,{error:"Origine refusée."});
+  if(["cross-site","same-site"].includes(req.headers["sec-fetch-site"])&&!oauthCallback)return response(res,403,{error:"Requête intersite refusée."});
   if(!["GET","HEAD","POST","PATCH","DELETE"].includes(req.method))return response(res,405,{error:"Méthode refusée."});
   if(req.method!=="GET"&&req.method!=="HEAD"){if(![ORIGIN,"http://127.0.0.1:"+PORT].includes(req.headers.origin)||req.headers["x-jobpilot-csrf"]!==csrf)return response(res,403,{error:"Origine ou session non autorisée"});}
   if(DEMO&&demoForbidden(p,req.method))fail("Fonction externe désactivée en démonstration. Utilise uniquement les exemples fictifs.",403);
+  if(await accountRoutes({p,req,res,u,accounts,profileId:profiles.active().id,body,response}))return;
+  if(p==="/api/activity/health"&&req.method==="GET")return response(res,200,activity.health());
+  if(p==="/api/workers"&&req.method==="GET")return response(res,200,{...workers.status(profiles.active().id),origin:companion?.status().origin||null});
+  if(p==="/api/workers/enroll"&&req.method==="POST"){if(DEMO||!companion?.status().enabled)fail("Active d’abord le canal HTTPS privé sur le PC hôte.",403);return response(res,201,workers.enroll(profiles.active().id,await body(req)));}
+  if(p==="/api/workers/revoke"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.revoke(profiles.active().id,b.id,b));}
+  if(p==="/api/workers/tasks"&&req.method==="POST")return response(res,201,workers.enqueue(profiles.active().id,await body(req)));
+  if(p==="/api/workers/cancel"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.cancel(profiles.active().id,b.id,b));}
   if(p==="/api/diagnostics"&&req.method==="GET")return response(res,200,await diagnostics());
   // Career workshop: all operations local, explicit writes and bounded previews.
   if(p==="/api/workshop"&&req.method==="GET"){const q=profiles.active();return response(res,200,{profileId:q.id,profileVersion:q.version,sourceRegistry:SOURCE_REGISTRY,skillReference:skillReference(),privacy:privacy.status(),workspace:workspace.list(q),runtime:hardwareInfo({dataDir:DATA}),resource:resources.status()});}
@@ -460,11 +483,11 @@ const server=http.createServer(async(req,res)=>{
    return response(res,200,{demo:DEMO,version:VERSION,onboarded:get("onboardingComplete",false),profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),applications:applications.list(),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
   if(p==="/api/mobile/status"&&req.method==="GET")return response(res,200,mobileAdminStatus());
-  if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);return response(res,201,pairing.invite(b));}
+  if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);const invite=pairing.invite(b);try{const qr=(await import("qrcode")).default;invite.qr=await qr.toDataURL(companion.status().origin+"/#pair="+encodeURIComponent(invite.secret),{errorCorrectionLevel:"M",width:240,margin:4});}catch{}return response(res,201,invite);}
   if(p==="/api/mobile/confirm"&&req.method==="POST"){if(!companion?.status().enabled)fail("Canal HTTPS mobile indisponible.",409);return response(res,200,pairing.confirm(await body(req)));}
   if(p==="/api/mobile/cancel"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme l’annulation de l’invitation.");return response(res,200,pairing.cancel());}
-  if(p.startsWith("/api/mobile/push/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la désactivation du push.");const id=p.slice("/api/mobile/push/".length);if(!pairing.devices().some(d=>d.id===id))fail("Appareil inconnu.",404);mobilePush.remove(id);return response(res,200,{ok:true});}
-  if(p.startsWith("/api/mobile/devices/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la révocation de cet appareil.");const id=p.slice("/api/mobile/devices/".length);const r=pairing.revoke(id);mobilePush.remove(id);return response(res,200,r);}
+  if(p.startsWith("/api/mobile/push/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la désactivation du push.");const id=p.slice("/api/mobile/push/".length);if(!pairing.devices().some(d=>d.id===id))fail("Appareil inconnu.",404);mobilePush.remove(id);nativePush.remove(id);return response(res,200,{ok:true});}
+  if(p.startsWith("/api/mobile/devices/")&&req.method==="DELETE"){const b=await body(req);if(b.confirm!==true)fail("Confirme la révocation de cet appareil.");const id=p.slice("/api/mobile/devices/".length);const r=pairing.revoke(id);mobilePush.remove(id);nativePush.remove(id);return response(res,200,r);}
   if(p==="/api/activity"&&req.method==="GET"){const profileId=u.searchParams.get("profileId");if(profileId)profiles.requireProfile(profileId);const after=u.searchParams.has("after")?Number(u.searchParams.get("after")):null,limit=u.searchParams.has("limit")?Number(u.searchParams.get("limit")):60;return response(res,200,activity.list({profileId,after,limit,actor:u.searchParams.get("actor"),eventType:u.searchParams.get("type"),entityId:u.searchParams.get("entityId")}));}
   if(p==="/api/activity/read"&&req.method==="POST"){const b=await body(req);if(b.profileId)profiles.requireProfile(b.profileId);return response(res,200,activity.markRead(b.profileId||null,b.through));}
   if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());
@@ -545,6 +568,7 @@ const server=http.createServer(async(req,res)=>{
    const parts=p.slice("/api/certifications/".length).split("/");if(parts.length>2)fail("Route introuvable.",404);
    const [id,op]=parts;
    if(req.method==="PATCH"&&!op){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,certifications.update(id,b,q.id));}
+   if(req.method==="POST"&&op==="review-link"){const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,certifications.reviewLink(id,b,q.id));}
    if(req.method==="POST"&&op==="declare"){if(agents.busy())fail("Attends la fin du cycle des agents.",409);const b=await body(req),q=profiles.requireProfile(b.profileId);return response(res,200,learning.declare(q.id,id,b));}
   }
   if(p==="/api/negotiation"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));const ctx=agentContext("negotiation",{compareOffers:()=>negotiation.list(q.id)});return response(res,200,ctx.call("compareOffers"));}
@@ -665,9 +689,10 @@ const server=http.createServer(async(req,res)=>{
   if(p==="/api/backup"&&req.method==="GET")return response(res,200,{format:"jobpilot-backup-v3",queue:queue.backup(),notifications:notifications.backup(),calendar:calendar.backup(),replies:replies.backup(),applications:applications.backup(),activity:activity.backup(),date:now(),profile:profiles.active(),profiles:profiles.all(),activeProfileId:profiles.active().id,watchPresets:watches.all(),availabilitySchedule:availabilityMonitor.status(),jobs:allJobs(),events:db.prepare("SELECT * FROM events").all(),versions:db.prepare("SELECT * FROM versions").all(),mails:db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),certificationRecords:certifications.records(),certificationProgress:certifications.progressRecords(),learningPlans:learning.backup(),interviewSessions:interviews.backup(),negotiation:negotiation.backup(),agents:agents.backup(),inference:inference.status(),boards:get("boards",[])});
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
-  if(!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile())return response(res,404,{error:"Fichier introuvable"});
+  if(!["GET","HEAD"].includes(req.method)||!Object.hasOwn(mime,path.extname(target))||!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile()||!fs.realpathSync(target).startsWith(base))return response(res,404,{error:"Fichier introuvable"});
   res.writeHead(200,{"Content-Type":mime[path.extname(target)]||"application/octet-stream","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});fs.createReadStream(target).pipe(res);
  }catch(e){const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500;response(res,status,{error:status>=500?"Service indisponible ou erreur interne. Consulte le diagnostic local.":redactError(e.message)});}
 });
+server.maxConnections=64;
 for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>server.close(()=>{try{db.close();}finally{unlockRuntime();process.exit(0);}}));
 server.listen(PORT,"localhost",()=>console.log((DEMO?"JobPilot DÉMONSTRATION (données fictives, temporaires) : ":"JobPilot : ")+ORIGIN));

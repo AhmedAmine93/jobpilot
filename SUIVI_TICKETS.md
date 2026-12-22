@@ -1,25 +1,8 @@
-# Registre de réception — JobPilot 3.0.0-dev
+# Registre de réception — JobPilot 3.1.0-dev
 
 22 décembre 2026 · 112 tickets. Le [backlog complet](RAPPORT_RESTE_A_FAIRE.md#4-backlog-proposé--112-tickets) donne l'état et le critère de chaque ticket.
 
-**29 reçus / 40 code livré à recetter / 43 autres ouverts.** Aucun test exécuté sur 3.0.0-dev. Les 40 nouveaux tickets restent ouverts du point de vue de la réception ; leur lot de développement est documenté. Réception locale ou sur prototype web, pas une réception multiplateforme ni une validation des services externes. Les identifiants JP sont ceux du backlog, pas des numéros d'issues GitHub.
-
-| Lot | Reçus | Code à recetter | Partiels | Autres ouverts |
-|---|---:|---:|---:|---:|
-| A | 4 | 2 | 0 | 2 |
-| B | 1 | 4 | 0 | 3 |
-| C | 2 | 4 | 1 | 1 |
-| D | 2 | 6 | 0 | 0 |
-| E | 4 | 4 | 0 | 0 |
-| F | 1 | 3 | 0 | 4 |
-| G | 6 | 1 | 0 | 1 |
-| H | 1 | 3 | 0 | 4 |
-| I | 1 | 1 | 0 | 6 |
-| J | 2 | 2 | 4 | 0 |
-| K | 0 | 0 | 7 | 1 |
-| L | 3 | 5 | 0 | 0 |
-| M | 0 | 1 | 6 | 1 |
-| N | 2 | 4 | 1 | 1 |
+**29 reçus / 69 incréments de code à recetter / 14 tickets de préparation ou validation restante.** Les 43 tickets ont été repris dans [le lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md), dont 29 avec code et 14 relevant de préparation, décision ou recette. Aucun test exécuté sur 3.0.0-dev ni 3.1.0-dev. Les réceptions restent ouvertes jusqu'à validation. Les 112 identifiants JP désignent le backlog documentaire, pas des numéros d'issues GitHub.
 
 ## Réceptions
 
@@ -60,6 +43,8 @@
 
 [40 tickets et limites détaillés](AVANCEMENT_V3_0_DEV.md).
 
-## À traiter ensuite
+## Lot de développement 3.1.0-dev — non recetté
 
-P0 : JP-011 (sauvegarde/restauration chiffrée), JP-012 (export/suppression), JP-013 (durcissement), JP-069 (CI et recette release) ; ne pas fermer les JP-017/041/066/087 sans essais réels. Les travaux navigateur restent prioritaires mais partiels jusqu'à validation des sites autorisés et de Chromium.
+[43 tickets repris, code et limites exactes](AVANCEMENT_V3_1_DEV.md).
+
+La prochaine étape est la [réception et préparation bêta](RELEASE_PREPARATION.md), en particulier les accès réels, l'isolation, le mobile physique et les mesures. Pas de fusion main avant accord et validation.

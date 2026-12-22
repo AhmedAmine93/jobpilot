@@ -29,3 +29,13 @@ Thumbs.db
 *.key.enc
 *.jpbak
 .jobpilot.lock
+
+# Local Android/iOS builds and signing material
+native-app/.expo/
+native-app/android/
+native-app/ios/
+*.jks
+*.keystore
+*.mobileprovision
+*.p12
+*.p8

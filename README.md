@@ -4,6 +4,10 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
+## Version 3.1.0-dev — développement non testé
+
+[Les 43 tickets traités côté développement](AVANCEMENT_V3_1_DEV.md) : nouveaux comptes mail isolés, workers privés, compagnon natif, QR et notifications, durcissement, diagnostic et packaging. Voir [installation](INSTALLATION.md#310-dev--comptes-workers-et-app-native-code-non-testé), [confidentialité](PRIVACY.md) et [préparation bêta](RELEASE_PREPARATION.md). Le lot n'est ni recetté ni publié sur les stores.
+
 ## Version 3.0.0-dev — développement non testé
 
 [Lot de 40 tickets de code](AVANCEMENT_V3_0_DEV.md) : atelier carrière, coffre et sauvegarde, imports, extension, preuves, budgets et ordonnanceur. La dernière version validée localement est 2.9.0. Ne pas utiliser ce lot en production avant recette.

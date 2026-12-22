@@ -111,10 +111,10 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 |---|---|---|---|---|
 | JP-001 | P0 | Assistant de premier lancement : choix du mode, création d'un profil, checklist | Une personne novice initialise son espace et comprend les options | Reçu local |
 | JP-002 | P0 | Écran état des services : Node, SQLite, port, Ollama, Poppler, IMAP | Un diagnostic clair propose une action par problème, sans secret affiché | Reçu local |
-| JP-003 | P1 | Assistant graphique de configuration des fournisseurs et des permissions | Chaque connecteur est testable sans ouvrir les fichiers de configuration | Ouvert |
+| JP-003 | P1 | Assistant graphique de configuration des fournisseurs et des permissions | Chaque connecteur est testable sans ouvrir les fichiers de configuration | Code 3.1-dev à recetter |
 | JP-004 | P0 | Jeu de démonstration facultatif constitué exclusivement de données fictives | Démonstration complète, réinitialisable, jamais confondue avec les données réelles | Reçu local |
 | JP-005 | P1 | Aide contextuelle et tutoriel des écrans | Guide utilisable sans connaissances en IA ou bases de données | Reçu local |
-| JP-006 | P0 | Vérification des installations Windows, macOS et Linux sur machines propres | Matrice OS/versions réellement testées et limitations publiées | Ouvert |
+| JP-006 | P0 | Vérification des installations Windows, macOS et Linux sur machines propres | Matrice OS/versions réellement testées et limitations publiées | Préparé 3.1-dev ; validation requise |
 | JP-007 | P1 | Procédure de mise à jour avec sauvegarde préalable, migrations et récupération | Mise à niveau sans perte de profil, d'offres, de versions ou d'historique | Code livré — à recetter |
 | JP-008 | P2 | Démarrage automatique optionnel et exécution en arrière-plan | L'utilisateur peut autoriser, suspendre, arrêter et désinstaller le service | Code livré — à recetter |
 
@@ -128,18 +128,18 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-010 | P0 | Coffre de secrets lié au compte OS / option de mot de passe maître | Clés et jetons non déchiffrables par une simple copie de la base seule ; tests de rotation | Code livré — à recetter |
 | JP-011 | P0 | Sauvegarde chiffrée et restauration guidée validée | Restauration sur une installation vierge, contrôle d'intégrité et prévisualisation | Code livré — à recetter |
 | JP-012 | P0 | Suppression et export des données par compte et par profil, rétention configurable | Suppression contrôlée qui ne touche pas les autres profils/connecteurs | Code livré — à recetter |
-| JP-013 | P0 | Revue des endpoints, authentification locale, CSRF, XSS, fichiers, limites et injection | Aucun accès non autorisé dans les scénarios définis ; correctifs et tests reproductibles | Ouvert |
+| JP-013 | P0 | Revue des endpoints, authentification locale, CSRF, XSS, fichiers, limites et injection | Aucun accès non autorisé dans les scénarios définis ; correctifs et tests reproductibles | Code 3.1-dev à recetter |
 | JP-014 | P0 | Redaction des logs et traitement des entrées non fiables (offres, mails, PDF, prompts) | Aucun secret ou instruction externe exécutée ; erreurs bornées et journal nettoyé | Code livré — à recetter |
-| JP-015 | P0 | Audit de dépendances, nomenclature des composants (SBOM), scan de secrets et licences | Rapport de scan, décisions documentées, aucune vulnérabilité critique non traitée | Ouvert |
-| JP-016 | P0 | Politique de confidentialité, consentements versionnés et procédures de révocation | Utilisateur informé, données et permissions révocables, revue juridique avant publication | Ouvert |
+| JP-015 | P0 | Audit de dépendances, nomenclature des composants (SBOM), scan de secrets et licences | Rapport de scan, décisions documentées, aucune vulnérabilité critique non traitée | Code 3.1-dev à recetter |
+| JP-016 | P0 | Politique de confidentialité, consentements versionnés et procédures de révocation | Utilisateur informé, données et permissions révocables, revue juridique avant publication | Préparé 3.1-dev ; validation requise |
 
 ### Lot C — Recherche d'emploi et connecteurs (8 tickets)
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-017 | P0 | Valider Adzuna, Greenhouse et Lever avec accès réels autorisés | Chaque adaptateur passe recherche, pagination/limites, panne et dédoublonnage | Ouvert |
+| JP-017 | P0 | Valider Adzuna, Greenhouse et Lever avec accès réels autorisés | Chaque adaptateur passe recherche, pagination/limites, panne et dédoublonnage | Préparé 3.1-dev ; validation requise |
 | JP-018 | P1 | Registre de sources françaises et matrice API/alertes/import/conditions (France Travail, APEC, portails, sites sectoriels) | Chaque source a une méthode d'accès légitime et un statut vérifié, aucune couverture mensongère | Code livré — à recetter |
-| JP-019 | P1 | Nouveaux adaptateurs officiellement accessibles selon autorisations | Interface commune, contrats de test, quotas et messages d'indisponibilité | Partiel |
+| JP-019 | P1 | Nouveaux adaptateurs officiellement accessibles selon autorisations | Interface commune, contrats de test, quotas et messages d'indisponibilité | Code 3.1-dev à recetter |
 | JP-020 | P1 | Collecte des alertes emploi multi-fournisseurs et file de liens à qualifier | Extraction des liens, source et date, sans cliquer automatiquement ni créer des offres inventées | Reçu local |
 | JP-021 | P1 | Extension navigateur à action explicite pour importer l'annonce affichée | Import du contenu accessible à l'utilisateur, prévisualisation, refus si portail non autorisé | Code livré — à recetter |
 | JP-022 | P1 | Import Excel, HTML/Markdown autorisés et CSV enrichi | Mapping des colonnes, validation de fichiers, récupération des URL, rapport des doublons | Code livré — à recetter |
@@ -176,10 +176,10 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-041 | P0 | Recette Gmail OAuth, Microsoft Graph et IMAP sur comptes de test | Autorisation, refus, expiration, réautorisation, révocation et erreurs testés | Ouvert |
-| JP-042 | P1 | Synchronisation incrémentale, pagination, identifiants stables, pièces sélectionnées | Absence de doublons et reprise depuis un curseur lors d'interruption | Ouvert |
-| JP-043 | P1 | Multi-comptes par fournisseur et configuration IMAP/SMTP adaptée | Isolation par compte, sélection de l'identité d'envoi et compatibilité documentée | Ouvert |
-| JP-044 | P1 | Envoi Gmail API et SMTP TLS quand autorisés | Consentement séparé, destinataire contrôlé, pièce choisie, résultat traçable | Ouvert |
+| JP-041 | P0 | Recette Gmail OAuth, Microsoft Graph et IMAP sur comptes de test | Autorisation, refus, expiration, réautorisation, révocation et erreurs testés | Préparé 3.1-dev ; validation requise |
+| JP-042 | P1 | Synchronisation incrémentale, pagination, identifiants stables, pièces sélectionnées | Absence de doublons et reprise depuis un curseur lors d'interruption | Code 3.1-dev à recetter |
+| JP-043 | P1 | Multi-comptes par fournisseur et configuration IMAP/SMTP adaptée | Isolation par compte, sélection de l'identité d'envoi et compatibilité documentée | Code 3.1-dev à recetter |
+| JP-044 | P1 | Envoi Gmail API et SMTP TLS quand autorisés | Consentement séparé, destinataire contrôlé, pièce choisie, résultat traçable | Code 3.1-dev à recetter |
 | JP-045 | P1 | Rapprochement des threads, accusés, demandes, refus et offres | Détection des associations ambiguës, confirmation, correction réversible | Code livré — à recetter |
 | JP-046 | P1 | Agent de relance et réponse : délais, ton, messages, historique | Brouillon au bon moment ; aucune relance automatique non autorisée | Code livré — à recetter |
 | JP-047 | P1 | Calendrier et rappels locaux : entretiens, exercices, deadlines, créneaux | Échéances synchronisées si autorisées, fuseau horaire et notifications fiables | Code livré — à recetter |
@@ -189,7 +189,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-049 | P1 | Catalogue multi-domaines, organismes et URL officielles vérifiées | Fiches actualisées, critères d'accès, statut certification vs attestation clair | Ouvert |
+| JP-049 | P1 | Catalogue multi-domaines, organismes et URL officielles vérifiées | Fiches actualisées, critères d'accès, statut certification vs attestation clair | Code 3.1-dev à recetter |
 | JP-050 | P1 | Import des certifications obtenues et preuve facultative | Certification déclarée/obtenue distincte de certification recommandée | Code livré — à recetter |
 | JP-051 | P1 | Analyse des écarts sur plusieurs annonces similaires, fréquence et importance | Correspondances explicables, éviter de recommander une formation inutile à partir d'une seule annonce | Reçu local |
 | JP-052 | P1 | Comparateur des certifications : coût, modalités, prérequis, temps estimé | Prix datés, variable ou inconnu si non vérifiable, filtres gratuits et payants | Reçu local |
@@ -202,27 +202,27 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-057 | P0 | Découpage backend : services, dépôts, connecteurs, schémas validés et API documentée | Interfaces testées, modules indépendants, opérations idempotentes | Ouvert |
+| JP-057 | P0 | Découpage backend : services, dépôts, connecteurs, schémas validés et API documentée | Interfaces testées, modules indépendants, opérations idempotentes | Code 3.1-dev à recetter |
 | JP-058 | P1 | File persistante locale, états, timeouts, retry/backoff et annulation | Redémarrage en cours de tâche sans perdre ni dupliquer le travail | Code livré — à recetter |
 | JP-059 | P1 | Abstraction des modèles : règles, Ollama, autres moteurs locaux éventuellement compatibles, OpenAI | Choix explicite, traitement local sans réseau IA et récupération en cas de panne | Reçu local |
-| JP-060 | P1 | Profilage des PC modestes : CPU, mémoire, latence, contexte, concurrence | Mesures sur configurations réelles ; recommandations fondées sur ces mesures | Ouvert |
+| JP-060 | P1 | Profilage des PC modestes : CPU, mémoire, latence, contexte, concurrence | Mesures sur configurations réelles ; recommandations fondées sur ces mesures | Préparé 3.1-dev ; validation requise |
 | JP-061 | P1 | Politiques de budget et de tokens, cache, déduplication d'appels | Comptage par fournisseur, échecs et bornes ; aucun basculement payant implicite | Code livré — à recetter |
 | JP-062 | P1 | Mémoire locale contrôlable et synthèses agrégées du superviseur | Mémoire inspectable/supprimable, pas de transfert de données personnelles pour la stratégie | Code livré — à recetter |
-| JP-063 | P2 | Profil distribué avec workers autorisés, file durable, PostgreSQL/Redis selon besoins | Deux PC de test se partagent les tâches, authentification des workers, isolation et reprise | Ouvert |
-| JP-064 | P2 | Observabilité distribuée, journaux corrélés, détection des workers indisponibles | Arrêt d'un worker testé ; tâches récupérées, pas de double envoi externe | Ouvert |
+| JP-063 | P2 | Profil distribué avec workers autorisés, file durable, PostgreSQL/Redis selon besoins | Deux PC de test se partagent les tâches, authentification des workers, isolation et reprise | Code 3.1-dev à recetter |
+| JP-064 | P2 | Observabilité distribuée, journaux corrélés, détection des workers indisponibles | Arrêt d'un worker testé ; tâches récupérées, pas de double envoi externe | Code 3.1-dev à recetter |
 
 ### Lot I — Qualité, packaging et publication (8 tickets)
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
 | JP-065 | P0 | Tests unitaires et d'intégration couvrant les cas nominaux et les pannes | Suite automatique reproductible, tests d'API et de migrations | Reçu local |
-| JP-066 | P0 | Tests navigateur réels (onboarding, recherche, CV, pipeline, connecteurs, agents) | Parcours complet vérifié sur résolutions et navigateurs annoncés | Ouvert |
-| JP-067 | P0 | Recette de non-régression et tests de données : crash, restauration, changement de compte | Jeux fictifs et comptes dédiés ; aucun dossier personnel commité | Ouvert |
-| JP-068 | P1 | Tests de charge locale et mesure des ressources, accessibilité et responsive | Résultats reproductibles et seuils établis après mesures, problèmes bloquants corrigés | Ouvert |
+| JP-066 | P0 | Tests navigateur réels (onboarding, recherche, CV, pipeline, connecteurs, agents) | Parcours complet vérifié sur résolutions et navigateurs annoncés | Préparé 3.1-dev ; validation requise |
+| JP-067 | P0 | Recette de non-régression et tests de données : crash, restauration, changement de compte | Jeux fictifs et comptes dédiés ; aucun dossier personnel commité | Préparé 3.1-dev ; validation requise |
+| JP-068 | P1 | Tests de charge locale et mesure des ressources, accessibilité et responsive | Résultats reproductibles et seuils établis après mesures, problèmes bloquants corrigés | Préparé 3.1-dev ; validation requise |
 | JP-069 | P0 | CI adaptée aux quotas, lint/typecheck, scans de dépendances et secrets | Une procédure locale de release reste utilisable même sans CI ; rapports conservés | Code livré — à recetter |
-| JP-070 | P1 | Installateur Windows signé si possible, packaging macOS/Linux, mise à jour contrôlée | Installation et désinstallation propres sur PC vierge ; signature et distribution documentées | Ouvert |
-| JP-071 | P0 | Licence choisie par le propriétaire, conditions d'utilisation, documentation et support | Code et dépendances auditables, publication effectuée seulement après validation | Ouvert |
-| JP-072 | P0 | Bêta fermée, retours utilisateurs, correction des blocages et dossier de lancement LinkedIn | Scénarios de réception passés, version publiée avec limitations, manuel et canal de signalement | Ouvert |
+| JP-070 | P1 | Installateur Windows signé si possible, packaging macOS/Linux, mise à jour contrôlée | Installation et désinstallation propres sur PC vierge ; signature et distribution documentées | Code 3.1-dev à recetter |
+| JP-071 | P0 | Licence choisie par le propriétaire, conditions d'utilisation, documentation et support | Code et dépendances auditables, publication effectuée seulement après validation | Préparé 3.1-dev ; validation requise |
+| JP-072 | P0 | Bêta fermée, retours utilisateurs, correction des blocages et dossier de lancement LinkedIn | Scénarios de réception passés, version publiée avec limitations, manuel et canal de signalement | Préparé 3.1-dev ; validation requise |
 
 
 Les cinq lots complémentaires suivants précisent les besoins transversaux des lots A à I ; les dépendances partagées sont à réaliser une seule fois. La spécification détaillée est [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md).
@@ -231,27 +231,27 @@ Les cinq lots complémentaires suivants précisent les besoins transversaux des 
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-073 | P0 | Schéma versionné des événements, séquences et outbox transactionnelle | Un changement d'état et son événement sont persistés ; aucun événement métier perdu après crash | Partiel |
+| JP-073 | P0 | Schéma versionné des événements, séquences et outbox transactionnelle | Un changement d'état et son événement sont persistés ; aucun événement métier perdu après crash | Code 3.1-dev à recetter |
 | JP-074 | P0 | Instrumenter découverte, analyse offre/CV, adaptation, approbation et dépôt | Une offre fictive produit toutes les étapes avec agent, entité, heure, résultat et preuve ou incertitude | Code livré — à recetter |
 | JP-075 | P0 | Instrumenter mail, réponse recruteur, lecture planning, entretien, proposition, refus | Chaque classification ou action autorisée produit un événement lié au mail ou calendrier source | Code livré — à recetter |
 | JP-076 | P1 | Centre d'activité PC et API paginée par profil | Flux filtrable par agent, type et candidature ; erreurs et pauses visibles | Reçu local |
 | JP-077 | P1 | Préférences par type, mode chaque étape/important/résumé, horaires silencieux | Un événement désactivé pour le push reste visible dans le journal ; horaires respectés | Reçu local |
-| JP-078 | P0 | Synchronisation par curseur, dédoublonnage, reprise et lecture | Réseau intermittent, replay et réinstallation ne perdent ni ne dupliquent les événements accessibles | Partiel |
-| JP-079 | P0 | Confidentialité des alertes, rétention, révocation des tokens | Aucune donnée sensible en push verrouillé par défaut ; appareil révoqué ne reçoit plus de nouveautés | Partiel |
-| JP-080 | P0 | Recette de la chaîne complète et pannes de livraison | Journal et statut exacts même si push refusé, délai fournisseur ou tentative externe non confirmée | Partiel |
+| JP-078 | P0 | Synchronisation par curseur, dédoublonnage, reprise et lecture | Réseau intermittent, replay et réinstallation ne perdent ni ne dupliquent les événements accessibles | Code 3.1-dev à recetter |
+| JP-079 | P0 | Confidentialité des alertes, rétention, révocation des tokens | Aucune donnée sensible en push verrouillé par défaut ; appareil révoqué ne reçoit plus de nouveautés | Code 3.1-dev à recetter |
+| JP-080 | P0 | Recette de la chaîne complète et pannes de livraison | Journal et statut exacts même si push refusé, délai fournisseur ou tentative externe non confirmée | Préparé 3.1-dev ; validation requise |
 
 ### Lot K — Compagnon Android et iOS (8 tickets)
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-081 | P1 | Socle React Native/TypeScript proposé et navigation accessible | Prototype PC relié à un build Android et iOS en développement ; choix technique validé | Partiel |
-| JP-082 | P0 | Association QR temporaire et révocation d'appareil | Challenge à usage unique, confirmation PC, sessions révocables ; rejeu refusé | Partiel |
-| JP-083 | P0 | Canal sécurisé local/distant avec relais optionnel ou VPN | Échanges authentifiés et chiffrés sans exposer l'API locale sur Internet | Partiel |
-| JP-084 | P0 | Cache mobile protégé, état hors ligne, synchronisation versionnée | App affiche dernière sync, cache privé ; aucune action ancienne exécutée silencieusement | Partiel |
-| JP-085 | P1 | Tableau de bord, activité, offres, versions CV, candidatures, mails et agenda | Candidat navigue depuis chaque notification vers l'entité accessible et consulte son état | Partiel |
-| JP-086 | P0 | Centre d'approbations mobile avec contenu exact et contrôle serveur | Candidat peut modifier, refuser ou autoriser ; payload changé ou expiré rejeté | Partiel |
-| JP-087 | P1 | Push Android FCM et iOS APNs avec permissions et enregistrement des appareils | Tests sur appareils réels : autorisé/refusé, arrière-plan, rotation token et rattrapage du journal | Partiel |
-| JP-088 | P1 | Builds signés Android/iOS, bêta, publication et guide d'association | Builds installables/testables, confidentialité et parcours de révocation vérifiés ; stores non promis avant validation | Ouvert |
+| JP-081 | P1 | Socle React Native/TypeScript proposé et navigation accessible | Prototype PC relié à un build Android et iOS en développement ; choix technique validé | Code 3.1-dev à recetter |
+| JP-082 | P0 | Association QR temporaire et révocation d'appareil | Challenge à usage unique, confirmation PC, sessions révocables ; rejeu refusé | Code 3.1-dev à recetter |
+| JP-083 | P0 | Canal sécurisé local/distant avec relais optionnel ou VPN | Échanges authentifiés et chiffrés sans exposer l'API locale sur Internet | Code 3.1-dev à recetter |
+| JP-084 | P0 | Cache mobile protégé, état hors ligne, synchronisation versionnée | App affiche dernière sync, cache privé ; aucune action ancienne exécutée silencieusement | Code 3.1-dev à recetter |
+| JP-085 | P1 | Tableau de bord, activité, offres, versions CV, candidatures, mails et agenda | Candidat navigue depuis chaque notification vers l'entité accessible et consulte son état | Code 3.1-dev à recetter |
+| JP-086 | P0 | Centre d'approbations mobile avec contenu exact et contrôle serveur | Candidat peut modifier, refuser ou autoriser ; payload changé ou expiré rejeté | Code 3.1-dev à recetter |
+| JP-087 | P1 | Push Android FCM et iOS APNs avec permissions et enregistrement des appareils | Tests sur appareils réels : autorisé/refusé, arrière-plan, rotation token et rattrapage du journal | Code 3.1-dev à recetter |
+| JP-088 | P1 | Builds signés Android/iOS, bêta, publication et guide d'association | Builds installables/testables, confidentialité et parcours de révocation vérifiés ; stores non promis avant validation | Préparé 3.1-dev ; validation requise |
 
 ### Lot L — Profil candidat structuré (8 tickets)
 
@@ -270,27 +270,27 @@ Les cinq lots complémentaires suivants précisent les besoins transversaux des 
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-097 | P0 | Contrats de tâches et rôles typés, schemas de résultats et capacités | Chaque agent dispose d'une allowlist d'outils ; sortie invalide refusée | Partiel |
-| JP-098 | P0 | Accès minimal aux ressources du profil et autorisation côté serveur | Tests négatifs d'accès à un autre profil, agent, mail, agenda et CV | Partiel |
-| JP-099 | P0 | Isolation du contexte par tâche et coffre/connecteurs seuls détenteurs de secrets | Aucun jeton API/mail ni historique d'un autre agent dans le prompt ou les logs | Partiel |
+| JP-097 | P0 | Contrats de tâches et rôles typés, schemas de résultats et capacités | Chaque agent dispose d'une allowlist d'outils ; sortie invalide refusée | Code 3.1-dev à recetter |
+| JP-098 | P0 | Accès minimal aux ressources du profil et autorisation côté serveur | Tests négatifs d'accès à un autre profil, agent, mail, agenda et CV | Code 3.1-dev à recetter |
+| JP-099 | P0 | Isolation du contexte par tâche et coffre/connecteurs seuls détenteurs de secrets | Aucun jeton API/mail ni historique d'un autre agent dans le prompt ou les logs | Code 3.1-dev à recetter |
 | JP-100 | P0 | Traitement des offres, mails et documents comme données non fiables | Instructions injectées ne changent ni règles, ni outils, ni permissions | Code livré — à recetter |
-| JP-101 | P0 | Garde déterministe des envois, dépôts et écritures agenda | Vérifier identité, version, digest, scope, expiration, idempotence ; acter incertitude sans double envoi | Partiel |
-| JP-102 | P1 | Mémoire locale par référence, provenance des faits et trace concise | Tout élément consulté a une source et un scope ; pas de stockage de raisonnement privé inutile | Ouvert |
-| JP-103 | P1 | Quotas contexte/sortie, durée, retries, appels, budget et concurrence | Dépassement arrête/diffère la tâche avec motif ; aucun quota contournable via prompt | Partiel |
-| JP-104 | P0 | Recette d'isolation, injection et repli déterministe | Permissions et budgets impossibles à étendre par agent ; mode sans OpenAI zéro appel cloud | Partiel |
+| JP-101 | P0 | Garde déterministe des envois, dépôts et écritures agenda | Vérifier identité, version, digest, scope, expiration, idempotence ; acter incertitude sans double envoi | Code 3.1-dev à recetter |
+| JP-102 | P1 | Mémoire locale par référence, provenance des faits et trace concise | Tout élément consulté a une source et un scope ; pas de stockage de raisonnement privé inutile | Code 3.1-dev à recetter |
+| JP-103 | P1 | Quotas contexte/sortie, durée, retries, appels, budget et concurrence | Dépassement arrête/diffère la tâche avec motif ; aucun quota contournable via prompt | Code 3.1-dev à recetter |
+| JP-104 | P0 | Recette d'isolation, injection et repli déterministe | Permissions et budgets impossibles à étendre par agent ; mode sans OpenAI zéro appel cloud | Préparé 3.1-dev ; validation requise |
 
 ### Lot N — Configuration matérielle et économie des ressources (8 tickets)
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-105 | P1 | Inventaire CPU/RAM/disque/GPU si détectable et runtimes installés | Diagnostic ne divulgue pas de secret et propose configuration CPU si GPU inconnu | Partiel |
+| JP-105 | P1 | Inventaire CPU/RAM/disque/GPU si détectable et runtimes installés | Diagnostic ne divulgue pas de secret et propose configuration CPU si GPU inconnu | Code 3.1-dev à recetter |
 | JP-106 | P1 | Mini-benchmark optionnel sur données synthétiques | Mesure mémoire/latence, arrêtable, sans frais ni téléchargement implicite | Reçu local |
 | JP-107 | P1 | Préréglages ultra-léger, léger, équilibré, puissant et personnalisé | Choix selon mémoire disponible et benchmark ; moteur sans modèle toujours possible | Reçu local |
 | JP-108 | P1 | Écran PC/mobile mode et paramètres techniques validés côté hôte | Choix et limites persistés ; configuration incompatible refusée avec explication | Code livré — à recetter |
 | JP-109 | P1 | Garde de ressources RAM/CPU/contextes/sessions modèle/concurrence | Un moteur partagé séquentiel évite de charger un LLM par agent ; limites testées | Code livré — à recetter |
 | JP-110 | P1 | Planification adaptative, priorités, pause et reprise | Surcharge diffère les tâches non urgentes, préserve interface et signale le motif | Code livré — à recetter |
 | JP-111 | P0 | Budget hybride explicite, métriques coûts et arrêt au plafond | Pas d'OpenAI obligatoire, ni d'appel cloud non autorisé en cas d'échec local | Code livré — à recetter |
-| JP-112 | P1 | Matrice de benchmarks Windows/macOS/Linux et PC faibles/CPU/GPU | Publier temps, pics mémoire, modèle/config et limites mesurées sans promettre des performances non testées | Ouvert |
+| JP-112 | P1 | Matrice de benchmarks Windows/macOS/Linux et PC faibles/CPU/GPU | Publier temps, pics mémoire, modèle/config et limites mesurées sans promettre des performances non testées | Préparé 3.1-dev ; validation requise |
 
 ## 5. Ordre conseillé des versions
 

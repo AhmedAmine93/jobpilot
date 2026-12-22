@@ -4,6 +4,10 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
+## Cahier des charges et sécurité V4
+
+[Cahier des charges V4 — 182 tickets](CAHIER_DES_CHARGES_V4.md) : 112 tickets conservés, 40 nouveaux contrôles cybersécurité et 30 campagnes de tests. 29 réceptions historiques ; 153 restent à recevoir. Ce référentiel n'est pas une version logicielle livrée.
+
 ## Version 3.1.0-dev — développement non testé
 
 [Les 43 tickets traités côté développement](AVANCEMENT_V3_1_DEV.md) : nouveaux comptes mail isolés, workers privés, compagnon natif, QR et notifications, durcissement, diagnostic et packaging. Voir [installation](INSTALLATION.md#310-dev--comptes-workers-et-app-native-code-non-testé), [confidentialité](PRIVACY.md) et [préparation bêta](RELEASE_PREPARATION.md). Le lot n'est ni recetté ni publié sur les stores.

@@ -1,5 +1,7 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
+> Référentiel historique à 112 tickets. Le [Cahier des charges V4 — 182 tickets](CAHIER_DES_CHARGES_V4.md) est désormais la référence de pilotage ; les états et critères historiques sont conservés.
+
 **Version de développement : 3.0.0-dev (non testée)** · **Date : 22 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 

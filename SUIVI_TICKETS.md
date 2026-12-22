@@ -1,8 +1,8 @@
 # Registre de réception — JobPilot 3.1.0-dev
 
-22 décembre 2026 · 112 tickets. Le [backlog complet](RAPPORT_RESTE_A_FAIRE.md#4-backlog-proposé--112-tickets) donne l'état et le critère de chaque ticket.
+22 décembre 2026 · 182 tickets documentaires. [Cahier des charges V4 — 182 tickets](CAHIER_DES_CHARGES_V4.md) est le référentiel courant. Les identifiants JP ne sont pas des numéros d'issues GitHub.
 
-**29 reçus / 69 incréments de code à recetter / 14 tickets de préparation ou validation restante.** Les 43 tickets ont été repris dans [le lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md), dont 29 avec code et 14 relevant de préparation, décision ou recette. Aucun test exécuté sur 3.0.0-dev ni 3.1.0-dev. Les réceptions restent ouvertes jusqu'à validation. Les 112 identifiants JP désignent le backlog documentaire, pas des numéros d'issues GitHub.
+**29 reçus historiquement / 69 incréments à recetter / 14 préparés / 40 contrôles de sécurité ouverts / 30 campagnes de qualification non exécutées.** 153 restent à recevoir. Voir [lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md). Aucune recette nouvelle n'est déclarée. Les preuves ci-dessous restent historiques et les anciens critères demeurent applicables.
 
 ## Réceptions
 

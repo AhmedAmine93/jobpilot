@@ -2,7 +2,7 @@
 
 **22 décembre 2026 · Branche dev · Référentiel cible V4 (pas une version logicielle livrée)**
 
-Ce document remplace le [rapport historique à 112 tickets](RAPPORT_RESTE_A_FAIRE.md) comme référence du backlog. Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité et 30 campagnes de qualification. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
+Ce document remplace le [rapport historique à 112 tickets](RAPPORT_RESTE_A_FAIRE.md) comme référence du backlog. Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
 
 ## 1. Objet et périmètre
 
@@ -19,6 +19,7 @@ JobPilot est un assistant personnel de recherche d'emploi pour Windows, macOS et
 | Planning | Disponibilités, échéances, rappels, proposition de créneau ; accès distinct lecture/écriture et confirmation pour modifier/inviter. |
 | Certifications | Recommandations sourcées et datées par métier, écarts de compétences, coût, prérequis, temps, suivi et preuve ; jamais de certification fictive. |
 | Notifications | Journal durable de chaque étape : offre trouvée, analyse et réécriture CV, candidature, mail reçu, réponse, consultation agenda, entretien, proposition, refus, panne, décision ou action bloquée ; synchronisation PC/mobile et push optionnel sans contenu sensible. |
+| Reporting et coordination | Chat multi-tours et appel audio PC/mobile, suivi factuel, signalement d'écart et réunion d'urgence avec candidat et agents ; numéro téléphonique externe en option. Périmètres stricts. |
 | Mobilité | Android/iOS, association confirmée, choix du profil, consultation, édition, approbation, cache protégé, révocation, reprise après déconnexion. |
 | IA | Règles locales en mode léger ; Ollama facultatif ; superviseur OpenAI facultatif sur statistiques agrégées uniquement, plafond explicite ; aucun appel payant sans opt-in et aucun repli implicite. |
 | Matériel | Diagnostic CPU/RAM/GPU/disque ; préréglages léger, CPU et accéléré, personnalisable ; limites de concurrence/mémoire/contexte, pause et horaires. Aucun GPU ou Docker obligatoire. |
@@ -34,9 +35,11 @@ Dernière version historiquement reçue en local : **2.9.0**, avec **137 tests a
 | Préparés, décisions/validations restantes | 14 |
 | Nouveaux contrôles cybersécurité à implémenter | 40 |
 | Nouvelles campagnes de tests à réaliser | 30 |
-| **Total** | **182** |
+| Nouveaux travaux reporting et gouvernance | 15 |
+| Nouvelles campagnes dédiées au reporting | 5 |
+| **Total** | **202** |
 
-**153 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
+**173 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
 
 ## 3. Architecture cible et frontières de confiance
 
@@ -65,6 +68,7 @@ Le navigateur, les mails, CV importés, documents et sorties de modèles sont de
 | Mail | Compte et fil autorisés ; classification, brouillon ; envoi approuvé. |
 | Agenda | Créneaux nécessaires ; proposition, modification sur confirmation. |
 | Certifications / entretien | Écarts et objectifs ; recommandations et préparation uniquement. |
+| Reporting | Journal et projections par profil, conversations, incidents, ordres du jour et plans proposés ; demandes bornées à l'orchestrateur, pas d'acte externe direct. |
 | Performance / orchestrateur | Métriques, planning, statuts et budgets ; pas de secrets bruts. |
 | Worker / mobile | Capacité et expiration selon tâche/appareil ; aucun privilège administrateur implicite. |
 | Candidat | Autorise, corrige, révoque, arrête, exporte et supprime ses données. |
@@ -417,6 +421,50 @@ Chaque ticket est une campagne pouvant contenir plusieurs cas automatisés et/ou
 | JP-181 | P0 | Packaging, signature et OS | Installer/désinstaller sur systèmes propres, droits limités, archive altérée refusée, mise à niveau et retour arrière ; compiler/signature builds Android/iOS avant distribution. | Ouvert — non exécuté |
 | JP-182 | P0 | Bêta contrôlée et revue finale | Recette sur données fictives/consenties, retours utilisateurs, correction P0, documentation/notice/licence et procédure incident ; décision explicite de sortie. | Ouvert — non exécuté |
 
+## 7 bis. Reporting, messagerie vocale et gouvernance — 20 tickets supplémentaires
+
+La [spécification dédiée](SPEC_REPORTING_AGENT.md) détaille les contrats, interactions, données, garde-fous et exemples.
+
+### Lot AC — Reporting et dialogue (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-183 | P0 | Reporting — registre normalisé des agents | Projection par profil, identifiant offre/dossier/agent/événement, date, statut, preuve et fraîcheur ; aucune statistique inventée. | Ouvert — à implémenter |
+| JP-184 | P0 | Indicateurs vérifiables et filtres | Compter offres uniques, analysées, compatibles, écartées, CV préparés, candidatures confirmées vs tentées, entretiens, refus, propositions, erreurs et tâches ; filtres période/métier/agent, rapprochement source. | Ouvert — à implémenter |
+| JP-185 | P0 | Dialogue écrit multi-tours PC et mobile | Conversation par profil, questions de suivi, clarification d'ambiguïtés, sources et horodatage, historique réglable, récupération après reconnexion. | Ouvert — à implémenter |
+| JP-186 | P0 | Explications des décisions et anomalies | Restituer critères, score/version, faits manquants, approbation et événement ; distinguer constat, hypothèse, inconnu ; aucune prétention à lire les pensées internes d'un modèle. | Ouvert — à implémenter |
+| JP-187 | P1 | Rapports à la demande et synthèses périodiques facultatives | Rapport filtrable, export explicite et alertes de blocage/écart, aucune notification non consentie ; accès sans modèle distant. | Ouvert — à implémenter |
+
+### Lot AD — Voix et gestion d'incident (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-188 | P0 | Dialogue vocal dans les applications | Appel audio bidirectionnel depuis PC/Android/iOS ; interruption, questions successives, bouton raccrocher et mode texte ; reconnaissance et synthèse locales quand matériel compatible ; aucune écoute permanente. | Ouvert — à implémenter |
+| JP-189 | P1 | Appel téléphonique via numéro optionnel | Adaptateur téléphonie désactivé par défaut ; fournisseur et budget choisis, authentification forte via app appairée, aucun contenu privé avant validation ; refus si identité incertaine ; test de coût et de révocation. | Ouvert — à implémenter |
+| JP-190 | P0 | Confidentialité et budget conversationnels | Audio éphémère par défaut, micro sur consentement, historique configurable, aucun CV/mail brut vers services vocaux ou superviseur ; plafond explicite et repli texte local sans facturation. | Ouvert — à implémenter |
+| JP-191 | P0 | Signalement d'une candidature inadaptée | Repérer l'offre, enregistrer motif et preuves, comparer profil/critères versionnés ; alerter l'utilisateur, marquer l'incident sans modifier un envoi déjà confirmé. | Ouvert — à implémenter |
+| JP-192 | P0 | Confinement et pause de sécurité | Suspendre via orchestrateur les nouvelles actions du workflow concerné si règle de sécurité déclenchée ; conserver tâches et preuves ; réconciliation des opérations incertaines, déblocage explicite selon droits. | Ouvert — à implémenter |
+
+### Lot AE — Réunion et périmètre des agents (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-193 | P0 | Organisation de réunion d'urgence | Créer incident et ordre du jour ; demander seulement disponibilités à Agenda, proposer créneaux, réserver après accord, éviter doublons et conflits ; réunion interne sans invitation à un recruteur. | Ouvert — à implémenter |
+| JP-194 | P0 | Réunion interactive candidat et agents concernés | Salon texte/vocal PC/mobile, tour de parole par rôle, rapports factuels et propositions ; utilisateur peut questionner, contredire et demander précisions ; agents indisponibles signalés. | Ouvert — à implémenter |
+| JP-195 | P0 | Compte rendu et plan correctif | Décisions, responsable, échéance, statut, preuves et critères de réessai ; approbation de modification de profil/règle/permission, version et rollback ; pas d'auto-attribution de privilège. | Ouvert — à implémenter |
+| JP-196 | P0 | Suivi et reprise après incident | Simuler les règles modifiées sur fixtures et dossiers en attente, invalider anciennes approbations concernées ; reprendre seulement après validation et suivre récidives, notifier bilan. | Ouvert — à implémenter |
+| JP-197 | P0 | Contrat de périmètre obligatoire pour chaque agent | Rôle, intentions permises, sources, outils, lecture/écriture, contexte, quota, refus hors sujet et routage proposé ; validation déterministe avant et après LLM, refus ambigu par défaut, aucun contournement par appel inter-agent. | Ouvert — à implémenter |
+
+### Lot AF — Qualification reporting et gouvernance (5 campagnes)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-198 | P0 | Qualification reporting et exactitude | Fixtures avec doublons, retries, statuts changeants, deux profils, données absentes ; chiffres exacts, liens aux événements, aucun succès fictif ni fuite ; conversation multi-tours. | Ouvert — non exécuté |
+| JP-199 | P0 | Qualification chat et appels vocaux | PC/Android/iOS physique, consentement micro, interruption, bruit, déconnexion, voix mal transcrite, désactivation micro et repli texte ; aucune action sensible sans validation visuelle ; mode local sans appel payant. | Ouvert — non exécuté |
+| JP-200 | P0 | Qualification refus hors périmètre | Matrice de tous les agents : intentions autorisées/interdites/ambiguës, injection et escalade via un agent ; aucun outil interdit ni donnée hors profil ; refus ou orientation explicite. | Ouvert — non exécuté |
+| JP-201 | P0 | Qualification incident et réunion d'urgence | Cas réel simulé : candidature confirmée hors profil, pause des actions suivantes, planning conflictuel, agenda indisponible, réunion avec candidat, validation de plan, replay et reprise sans nouvelle candidature non autorisée ; preuve persistante. | Ouvert — non exécuté |
+| JP-202 | P0 | Qualification confidentialité, téléphonie et résilience | Appareil révoqué, numéro usurpé, absence d'authentification, budgets dépassés, audio privé, effacement, panne PC, historique multi-profils ; téléphonie optionnelle testée uniquement si activée avec fournisseur dédié, sinon option désactivée. | Ouvert — non exécuté |
+
 ## 8. Plan de recette et preuves
 
 - Unitaire : règles, filtres, scoring, contrats d'agents, autorisations, chiffrement et réconciliation.
@@ -434,8 +482,8 @@ Chaque ticket est une campagne pouvant contenir plusieurs cas automatisés et/ou
 |---|---|---|
 | 1 — Socle | Modèle de menace, schéma des droits, sessions, baseline des tests existants | Matrice de permissions et tests négatifs vérifiés |
 | 2 — Durcissement | Sandbox, passerelle d'outils, coffre, API/réseau, navigateur, confirmation des actions, audit des données | Isolement et protection des actions/données vérifiés |
-| 3 — Chaîne métier | Recetter les incréments existants, parcours offres/CV/candidature/mail/agenda/certifs | Parcours E2E avec fixtures puis comptes dédiés ; états honnêtes et journal exhaustif |
-| 4 — Distribué et mobile | Reprise, workers, Android/iOS, push, benchmarks, builds | Recette sur machines/appareils réels, coûts et ressources mesurés |
+| 3 — Chaîne métier | Recetter les incréments existants, parcours offres/CV/candidature/mail/agenda/certifs et reporting écrit, contrats stricts, incident et réunion | Parcours E2E avec fixtures puis comptes dédiés ; états honnêtes, journal exhaustif et plan correctif validé |
+| 4 — Distribué et mobile | Reprise, workers, Android/iOS, push, voix locale, benchmarks, builds | Recette sur machines/appareils réels, coûts et ressources mesurés |
 | 5 — Bêta privée | Audit sécurité, restauration, régression, inventaire et licences | Aucun P0 ouvert, aucun critique/haut ouvert, builds signés, procédures de signalement et support |
 | 6 — Publication | Documentation, version, licence autorisée, correctifs bêta et décision propriétaire | Recette complète du périmètre publié, preuves et risques résiduels documentés |
 
@@ -443,4 +491,4 @@ Un éventuel report P1/P2 doit être explicite, justifié et exclu des promesses
 
 ## 10. Documents associés
 
-[README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)
+[README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)

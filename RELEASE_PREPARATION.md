@@ -1,7 +1,9 @@
 # Préparation de la bêta — pas de publication
 La dernière version reçue localement reste 2.9.0. 3.1.0-dev est du code non recetté.
 ## Porte de sécurité V4
-Voir [Cahier des charges V4 — 182 tickets](CAHIER_DES_CHARGES_V4.md), lots O à AB. Avant publication : aucun P0 ni anomalie critique/haute ouverte, preuves des campagnes bloquantes, séparation des profils, restauration chiffrée, contrôle des actes externes, audit des secrets/dépendances et builds signés. Les tests historiques ne suffisent pas à déclarer 3.1-dev recettée.
+Voir [Cahier des charges V4 — 202 tickets](CAHIER_DES_CHARGES_V4.md), lots O à AF. Avant publication : aucun P0 ni anomalie critique/haute ouverte, preuves des campagnes bloquantes, séparation des profils, restauration chiffrée, contrôle des actes externes, audit des secrets/dépendances et builds signés. Les tests historiques ne suffisent pas à déclarer 3.1-dev recettée.
+
+Reporting : valider l'exactitude des chiffres, les refus hors périmètre de tous les agents, le dialogue PC/mobile, la voix locale, la gestion d'incident et la réunion avec plan correctif approuvé. Téléphonie par numéro facultative, désactivée si non validée.
 
 ## Conditions de passage
 | Domaine | Évidence à recueillir ultérieurement |

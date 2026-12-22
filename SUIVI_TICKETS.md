@@ -1,8 +1,8 @@
 # Registre de réception — JobPilot 3.1.0-dev
 
-22 décembre 2026 · 182 tickets documentaires. [Cahier des charges V4 — 182 tickets](CAHIER_DES_CHARGES_V4.md) est le référentiel courant. Les identifiants JP ne sont pas des numéros d'issues GitHub.
+22 décembre 2026 · 202 tickets documentaires. [Cahier des charges V4 — 202 tickets](CAHIER_DES_CHARGES_V4.md) est le référentiel courant. Les identifiants JP ne sont pas des numéros d'issues GitHub.
 
-**29 reçus historiquement / 69 incréments à recetter / 14 préparés / 40 contrôles de sécurité ouverts / 30 campagnes de qualification non exécutées.** 153 restent à recevoir. Voir [lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md). Aucune recette nouvelle n'est déclarée. Les preuves ci-dessous restent historiques et les anciens critères demeurent applicables.
+**29 reçus historiquement / 69 incréments à recetter / 14 préparés / 40 contrôles de sécurité ouverts / 30 campagnes de qualification non exécutées / 15 travaux reporting ouverts / 5 campagnes reporting non exécutées.** 173 restent à recevoir. Voir [lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md). Aucune recette nouvelle n'est déclarée. Les preuves ci-dessous restent historiques et les anciens critères demeurent applicables.
 
 ## Réceptions
 

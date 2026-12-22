@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 2.7.0
+# Installer, configurer et lancer JobPilot 2.8.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -280,3 +280,16 @@ Dans **Veille & recherche**, ouvrir **Agent navigateur local**, sélectionner un
 `npm run test:browser` vérifie le moteur avec des pages fictives hors réseau, après installation de Playwright/Chromium. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
 
 En v2.7, une fiche peut aussi être lue à partir de microdonnées HTML ou de champs visibles explicitement libellés. Dans Veille, le bilan par site indique les pages, les liens, les fiches et les éventuels blocages ; dans Activité et Notifications, les événements de navigation sont consultables sur PC et sur le compagnon mobile. Voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).
+
+
+## Essayer la démonstration et diagnostiquer (2.8)
+
+```bash
+npm run demo
+```
+
+Ouvre http://localhost:4380. Ce mode utilise un espace temporaire indépendant de l'espace normal, affiche une bannière DÉMONSTRATION et n'utilise que des exemples fictifs. Les connexions réelles, les envois et les appels IA sont désactivés. Ne saisis aucune donnée personnelle. Arrête avec Ctrl+C et relance pour réinitialiser. Si un arrêt brutal laisse un dossier `jobpilot-demo-*` dans le répertoire temporaire, il peut être retiré après avoir vérifié que l'instance correspondante est arrêtée.
+
+Pour démarrer ton espace personnel, utilise `npm start` et http://localhost:4375. Dans Paramètres → État des services, clique sur Lancer le diagnostic. `npm run doctor` reste disponible avant lancement ; `npm run verify` lance les tests locaux puis ce diagnostic. Le diagnostic ne prouve pas l'accès aux portails réels.
+
+Voir [le registre des tickets](SUIVI_TICKETS.md) et [la cartographie des données](SECURITE_DONNEES.md).

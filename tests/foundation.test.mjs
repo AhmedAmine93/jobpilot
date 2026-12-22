@@ -64,7 +64,7 @@ test("contrats : capacités fixes, paramètres refusés et absence d'envoi",()=>
  assert.throws(()=>agentInput("hunter",{presetId:"test",capabilities:["send"]}));assert.throws(()=>agentInput("analyst",{presetId:"test"}));assert.throws(()=>agentContext("__proto__",{}));
 });
 test("diagnostic : faible RAM, pression mémoire, quatre choix et absence de GPU inventé",()=>{
- const info=(total,free)=>hardwareInfo({totalBytes:total*1073741824,freeBytes:free*1073741824,cores:4,platform:"linux",arch:"x64"});
+ const info=(total,free)=>hardwareInfo({gpu:"Non détecté",totalBytes:total*1073741824,freeBytes:free*1073741824,cores:4,platform:"linux",arch:"x64"});
  assert.equal(info(4,3).recommended,"ultra-light");assert.equal(info(16,3).recommended,"ultra-light");assert.equal(info(16,10).recommended,"balanced");assert.equal(info(64,30).recommended,"powerful");assert.equal(info(16,10).gpu,"Non détecté");assert.equal(Object.keys(info(16,10).presets).length,4);
 });
 test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fournisseur externe",{timeout:30000},async()=>{

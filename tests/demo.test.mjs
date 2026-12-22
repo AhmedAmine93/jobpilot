@@ -26,11 +26,21 @@ test("démonstration : données fictives, scénario hors ligne, isolement, garde
  };
  try{
   await start();let r=await req("/api/bootstrap");assert.equal(r.status,200);csrf=r.data.csrf;
-  assert.equal(r.data.demo,true);assert.equal(r.data.version,"2.8.0");assert.equal(r.data.jobs.length,3);assert.match(r.data.profile.name,/Démonstration/);
+  assert.equal(r.data.demo,true);assert.equal(r.data.version,"2.9.0");assert.equal(r.data.jobs.length,3);assert.match(r.data.profile.name,/Démonstration/);
   assert.ok(r.data.jobs.every(j=>j.source==="Démonstration fictive"&&new URL(j.url).hostname==="example.invalid"));
   assert.ok(r.data.jobs.some(j=>j.status==="Entretien"));
   assert.equal(r.data.inference.settings.mode,"rules");
   assert.equal((await req("/api/mobile/status")).data.enabled,false);
+  const pilot=await req("/api/pilotage");assert.equal(pilot.status,200);assert.equal(pilot.data.onboarded,false);assert.equal(pilot.data.tracking.rows.length,3);assert.equal(pilot.data.hardware.runtime.sqlite,true);
+  const p=r.data.profile,setup={profileId:p.id,expectedVersion:p.version,name:p.name,label:p.label,headline:p.headline,location:p.location,mode:"rules",confirm:true};
+  assert.equal((await req("/api/onboarding","POST",{...setup,confirm:false})).status,409);
+  assert.equal((await req("/api/onboarding","POST",setup)).status,200);
+  assert.equal((await req("/api/pilotage")).data.onboarded,true);
+  assert.equal((await req("/api/bootstrap")).data.inference.settings.mode,"rules");
+  assert.equal((await req("/api/hardware/benchmark","POST",{confirm:false})).status,400);
+  assert.equal((await req("/api/hardware/benchmark","POST",{confirm:true,count:100})).status,202);
+  assert.ok((await req("/api/pilotage")).data.benchmark.state!=="idle");
+
   const diag=await req("/api/diagnostics");assert.equal(diag.status,200);assert.equal(diag.data.ready,true);
   for(const name of ["Node.js","SQLite","Port "+port,"Ollama","Poppler","IMAP"])assert.ok(diag.data.checks.some(c=>c.id===name));
   assert.ok(diag.data.checks.every(c=>c.ok||c.action));assert.ok(!JSON.stringify(diag.data).includes(folder));

@@ -1,3 +1,4 @@
+import {onboardingInput,alertQueue,alertDecision,trackingReport,localBenchmark,benchmarkPreset} from "./lib/pilotage.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -69,6 +70,7 @@ const emptyProfile={name:"Candidat",headline:"",location:"",cv:"",source:"Saisie
 const get=(k,def=null)=>{const row=db.prepare("SELECT value FROM settings WHERE key=?").get(k);return row?JSON.parse(row.value):def;};
 const set=(k,v)=>db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(k,JSON.stringify(v));
 const putJob=j=>db.prepare("INSERT INTO jobs(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(j.id,JSON.stringify(j));
+const benchmark=localBenchmark();
 const allJobs=()=>db.prepare("SELECT payload FROM jobs").all().map(r=>JSON.parse(r.payload));
 const jobById=id=>{const r=db.prepare("SELECT payload FROM jobs WHERE id=?").get(id);return r?JSON.parse(r.payload):null;};
 const event=(id,kind,detail)=>db.prepare("INSERT INTO events(job_id,kind,detail,created) VALUES(?,?,?,?)").run(id,kind,detail,new Date().toISOString());
@@ -136,7 +138,7 @@ function importJobs(rows){
 async function body(req){let size=0,buf=[];for await(const chunk of req){size+=chunk.length;if(size>6_000_000)fail("Requête trop volumineuse",413);buf.push(chunk);}try{return JSON.parse(Buffer.concat(buf).toString("utf8")||"{}");}catch{fail("JSON invalide");}}
 function patchJob(j,b,actor="candidate"){return transaction(()=>{
  const before=j.status;
- for(const field of ["notes","description","skills","contact","nextAction","interview","appliedAt","cvVersion"])if(Object.hasOwn(b,field))j[field]=clean(b[field],field==="description"?40000:5000);
+ for(const field of ["notes","description","skills","contact","nextAction","interview","appliedAt","cvVersion","applicationChannel","outcomeReason"])if(Object.hasOwn(b,field))j[field]=clean(b[field],field==="description"?40000:5000);
  if(Object.hasOwn(b,"favorite"))j.favorite=Boolean(b.favorite);
  if(b.status!==undefined){if(!STATUSES.includes(b.status))fail("Statut invalide");j.status=b.status;}
  if(j.status!==before){if(j.status==="Candidature envoyée"&&!j.appliedAt)j.appliedAt=localDate();if(j.status==="Candidature envoyée"&&!j.nextAction)j.nextAction=datePlus(7);event(j.id,"status",before+" → "+j.status);}
@@ -363,9 +365,24 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="GET"&&req.method!=="HEAD"){if(![ORIGIN,"http://127.0.0.1:"+PORT].includes(req.headers.origin)||req.headers["x-jobpilot-csrf"]!==csrf)return response(res,403,{error:"Origine ou session non autorisée"});}
   if(DEMO&&demoForbidden(p,req.method))fail("Fonction externe désactivée en démonstration. Utilise uniquement les exemples fictifs.",403);
   if(p==="/api/diagnostics"&&req.method==="GET")return response(res,200,await diagnostics());
+  if(p==="/api/pilotage"&&req.method==="GET"){
+   const ds=db.prepare("SELECT job_id,profile_id,approved_version_id,proof FROM career_applications").all().map(d=>({jobId:d.job_id,profileId:d.profile_id,approvedVersionId:d.approved_version_id,proof:d.proof?JSON.parse(d.proof):null})),vs=db.prepare("SELECT id,profile_id FROM versions").all(),h=hardwareInfo({dataDir:DATA});
+   return response(res,200,{onboarded:get("onboardingComplete",false),alerts:alertQueue(db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),get("alertDecisions",{})),tracking:trackingReport(allJobs(),ds,vs,Object.fromEntries(u.searchParams)),hardware:{...h,runtime:{node:process.version,browser:isBrowserInstalled(),sqlite:true},suggested:benchmarkPreset(h,benchmark.status())},benchmark:benchmark.status()});
+  }
+  if(p==="/api/onboarding"&&req.method==="POST"){
+   const b=await body(req),p=profiles.active(),fields=onboardingInput(b,p);
+   if(agents.busy()||inference.status().busy)fail("Attends la fin du cycle.",409);
+   return response(res,200,transaction(()=>{const q=profiles.update(p.id,{...fields,expectedVersion:p.version});if(b.mode==="rules"){inference.configure({mode:"rules",strategy:false});agents.configure({cloudReview:false});}set("onboardingComplete",true);return profiles.summary(q);}));
+  }
+  if(p==="/api/watch/alerts"&&req.method==="POST"){
+   const b=await body(req),decisions=get("alertDecisions",{}),mails=db.prepare("SELECT payload FROM mails").all().map(r=>JSON.parse(r.payload)),rows=alertQueue(mails,decisions);
+   set("alertDecisions",alertDecision(rows,decisions,b));return response(res,200,{ok:true});
+  }
+  if(p==="/api/hardware/benchmark"&&req.method==="POST"){if(agents.busy()||inference.status().busy)fail("Attends la fin du cycle.",409);return response(res,202,benchmark.start(await body(req)));}
+  if(p==="/api/hardware/benchmark"&&req.method==="DELETE")return response(res,200,benchmark.stop());
   if(p==="/api/bootstrap"&&req.method==="GET"){
    const profile=profiles.active(),jobs=allJobs().map(j=>({...j,index:analyze(j,profile.cv).index}));
-   return response(res,200,{demo:DEMO,version:VERSION,profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),applications:applications.list(),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
+   return response(res,200,{demo:DEMO,version:VERSION,onboarded:get("onboardingComplete",false),profile:{...profile,hasOriginalPDF:fs.existsSync(profiles.pdfPath(profile.id))},profiles:profiles.all().map(profiles.summary),jobs,csrf,metadata:get("importStats",{importedRows:0,duplicates:0}),applications:applications.list(),statuses:STATUSES,categories:CATEGORIES,watch:publicWatch(),inference:inference.status(),gmail:gmail.status(),imap:imapStatus(),imapProviders:Object.keys(IMAP_HOSTS),outlook:{...oauthConfig(),connected:Boolean(get("outlookToken")),lastSync:get("lastSync"),syncDetails:get("syncDetails"),syncError:get("syncError"),account:get("outlookAccount")},ai:{configured:Boolean(get("ai")),model:secrets("ai")?.model||"gpt-4.1-mini"},events:db.prepare("SELECT * FROM events ORDER BY id DESC LIMIT 200").all(),versions:db.prepare("SELECT id,job_id,label,created,profile_id,profile_label FROM versions ORDER BY created DESC").all()});
   }
   if(p==="/api/mobile/status"&&req.method==="GET")return response(res,200,mobileAdminStatus());
   if(p==="/api/mobile/invite"&&req.method==="POST"){if(!companion?.status().enabled)fail("Active d’abord le canal HTTPS mobile.",409);const b=await body(req);return response(res,201,pairing.invite(b));}

@@ -1,25 +1,25 @@
-# Registre de réception — JobPilot 2.8.0
+# Registre de réception — JobPilot 2.9.0
 
 22 décembre 2026 · 112 tickets. Le [backlog complet](RAPPORT_RESTE_A_FAIRE.md#4-backlog-proposé--112-tickets) donne l'état et le critère de chaque ticket.
 
-**9 reçus / 103 ouverts (48 partiels, 55 autres).** Réception locale ou sur prototype web, pas une réception multiplateforme ni une validation des services externes. Les identifiants JP sont ceux du backlog, pas des numéros d'issues GitHub.
+**29 reçus / 83 ouverts (36 partiels, 47 autres).** Réception locale ou sur prototype web, pas une réception multiplateforme ni une validation des services externes. Les identifiants JP sont ceux du backlog, pas des numéros d'issues GitHub.
 
 | Lot | Reçus | Partiels | Autres ouverts |
 |---|---:|---:|---:|
-| A | 2 | 0 | 6 |
+| A | 4 | 0 | 4 |
 | B | 1 | 0 | 7 |
-| C | 0 | 4 | 4 |
-| D | 0 | 0 | 8 |
-| E | 0 | 6 | 2 |
-| F | 0 | 2 | 6 |
-| G | 0 | 7 | 1 |
-| H | 0 | 1 | 7 |
+| C | 2 | 3 | 3 |
+| D | 2 | 0 | 6 |
+| E | 4 | 2 | 2 |
+| F | 1 | 2 | 5 |
+| G | 6 | 1 | 1 |
+| H | 1 | 1 | 6 |
 | I | 1 | 0 | 7 |
 | J | 2 | 6 | 0 |
 | K | 0 | 7 | 1 |
 | L | 3 | 4 | 1 |
 | M | 0 | 6 | 2 |
-| N | 0 | 5 | 3 |
+| N | 2 | 4 | 2 |
 
 ## Réceptions
 
@@ -35,6 +35,27 @@
 | JP-091 | 1.5 | Relations et qualifications structurées, tests du profil ; [bilan 1.5](AVANCEMENT_V1_5.md) |
 | JP-093 | 1.7–1.8 | Édition prototype web mobile, révision et conflits ; [bilan 1.8](AVANCEMENT_V1_8.md) |
 
+| JP-001 | 2.9.0 | Assistant de prise en main du profil initial, choix règles/conserver, checklist et état persistant ; tests/pilotage.test.mjs et API demo. |
+| JP-005 | 2.9.0 | Aide contextuelle sur chaque écran, guide de démarrage et liens de navigation ; tests/pilotage.test.mjs. |
+| JP-020 | 2.9.0 | File locale de liens reconnus issue des aperçus Gmail/Outlook/IMAP, provenance, date, dédoublonnage et qualification réversible ; tests/pilotage.test.mjs (pas de collecte externe réelle). |
+| JP-024 | 2.9.0 | Provenance, première publication, retrait présumé et échéance, incidents réseau non assimilés au retrait ; tests/search-v24.test.mjs et availability-schedule.test.mjs, fournisseurs simulés. |
+| JP-031 | 2.9.0 | Objectif 90 % modifiable PC et compagnon web, couverture source et déclarations séparées, impossibilité ou inconnue affichée ; tests/pilotage.test.mjs et foundation.test.mjs. |
+| JP-032 | 2.9.0 | Dossier/révisions immuables, version approuvée identifiable et récupérable, CV source préservé ; tests/applications.test.mjs. |
+| JP-034 | 2.9.0 | Planification filtrée et priorisée, estimation indicative de préparation, choix conservés dans le dossier, unicité ; tests/applications.test.mjs. |
+| JP-035 | 2.9.0 | Lettre et messages à relire, réponses et qualifications factuelles, pas d’envoi implicite ; tests/core.test.mjs et applications.test.mjs. |
+| JP-038 | 2.9.0 | Preuve déclarée ou acceptation simulée, envoi incertain non rejoué ; tests/applications.test.mjs (aucun dépôt réel automatisé). |
+| JP-040 | 2.9.0 | Filtres métier, entreprise, canal, profil, version, statut et période, export CSV des résultats, historique existant ; tests/pilotage.test.mjs. |
+| JP-048 | 2.9.0 | Conversions et délais sur données déclarées, effectifs, limites statistiques, motifs, groupements canal/profil/mois ; tests/pilotage.test.mjs. |
+| JP-051 | 2.9.0 | Fréquences, mentions directes, écarts explicités et garde contre une formation déduite d’une seule offre ; tests/learning.test.mjs et pilotage.test.mjs. |
+| JP-052 | 2.9.0 | Comparaison coût, durée, modalités et prérequis, dates et incertitudes, filtres prix ; tests/learning.test.mjs. |
+| JP-053 | 2.9.0 | Plan de formation versionné par profil, budgets et temps cumulés, échéances et vérifications ; tests/learning.test.mjs. |
+| JP-054 | 2.9.0 | Quiz originaux, corrections, progression et révisions ; tests/interview.test.mjs. |
+| JP-055 | 2.9.0 | Questions RH/techniques ciblées et plan de révision, feedback indicatif ; tests/interview.test.mjs. |
+| JP-056 | 2.9.0 | Comparaison locale des propositions, conditions et incertitudes, décision humaine ; tests/negotiation.test.mjs. |
+| JP-059 | 2.9.0 | Règles/Ollama/supervision OpenAI explicite, fallback déterministe sans transfert cloud ; tests/hybrid.test.mjs (services simulés). |
+| JP-106 | 2.9.0 | Benchmark optionnel synthétique des règles, borné, annulation et mesures RSS/latence, aucun appel réseau ; tests/pilotage.test.mjs. |
+| JP-107 | 2.9.0 | Quatre préréglages et personnalisé, suggestion CPU/RAM ajustée par benchmark, règles sans modèle ; tests/foundation.test.mjs et pilotage.test.mjs. |
+
 ## À traiter ensuite
 
-P0 : JP-001 (onboarding), JP-011 (sauvegarde/restauration chiffrée), JP-012 (export/suppression), JP-013 (durcissement), JP-069 (CI et recette release) ; ne pas fermer les JP-017/041/066/087 sans essais réels. Les travaux navigateur restent prioritaires mais partiels jusqu'à validation des sites autorisés et de Chromium.
+P0 : JP-011 (sauvegarde/restauration chiffrée), JP-012 (export/suppression), JP-013 (durcissement), JP-069 (CI et recette release) ; ne pas fermer les JP-017/041/066/087 sans essais réels. Les travaux navigateur restent prioritaires mais partiels jusqu'à validation des sites autorisés et de Chromium.

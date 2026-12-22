@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-**Version de référence : 2.8.0** · **Date : 22 décembre 2026**  
+**Version de référence : 2.9.0** · **Date : 22 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
 
 > Ce rapport ne contient aucune donnée personnelle, aucune offre réelle et aucun identifiant. Les tickets constituent une proposition de périmètre et de priorisation ; ils ne sont pas déclarés terminés tant que leurs critères de réception ne sont pas vérifiés.
@@ -30,11 +30,13 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 
 ## 2. État de référence
 
+**Pilotage (2.9) :** 20 nouvelles réceptions locales justifiées ; assistant initial, aide contextuelle, file d’alertes, objectif CV, suivi et benchmark des règles. Voir [AVANCEMENT_V2_9.md](AVANCEMENT_V2_9.md).
+
 **Navigation locale (2.7) :** extraction HTML explicite en complément du JSON-LD, pagination sûre, filtre IDF textuel, compteurs et événements par portail. Recette réelle toujours ouverte, voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).
 
 **Navigation locale prioritaire (2.6) :** premier agent expérimental avec Playwright, choix navigateur seul sans API, catalogue de trois adaptateurs et contrôles d’accès. Les sites réels n’ont pas été validés ; l’extraction structurée, les filtres locaux et le pipeline sont testés avec fixtures. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
 
-| Domaine | Fonction disponible en 2.8.0 | État / limite principale |
+| Domaine | Fonction disponible en 2.9.0 | État / limite principale |
 |---|---|---|
 | Installation | Node.js 24+, application web locale, lanceur Windows, diagnostic | Fonctionnelle en environnement de développement ; installateur signé et tests macOS/Linux à réaliser |
 | Données | SQLite, profils multiples, import CSV/JSON, export JSON, migrations existantes | Restauration intégrée, purge et chiffrement intégral absents |
@@ -52,10 +54,10 @@ La couverture exhaustive de tous les sites d'emploi n'est pas promettable. Le pr
 | Notifications et mobilité | Journal local typé, outbox routée localement, filtres, modes, horaires silencieux et lecture | Compagnon web HTTPS, lecture par appareil, push générique optionnel avec états de tentative ; recette réelle et rétention globale ouvertes |
 | Profil structuré | Compétences, niveaux, expériences, diplômes, certifications liés ; version et saisie PC ; veille dérivée | Édition mobile versionnée testée ; preuves documentaires, import assisté et recette appareils ouverts |
 | Contrats d'agents | Contrats de dispatch des sept rôles actuels ; paramètres et capacités bornés | Pas de sandbox OS, tokens par tâche, isolation par utilisateur et permissions fines à renforcer |
-| Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | GPU, benchmark, garde dynamique et profil mobile à réaliser |
+| Configurations PC | Diagnostic CPU/RAM/disque (si disponible), quatre préréglages moteur de règles, personnalisé | Inventaire GPU Linux indicatif, benchmark CPU/règles et suggestion ; compatibilité modèle/GPU, matrice réelle, garde dynamique et profil mobile à réaliser |
 | Compagnon | Web mobile installable, pairage confirmé, API HTTPS privée, permissions et révocation, approbations locales CV et dossier | QR, application native, approbation des actes externes, cache métier protégé et recette sur téléphone à réaliser |
 | Agent Négociation | Comparaison locale versionnée des conditions déclarées, score d’alignement avec incertitude, brouillons de questions et échéances | Pas d’import automatique du contrat ni de valeur de marché ; pas d’acceptation ou d’envoi ; mobile en lecture seule |
-| Qualité | 130 tests automatisés locaux (129 historiques + 1 nouveau) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
+| Qualité | 137 tests automatisés locaux (130 historiques + 7 nouveaux) | Services externes simulés ; couverture de sécurité, performance et OS à compléter |
 
 ### Limites importantes de la sécurité actuelle
 
@@ -97,7 +99,7 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 ## 4. Backlog proposé — 112 tickets
 
-**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **9 tickets reçus sur le périmètre local / prototype web ; 103 restent ouverts, dont 48 partiellement implémentés et 55 autres ouverts.** Voir le [registre de réception](SUIVI_TICKETS.md) et [AVANCEMENT_V2_8.md](AVANCEMENT_V2_8.md).
+**Total : 112 tickets répartis en 14 lots (A à N)** — 43 P0, 66 P1 et 3 P2. Le périmètre précédent de 72 tickets est complété par 40 nouveaux tickets J–N. **29 tickets reçus sur le périmètre local / prototype web ; 83 restent ouverts, dont 36 partiellement implémentés et 47 autres ouverts.** Voir le [registre de réception](SUIVI_TICKETS.md) et [AVANCEMENT_V2_9.md](AVANCEMENT_V2_9.md).
 
 **Priorités :** P0 = nécessaire avant bêta publique ou utilisation fiable de données réelles ; P1 = nécessaire au produit complet ; P2 = extension avancée du produit. Les identifiants sont propres au rapport et ne désignent pas des issues déjà créées sur GitHub.
 
@@ -105,11 +107,11 @@ L'extension mobile, profil et contrats est décrite dans [SPEC_MOBILE_AGENTS.md]
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
-| JP-001 | P0 | Assistant de premier lancement : choix du mode, création d'un profil, checklist | Une personne novice initialise son espace et comprend les options | Ouvert |
+| JP-001 | P0 | Assistant de premier lancement : choix du mode, création d'un profil, checklist | Une personne novice initialise son espace et comprend les options | Reçu local |
 | JP-002 | P0 | Écran état des services : Node, SQLite, port, Ollama, Poppler, IMAP | Un diagnostic clair propose une action par problème, sans secret affiché | Reçu local |
 | JP-003 | P1 | Assistant graphique de configuration des fournisseurs et des permissions | Chaque connecteur est testable sans ouvrir les fichiers de configuration | Ouvert |
 | JP-004 | P0 | Jeu de démonstration facultatif constitué exclusivement de données fictives | Démonstration complète, réinitialisable, jamais confondue avec les données réelles | Reçu local |
-| JP-005 | P1 | Aide contextuelle et tutoriel des écrans | Guide utilisable sans connaissances en IA ou bases de données | Ouvert |
+| JP-005 | P1 | Aide contextuelle et tutoriel des écrans | Guide utilisable sans connaissances en IA ou bases de données | Reçu local |
 | JP-006 | P0 | Vérification des installations Windows, macOS et Linux sur machines propres | Matrice OS/versions réellement testées et limitations publiées | Ouvert |
 | JP-007 | P1 | Procédure de mise à jour avec sauvegarde préalable, migrations et récupération | Mise à niveau sans perte de profil, d'offres, de versions ou d'historique | Ouvert |
 | JP-008 | P2 | Démarrage automatique optionnel et exécution en arrière-plan | L'utilisateur peut autoriser, suspendre, arrêter et désinstaller le service | Ouvert |
@@ -136,11 +138,11 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-017 | P0 | Valider Adzuna, Greenhouse et Lever avec accès réels autorisés | Chaque adaptateur passe recherche, pagination/limites, panne et dédoublonnage | Ouvert |
 | JP-018 | P1 | Registre de sources françaises et matrice API/alertes/import/conditions (France Travail, APEC, portails, sites sectoriels) | Chaque source a une méthode d'accès légitime et un statut vérifié, aucune couverture mensongère | Partiel |
 | JP-019 | P1 | Nouveaux adaptateurs officiellement accessibles selon autorisations | Interface commune, contrats de test, quotas et messages d'indisponibilité | Partiel |
-| JP-020 | P1 | Collecte des alertes emploi multi-fournisseurs et file de liens à qualifier | Extraction des liens, source et date, sans cliquer automatiquement ni créer des offres inventées | Ouvert |
+| JP-020 | P1 | Collecte des alertes emploi multi-fournisseurs et file de liens à qualifier | Extraction des liens, source et date, sans cliquer automatiquement ni créer des offres inventées | Reçu local |
 | JP-021 | P1 | Extension navigateur à action explicite pour importer l'annonce affichée | Import du contenu accessible à l'utilisateur, prévisualisation, refus si portail non autorisé | Ouvert |
 | JP-022 | P1 | Import Excel, HTML/Markdown autorisés et CSV enrichi | Mapping des colonnes, validation de fichiers, récupération des URL, rapport des doublons | Ouvert |
 | JP-023 | P1 | Filtres métier, expérience, séniorité, distance, salaire, horaires, contrat, remote et inconnues | Résultats explicables, tests de cas ambigus et données manquantes | Partiel |
-| JP-024 | P1 | Enrichissement, contrôle de disponibilité, dates et republications (partiel v2.5) | Conservation de la provenance et de l'historique, annonces périmées signalées | Partiel |
+| JP-024 | P1 | Enrichissement, contrôle de disponibilité, dates et republications (partiel v2.5) | Conservation de la provenance et de l'historique, annonces périmées signalées | Reçu local |
 
 ### Lot D — Analyse et adaptation du CV (8 tickets)
 
@@ -152,21 +154,21 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-028 | P1 | Agent de réécriture locale structurée et contrôle des faits | Chaque affirmation proposée est reliée au CV source ou signalée comme à confirmer | Ouvert |
 | JP-029 | P1 | CV ATS sobre, modèles configurables, 1–2 pages selon profil | Texte sélectionnable, lecture machine et visuelle vérifiées, accents et dates corrects | Ouvert |
 | JP-030 | P1 | Export DOCX et PDF éditables selon format, aperçu et comparaison avant/après | Version de dossier exportée correctement, CV initial conservé | Ouvert |
-| JP-031 | P1 | Objectif de couverture configurable et suggestions de progression | 90 % comme objectif de mots-clés reconnus, impossibilité affichée si prérequis manquants | Ouvert |
-| JP-032 | P1 | Historique, validation de différences, lien version CV / offre / candidature | Toute version envoyée est identifiable et récupérable ; modification sans écraser la source | Ouvert |
+| JP-031 | P1 | Objectif de couverture configurable et suggestions de progression | 90 % comme objectif de mots-clés reconnus, impossibilité affichée si prérequis manquants | Reçu local |
+| JP-032 | P1 | Historique, validation de différences, lien version CV / offre / candidature | Toute version envoyée est identifiable et récupérable ; modification sans écraser la source | Reçu local |
 
 ### Lot E — Dossiers et candidatures assistées (8 tickets)
 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
 | JP-033 | P1 | Dossier complet et pièces : CV, lettre, portfolio, liens, réponses usuelles | Contrôle d'exactitude et de consentement avant export ou transmission | Partiel |
-| JP-034 | P1 | Agent Application Planner : sélection, priorités et estimation du travail restant | File raisonnée, pas de dépôts en double, choix de l'utilisateur conservés | Partiel |
-| JP-035 | P1 | Lettre et messages personnalisés, sans inventer des informations | Brouillons vérifiables par rapport à l'offre et au parcours réel | Partiel |
+| JP-034 | P1 | Agent Application Planner : sélection, priorités et estimation du travail restant | File raisonnée, pas de dépôts en double, choix de l'utilisateur conservés | Reçu local |
+| JP-035 | P1 | Lettre et messages personnalisés, sans inventer des informations | Brouillons vérifiables par rapport à l'offre et au parcours réel | Reçu local |
 | JP-036 | P1 | Extension de préremplissage des champs autorisés des formulaires ATS | Détection des champs, revue de toutes les valeurs par le candidat | Ouvert |
 | JP-037 | P0 | Garde-fous de dépôt : confirmation, quota, identité, CAPTCHA et interdictions de portail | Aucune action externe sensible sans autorisation, aucun contournement de restriction | Partiel |
-| JP-038 | P1 | Gestion des erreurs de dépôt, preuves et accusés de réception | Statut « incertain » si aucune preuve ; pas de doublon après relance | Partiel |
+| JP-038 | P1 | Gestion des erreurs de dépôt, preuves et accusés de réception | Statut « incertain » si aucune preuve ; pas de doublon après relance | Reçu local |
 | JP-039 | P1 | Candidatures spontanées ciblées via canaux professionnels permis | Liste justifiée, brouillon et choix de destinataire validés, anti-spam | Ouvert |
-| JP-040 | P1 | Pipeline complet et historique des actions, export du suivi | Filtres par métier, date, canal, organisme, version CV et statut | Partiel |
+| JP-040 | P1 | Pipeline complet et historique des actions, export du suivi | Filtres par métier, date, canal, organisme, version CV et statut | Reçu local |
 
 ### Lot F — Messagerie, suivi et calendrier (8 tickets)
 
@@ -179,7 +181,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-045 | P1 | Rapprochement des threads, accusés, demandes, refus et offres | Détection des associations ambiguës, confirmation, correction réversible | Ouvert |
 | JP-046 | P1 | Agent de relance et réponse : délais, ton, messages, historique | Brouillon au bon moment ; aucune relance automatique non autorisée | Partiel |
 | JP-047 | P1 | Calendrier et rappels locaux : entretiens, exercices, deadlines, créneaux | Échéances synchronisées si autorisées, fuseau horaire et notifications fiables | Partiel |
-| JP-048 | P1 | Dashboard de conversion, délais, motifs déclarés et tendances | Mesures par canal/profil, effectifs et limites statistiques visibles | Ouvert |
+| JP-048 | P1 | Dashboard de conversion, délais, motifs déclarés et tendances | Mesures par canal/profil, effectifs et limites statistiques visibles | Reçu local |
 
 ### Lot G — Certifications, formation et préparation aux entretiens (8 tickets)
 
@@ -187,12 +189,12 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 |---|---|---|---|---|
 | JP-049 | P1 | Catalogue multi-domaines, organismes et URL officielles vérifiées | Fiches actualisées, critères d'accès, statut certification vs attestation clair | Ouvert |
 | JP-050 | P1 | Import des certifications obtenues et preuve facultative | Certification déclarée/obtenue distincte de certification recommandée | Partiel |
-| JP-051 | P1 | Analyse des écarts sur plusieurs annonces similaires, fréquence et importance | Correspondances explicables, éviter de recommander une formation inutile à partir d'une seule annonce | Partiel |
-| JP-052 | P1 | Comparateur des certifications : coût, modalités, prérequis, temps estimé | Prix datés, variable ou inconnu si non vérifiable, filtres gratuits et payants | Partiel |
-| JP-053 | P1 | Agent Learning Planner : plan de progression et ressources | Parcours organisé par compétence, disponibilité, budget et échéances | Partiel |
-| JP-054 | P1 | Exercices, quiz originaux, corrections et révisions | Progression mesurable, pas de reproduction d'examens propriétaires | Partiel |
-| JP-055 | P1 | Agent Interview Coach : questions RH/techniques, simulation, feedback | Questions ciblées, critères d'évaluation et plan d'amélioration | Partiel |
-| JP-056 | P1 | Préparation de négociation et comparaison d'offres reçues (partiel v2.3) | Conditions de travail, rémunération, avantages et incertitudes distingués, choix laissé à l'utilisateur | Partiel |
+| JP-051 | P1 | Analyse des écarts sur plusieurs annonces similaires, fréquence et importance | Correspondances explicables, éviter de recommander une formation inutile à partir d'une seule annonce | Reçu local |
+| JP-052 | P1 | Comparateur des certifications : coût, modalités, prérequis, temps estimé | Prix datés, variable ou inconnu si non vérifiable, filtres gratuits et payants | Reçu local |
+| JP-053 | P1 | Agent Learning Planner : plan de progression et ressources | Parcours organisé par compétence, disponibilité, budget et échéances | Reçu local |
+| JP-054 | P1 | Exercices, quiz originaux, corrections et révisions | Progression mesurable, pas de reproduction d'examens propriétaires | Reçu local |
+| JP-055 | P1 | Agent Interview Coach : questions RH/techniques, simulation, feedback | Questions ciblées, critères d'évaluation et plan d'amélioration | Reçu local |
+| JP-056 | P1 | Préparation de négociation et comparaison d'offres reçues (partiel v2.3) | Conditions de travail, rémunération, avantages et incertitudes distingués, choix laissé à l'utilisateur | Reçu local |
 
 ### Lot H — Orchestration locale, fiabilité et distribution des agents (8 tickets)
 
@@ -200,7 +202,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 |---|---|---|---|---|
 | JP-057 | P0 | Découpage backend : services, dépôts, connecteurs, schémas validés et API documentée | Interfaces testées, modules indépendants, opérations idempotentes | Ouvert |
 | JP-058 | P1 | File persistante locale, états, timeouts, retry/backoff et annulation | Redémarrage en cours de tâche sans perdre ni dupliquer le travail | Partiel |
-| JP-059 | P1 | Abstraction des modèles : règles, Ollama, autres moteurs locaux éventuellement compatibles, OpenAI | Choix explicite, traitement local sans réseau IA et récupération en cas de panne | Ouvert |
+| JP-059 | P1 | Abstraction des modèles : règles, Ollama, autres moteurs locaux éventuellement compatibles, OpenAI | Choix explicite, traitement local sans réseau IA et récupération en cas de panne | Reçu local |
 | JP-060 | P1 | Profilage des PC modestes : CPU, mémoire, latence, contexte, concurrence | Mesures sur configurations réelles ; recommandations fondées sur ces mesures | Ouvert |
 | JP-061 | P1 | Politiques de budget et de tokens, cache, déduplication d'appels | Comptage par fournisseur, échecs et bornes ; aucun basculement payant implicite | Ouvert |
 | JP-062 | P1 | Mémoire locale contrôlable et synthèses agrégées du superviseur | Mémoire inspectable/supprimable, pas de transfert de données personnelles pour la stratégie | Ouvert |
@@ -280,8 +282,8 @@ Les cinq lots complémentaires suivants précisent les besoins transversaux des 
 | ID | Priorité | Travail restant | Critère de réception | État |
 |---|---|---|---|---|
 | JP-105 | P1 | Inventaire CPU/RAM/disque/GPU si détectable et runtimes installés | Diagnostic ne divulgue pas de secret et propose configuration CPU si GPU inconnu | Partiel |
-| JP-106 | P1 | Mini-benchmark optionnel sur données synthétiques | Mesure mémoire/latence, arrêtable, sans frais ni téléchargement implicite | Ouvert |
-| JP-107 | P1 | Préréglages ultra-léger, léger, équilibré, puissant et personnalisé | Choix selon mémoire disponible et benchmark ; moteur sans modèle toujours possible | Partiel |
+| JP-106 | P1 | Mini-benchmark optionnel sur données synthétiques | Mesure mémoire/latence, arrêtable, sans frais ni téléchargement implicite | Reçu local |
+| JP-107 | P1 | Préréglages ultra-léger, léger, équilibré, puissant et personnalisé | Choix selon mémoire disponible et benchmark ; moteur sans modèle toujours possible | Reçu local |
 | JP-108 | P1 | Écran PC/mobile mode et paramètres techniques validés côté hôte | Choix et limites persistés ; configuration incompatible refusée avec explication | Partiel |
 | JP-109 | P1 | Garde de ressources RAM/CPU/contextes/sessions modèle/concurrence | Un moteur partagé séquentiel évite de charger un LLM par agent ; limites testées | Partiel |
 | JP-110 | P1 | Planification adaptative, priorités, pause et reprise | Surcharge diffère les tâches non urgentes, préserve interface et signale le motif | Ouvert |
@@ -381,3 +383,5 @@ Le rapport est le cahier de reprise proposé ; l'état des tickets doit être ac
 - [Bilan v2.7.0](AVANCEMENT_V2_7.md) — lecture HTML et journal navigateur ; aucun ticket complet supplémentaire validé.
 
 - [Bilan v2.8.0](AVANCEMENT_V2_8.md) — JP-002, JP-004, JP-009, JP-065 et JP-077 reçus ; registre de réception et états explicites.
+
+- [Bilan v2.9.0](AVANCEMENT_V2_9.md) — 20 réceptions supplémentaires locales ; 29 reçus sur 112.

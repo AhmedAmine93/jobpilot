@@ -1,4 +1,4 @@
-# Installer, configurer et lancer JobPilot 2.8.0
+# Installer, configurer et lancer JobPilot 2.9.0
 
 Ce guide est destiné à une personne qui découvre JobPilot. L'installation standard est **individuelle et locale**. Le moteur léger ne nécessite ni Docker, ni PostgreSQL, ni Redis, ni GPU, ni abonnement OpenAI. Le dépôt est actuellement privé : seuls les comptes GitHub disposant d'un accès autorisé peuvent récupérer le code.
 
@@ -293,3 +293,7 @@ Ouvre http://localhost:4380. Ce mode utilise un espace temporaire indépendant d
 Pour démarrer ton espace personnel, utilise `npm start` et http://localhost:4375. Dans Paramètres → État des services, clique sur Lancer le diagnostic. `npm run doctor` reste disponible avant lancement ; `npm run verify` lance les tests locaux puis ce diagnostic. Le diagnostic ne prouve pas l'accès aux portails réels.
 
 Voir [le registre des tickets](SUIVI_TICKETS.md) et [la cartographie des données](SECURITE_DONNEES.md).
+
+## Premier lancement (2.9)
+
+Dans le **Centre de pilotage**, nomme le profil initial et conserve les règles locales (sans clé ni GPU). Suis la checklist pour saisir le CV, les compétences, les critères, puis configure éventuellement une messagerie. Le benchmark synthétique est facultatif ; aucun téléchargement ni appel IA. Choisis ensuite le préréglage conseillé dans Agents. Les exports CSV restent privés.

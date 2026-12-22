@@ -51,6 +51,8 @@ Exemples : « Écris-moi un poème » → Reporting refuse poliment (hors recher
 
 Chaque rôle est enregistré avec intentions autorisées, types de sources et ressources, opérations/outils permis, sorties validées, contexte minimal, profil, délai, budget et règle de refus. Toute interrogation individuelle ou réunion suit la même passerelle déterministe avant et après l'inférence ; les contrats versionnés sont testés par intention et par opération, avec défaut de refus. Se référer aux capacités existantes : les rôles non encore implémentés resteront explicitement indisponibles, jamais simulés comme actifs.
 
+Les rôles étendus de Marché, Stratégie, Networking, Prospection, Réputation, Formateur, Qualité, Cybersécurité, Optimisation et Onboarding ainsi que le renforcement d'Interview/Négociation sont détaillés dans [Career OS](SPEC_CAREER_OS.md). Ils suivent exactement les mêmes contrôles de périmètre et de réunion, sans auto-escalade.
+
 ## 5. Données et machine d'état
 
 Données cibles (schémas à implémenter) : projection journal par profil, conversations et tours (rétention réglable), résumé avec références aux preuves, incident (règle/version, offres, workflow, sévérité), réunion (participants, disponibilité, confirmation, ordre du jour), action corrective (proposition, décision, responsable, version, preuve, statut). IDs, horodatage, idempotence, contrôle d'accès à chaque lecture/écriture et journal expurgé.

@@ -6,7 +6,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 ## Cahier des charges et sécurité V4
 
-[Cahier des charges V4 — 202 tickets](CAHIER_DES_CHARGES_V4.md) : 112 tickets conservés, 40 nouveaux contrôles cybersécurité et 30 campagnes de tests, 15 travaux de [reporting et gouvernance](SPEC_REPORTING_AGENT.md) et 5 campagnes dédiées. 29 réceptions historiques ; 173 restent à recevoir. Ce référentiel n'est pas une version logicielle livrée.
+[Cahier des charges V4 — 252 tickets](CAHIER_DES_CHARGES_V4.md) : 112 tickets conservés, 40 nouveaux contrôles cybersécurité et 30 campagnes de tests, 15 travaux de [reporting et gouvernance](SPEC_REPORTING_AGENT.md) et 5 campagnes dédiées, puis 40 travaux [Career OS et Interview Lab](SPEC_CAREER_OS.md) et 10 campagnes dédiées. 29 réceptions historiques ; 223 restent à recevoir. Ce référentiel n'est pas une version logicielle livrée.
 
 ## Version 3.1.0-dev — développement non testé
 

@@ -2,7 +2,7 @@
 
 **22 décembre 2026 · Branche dev · Référentiel cible V4 (pas une version logicielle livrée)**
 
-Ce document remplace le [rapport historique à 112 tickets](RAPPORT_RESTE_A_FAIRE.md) comme référence du backlog. Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
+Ce document remplace le [rapport historique à 112 tickets](RAPPORT_RESTE_A_FAIRE.md) comme référence du backlog. Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
 
 ## 1. Objet et périmètre
 
@@ -21,6 +21,8 @@ JobPilot est un assistant personnel de recherche d'emploi pour Windows, macOS et
 | Notifications | Journal durable de chaque étape : offre trouvée, analyse et réécriture CV, candidature, mail reçu, réponse, consultation agenda, entretien, proposition, refus, panne, décision ou action bloquée ; synchronisation PC/mobile et push optionnel sans contenu sensible. |
 | Reporting et coordination | Chat multi-tours et appel audio PC/mobile, suivi factuel, signalement d'écart et réunion d'urgence avec candidat et agents ; numéro téléphonique externe en option. Périmètres stricts. |
 | Mobilité | Android/iOS, association confirmée, choix du profil, consultation, édition, approbation, cache protégé, révocation, reprise après déconnexion. |
+| Interview Lab | Préparation liée aux offres/CV, entretiens simulés RH/techniques/comportementaux texte et voix, exercices isolés, corrections et progression. |
+| Carrière et écosystème | Mémoire privée, reconversion, stratégie, prospection, réputation, négociation, onboarding, Mission Control, SDK plugins isolés, accessibilité et langues. |
 | IA | Règles locales en mode léger ; Ollama facultatif ; superviseur OpenAI facultatif sur statistiques agrégées uniquement, plafond explicite ; aucun appel payant sans opt-in et aucun repli implicite. |
 | Matériel | Diagnostic CPU/RAM/GPU/disque ; préréglages léger, CPU et accéléré, personnalisable ; limites de concurrence/mémoire/contexte, pause et horaires. Aucun GPU ou Docker obligatoire. |
 
@@ -37,9 +39,11 @@ Dernière version historiquement reçue en local : **2.9.0**, avec **137 tests a
 | Nouvelles campagnes de tests à réaliser | 30 |
 | Nouveaux travaux reporting et gouvernance | 15 |
 | Nouvelles campagnes dédiées au reporting | 5 |
-| **Total** | **202** |
+| Nouveaux travaux carrière et Interview Lab | 40 |
+| Nouvelles campagnes qualification carrière | 10 |
+| **Total** | **252** |
 
-**173 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
+**223 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
 
 ## 3. Architecture cible et frontières de confiance
 
@@ -465,6 +469,110 @@ La [spécification dédiée](SPEC_REPORTING_AGENT.md) détaille les contrats, in
 | JP-201 | P0 | Qualification incident et réunion d'urgence | Cas réel simulé : candidature confirmée hors profil, pause des actions suivantes, planning conflictuel, agenda indisponible, réunion avec candidat, validation de plan, replay et reprise sans nouvelle candidature non autorisée ; preuve persistante. | Ouvert — non exécuté |
 | JP-202 | P0 | Qualification confidentialité, téléphonie et résilience | Appareil révoqué, numéro usurpé, absence d'authentification, budgets dépassés, audio privé, effacement, panne PC, historique multi-profils ; téléphonie optionnelle testée uniquement si activée avec fournisseur dédié, sinon option désactivée. | Ouvert — non exécuté |
 
+## 7 ter. Extension Career OS — 50 tickets supplémentaires
+
+Voir [spécification Career OS et Interview Lab](SPEC_CAREER_OS.md). Les 40 travaux et 10 campagnes étendent le socle ; priorité fonctionnelle entretien après les prérequis P0. Les réceptions historiques restent inchangées.
+
+### Lot AG — Préparation d'entretien personnalisée (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-203 | P1 | Dossier de préparation lié à l'entretien | Compiler offre, CV réellement envoyé, entreprise et exigences sourcées, questions probables, écarts et échéance ; informations absentes signalées, aucune affirmation inventée. | Ouvert — à implémenter |
+| JP-204 | P1 | Générateur de scénarios RH, métier et technique | Modes RH, motivation, comportemental STAR, métier, technique et mixte ; niveau junior/intermédiaire/senior, temps, difficulté, langue sélectionnables ; questions issues des exigences et faits réels. | Ouvert — à implémenter |
+| JP-205 | P1 | Simulation adaptative et relances | Questions successives, relancer selon réponse, demander exemple concret, changer de difficulté dans les limites choisies ; mode entraînement avec indices et mode examen sans aide. | Ouvert — à implémenter |
+| JP-206 | P1 | Banques d'exercices métier et technique | Support N2/N3, SQL/DBA, QA/test, DevOps, développement, data, réseau, cyber défensive et autres métiers via packs ; jeux synthétiques, solutions et barèmes versionnés ; pas d'action sur systèmes tiers. | Ouvert — à implémenter |
+| JP-207 | P1 | Exercices pratiques en environnement isolé | SQL sur base de démo, code et tests sur fixtures dans sandbox sans réseau ni secrets, quotas CPU/mémoire/temps, reset ; alternatif manuel si sandbox indisponible. | Ouvert — à implémenter |
+
+### Lot AH — Entretien vocal et progression (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-208 | P1 | Entretien blanc immersif texte et audio | Interlocuteur RH/technique simulé, tour de parole, interruption, relances et minuterie facultative, PC/Android/iOS ; réutiliser voix privée JP-188/190, repli texte local. | Ouvert — à implémenter |
+| JP-209 | P1 | Feedback et grille d'évaluation explicables | Exactitude technique, structure, clarté, pertinence, exemples et couverture ; correction avec sources/exemples, incertitude et distinction entre faits et appréciation ; aucune inférence émotion/personnalité, accent ou jugement discriminatoire. | Ouvert — à implémenter |
+| JP-210 | P1 | Analyse de réponse et amélioration des formulations | Transcription corrigeable, réponses alternatives fidèles aux acquis, exercices de reformulation, détection des zones non démontrées ; jamais d'invention d'expérience. | Ouvert — à implémenter |
+| JP-211 | P1 | Plan d'entraînement et répétition espacée | Lacunes → exercices ciblés, révisions et simulations ultérieures ; objectifs mesurables, historique privé, progression comparable à difficulté égale ; planning via autorisation Agenda. | Ouvert — à implémenter |
+| JP-212 | P1 | Préparation avant et bilan après entretien réel | Brief et questions à poser, rappel, notes saisies volontairement, retour recruteur et plan d'amélioration ; pas d'écoute/coach caché pendant un entretien réel, pas d'enregistrement tiers sans accord. | Ouvert — à implémenter |
+
+### Lot AI — Marché, stratégie et Intelligence collective (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-213 | P1 | Agent Marché — observations du recrutement | Agrégats d'annonces autorisées par métier, zone, expérience, compétence, date et salaire connu ; couverture, fraîcheur et biais visibles ; aucune promesse de pénurie fondée sur échantillon incomplet. | Ouvert — à implémenter |
+| JP-214 | P1 | Agent Stratégie — diagnostic de l'entonnoir | Mesurer découverte → qualification → candidature confirmée → réponse → entretien → offre ; délais et faibles échantillons visibles, hypothèses séparées des faits. | Ouvert — à implémenter |
+| JP-215 | P1 | Expérimentation contrôlée de stratégie | Proposer variantes de cible, mots-clés, CV et canaux ; consentement, version, comparaison à périmètre équivalent, arrêt/rollback et aucun spam ni objectif de volume au détriment des critères. | Ouvert — à implémenter |
+| JP-216 | P0 | Agent Qualité — contrôle indépendant des dossiers | Vérifier adéquation, faits, CV, destination, duplication et preuves avant acte externe ; anomalie critique bloque le workflow via contrôle déterministe ; pas d'auto-approbation. | Ouvert — à implémenter |
+| JP-217 | P0 | Collaboration et arbitrage multi-agents | Échanges structurés de preuves et propositions, rôles séparés, désaccord et incertitude remontés à Reporting, quotas anti-boucle, candidat arbitre ; pas de transfert de privilèges. | Ouvert — à implémenter |
+
+### Lot AJ — Mémoire de carrière et reconversion (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-218 | P0 | Mémoire de carrière privée et contrôlable | Données versionnées et sourcées : compétences, expériences, diplômes, CV, candidatures, entretiens, retours, décisions et préférences ; lecture/effacement/export par profil et rétention. | Ouvert — à implémenter |
+| JP-219 | P1 | Recherche RAG locale et index de preuves | Indexer uniquement sources autorisées, filtrer profil avant récupération, liens et dates, réindexation/suppression cohérentes ; moteur de recherche déterministe sans modèle. | Ouvert — à implémenter |
+| JP-220 | P1 | Graphe de compétences et métiers | Relations compétence/niveau/preuve/expérience/métier/formation ; distinguer liens attestés, inférés et manquants ; corrections possibles sans écraser historique. | Ouvert — à implémenter |
+| JP-221 | P1 | Moteur de passerelles et reconversion | Métier actuel → métiers voisins, compétences transférables, écarts indispensables, formation estimée, budget/temps et préférences ; s'appuyer sur observations datées, aucune garantie d'emploi. | Ouvert — à implémenter |
+| JP-222 | P1 | Agent Formateur — parcours personnalisés | Leçons, TP, quiz, révision, projets et suivi des certifications ; sources et prérequis, gratuit/payant distingués, pas d'achat ni inscription sans accord ; pédagogie adaptée au niveau. | Ouvert — à implémenter |
+
+### Lot AK — Réseau professionnel, réputation et opportunités (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-223 | P1 | Agent Networking — contacts pertinents | Identifier contacts professionnels depuis sources licites et autorisées, contexte, relation et provenance ; pas de collecte de données privées ni d'envoi automatique ; suppression et refus de contact. | Ouvert — à implémenter |
+| JP-224 | P1 | Agent Prospection — candidature spontanée | Identifier entreprises et pages carrières pertinentes, préparer message et CV adapté, limitation de fréquence, contrôle de doublon et validation individuelle avant tout envoi. | Ouvert — à implémenter |
+| JP-225 | P1 | Agent Réputation — LinkedIn et portfolio | Audit du profil et des preuves publiques/consenties, recommandations de titres, résumé, projets et GitHub ; brouillons uniquement, publication/modification après consentement explicite. | Ouvert — à implémenter |
+| JP-226 | P1 | Veille employeurs et dossiers de recherche | Entreprises cibles, actualités et sources datées, notes privées et suivi ; différencier information confirmée et inconnue ; liens vers sources licites. | Ouvert — à implémenter |
+| JP-227 | P1 | Suivi relationnel et relances | Historique de contacts, rappels, réponses et refus, statuts exacts, pas de harcèlement ni relance après opposition ; consentement pour acte externe. | Ouvert — à implémenter |
+
+### Lot AL — Négociation et évolution de carrière (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-228 | P1 | Agent Négociation — comparaison documentée | Comparer propositions reçues et critères : salaire, contrat, avantages, trajet, télétravail, horaires, incertitudes ; montant brut/net distinct ; aucune acceptation automatique. | Ouvert — à implémenter |
+| JP-229 | P1 | Simulateur de négociation écrite et orale | Mises en situation, objections et contre-propositions, justification par faits, préférence et plancher choisis ; brouillon de réponse à approuver séparément. | Ouvert — à implémenter |
+| JP-230 | P1 | Agent Onboarding — démarrage du poste | Plan 30/60/90 jours ajustable, compétences à acquérir, questions à poser, objectifs et bilans ; aucune collecte/partage de documents internes sans autorisation. | Ouvert — à implémenter |
+| JP-231 | P1 | Mode évolution professionnelle | Objectifs long terme, compétences acquises et bibliothèque de réalisations validées, formations et mobilité choisies ; séparer recherche active et évolution en emploi. | Ouvert — à implémenter |
+| JP-232 | P1 | Bilan de carrière périodique optionnel | Rapport de progrès, compétences, entretiens, actions en cours et recommandations ; périodicité choisie, possibilité d'arrêt, aucun envoi à un employeur. | Ouvert — à implémenter |
+
+### Lot AM — Mission Control, ressources et sécurité opérationnelle (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-233 | P0 | Centre de commandement et droits de pilotage | Tableau PC/mobile : agent, tâche, statut, file, erreurs, coût, preuve, fraîcheur ; pause/reprise/cancel par rôle, contrôle de révocation et aucun succès fictif. | Ouvert — à implémenter |
+| JP-234 | P1 | Agent Optimisation — inférence mutualisée | Pool de moteurs locaux, sessions/contexte séparés par rôle/profil, quotas threads RAM VRAM et temps, chargement/éviction, priorités et retour déterministe sans modèle. | Ouvert — à implémenter |
+| JP-235 | P1 | Préréglages mesurés et planification des ressources | Modes 4/8/16/32/64 Go et multi-PC comme hypothèses de benchmark, détection mémoire réellement libre, pas de modèle obligatoire, arrêt sur surcharge, aucune bascule payante. | Ouvert — à implémenter |
+| JP-236 | P0 | Agent Cybersécurité — surveillance défensive | Événements de refus, accès anormal, dépassement de quotas, intégrité des plugins et secrets expurgés ; alertes dédupliquées et confinement via politique externe ; pas de scan tiers ni auto-escalade. | Ouvert — à implémenter |
+| JP-237 | P1 | Observabilité et diagnostics locaux | Métriques et traces minimales liées aux tâches, latence, consommation locale et facturation déclarée/distincte des estimations ; export expurgé sur demande, aucun envoi télémétrie implicite. | Ouvert — à implémenter |
+
+### Lot AN — Écosystème de plugins et accessibilité (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-238 | P0 | SDK de plugins et contrats versionnés | Types recherche, IA, mail, CV, formation, stockage, notification et agent ; manifest de capacités, schémas, compatibilité, fixtures, documentation de migration ; droits refus par défaut. | Ouvert — à implémenter |
+| JP-239 | P0 | Isolation, intégrité et consentement plugins | Paquets signés ou provenance vérifiée, versions épinglées, processus isolé, quotas/egress, affichage permissions et révocation/rollback ; aucun code non fiable dans processus privilégié. | Ouvert — à implémenter |
+| JP-240 | P1 | Catalogue et exemples de référence | Plugins d'exemple hors ligne, procédure installation/validation/suppression et contribution ; aucun accès fournisseur réel sans configuration explicite, licence propriétaire du projet à décider. | Ouvert — à implémenter |
+| JP-241 | P1 | Langues, accessibilité et localisation | FR initial, EN et autres langues extensibles ; fuseaux/dates/devises, navigation clavier, lecteur d'écran, contrastes, sous-titres/transcriptions et tests Android/iOS. | Ouvert — à implémenter |
+| JP-242 | P1 | Packaging local et modes avancés | Installation standard sans PostgreSQL/Redis/Docker, guide choix moteur et plugin, import/export/migration ; services distribués facultatifs ; aucun changement de visibilité/licence sans décision. | Ouvert — à implémenter |
+
+### Lot AO — Qualification entretien, apprentissage et carrière (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-243 | P1 | Recette de préparation d'entretien liée à l'offre | Vérifier CV/version, offre, questions, sources, date, niveaux et FR/EN ; annonce inconnue et anti-injection documentaire ; zéro invention de faits. | Ouvert — non exécuté |
+| JP-244 | P1 | Recette simulation orale/écrite et feedback | Scénarios RH, STAR, SQL, support, QA, data et autres packs ; relances, transcription corrigeable, accessibilité, arrêt et repli texte ; barèmes reproductibles, pas d'évaluation discriminatoire. | Ouvert — non exécuté |
+| JP-245 | P0 | Recette sandbox des exercices | Fixtures malformées, code non fiable, accès réseau/fichiers refusés, timeout et quotas, aucune donnée de profil/secrets ; reset et isolation prouvés. | Ouvert — non exécuté |
+| JP-246 | P1 | Recette progression, certifications et reconversion | Plan adapté à deux profils fictifs, répétition, preuves, sources datées, contraintes de temps/budget, recommandation explicable, aucune certification inventée. | Ouvert — non exécuté |
+| JP-247 | P0 | Recette mémoire, RAG et graphe | Deux profils, export/effacement/réindexation, preuve supprimée, injection par contenu, sauvegarde/restore, aucun résultat hors profil, mode sans modèle. | Ouvert — non exécuté |
+
+### Lot AP — Qualification agents, plugins et performance (5 tickets)
+
+| ID | Priorité | Travail / campagne | Critère de réception | État |
+|---|---|---|---|---|
+| JP-248 | P0 | Recette collaboration, qualité et stratégie | Désaccord, validation indépendante, offre inadaptée, refus hors rôle, limites de boucle, campagne test et rollback ; aucun envoi non approuvé ni dérogation. | Ouvert — non exécuté |
+| JP-249 | P0 | Recette prospection, réputation et cycle de carrière | Contacts fictifs, refus de relance, brouillons LinkedIn/GitHub, négociation et onboarding ; aucun acte ni publication réel sans approbation ; aucun document d'employeur exporté implicitement. | Ouvert — non exécuté |
+| JP-250 | P0 | Recette SDK et sécurité des plugins | Plugin hostile simulé, signature/provenance, refus droits/egress, compatibilité, désactivation, révocation, rollback et audit dépendances ; pas de secret exposé. | Ouvert — non exécuté |
+| JP-251 | P0 | Recette supervision et ressources | Matrice PC faible/CPU/GPU, modèles mutualisés, deux workers, mémoire, arrêt/pause, traces, coût nul IA payante par défaut et isolation des conversations. | Ouvert — non exécuté |
+| JP-252 | P1 | Recette intégrée et accessibilité multi-OS | PC/mobile physiques, clavier/lecteur écran et langues, texte/voix, parcours recherche → simulation entretien → bilan → évolution ; documenter limites mesurées et désactiver modules non validés. | Ouvert — non exécuté |
+
 ## 8. Plan de recette et preuves
 
 - Unitaire : règles, filtres, scoring, contrats d'agents, autorisations, chiffrement et réconciliation.
@@ -482,13 +590,15 @@ La [spécification dédiée](SPEC_REPORTING_AGENT.md) détaille les contrats, in
 |---|---|---|
 | 1 — Socle | Modèle de menace, schéma des droits, sessions, baseline des tests existants | Matrice de permissions et tests négatifs vérifiés |
 | 2 — Durcissement | Sandbox, passerelle d'outils, coffre, API/réseau, navigateur, confirmation des actions, audit des données | Isolement et protection des actions/données vérifiés |
-| 3 — Chaîne métier | Recetter les incréments existants, parcours offres/CV/candidature/mail/agenda/certifs et reporting écrit, contrats stricts, incident et réunion | Parcours E2E avec fixtures puis comptes dédiés ; états honnêtes, journal exhaustif et plan correctif validé |
+| 3 — Chaîne métier | Recetter les incréments existants, parcours offres/CV/candidature/mail/agenda/certifs et reporting écrit, contrats stricts, incident et réunion ; Interview Lab texte puis voix après prérequis | Parcours E2E avec fixtures puis comptes dédiés ; états honnêtes, journal exhaustif et plan correctif validé |
 | 4 — Distribué et mobile | Reprise, workers, Android/iOS, push, voix locale, benchmarks, builds | Recette sur machines/appareils réels, coûts et ressources mesurés |
 | 5 — Bêta privée | Audit sécurité, restauration, régression, inventaire et licences | Aucun P0 ouvert, aucun critique/haut ouvert, builds signés, procédures de signalement et support |
 | 6 — Publication | Documentation, version, licence autorisée, correctifs bêta et décision propriétaire | Recette complète du périmètre publié, preuves et risques résiduels documentés |
 
 Un éventuel report P1/P2 doit être explicite, justifié et exclu des promesses publiques. Aucune clôture de ticket sur seul commit lorsqu'une recette est exigée. Les éventuels services tiers, licence de distribution, budget des connecteurs et périmètre bêta sont à décider avec le propriétaire. Le développement se poursuit sur dev ; main n'est pas modifiée par ce cahier des charges.
 
+Les extensions Career OS sont introduites progressivement après les portes de sécurité et de recette correspondantes : entretiens, mémoire/qualité, stratégie/reconversion, autres agents, Mission Control et plugins. Les campagnes JP-243–252 ne se substituent pas aux tests existants.
+
 ## 10. Documents associés
 
-[README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)
+[README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](SPEC_CAREER_OS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)

@@ -1,8 +1,23 @@
 {
   "name": "jobpilot",
-  "version": "2.9.0",
+  "version": "3.0.0-dev",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24"},
-  "scripts": {"start": "node server.mjs", "demo": "node server.mjs --demo", "doctor": "node scripts/doctor.mjs", "test": "node --test tests/*.test.mjs", "verify": "npm test && npm run doctor", "setup:browser": "npm install --no-save --package-lock=false playwright@1.57.0 && npx playwright install chromium", "test:browser": "node scripts/test-browser.mjs", "setup:push": "npm install --no-save --package-lock=false web-push@3.6.7", "test:push": "node scripts/test-push.mjs"}
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node server.mjs --demo",
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm test && npm run doctor",
+    "setup:browser": "npm install --no-save --package-lock=false playwright@1.57.0 && npx playwright install chromium",
+    "test:browser": "node scripts/test-browser.mjs",
+    "setup:push": "npm install --no-save --package-lock=false web-push@3.6.7",
+    "test:push": "node scripts/test-push.mjs",
+    "maintenance": "node scripts/maintenance.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "prepare:update": "node scripts/update-local.mjs"
+  }
 }

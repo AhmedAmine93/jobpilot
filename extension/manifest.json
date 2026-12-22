@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"JobPilot – Import et préremplissage assistés","version":"0.1.0","description":"Prévisualise une annonce visible et des champs de formulaire. Aucun dépôt, aucun clic ou envoi automatique.","permissions":["activeTab","scripting"],"action":{"default_popup":"popup.html"}}

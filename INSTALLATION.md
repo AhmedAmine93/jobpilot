@@ -297,3 +297,22 @@ Voir [le registre des tickets](SUIVI_TICKETS.md) et [la cartographie des donnée
 ## Premier lancement (2.9)
 
 Dans le **Centre de pilotage**, nomme le profil initial et conserve les règles locales (sans clé ni GPU). Suis la checklist pour saisir le CV, les compétences, les critères, puis configure éventuellement une messagerie. Le benchmark synthétique est facultatif ; aucun téléchargement ni appel IA. Choisis ensuite le préréglage conseillé dans Agents. Les exports CSV restent privés.
+
+## Développement 3.0.0-dev (non testé)
+
+Utilise un runtime de démonstration ou vierge. L’atelier carrière est disponible dans la navigation. L’extension Chromium se charge manuellement comme extension non empaquetée depuis `extension/`, uniquement après vérification des conditions du portail ; elle ne soumet aucun formulaire. Pour l'OCR local, installer Poppler et Tesseract avec les langues fra/eng, facultatifs.
+
+### Maintenance locale hors ligne
+
+Arrêter complètement JobPilot avant toute maintenance. Définir les mots de passe via variables de session `JOBPILOT_MASTER_PASSWORD`, `JOBPILOT_BACKUP_PASSWORD` (12 caractères minimum), sans les écrire dans le dépôt, ni dans l'historique de commandes. Ne pas les passer en arguments.
+
+- `npm run maintenance -- backup /chemin/prive/jobpilot.jpbak` : sauvegarde runtime chiffrée hors du projet.
+- `npm run maintenance -- preview /chemin/prive/jobpilot.jpbak` : vérifier archive et base dans un répertoire temporaire.
+- `npm run maintenance -- restore /chemin/prive/jobpilot.jpbak` : définir JOBPILOT_DATA vers un nouveau dossier inexistant ; aucune destination existante écrasée.
+- `npm run maintenance -- protect` : envelopper la clé existante avec le mot de passe maître ; conserver une sauvegarde antérieure chiffrée et conserver le mot de passe hors du PC.
+- `npm run maintenance -- rotate` : fournir aussi JOBPILOT_NEW_MASTER_PASSWORD ; renouvellement du mot de passe d'enveloppe (pas des jetons).
+- `npm run prepare:update -- /chemin/prive/jobpilot.jpbak` : sauvegarde préalable avant installation manuelle d'une autre version.
+
+Le verrou .jobpilot.lock interdit deux processus sur le même runtime. Après arrêt brutal, vérifier impérativement qu'aucun processus n'est actif avant de retirer manuellement un verrou résiduel. Le démarrage automatique Windows/Linux est facultatif : scripts/background.ps1 ou scripts/background-linux.sh (install/start/stop/status/remove). Le coffre protégé nécessite le mot de passe dans la session de démarrage ; ne pas le stocker dans un service.
+
+Le workflow de qualité est manuel uniquement et n'a pas été lancé dans ce lot.

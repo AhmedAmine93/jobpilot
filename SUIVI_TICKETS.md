@@ -1,25 +1,25 @@
-# Registre de réception — JobPilot 2.9.0
+# Registre de réception — JobPilot 3.0.0-dev
 
 22 décembre 2026 · 112 tickets. Le [backlog complet](RAPPORT_RESTE_A_FAIRE.md#4-backlog-proposé--112-tickets) donne l'état et le critère de chaque ticket.
 
-**29 reçus / 83 ouverts (36 partiels, 47 autres).** Réception locale ou sur prototype web, pas une réception multiplateforme ni une validation des services externes. Les identifiants JP sont ceux du backlog, pas des numéros d'issues GitHub.
+**29 reçus / 40 code livré à recetter / 43 autres ouverts.** Aucun test exécuté sur 3.0.0-dev. Les 40 nouveaux tickets restent ouverts du point de vue de la réception ; leur lot de développement est documenté. Réception locale ou sur prototype web, pas une réception multiplateforme ni une validation des services externes. Les identifiants JP sont ceux du backlog, pas des numéros d'issues GitHub.
 
-| Lot | Reçus | Partiels | Autres ouverts |
-|---|---:|---:|---:|
-| A | 4 | 0 | 4 |
-| B | 1 | 0 | 7 |
-| C | 2 | 3 | 3 |
-| D | 2 | 0 | 6 |
-| E | 4 | 2 | 2 |
-| F | 1 | 2 | 5 |
-| G | 6 | 1 | 1 |
-| H | 1 | 1 | 6 |
-| I | 1 | 0 | 7 |
-| J | 2 | 6 | 0 |
-| K | 0 | 7 | 1 |
-| L | 3 | 4 | 1 |
-| M | 0 | 6 | 2 |
-| N | 2 | 4 | 2 |
+| Lot | Reçus | Code à recetter | Partiels | Autres ouverts |
+|---|---:|---:|---:|---:|
+| A | 4 | 2 | 0 | 2 |
+| B | 1 | 4 | 0 | 3 |
+| C | 2 | 4 | 1 | 1 |
+| D | 2 | 6 | 0 | 0 |
+| E | 4 | 4 | 0 | 0 |
+| F | 1 | 3 | 0 | 4 |
+| G | 6 | 1 | 0 | 1 |
+| H | 1 | 3 | 0 | 4 |
+| I | 1 | 1 | 0 | 6 |
+| J | 2 | 2 | 4 | 0 |
+| K | 0 | 0 | 7 | 1 |
+| L | 3 | 5 | 0 | 0 |
+| M | 0 | 1 | 6 | 1 |
+| N | 2 | 4 | 1 | 1 |
 
 ## Réceptions
 
@@ -55,6 +55,10 @@
 | JP-059 | 2.9.0 | Règles/Ollama/supervision OpenAI explicite, fallback déterministe sans transfert cloud ; tests/hybrid.test.mjs (services simulés). |
 | JP-106 | 2.9.0 | Benchmark optionnel synthétique des règles, borné, annulation et mesures RSS/latence, aucun appel réseau ; tests/pilotage.test.mjs. |
 | JP-107 | 2.9.0 | Quatre préréglages et personnalisé, suggestion CPU/RAM ajustée par benchmark, règles sans modèle ; tests/foundation.test.mjs et pilotage.test.mjs. |
+
+## Lot de développement 3.0.0-dev — non recetté
+
+[40 tickets et limites détaillés](AVANCEMENT_V3_0_DEV.md).
 
 ## À traiter ensuite
 

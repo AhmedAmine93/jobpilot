@@ -1,0 +1,30 @@
+name: JobPilot - contrôle manuel
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Exécuter également les tests et diagnostic
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  local-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Inventaire local et motifs de secrets
+        run: node scripts/inventory.mjs > inventory.json
+      - name: Vérification syntaxique
+        run: find lib public mobile scripts -name '*.mjs' -print0 | xargs -0 -n1 node --check && node --check server.mjs
+      - name: Tests seulement sur demande
+        if: inputs.tests
+        run: npm run verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inventory
+          path: inventory.json

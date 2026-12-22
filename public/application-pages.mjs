@@ -19,6 +19,7 @@ export function applicationPages({esc,action,head,panel,notice,empty,fmt}){
   const txt=(id,value,rows,max,ro=true)=>'<textarea id="'+id+'" rows="'+rows+'" maxlength="'+max+'"'+disabled(ro)+'>'+esc(value||"")+'</textarea>';
   const inp=(id,value,max,ro=true,type="text")=>'<input id="'+id+'" type="'+type+'" maxlength="'+max+'" value="'+esc(value||"")+'"'+disabled(ro)+'>';
   let html=head(s.job.title,s.job.company+" · "+s.profile.label+" · Révision "+d.revision)+'<div class="dialog-body stack"><div class="status-row">'+statePill(d)+'<span class="small">'+esc("Modifié : "+fmt(d.updatedAt))+'</span></div>';
+  if(downloadable&&!d.stale)html+=action("Exporter le dossier ZIP privé","dossier-zip","small-btn");
   if(d.stale)html+=notice("Les informations de l’offre ou du profil ont changé. Régénère avant toute nouvelle validation ou tout envoi.", "warn");
   if(d.proof)html+=notice((d.proof.state==="declared_by_candidate"?"Déclaration du candidat (non vérifiée) : ":d.proof.state==="accepted_by_provider"?"Acceptation Outlook : ":"État incertain : ")+d.proof.reference,d.state==="uncertain"?"warn":"");
   html+='<div class="details"><div class="detail"><small>Index CV (indicatif)</small><strong>'+esc(s.analysis.index)+' / 100</strong></div><div class="detail"><small>Compétences du CV reconnues</small><strong>'+esc(s.analysis.matched.join(", ")||"Aucune identifiée")+'</strong></div><div class="detail"><small>Écarts à vérifier</small><strong>'+esc(s.analysis.gaps.join(", ")||"Aucun identifié")+'</strong></div></div>';

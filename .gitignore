@@ -25,3 +25,7 @@ node_modules/
 coverage/
 .DS_Store
 Thumbs.db
+
+*.key.enc
+*.jpbak
+.jobpilot.lock

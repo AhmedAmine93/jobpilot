@@ -1,0 +1,6 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>JobPilot</title><link rel="stylesheet" href="popup.css"></head><body>
+<h1>JobPilot</h1><p>Vérifie que le portail autorise cette action. Aucun accès en arrière-plan, aucune soumission.</p>
+<label><input type="checkbox" id="consent"> Le contenu m’est accessible et cette utilisation est autorisée.</label>
+<button id="capture">Lire l'annonce affichée</button><textarea id="offer" rows="8" placeholder="Aperçu JSON modifiable"></textarea><button id="save">Exporter l'annonce JSON</button>
+<h2>Préremplissage</h2><p>Renseigne uniquement les champs de contact autorisés. Les mots de passe, questions sensibles, fichiers et cases ne sont jamais remplis.</p>
+<label>Prénom<input id="first"></label><label>Nom<input id="last"></label><label>Email professionnel / contact<input id="email" type="email"></label><label>Téléphone<input id="phone"></label><button id="preview">Détecter les champs</button><div id="fields"></div><label><input id="confirm" type="checkbox"> J'ai relu chaque valeur, j’autorise le préremplissage une fois.</label><button id="fill" disabled>Préremplir (sans soumettre)</button><p id="status" role="status"></p><script src="popup.js"></script></body></html>

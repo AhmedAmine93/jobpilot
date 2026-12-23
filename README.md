@@ -14,7 +14,7 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 ## Cahier des charges et sécurité V5
 
-[Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) : 252 tickets conservés, 50 nouveaux travaux plateforme et 10 campagnes de tests. 29 réceptions historiques ; 283 restent à recevoir. Voir [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv), [Freefall/ECC et extensions](SPEC_PLATEFORME_V5.md), [Interview Lab et Career OS](SPEC_CAREER_OS.md), [Reporting](SPEC_REPORTING_AGENT.md). Ce référentiel n'est pas une version logicielle livrée.
+[Cahier des charges V5.1 — 348 tickets](CAHIER_DES_CHARGES_V5.md) : 252 tickets conservés, 50 nouveaux travaux plateforme et 10 campagnes de tests. 36 tickets supplémentaires guetteur, pipeline, exploitation et qualification ; 29 réceptions historiques, 319 restent à recevoir. Voir [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv), [Freefall/ECC et extensions](SPEC_PLATEFORME_V5.md), [Interview Lab et Career OS](SPEC_CAREER_OS.md), [Reporting](SPEC_REPORTING_AGENT.md). Ce référentiel n'est pas une version logicielle livrée.
 
 ## Version 3.1.0-dev — qualification partielle
 
@@ -238,3 +238,10 @@ Voir [les protections, limites et règles de quarantaine](docs/SECURITE_AGENTS_M
 ### Salle des agents
 
 [Mode opératoire, objectifs, réunions et sécurité](docs/SALLE_AGENTS.md).
+
+
+### Guetteur et exploitation (incrément dev)
+
+- [Guetteur : publications, carnet et prospection contrôlée](docs/GUETTEUR.md).
+- [Runbook PM2, Redis, Docker, Grafana, Kubernetes et trajectoire cloud](docs/EXPLOITATION_CLOUD.md).
+- Le mode local Node reste disponible sans IA payante. Les manifests sont destinés à un pilote privé, pas à une exposition Internet.

@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: jobpilot
+resources:
+  - kubernetes/namespace.yaml
+  - kubernetes/workloads.yaml
+  - kubernetes/monitoring.yaml
+  - kubernetes/network-policy.yaml
+configMapGenerator:
+  - name: jobpilot-prometheus
+    files:
+      - prometheus/prometheus.yml
+      - prometheus/alerts.yml
+  - name: jobpilot-grafana-datasource
+    files: [grafana/provisioning/datasources/prometheus.yml]
+  - name: jobpilot-grafana-provider
+    files: [grafana/provisioning/dashboards/jobpilot.yml]
+  - name: jobpilot-grafana-dashboard
+    files: [grafana/dashboards/jobpilot.json]
+images:
+  - name: jobpilot-local
+    newName: jobpilot-local
+    newTag: dev

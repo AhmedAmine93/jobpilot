@@ -8,7 +8,7 @@ const now=Date.parse("2026-12-23T12:00:00Z");
 const profile={id:"p1",version:1,cv:"Support SQL PostgreSQL",candidate:{...emptyCandidate(),target:{...emptyCandidate().target,contract:"CDI"}}};
 const job={id:"j1",company:"Entreprise fictive",title:"Support SQL",description:"SQL PostgreSQL",skills:"SQL, PostgreSQL",contract:"CDI",published:"2026-12-22",health:{checkedAt:"2026-12-23T00:00:00Z",summary:"published"},availability:"Consultable",status:"À étudier"};
 test("features: données manquantes explicites, score borné, critères et offres fermées prioritaires",()=>{
- const f=featuresFor(job,profile,{clock:now});assert.equal(f.vector.length,14);assert.ok(f.confidence<100);assert.equal(f.sourceStability,100);
+ const f=featuresFor(job,profile,{clock:now});assert.equal(f.vector.length,18);assert.ok(f.confidence<100);assert.equal(f.sourceStability,100);
  assert.equal(scoreOpportunity({...job,availability:"Retirée présumée"},profile,{clock:now}).decision,"skip");
  assert.equal(scoreOpportunity({...job,contract:"CDD"},profile,{clock:now}).decision,"skip");
  assert.equal(featuresFor({...job,health:null},profile,{clock:now}).sourceStability,null);
@@ -18,9 +18,9 @@ test("features: données manquantes explicites, score borné, critères et offre
 });
 test("modèle local: données insuffisantes, validation temporelle et signal synthétique",()=>{
  assert.equal(fitModel([]).usable,false);
- const rows=Array.from({length:80},(_,i)=>({label:i%2,vector:Array(14).fill(i%2)}));
+ const rows=Array.from({length:80},(_,i)=>({label:i%2,vector:Array(18).fill(i%2)}));
  const model=fitModel(rows);assert.equal(model.usable,true);assert.ok(model.brier<model.baseline);
- assert.equal(fitModel(rows.map(r=>({...r,vector:Array(14).fill(0.5)}))).usable,false);
+ assert.equal(fitModel(rows.map(r=>({...r,vector:Array(18).fill(0.5)}))).usable,false);
 });
 test("feedback: dépôt confirmé, révision, isolation profils, retrait et absence de reconstruction",()=>{
  const db=new DatabaseSync(":memory:");const r=predictiveRepository(db,{clock:()=>now});const prediction=r.score(job,profile);

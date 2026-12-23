@@ -38,3 +38,9 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-096 | 1 | G0 | P0 | Export, correction, suppression et validation du profil | Aucune fuite entre profils ; export privé, suppression et intégrité des relations testées | — | Code livré — à recetter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-321 (P1) — Candidature spontanée contextualisée : Brouillon lié au profil et aux preuves, version CV exacte, revue humaine. État : Ouvert — à implémenter.
+- JP-330 (P0) — Décision candidatant et justification : Score compatible avec politique candidat; motifs, seuils, abstention et validation avant acte externe. État : Ouvert — à implémenter.

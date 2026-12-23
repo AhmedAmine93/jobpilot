@@ -27,3 +27,11 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-262 | 3 | G2; C/L/AG/AJ | P0 | Protection d'une candidature risquée | Suspendre dossier signalé selon politique, expliquer à l'utilisateur, confirmer résolution ; blocage des transmissions de données sensibles ; ni contact ni enquête intrusive. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-313 (P0) — Collecte navigateur des publications publiques : Adaptateurs par plateforme, recherche de publications et pages carrières; respect accès autorisé, arrêt sur CAPTCHA/login et limites; aucune extraction privée. État : Ouvert — à implémenter.
+- JP-314 (P1) — Détection des offres déguisées : Classifier les publications, garder preuve et provenance, dédoublonner, gérer ambiguïté et contenu obsolète. État : Ouvert — à recetter.
+- JP-315 (P1) — Veille des cabinets et chasseurs : Explorer sources publiques autorisées; identifier organisation et rôle professionnel sans enrichissement de données privées. État : Ouvert — à implémenter.
+- JP-316 (P1) — RSS/Atom et planification : Collecter flux opt-in avec plafonds, DNS public épinglé, pas de redirection ni DTD; pause, journal et reprise. État : Ouvert — à recetter.

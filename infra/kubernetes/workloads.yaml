@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jobpilot-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jobpilot
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: jobpilot}}
+  template:
+    metadata: {labels: {app: jobpilot}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: jobpilot
+          image: jobpilot-local:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: JOBPILOT_CONTAINER, value: "1"}
+            - {name: JOBPILOT_BIND, value: "0.0.0.0"}
+            - {name: JOBPILOT_DATA, value: /data}
+            - {name: JOBPILOT_METRICS, value: "1"}
+            - {name: JOBPILOT_METRICS_BIND, value: "0.0.0.0"}
+            - {name: JOBPILOT_REDIS_URL, value: "redis://redis:6379"}
+            - {name: JOBPILOT_REDIS_PASSWORD_FILE, value: /run/secrets/redis/password}
+          ports: [{name: http, containerPort: 4375}, {name: metrics, containerPort: 9464}]
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 768Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          readinessProbe:
+            exec: {command: ["node","-e","fetch('http://127.0.0.1:4375/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]}
+            periodSeconds: 10
+          livenessProbe:
+            exec: {command: ["node","-e","fetch('http://127.0.0.1:4375/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: redis-password, mountPath: /run/secrets/redis, readOnly: true}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: jobpilot-data}}
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+        - {name: redis-password, secret: {secretName: jobpilot-redis}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: jobpilot}
+spec:
+  type: ClusterIP
+  selector: {app: jobpilot}
+  ports: [{name: http, port: 4375, targetPort: http}, {name: metrics, port: 9464, targetPort: metrics}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          command: ["sh","-c","exec redis-server --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru --requirepass \"$(cat /run/secrets/redis/password)\""]
+          ports: [{name: redis, containerPort: 6379}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 128Mi}}
+          volumeMounts: [{name: password, mountPath: /run/secrets/redis, readOnly: true}]
+      volumes: [{name: password, secret: {secretName: jobpilot-redis}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis}
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379, targetPort: redis}]

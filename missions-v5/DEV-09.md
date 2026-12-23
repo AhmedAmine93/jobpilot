@@ -24,3 +24,10 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-232 | 4 | G3; F/G/AH | P1 | Bilan de carrière périodique optionnel | Rapport de progrès, compétences, entretiens, actions en cours et recommandations ; périodicité choisie, possibilité d'arrêt, aucun envoi à un employeur. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-319 (P1) — Carnet professionnel par profil : Source vérifiable, entreprise, poste, canal, date, confiance, dédoublonnage; édition/export/purge. État : Ouvert — à recetter.
+- JP-320 (P0) — Opposition et limitation de contact : Vérification, blocage durable, révocation, plafonds par profil et canal, pas de réessai incertain. État : Ouvert — à recetter.
+- JP-323 (P1) — Messagerie sociale et téléphone : Brouillons et canal manuel par défaut; intégration officielle seulement si permise, approbation par contact, aucune automatisation de masse. État : Ouvert — à implémenter.

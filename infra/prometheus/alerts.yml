@@ -1,0 +1,21 @@
+groups:
+  - name: jobpilot
+    rules:
+      - alert: JobPilotMetricsUnavailable
+        expr: up{job="jobpilot"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "JobPilot ne répond plus aux collectes"
+      - alert: JobPilotRedisUnavailable
+        expr: jobpilot_redis_enabled == 1 and jobpilot_redis_reachable == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Redis indisponible : télémétrie dégradée"
+      - alert: JobPilotQueueBacklog
+        expr: jobpilot_queue_tasks{state="queued"} > 20
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "File de tâches chargée"

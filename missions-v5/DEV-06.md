@@ -45,3 +45,8 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-197 | 2 | G1; AC/M/F | P0 | Contrat de périmètre obligatoire pour chaque agent | Rôle, intentions permises, sources, outils, lecture/écriture, contexte, quota, refus hors sujet et routage proposé ; validation déterministe avant et après LLM, refus ambigu par défaut, aucun contournement par appel inter-agent. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-325 (P1) — Guetteur dans app mobile et messagerie : Prévisualisation, validation, opposition, notification et suivi depuis Android/iOS et bureau. État : Ouvert — à implémenter.

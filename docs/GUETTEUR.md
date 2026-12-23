@@ -1,0 +1,21 @@
+# Guetteur : veille publique et prospection
+
+Le guetteur est un agent métier borné, distinct du Hunter et du candidatant. Il ne dispose ni du CV complet ni de jetons d'envoi ni de shell. Il reçoit des sources publiques autorisées et des critères renseignés dans le profil actif.
+
+## Parcours disponible sur dev
+
+1. Dans **Guetteur**, définir les mots-clés et la zone ; ouvrir les liens de recherche de publications (LinkedIn et autres sources proposées). Capturer une publication publique après vérification. La navigation native des réseaux sociaux reste manuelle. Pour les sites offrant un flux RSS/Atom autorisé, ajouter le flux et activer sa collecte facultative (5 flux, 20 éléments maximum par collecte et source, fréquence limitée à six heures).
+2. Lancer le guetteur. L'analyse locale distingue les pistes, les contenus à vérifier et les contenus isolés. Une piste déclenche un événement transmis à la salle des agents. L'analyste peut exploiter l'offre après qualification explicite du titre, de l'entreprise et du contenu. Aucun post n'est automatiquement considéré comme offre confirmée.
+3. Enregistrer un canal professionnel vérifié (email unique, téléphone public professionnel, lien de profil professionnel), son entreprise, sa source et sa fonction. L'utilisateur atteste la provenance ; le produit ne vérifie pas indépendamment l'identité. Le carnet est cloisonné par profil, les contenus sensibles sont scellés dans le coffre local. Ne pas importer de numéros personnels.
+4. Préparer une candidature spontanée, relire et valider individuellement l'envoi depuis un compte mail autorisé. Le fournisseur confirme l'acceptation, non la livraison. Un envoi incertain n'est jamais relancé automatiquement. Pour les réseaux et appels, copier le brouillon et effectuer le contact soi-même ; déclarer le contact et son résultat. Aucun envoi automatique de SMS, appel ou message social n'est livré.
+5. Les limites actuelles sont trois contacts sur 24 h par profil, sept jours entre contacts du même canal, revérification après 90 jours, opposition bloquante. Les limites ne constituent pas une autorisation de prospecter. Respecter les règles d’accès et le refus du contact ; limiter les données au nécessaire.
+
+## Pipeline prédictif
+
+Publication importée → contrôle provenance / contenu → piste à qualifier → offre normalisée → analyse CV et compatibilité → dossier de candidature → score explicable → décision du candidatant dans sa politique → autorisation humaine → résultat observé.
+
+Le vecteur de caractéristiques V2 passe de 14 à 18 champs. Il ajoute la disponibilité d'un canal professionnel vérifié (6 % du score heuristique) et un historique agrégé de réponses pour l’entreprise (5 %, au moins cinq observations sur 90 jours), ainsi que les indicateurs de présence associés. Aucun nom, email, téléphone ni caractéristique personnelle du recruteur dans le modèle. Valeurs manquantes distinctes d'un refus ; pas de déduction sur la personnalité, l'origine ou la vie privée. Les anciens vecteurs V1 sont conservés sans mélanger leur apprentissage au V2 : démarrage à froid et recalibration nécessaires. Un score n'est pas une probabilité validée d'embauche.
+
+## Restant à réaliser et recetter
+
+Adaptateurs navigateur publics site par site (sans contournement de CAPTCHA, sans cookies récupérés), collecte et rapprochement assistés de recruteurs, routage automatique des dossiers qualifiés vers analyste et candidatant, mobile natif, suivi des retours mail relié aux contacts, intégrations de messagerie officielle et consentement, rétention/purge configurable, simulation de campagne et évaluation ML temporelle. Voir les tickets JP-313 à JP-348 dans le cahier consolidé. Recette sur fixtures uniquement avant tout test avec comptes dédiés autorisés.

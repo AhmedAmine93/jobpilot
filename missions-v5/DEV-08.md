@@ -24,3 +24,10 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-222 | 3 | G2; L/Q/G | P1 | Agent Formateur — parcours personnalisés | Leçons, TP, quiz, révision, projets et suivi des certifications ; sources et prérequis, gratuit/payant distingués, pas d'achat ni inscription sans accord ; pédagogie adaptée au niveau. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-327 (P1) — Signaux professionnels agrégés : Disponibilité canal, résultats observés entreprise, minimum échantillon, récence et inconnues; pas de scoring de personne. État : Ouvert — à recetter.
+- JP-328 (P0) — Training et validation temporelle : Split par temps et entreprise, pas de fuite des résultats, baseline, calibration, métriques et échantillon minimum. État : Ouvert — à implémenter.
+- JP-329 (P1) — Monitoring dérive et registre des modèles : Versions, distributions, qualité/calibration, métriques par famille de poste, rollback et aucun apprentissage croisé implicite. État : Ouvert — à implémenter.

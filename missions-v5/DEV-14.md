@@ -32,3 +32,12 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-297 | 0 | G0 pour audit ; G1 avant activation hooks | P0 | AgentShield et sécurité de configuration | Scanner config agents, hooks, prompts, MCP et secrets en labo avec version vérifiée ; revue manuelle et tests négatifs ; aucun envoi de dépôt/données à un tiers sans accord. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-332 (P1) — PM2 et profils de déploiement : Fork unique, restart/backoff, logs expurgés, arrêt gracieux, PC faible sans conteneur. État : Ouvert — à recetter.
+- JP-334 (P1) — Docker Compose privé : Images nonroot, réseau privé, secrets hors Git, volumes persistants, santé, smoke test. État : Ouvert — à recetter.
+- JP-335 (P0) — Kubernetes privé : Kustomize, sondes, ressources, restriction réseau, secrets externes, 1 instance SQLite, test rollout et reprise. État : Ouvert — à recetter.
+- JP-336 (P1) — Prometheus Grafana alertes : Métriques sans données personnelles, dashboard, alertes raccordées et vérifiées, tests seuils et rétention. État : Ouvert — à implémenter.
+- JP-337 (P0) — CI/CD infrastructure : Validation manifests, build, smoke, scans image, SBOM, signatures, staging et approbation release. État : Ouvert — à implémenter.

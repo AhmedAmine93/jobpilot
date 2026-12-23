@@ -1,12 +1,14 @@
-# JobPilot — Cahier des charges V5 : produit, cybersécurité et qualification
+# JobPilot — Cahier des charges V5.1 : produit, cybersécurité, données et exploitation
 
-**23 décembre 2026 · Branche dev · Référentiel cible V5 (pas une version logicielle livrée)**
+**23 décembre 2026 · Branche dev · Référentiel cible V5.1 (pas une version logicielle livrée)**
 
 Ce document remplace le [cahier des charges V4 à 252 tickets](CAHIER_DES_CHARGES_V4.md) comme référence du backlog, sans supprimer les preuves historiques. Voir [plan de répartition local](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv) et [intégrations Freefall/ECC](SPEC_PLATEFORME_V5.md). Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées ; V5 ajoute 50 travaux Studio, workflows, simulation, services, Freefall, ECC et 10 campagnes de qualification. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
 
+V5.1 conserve JP-001 à JP-312 et ajoute 36 tickets JP-313 à JP-348 (30 travaux et 6 campagnes), en annexe ci-dessous. Les nouveaux incréments ne sont pas déclarés reçus.
+
 ## 1. Objet et périmètre
 
-JobPilot est un assistant personnel de recherche d'emploi pour Windows, macOS et Linux, complété par Android et iOS. Toute personne doit pouvoir l'installer sur son propre PC, configurer ses objectifs et décider des autorisations, sans abonnement IA obligatoire. La cible initiale n'est pas un SaaS multi-tenant ; les profils et comptes locaux sont isolés, et les workers multi-PC constituent une option. Un service hébergé nécessitera une étude distincte.
+JobPilot est un assistant personnel de recherche d'emploi pour Windows, macOS et Linux, complété par Android et iOS. Toute personne doit pouvoir l'installer sur son propre PC, configurer ses objectifs et décider des autorisations, sans abonnement IA obligatoire. La cible initiale n'est pas un SaaS multi-tenant ; les profils et comptes locaux sont isolés, et les workers multi-PC constituent une option. Un pilote privé conteneurisé est prévu ; le service cloud multi-tenant reste conditionné aux portes de sécurité et de qualification.
 
 | Fonction | Exigence cible |
 |---|---|
@@ -46,9 +48,11 @@ Dernière version historiquement reçue en local : **2.9.0**, avec **137 tests a
 | Nouvelles campagnes qualification carrière | 10 |
 | Nouveaux travaux plateforme V5 et intégrations | 50 |
 | Nouvelles campagnes qualification V5 | 10 |
-| **Total** | **312** |
+| Nouveaux travaux guetteur, prospection, données et exploitation V5.1 | 30 |
+| Nouvelles campagnes V5.1 | 6 |
+| **Total** | **348** |
 
-**283 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
+**319 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
 
 ## 3. Architecture cible et frontières de confiance
 
@@ -735,3 +739,69 @@ Les nouvelles extensions V5 suivent les prérequis de sécurité, contrats, rece
 ## 10. Documents associés
 
 [Plan agents locaux](PLAN_AGENTS_LOCAUX_V5.md) · [Backlog CSV](BACKLOG_V5.csv) · [Plateforme V5](SPEC_PLATEFORME_V5.md) · [README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](SPEC_CAREER_OS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)
+
+
+## Annexe V5.1 — Guetteur, pipeline et exploitation cloud
+
+Le guetteur est un rôle séparé : il collecte des sources publiques autorisées, qualifie des pistes et transmet les offres à l'analyste. Le candidatant est seul habilité à préparer les actes externes sous contrôle déterministe et validation de l'utilisateur. Les signaux de recrutement alimentent le pipeline agrégé par entreprise, jamais un score personnel du recruteur. Les données réelles sont hors Git. Voir [Guetteur](docs/GUETTEUR.md), [exploitation/cloud](docs/EXPLOITATION_CLOUD.md), [pipeline](PREDICTIVE_PIPELINE.md), [sécurité agents](docs/SECURITE_AGENTS_MAIL.md) et [salle des agents](docs/SALLE_AGENTS.md). Les exigences ci-dessous complètent les lots existants ; les statuts sont documentaires, non des fermetures GitHub.
+
+### Lot BC — Guetteur et sources publiques
+
+| ID | Priorité | Travail / campagne | Critère de réception | Responsable | État |
+|---|---|---|---|---|---|
+| JP-313 | P0 | Collecte navigateur des publications publiques | Adaptateurs par plateforme, recherche de publications et pages carrières; respect accès autorisé, arrêt sur CAPTCHA/login et limites; aucune extraction privée. | DEV-03 | Ouvert — à implémenter |
+| JP-314 | P1 | Détection des offres déguisées | Classifier les publications, garder preuve et provenance, dédoublonner, gérer ambiguïté et contenu obsolète. | DEV-03 | Ouvert — à recetter |
+| JP-315 | P1 | Veille des cabinets et chasseurs | Explorer sources publiques autorisées; identifier organisation et rôle professionnel sans enrichissement de données privées. | DEV-03 | Ouvert — à implémenter |
+| JP-316 | P1 | RSS/Atom et planification | Collecter flux opt-in avec plafonds, DNS public épinglé, pas de redirection ni DTD; pause, journal et reprise. | DEV-03 | Ouvert — à recetter |
+| JP-317 | P0 | Handoff guetteur vers analyste | Événement durable, qualification explicite avant offre normalisée, idempotence, file et notification analyste. | DEV-01 | Ouvert — à recetter |
+| JP-318 | P0 | Confinement du guetteur | Entrées non fiables, injection visible/cachée, SSRF, capability limitée à la veille; pas de CV, coffre, shell ni outils d'envoi. | DEV-02 | Ouvert — à recetter |
+
+### Lot BD — Carnet de recruteurs et prospection
+
+| ID | Priorité | Travail / campagne | Critère de réception | Responsable | État |
+|---|---|---|---|---|---|
+| JP-319 | P1 | Carnet professionnel par profil | Source vérifiable, entreprise, poste, canal, date, confiance, dédoublonnage; édition/export/purge. | DEV-09 | Ouvert — à recetter |
+| JP-320 | P0 | Opposition et limitation de contact | Vérification, blocage durable, révocation, plafonds par profil et canal, pas de réessai incertain. | DEV-09 | Ouvert — à recetter |
+| JP-321 | P1 | Candidature spontanée contextualisée | Brouillon lié au profil et aux preuves, version CV exacte, revue humaine. | DEV-04 | Ouvert — à implémenter |
+| JP-322 | P0 | Envoi mail approuvé | Gmail/Outlook/SMTP, intention expirable, preuve d'acceptation, idempotence, refus hors profil. | DEV-05 | Ouvert — à recetter |
+| JP-323 | P1 | Messagerie sociale et téléphone | Brouillons et canal manuel par défaut; intégration officielle seulement si permise, approbation par contact, aucune automatisation de masse. | DEV-09 | Ouvert — à implémenter |
+| JP-324 | P1 | Rapprochement des réponses | Correspondance vérifiée avec contact et dossier, réponse/refus/absence distincts, correction humaine. | DEV-05 | Ouvert — à implémenter |
+| JP-325 | P1 | Guetteur dans app mobile et messagerie | Prévisualisation, validation, opposition, notification et suivi depuis Android/iOS et bureau. | DEV-06 | Ouvert — à implémenter |
+
+### Lot BE — Data engineering et prédiction
+
+| ID | Priorité | Travail / campagne | Critère de réception | Responsable | État |
+|---|---|---|---|---|---|
+| JP-326 | P0 | Contrat de données versionné | Événements et features datés, schémas validés, lineage, déduplication et séparation données personnelles/features. | DEV-01 | Ouvert — à recetter |
+| JP-327 | P1 | Signaux professionnels agrégés | Disponibilité canal, résultats observés entreprise, minimum échantillon, récence et inconnues; pas de scoring de personne. | DEV-08 | Ouvert — à recetter |
+| JP-328 | P0 | Training et validation temporelle | Split par temps et entreprise, pas de fuite des résultats, baseline, calibration, métriques et échantillon minimum. | DEV-08 | Ouvert — à implémenter |
+| JP-329 | P1 | Monitoring dérive et registre des modèles | Versions, distributions, qualité/calibration, métriques par famille de poste, rollback et aucun apprentissage croisé implicite. | DEV-08 | Ouvert — à implémenter |
+| JP-330 | P0 | Décision candidatant et justification | Score compatible avec politique candidat; motifs, seuils, abstention et validation avant acte externe. | DEV-04 | Ouvert — à implémenter |
+| JP-331 | P0 | Gouvernance des données du pipeline | Rétention, cloisonnement, purge, provenance, minimisation et audit; invalidation des agrégats dérivés à suppression. | DEV-02 | Ouvert — à recetter |
+
+### Lot BF — Infrastructure et exploitation
+
+| ID | Priorité | Travail / campagne | Critère de réception | Responsable | État |
+|---|---|---|---|---|---|
+| JP-332 | P1 | PM2 et profils de déploiement | Fork unique, restart/backoff, logs expurgés, arrêt gracieux, PC faible sans conteneur. | DEV-14 | Ouvert — à recetter |
+| JP-333 | P0 | Redis et évolution du broker | Heartbeat facultatif, panne sans perte; future outbox/file durable, ack, DLQ et idempotence; Redis pas source actuelle. | DEV-01 | Ouvert — à recetter |
+| JP-334 | P1 | Docker Compose privé | Images nonroot, réseau privé, secrets hors Git, volumes persistants, santé, smoke test. | DEV-14 | Ouvert — à recetter |
+| JP-335 | P0 | Kubernetes privé | Kustomize, sondes, ressources, restriction réseau, secrets externes, 1 instance SQLite, test rollout et reprise. | DEV-14 | Ouvert — à recetter |
+| JP-336 | P1 | Prometheus Grafana alertes | Métriques sans données personnelles, dashboard, alertes raccordées et vérifiées, tests seuils et rétention. | DEV-14 | Ouvert — à implémenter |
+| JP-337 | P0 | CI/CD infrastructure | Validation manifests, build, smoke, scans image, SBOM, signatures, staging et approbation release. | DEV-14 | Ouvert — à implémenter |
+| JP-338 | P0 | Architecture cloud multi-tenant | IAM/MFA, TLS, réseau privé, PostgreSQL, RLS, stockage objet, worker sandbox, secret manager, IaC, HA; aucun cloud public avant qualification. | DEV-01 | Ouvert — à recetter |
+| JP-339 | P1 | Console support et incidents | Santé, pause, reprise, incidents, journaux expurgés; droits distincts et paramètres centralisés. | DEV-10 | Ouvert — à implémenter |
+| JP-340 | P1 | Configuration complète et diagnostic | Quotas, agents, modèles, matériel, horaires, seuils, comptes, notifications, validation/reprise, historique des changements. | DEV-10 | Ouvert — à implémenter |
+| JP-341 | P0 | Sauvegarde et reprise sinistre | RPO/RTO, backup chiffré, restauration testée, contrôle des droits et réversibilité. | DEV-02 | Ouvert — à implémenter |
+| JP-342 | P1 | Support utilisateur et exploitation | Runbooks, diagnostic exportable expurgé, escalade, SLO et gestion d'incident jusqu'à résolution. | DEV-10 | Ouvert — à implémenter |
+
+### Lot BG — Qualification indépendante
+
+| ID | Priorité | Travail / campagne | Critère de réception | Responsable | État |
+|---|---|---|---|---|---|
+| JP-343 | P0 | Tests guetteur hostile | Fixtures injection, HTML dissimulé, DNS/SSRF, flux XML hostile, interprofil et scopes; aucune sortie hors autorisation. | QA-01 | Ouvert — non exécuté |
+| JP-344 | P0 | Recette prospection et mobile | Piste vers candidature, consentement, opposition, limites, mail simulé, incertain, mobile et reprise; aucun envoi réel sans compte dédié. | QA-02 | Ouvert — non exécuté |
+| JP-345 | P0 | Recette prédictive | Tests données manquantes, version, fuite temporelle, dérive, décision, agrégation et isolation. | QA-02 | Ouvert — non exécuté |
+| JP-346 | P0 | Recette Docker PM2 K8s | Build et déploiement privé, sondes, panne Redis, restart, volumes, network policies et budgets sur environnements réels. | QA-03 | Ouvert — non exécuté |
+| JP-347 | P0 | Recette cloud et sécurité support | IAM/RBAC, TLS, réseau, accès tenant, coffre, actions destructives, scans, sauvegarde/restauration. | QA-01 | Ouvert — non exécuté |
+| JP-348 | P0 | Qualification production et DR | Staging, charge, disponibilité, RPO/RTO, rollback, incident, revue et approbation propriétaire; aucun go-live implicite. | QA-03 | Ouvert — non exécuté |

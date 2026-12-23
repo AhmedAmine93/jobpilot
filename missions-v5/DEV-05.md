@@ -22,3 +22,9 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-048 | 2 | G1 | P1 | Dashboard de conversion, délais, motifs déclarés et tendances | Mesures par canal/profil, effectifs et limites statistiques visibles | — | Reçu local |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-322 (P0) — Envoi mail approuvé : Gmail/Outlook/SMTP, intention expirable, preuve d'acceptation, idempotence, refus hors profil. État : Ouvert — à recetter.
+- JP-324 (P1) — Rapprochement des réponses : Correspondance vérifiée avec contact et dossier, réponse/refus/absence distincts, correction humaine. État : Ouvert — à implémenter.

@@ -40,3 +40,10 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-257 | 2 | G1; A/N | P1 | Agent Veille technologique | Veille compétences/outils à partir de sources autorisées et datées, comparaisons par métier, signaler obsolescence et limites ; aucune installation ni achat. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-339 (P1) — Console support et incidents : Santé, pause, reprise, incidents, journaux expurgés; droits distincts et paramètres centralisés. État : Ouvert — à implémenter.
+- JP-340 (P1) — Configuration complète et diagnostic : Quotas, agents, modèles, matériel, horaires, seuils, comptes, notifications, validation/reprise, historique des changements. État : Ouvert — à implémenter.
+- JP-342 (P1) — Support utilisateur et exploitation : Runbooks, diagnostic exportable expurgé, escalade, SLO et gestion d'incident jusqu'à résolution. État : Ouvert — à implémenter.

@@ -52,3 +52,10 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-152 | 1 | G0 | P1 | Revues et réévaluation périodiques | Revoir frontières, modules, nouveaux portails et permissions à chaque évolution ; tests négatifs sur les régressions et procédure de retrait d'un connecteur compromis. | JP-179, JP-182 | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-318 (P0) — Confinement du guetteur : Entrées non fiables, injection visible/cachée, SSRF, capability limitée à la veille; pas de CV, coffre, shell ni outils d'envoi. État : Ouvert — à recetter.
+- JP-331 (P0) — Gouvernance des données du pipeline : Rétention, cloisonnement, purge, provenance, minimisation et audit; invalidation des agrégats dérivés à suppression. État : Ouvert — à recetter.
+- JP-341 (P0) — Sauvegarde et reprise sinistre : RPO/RTO, backup chiffré, restauration testée, contrôle des droits et réversibilité. État : Ouvert — à implémenter.

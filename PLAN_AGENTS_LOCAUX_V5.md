@@ -117,3 +117,24 @@ Commandes existantes dans package.json (v3.1-dev) : `npm test`, `npm run doctor`
 ## 8. Ressources et cadence
 
 Moteur local partagé avec contextes isolés et budgets ; commencer avec 2 ou 3 agents développeurs simultanés (proposition à mesurer, pas garantie), augmenter si RAM libre/VRAM/CPU et latence le permettent. Limiter les contextes au fichier, au contrat et au ticket ; Graphify si index au bon SHA, Context7 si disponible pour docs, ECC uniquement après revue. Graphify vu lors de cette rédaction : index au SHA a1e5d3d, différent du HEAD de départ ; ne pas l'utiliser comme preuve de contenu actuel. Les résultats d'indexation peuvent vieillir ; lire les fichiers actuels ciblés. Ne jamais donner du contexte personnel aux outils de développement. Au changement de tâche, persister résumé technique et diff, non conversations privées.
+
+
+## 9. Extension V5.1 — 36 tickets supplémentaires
+
+Les affectations historiques ci-dessus restent valides (312 tickets). Extension : 348 tickets au total, 319 à recevoir. Les lots BC à BG utilisent les mêmes portes et règles. Priorités : sécuriser les contrats guetteur/analyste/candidatant et les données, puis la collecte, la prospection et les features, enfin l'exploitation et la recette indépendante. Aucun déploiement cloud public ni envoi réel dans les tests.
+
+| Responsable | Nouveaux tickets |
+|---|---|
+| DEV-01 | JP-317, JP-326, JP-333, JP-338 |
+| DEV-02 | JP-318, JP-331, JP-341 |
+| DEV-03 | JP-313, JP-314, JP-315, JP-316 |
+| DEV-04 | JP-321, JP-330 |
+| DEV-05 | JP-322, JP-324 |
+| DEV-06 | JP-325 |
+| DEV-08 | JP-327, JP-328, JP-329 |
+| DEV-09 | JP-319, JP-320, JP-323 |
+| DEV-10 | JP-339, JP-340, JP-342 |
+| DEV-14 | JP-332, JP-334, JP-335, JP-336, JP-337 |
+| QA-01 | JP-343, JP-347 |
+| QA-02 | JP-344, JP-345 |
+| QA-03 | JP-346, JP-348 |

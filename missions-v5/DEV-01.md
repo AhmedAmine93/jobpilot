@@ -40,3 +40,11 @@ Commencer par les prérequis et les P0 de la première vague disponible. Les sta
 | JP-302 | 0 | G0 ; G1-G5 pour gates ultérieurs | P1 | Documentation maintenable et résultats de recette | Fiches techniques, ADR, guide opération, inventaire dépendances et matrice OS ; chaque résultat avec SHA, version, date, commande et statut réel. | — | Ouvert — à implémenter |
 
 Remettre une fiche de preuve par JP et une PR ciblée vers dev après revue. Si module ou environnement indisponible : documenter le blocage, sans fausse réception.
+
+
+## Extension V5.1
+
+- JP-317 (P0) — Handoff guetteur vers analyste : Événement durable, qualification explicite avant offre normalisée, idempotence, file et notification analyste. État : Ouvert — à recetter.
+- JP-326 (P0) — Contrat de données versionné : Événements et features datés, schémas validés, lineage, déduplication et séparation données personnelles/features. État : Ouvert — à recetter.
+- JP-333 (P0) — Redis et évolution du broker : Heartbeat facultatif, panne sans perte; future outbox/file durable, ack, DLQ et idempotence; Redis pas source actuelle. État : Ouvert — à recetter.
+- JP-338 (P0) — Architecture cloud multi-tenant : IAM/MFA, TLS, réseau privé, PostgreSQL, RLS, stockage objet, worker sandbox, secret manager, IaC, HA; aucun cloud public avant qualification. État : Ouvert — à recetter.

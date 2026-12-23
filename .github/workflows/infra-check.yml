@@ -1,0 +1,36 @@
+name: Infrastructure - validation privée
+on:
+  pull_request:
+    branches: [dev, main]
+    paths: [Dockerfile, .dockerignore, compose.yaml, infra/**, server.mjs, lib/**, scripts/init-ops-secrets.mjs, .github/workflows/infra-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Validate Compose and Kubernetes rendering
+        run: |
+          node scripts/init-ops-secrets.mjs
+          docker compose config -q
+          kubectl kustomize infra > /tmp/jobpilot-k8s.yaml
+      - name: Smoke test local containers and metrics
+        run: |
+          set -euo pipefail
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4375/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4375/healthz >/dev/null
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          docker compose exec -T jobpilot node -e "fetch('http://127.0.0.1:9464/metrics').then(async r=>{if(!r.ok||!(await r.text()).includes('jobpilot_queue_tasks'))process.exit(1)}).catch(()=>process.exit(1))"

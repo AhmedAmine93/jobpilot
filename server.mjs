@@ -1,3 +1,5 @@
+import {opsRuntime} from "./lib/ops-runtime.mjs";
+import {recruiterWatch,discoveryLinks} from "./lib/recruiter-watch.mjs";
 import {controlRoom} from "./lib/control-room.mjs";
 import {secureMail,secureStoredMail,agentMailView,safeMailMatches,inspectMailBody} from "./lib/mail-security.mjs";
 import {dispatchScopedMessage,validateAgentRequest} from "./lib/agent-scope.mjs";
@@ -64,6 +66,7 @@ const VERSION=JSON.parse(fs.readFileSync(path.join(ROOT,"package.json"),"utf8"))
 const DEMO=process.argv.includes("--demo");
 const DATA=DEMO?fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-demo-")):process.env.JOBPILOT_DATA||path.join(ROOT,"runtime");
 const PORT=Number(process.env.PORT||(DEMO?4380:4375));
+const BIND=process.env.JOBPILOT_BIND||"localhost";if(!["localhost","127.0.0.1","0.0.0.0"].includes(BIND)||BIND==="0.0.0.0"&&process.env.JOBPILOT_CONTAINER!=="1")throw Error("Écoute locale ou conteneur privé explicite requise.");
 let demoDb=null;
 if(DEMO){
  // Never inherit a mobile listener or push configuration from the normal instance.
@@ -186,7 +189,8 @@ async function graph(endpoint,opts={}){
 }
 const mailById=id=>{if(profiles.active().id!=="principal"||typeof id!=="string"||id.length>500)return null;const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(id);return row?secureStoredMail(JSON.parse(row.payload)):null;};
 const workspace=workspaceTools(db,{profiles,activity,allJobs,mailById,jobById});
-const predictive=predictiveRepository(db);
+const watcher=recruiterWatch(db,{seal,unseal,activity,importOffer:importJobs,accounts,profile:profiles.requireProfile,external:!DEMO});
+const predictive=predictiveRepository(db,{recruiterFeatures:watcher.features});
 const privacy=privacyRepository(db,{profiles,get,set,activity});
 const workspaceTimer=setInterval(()=>{try{workspace.reminders();}catch{}},60000);workspaceTimer.unref();
 const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(m.id,JSON.stringify(secureStoredMail(m)));
@@ -313,7 +317,7 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai"),
   for(const m of messages.filter(m=>m.category==="Alerte d’offres"))for(const url of offerLinks(m.preview))links.add(url);
   return {messages:messages.length,relevant:relevant.length,unlinked:relevant.filter(m=>!m.linkedJob&&m.category!=="Alerte d’offres").length,alertLinks:links.size,quarantined:messages.filter(m=>m.security.state==="quarantine").length};
  }
- const agents=agentEngine(db,{inference,activity,onHandoffs:(profile,role)=>{try{return room.consume(profile,role);}catch{console.warn("Salle agents : réception des transmissions indisponible.");return 0;}},mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
+ const agents=agentEngine(db,{inference,activity,scanPublications:async trigger=>{const p=profiles.active().id,r=await watcher.collect(p,trigger==="planifié");return {...r,...watcher.scan(p)};},onHandoffs:(profile,role)=>{try{return room.consume(profile,role);}catch{console.warn("Salle agents : réception des transmissions indisponible.");return 0;}},mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
  const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
@@ -331,6 +335,7 @@ const applications=applicationRepository(db,{predictive,jobById,allJobs,requireP
 const taskScope=()=>({profileId:profiles.active().id,profileVersion:profiles.active().version});
 const queue=taskQueue(db,{snapshot:taskScope,current:taskScope,resource:resources.pressure,run:(role,input,trigger)=>role==="availability"?runAvailabilityCycle():agents.run(role,input,trigger),busy:()=>agents.busy()||watchBusy||healthBusy,activity});
 const room=controlRoom(db,{queue});
+const opsRuntimeService=opsRuntime(db,{dataDir:DATA});const stopOps=opsRuntimeService.start();
 room.materialize(profiles.active().id);
 const roomTimer=setInterval(()=>{try{room.materialize(profiles.active().id);}catch{}},3000);roomTimer.unref();
 
@@ -342,6 +347,7 @@ const agentTimer=setInterval(()=>{
   try{queue.enqueue("hunter",{presetId:next.id},"scheduled");}catch{}
  }
  if(agents.due())try{queue.enqueue("daily",{},"scheduled");}catch{}
+ if(watcher.due(profiles.active().id)&&!queue.hasActive("watcher"))try{queue.enqueue("watcher",{},"scheduled");}catch{}
  if(availabilityMonitor.status().enabled&&!watchBusy&&!healthBusy&&!queue.hasActive("availability")&&availabilityMonitor.plan(allJobs(),availabilityConfig()).length)try{queue.enqueue("availability",{},"scheduled");}catch{}
 },60000);agentTimer.unref();
 async function aiText(job,mode,profile){
@@ -429,6 +435,9 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(p==="/api/workers/revoke"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.revoke(profiles.active().id,b.id,b));}
   if(p==="/api/workers/tasks"&&req.method==="POST"){if(DEMO||!companion?.status().enabled)fail("Active d’abord le canal HTTPS privé sur le PC hôte.",403);const b=await body(req),p=profiles.active();if(b.profileId!==p.id)fail("Le profil actif a changé : actualise les workers.",409);return response(res,201,workers.enqueue(p.id,b));}
   if(p==="/api/workers/cancel"&&req.method==="POST"){const b=await body(req);return response(res,200,workers.cancel(profiles.active().id,b.id,b));}
+  if(p==="/healthz"&&req.method==="GET"){db.prepare("SELECT 1").get();return response(res,200,{ok:true});}
+  if(p==="/api/ops"&&req.method==="GET")return response(res,200,opsRuntimeService.summary());
+  if(p==="/api/ops/incidents"&&req.method==="POST")return response(res,200,opsRuntimeService.action(await body(req)));
   if(p==="/api/diagnostics"&&req.method==="GET")return response(res,200,await diagnostics());
   // Career workshop: all operations local, explicit writes and bounded previews.
   if(p==="/api/workshop"&&req.method==="GET"){const q=profiles.active();return response(res,200,{profileId:q.id,profileVersion:q.version,sourceRegistry:SOURCE_REGISTRY,skillReference:skillReference(),privacy:privacy.status(),workspace:workspace.list(q),runtime:hardwareInfo({dataDir:DATA}),resource:resources.status()});}
@@ -504,6 +513,8 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());
   if(p==="/api/notifications/preferences"&&req.method==="PATCH"){notifications.configure(await body(req));return response(res,200,notifications.status());}
   if(p==="/api/notifications/read"&&req.method==="POST"){const b=await body(req);return response(res,200,notifications.read(b.ids));}
+  if(p==="/api/watcher"&&req.method==="GET"){const q=watcher.list(profiles.active().id);return response(res,200,{...q,links:q.settings.keywords?discoveryLinks(q.settings.keywords,q.settings.location):[],accounts:accounts.list(profiles.active().id),versions:db.prepare("SELECT id,label FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(profiles.active().id)});}
+  if(p.startsWith("/api/watcher/")&&req.method==="POST"){const id=profiles.active().id,b=await body(req),[op,ref]=p.slice("/api/watcher/".length).split("/");if(b.profileId!==id)fail("Profil actif modifié : actualise le guetteur.",409);delete b.profileId;if(op==="config")return response(res,200,watcher.config(id,b));if(op==="feed")return response(res,201,watcher.addFeed(id,b));if(op==="delete-feed")return response(res,200,watcher.delFeed(id,ref,b));if(op==="capture")return response(res,201,watcher.capture(id,b));if(op==="promote")return response(res,200,watcher.promote(id,ref,b));if(op==="delete-publication")return response(res,200,watcher.erasePublication(id,ref,b));if(op==="contact")return response(res,201,watcher.addContact(id,b));if(op==="block")return response(res,200,watcher.block(id,ref,b));if(op==="reverify")return response(res,200,watcher.reverify(id,ref,b));if(op==="draft")return response(res,200,watcher.draft(id,ref));if(op==="prepare")return response(res,201,watcher.prepareEmail(id,ref,b));if(op==="execute")return response(res,200,await watcher.executeEmail(id,ref,b));if(op==="record")return response(res,201,watcher.record(id,ref,b));if(op==="outcome")return response(res,200,watcher.outcome(id,ref,b));}
   if(p==="/api/room"&&req.method==="GET")return response(res,200,room.snapshot(profiles.active().id));
   if(p.startsWith("/api/room/")&&req.method==="POST"){const b=await body(req),id=profiles.active().id;const op=p.slice("/api/room/".length);if(op==="goals")return response(res,200,room.saveGoals(id,b));if(op==="ask")return response(res,200,room.ask(id,b));if(op==="convene")return response(res,201,room.convene(id,b));if(op==="close")return response(res,200,room.close(id,b));}
   if(p==="/api/queue"&&req.method==="GET")return response(res,200,queue.status());
@@ -727,5 +738,5 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
  }catch(e){const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500;response(res,status,{error:status>=500?"Service indisponible ou erreur interne. Consulte le diagnostic local.":redactError(e.message)});}
 });
 server.maxConnections=64;
-for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>server.close(()=>{try{db.close();}finally{unlockRuntime();process.exit(0);}}));
-server.listen(PORT,"localhost",()=>console.log((DEMO?"JobPilot DÉMONSTRATION (données fictives, temporaires) : ":"JobPilot : ")+ORIGIN));
+for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>{stopOps();server.close(()=>{try{db.close();}finally{unlockRuntime();process.exit(0);}})});
+server.listen(PORT,BIND,()=>console.log((DEMO?"JobPilot DÉMONSTRATION (données fictives, temporaires) : ":"JobPilot : ")+ORIGIN));

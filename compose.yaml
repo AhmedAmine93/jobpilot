@@ -1,0 +1,73 @@
+services:
+  jobpilot:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4375:4375"
+    environment:
+      JOBPILOT_CONTAINER: "1"
+      JOBPILOT_BIND: 0.0.0.0
+      JOBPILOT_DATA: /data
+      JOBPILOT_METRICS: "1"
+      JOBPILOT_METRICS_BIND: 0.0.0.0
+      JOBPILOT_REDIS_URL: redis://redis:6379
+      JOBPILOT_REDIS_PASSWORD_FILE: /run/secrets/redis_password
+    volumes:
+      - jobpilot_data:/data
+    secrets:
+      - redis_password
+    networks: [backend, egress]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    mem_limit: 768m
+    cpus: 1.5
+  redis:
+    image: redis:7.4-alpine
+    command: ["sh","-c","exec redis-server --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru --requirepass \"$$(cat /run/secrets/redis_password)\""]
+    secrets: [redis_password]
+    networks: [backend]
+    restart: unless-stopped
+    mem_limit: 128m
+    security_opt: ["no-new-privileges:true"]
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    networks: [backend]
+    restart: unless-stopped
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+  grafana:
+    image: grafana/grafana:12.0.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    secrets: [grafana_password]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [backend]
+    restart: unless-stopped
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  redis_password:
+    file: ./infra/secrets/redis_password
+  grafana_password:
+    file: ./infra/secrets/grafana_password
+networks:
+  backend: {internal: true}
+  egress: {}
+volumes:
+  jobpilot_data: {}
+  prometheus_data: {}
+  grafana_data: {}

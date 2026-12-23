@@ -1,5 +1,7 @@
 # JobPilot — Cahier des charges V4 : produit, cybersécurité et qualification
 
+> Référentiel historique V4 : 252 tickets. La référence courante est le [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md). Les états et critères de V4 sont conservés.
+
 **22 décembre 2026 · Branche dev · Référentiel cible V4 (pas une version logicielle livrée)**
 
 Ce document remplace le [rapport historique à 112 tickets](RAPPORT_RESTE_A_FAIRE.md) comme référence du backlog. Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.

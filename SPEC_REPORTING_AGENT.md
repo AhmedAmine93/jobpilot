@@ -2,6 +2,8 @@
 
 **Extension du cahier des charges V4 · 22 décembre 2026 · cible non livrée**
 
+Les règles de l'agent Reporting restent valables en V5 ; la couche voix Freefall est une option à auditer et ne remplace jamais l'autorisation indépendante. Voir [plateforme V5](SPEC_PLATEFORME_V5.md).
+
 ## 1. Rôle
 
 Le candidat dispose d'un interlocuteur unique, disponible à la demande depuis le PC et les applications Android/iOS. Il peut aussi adresser un agent spécialiste dans son périmètre. Reporting répond sur les activités de JobPilot, la recherche d'emploi du profil courant, ses résultats, anomalies, échéances et décisions ; il n'est pas un assistant généraliste. Il consulte des projections factuelles du journal, pas les contextes complets et secrets des autres agents. L'orchestrateur reste responsable du dispatch, des autorisations, des budgets et de l'arrêt/reprise.
@@ -61,4 +63,4 @@ Incident : signalé → évalué → suspendu si nécessaire → réunion propos
 
 ## 6. Réception
 
-JP-183 à JP-197 : quinze travaux ; JP-198 à JP-202 : cinq campagnes de qualification. Voir [cahier des charges V4](CAHIER_DES_CHARGES_V4.md). Tests écrits, vocaux, hors périmètre, données, incidents, planning et isolation sur fixtures ; appel téléphonique réel seulement avec option choisie, authentification, compte dédié et budget autorisé. Aucun appel IA payant ni test exécuté par cette spécification.
+JP-183 à JP-197 : quinze travaux ; JP-198 à JP-202 : cinq campagnes de qualification. Voir [cahier des charges V5](CAHIER_DES_CHARGES_V5.md). Tests écrits, vocaux, hors périmètre, données, incidents, planning et isolation sur fixtures ; appel téléphonique réel seulement avec option choisie, authentification, compte dédié et budget autorisé. Aucun appel IA payant ni test exécuté par cette spécification.

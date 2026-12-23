@@ -4,9 +4,9 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
-## Cahier des charges et sécurité V4
+## Cahier des charges et sécurité V5
 
-[Cahier des charges V4 — 252 tickets](CAHIER_DES_CHARGES_V4.md) : 112 tickets conservés, 40 nouveaux contrôles cybersécurité et 30 campagnes de tests, 15 travaux de [reporting et gouvernance](SPEC_REPORTING_AGENT.md) et 5 campagnes dédiées, puis 40 travaux [Career OS et Interview Lab](SPEC_CAREER_OS.md) et 10 campagnes dédiées. 29 réceptions historiques ; 223 restent à recevoir. Ce référentiel n'est pas une version logicielle livrée.
+[Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) : 252 tickets conservés, 50 nouveaux travaux plateforme et 10 campagnes de tests. 29 réceptions historiques ; 283 restent à recevoir. Voir [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv), [Freefall/ECC et extensions](SPEC_PLATEFORME_V5.md), [Interview Lab et Career OS](SPEC_CAREER_OS.md), [Reporting](SPEC_REPORTING_AGENT.md). Ce référentiel n'est pas une version logicielle livrée.
 
 ## Version 3.1.0-dev — développement non testé
 

@@ -2,7 +2,9 @@
 
 **Vision produit étendue · 22 décembre 2026 · spécification cible, non livrée**
 
-Ce document complète le [cahier des charges V4](CAHIER_DES_CHARGES_V4.md) et la [spécification Reporting](SPEC_REPORTING_AGENT.md). Les fonctionnalités préexistantes sont enrichies, non remplacées. Le périmètre de base demeure local, installation individuelle, sans abonnement IA obligatoire. La vision open source et la distribution publique restent soumises au choix de licence du propriétaire et à la recette. Les exemples ci-dessous sont fictifs.
+Ce document complète le [cahier des charges V5](CAHIER_DES_CHARGES_V5.md) et la [spécification Reporting](SPEC_REPORTING_AGENT.md). Les fonctionnalités préexistantes sont enrichies, non remplacées. Le périmètre de base demeure local, installation individuelle, sans abonnement IA obligatoire. La vision open source et la distribution publique restent soumises au choix de licence du propriétaire et à la recette. Les exemples ci-dessous sont fictifs.
+
+L'extension plateforme V5 ([spécification](SPEC_PLATEFORME_V5.md)) précise Studio, Workflow Builder, Simulation Lab et Freefall/ECC sans modifier les tickets Career OS.
 
 ## 1. Interview Lab — priorité fonctionnelle après le socle sécurité
 

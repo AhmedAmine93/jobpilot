@@ -75,7 +75,7 @@ test("Gmail : liste et corps multipart, séparation des identifiants, pas de pi�
  const r=await gmailInbox(async url=>url.startsWith("/messages?")?{messages:[{id:"m1"}],nextPageToken:"next"}:row,"test@example.invalid");
  assert.equal(r.messages[0].provider,"gmail");assert.equal(r.messages[0].subject,"Invitation");assert.equal(r.messages[0].isRead,false);assert.equal(r.truncated,true);
  const enc=x=>Buffer.from(x).toString("base64url"),b=gmailBody({parts:[{mimeType:"text/plain",body:{data:enc("Bonjour")}},{mimeType:"text/html",body:{data:enc('<a href="https://example.invalid">Voir</a>')}},{mimeType:"text/plain",filename:"pièce.txt",body:{data:enc("SECRET ATTACHMENT")}}]});
- assert.equal(b.text,"Bonjour");assert.match(b.linkText,/example.invalid/);assert.doesNotMatch(b.linkText,/SECRET ATTACHMENT/);
+ assert.equal(b.text,"");assert.equal(b.linkText,"");assert.equal(b.security.state,"quarantine");assert.equal(gmailBody({mimeType:"text/plain",body:{data:enc("Bonjour")}}).text,"Bonjour");
 });
 test("Gmail OAuth : PKCE, state, lecture seule et déconnexion isolée",async()=>{
  const data=new Map(),get=(k,d=null)=>data.get(k)??d,set=(k,v)=>data.set(k,v),cleared=[],persisted=[],calls=[];

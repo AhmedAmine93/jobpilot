@@ -230,3 +230,7 @@ Le suivi comporte statut, progression, prix vérifié en euros et date de vérif
 Ce serveur n’est pas conçu pour être exposé directement sur Internet. Les liens source et conditions des offres doivent être vérifiés. Ne pas considérer le score de mots-clés comme une probabilité d’embauche. Les portails externes ne sont pas automatisés et aucun envoi massif n’est effectué.
 
 Voir [ROADMAP.md](ROADMAP.md) pour les prochaines évolutions.
+
+### Sécurité du dialogue et de la messagerie
+
+Voir [les protections, limites et règles de quarantaine](docs/SECURITE_AGENTS_MAIL.md).

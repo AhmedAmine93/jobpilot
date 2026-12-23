@@ -14,7 +14,7 @@ test("Onboarding : sélection explicite, révision, profil et champs contrôlés
 });
 test("Alertes Outlook/Gmail/IMAP : liens reconnus, provenance, date, dédoublonnage et qualification réversible",()=>{
  const u="https://www.hellowork.com/fr-fr/emplois/123456789.html";
- const mails=["gmail","outlook","imap"].map(provider=>({provider,category:"Alerte d’offres",received:"2026-01-01",preview:u+"?utm_source=x https://example.invalid/evil"}));
+ const mails=["gmail","outlook","imap"].map(provider=>({provider,subject:"Alerte d’offres",security:{version:1,state:"plain",flags:[]},received:"2026-01-01",preview:u+"?utm_source=x https://example.invalid/evil"}));
  const rows=alertQueue(mails);assert.equal(rows.length,1);assert.equal(rows[0].occurrences,3);assert.equal(rows[0].url,u);
  const id=rows[0].id,d=alertDecision(rows,{},{id,status:"qualified"});assert.equal(alertQueue(mails,d)[0].status,"qualified");
  assert.deepEqual(alertDecision(rows,d,{id,status:"pending"}),{});assert.throws(()=>alertDecision(rows,d,{id:"invalid",status:"qualified"}));

@@ -1,0 +1,5 @@
+# JobPilot V5 — Démonstration IHM
+
+Ouvrir `index.html` dans un navigateur moderne, sans installation, puis naviguer dans les 21 écrans via la barre latérale. La page est autonome et ne charge ni CDN, ni image distante, ni API. Elle présente la cible V5 en français, avec des données entièrement fictives et des interactions locales simulées (filtres, détails d'offres, étapes de candidature, chat Reporting, agenda, entretiens, simulation, thème, etc.). Les actions sensibles, appels, connexions, scores et intégrations sont des maquettes et ne réalisent aucune opération externe. Les modifications d'état sont temporaires en mémoire. Le mode mobile est un aperçu responsive, pas un build natif. Aucun CV réel, email, clé ni donnée utilisateur ne figure dans ce dossier.
+
+Cette branche est séparée de `dev` et `main` : ne pas fusionner automatiquement la maquette dans le backend. Pour visualiser : télécharger le fichier HTML depuis GitHub et l'ouvrir localement, ou utiliser `python -m http.server 8000` dans ce dossier puis visiter `http://localhost:8000`.

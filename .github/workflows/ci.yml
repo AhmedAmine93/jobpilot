@@ -1,0 +1,104 @@
+name: CI - qualité et tests
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    name: Syntaxe, workflows et inventaire
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: node scripts/ci-syntax.mjs
+      - name: Valider les workflows GitHub Actions
+        run: |
+          set -euo pipefail
+          tool="$(mktemp -d)"
+          trap 'rm -rf "$tool"' EXIT
+          curl -fsSL --retry 2 --max-time 120 -o "$tool/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tool/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$tool/actionlint.tar.gz" -C "$tool" actionlint
+          "$tool/actionlint" -color
+      - name: Inventaire et SBOM déclaratif
+        run: |
+          mkdir -p .ci-reports
+          npm run --silent inventory > .ci-reports/inventory.json
+          npm run --silent sbom > .ci-reports/sbom.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: inventory-sbom
+          path: .ci-reports/*.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+  tests:
+    name: Tests Node 24 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      JOBPILOT_MOBILE: '0'
+      JOBPILOT_PUSH: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Vérifier OpenSSL pour les tests HTTPS
+        shell: bash
+        run: openssl version
+      - name: Tests unitaires et intégration, JUnit et couverture
+        shell: bash
+        env:
+          NODE_OPTIONS: --import=./scripts/ci-network-guard.mjs
+        run: |
+          mkdir -p .ci-reports
+          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.ci-reports/junit.xml --test-reporter=lcov --test-reporter-destination=.ci-reports/lcov.info tests/*.test.mjs
+      - name: Diagnostic d'installation
+        if: always()
+        shell: bash
+        run: npm run doctor
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tests-${{ matrix.os }}
+          path: |
+            .ci-reports/junit.xml
+            .ci-reports/lcov.info
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 7
+  gate:
+    name: Quality gate
+    if: always()
+    needs: [quality, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier tous les résultats
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "Syntaxe et inventaire: $QUALITY"
+          echo "Tests multi-OS: $TESTS"
+          test "$QUALITY" = success && test "$TESTS" = success

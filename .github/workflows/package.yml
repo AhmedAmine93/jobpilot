@@ -1,0 +1,50 @@
+name: Distribution - archive source contrôlée
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  secrets:
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/security.yml
+  package:
+    name: Construire après validation locale
+    needs: secrets
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Contrôler syntaxe et inventaire
+        run: |
+          node scripts/ci-syntax.mjs
+          npm run --silent inventory > /dev/null
+      - name: Exécuter les tests et diagnostic avant packaging
+        env:
+          NODE_OPTIONS: --import=./scripts/ci-network-guard.mjs
+        run: npm run verify
+      - name: Construire et vérifier le manifeste de l'archive
+        run: |
+          mkdir -p .ci-reports
+          npm run package:dev -- .ci-reports/jobpilot-source.zip
+          python3 scripts/ci-verify-package.py .ci-reports/jobpilot-source.zip
+          cd .ci-reports
+          sha256sum jobpilot-source.zip > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jobpilot-source-unsigned
+          path: |
+            .ci-reports/jobpilot-source.zip
+            .ci-reports/SHA256SUMS.txt
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

@@ -39,3 +39,6 @@ native-app/ios/
 *.mobileprovision
 *.p12
 *.p8
+
+# Local CI reports
+.ci-reports/

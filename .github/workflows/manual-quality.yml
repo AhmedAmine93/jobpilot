@@ -1,30 +1,82 @@
-name: JobPilot - contrôle manuel
+name: Qualification - navigateur, push, mobile et performances
 on:
   workflow_dispatch:
     inputs:
-      tests:
-        description: Exécuter également les tests et diagnostic
+      native_mobile:
+        description: Vérifier TypeScript Expo (installation sans lockfile)
         type: boolean
         default: false
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  local-quality:
+  browser:
+    name: Chromium - scénario fictif hors ligne
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - name: Inventaire local et motifs de secrets
-        run: node scripts/inventory.mjs > inventory.json
-      - name: Vérification syntaxique
-        run: find lib public mobile scripts -name '*.mjs' -print0 | xargs -0 -n1 node --check && node --check server.mjs
-      - name: Tests seulement sur demande
-        if: inputs.tests
-        run: npm run verify
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:browser
+  web_push:
+    name: Web Push - VAPID et chiffrement fictifs
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          name: inventory
-          path: inventory.json
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-save --package-lock=false web-push@3.6.7
+      - name: Tester sans fournisseur externe
+        env:
+          NODE_OPTIONS: --import=./scripts/ci-network-guard.mjs
+        run: npm run test:push
+  mobile:
+    name: Expo - vérification TypeScript
+    if: inputs.native_mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: native-app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - run: node node_modules/typescript/bin/tsc --noEmit
+  benchmark:
+    name: Benchmark CPU - données fictives
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: |
+          mkdir -p .ci-reports
+          node scripts/benchmark-matrix.mjs 10000 > .ci-reports/benchmark.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: benchmark-cpu
+          path: .ci-reports/benchmark.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

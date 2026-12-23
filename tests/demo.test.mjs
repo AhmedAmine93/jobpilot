@@ -26,7 +26,7 @@ test("démonstration : données fictives, scénario hors ligne, isolement, garde
  };
  try{
   await start();let r=await req("/api/bootstrap");assert.equal(r.status,200);csrf=r.data.csrf;
-  assert.equal(r.data.demo,true);assert.equal(r.data.version,"2.9.0");assert.equal(r.data.jobs.length,3);assert.match(r.data.profile.name,/Démonstration/);
+  assert.equal(r.data.demo,true);assert.equal(r.data.version,JSON.parse(fs.readFileSync(path.join(root,"package.json"),"utf8")).version);assert.equal(r.data.jobs.length,3);assert.match(r.data.profile.name,/Démonstration/);
   assert.ok(r.data.jobs.every(j=>j.source==="Démonstration fictive"&&new URL(j.url).hostname==="example.invalid"));
   assert.ok(r.data.jobs.some(j=>j.status==="Entretien"));
   assert.equal(r.data.inference.settings.mode,"rules");

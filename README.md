@@ -1,5 +1,9 @@
 # JobPilot
 
+[![CI](https://github.com/AhmedAmine93/jobpilot/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/AhmedAmine93/jobpilot/actions/workflows/ci.yml) [![Secrets](https://github.com/AhmedAmine93/jobpilot/actions/workflows/security.yml/badge.svg?branch=dev)](https://github.com/AhmedAmine93/jobpilot/actions/workflows/security.yml)
+
+[Architecture CI et qualification](CI_CD.md) · [Signalement de sécurité](SECURITY.md)
+
 Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi des candidatures, adaptation du CV, relances et messagerie.
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
@@ -8,9 +12,9 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) : 252 tickets conservés, 50 nouveaux travaux plateforme et 10 campagnes de tests. 29 réceptions historiques ; 283 restent à recevoir. Voir [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv), [Freefall/ECC et extensions](SPEC_PLATEFORME_V5.md), [Interview Lab et Career OS](SPEC_CAREER_OS.md), [Reporting](SPEC_REPORTING_AGENT.md). Ce référentiel n'est pas une version logicielle livrée.
 
-## Version 3.1.0-dev — développement non testé
+## Version 3.1.0-dev — qualification partielle
 
-[Les 43 tickets traités côté développement](AVANCEMENT_V3_1_DEV.md) : nouveaux comptes mail isolés, workers privés, compagnon natif, QR et notifications, durcissement, diagnostic et packaging. Voir [installation](INSTALLATION.md#310-dev--comptes-workers-et-app-native-code-non-testé), [confidentialité](PRIVACY.md) et [préparation bêta](RELEASE_PREPARATION.md). Le lot n'est ni recetté ni publié sur les stores.
+[Les 43 tickets traités côté développement](AVANCEMENT_V3_1_DEV.md) : nouveaux comptes mail isolés, workers privés, compagnon natif, QR et notifications, durcissement, diagnostic et packaging. Voir [installation](INSTALLATION.md#310-dev--comptes-workers-et-app-native-code-non-testé), [confidentialité](PRIVACY.md) et [préparation bêta](RELEASE_PREPARATION.md). Le lot n'est pas intégralement recetté ni publié sur les stores ; [état des tests et limites](CI_CD.md).
 
 ## Version 3.0.0-dev — développement non testé
 
@@ -36,7 +40,7 @@ Les agents locaux continuent même en cas d'échec du modèle ; aucun basculemen
 
 **1. Installer [Node.js 24+](https://nodejs.org/en/download).** Node 24 est recommandé pour reproduire la configuration testée. Git est facultatif. Pour le moteur léger, pas de Docker, de base externe, de GPU, d'Ollama, de clé API OpenAI ni d'installation npm nécessaire.
 
-**2. Récupérer la branche dev** (dépôt privé : accès GitHub autorisé requis) :
+**2. Récupérer la branche dev** (dépôt public, version de développement) :
 
 ```sh
 git clone --branch dev --single-branch https://github.com/AhmedAmine93/jobpilot.git

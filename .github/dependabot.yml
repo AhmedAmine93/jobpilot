@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    target-branch: dev
+    open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: /native-app
+    schedule:
+      interval: monthly
+    target-branch: dev
+    open-pull-requests-limit: 3

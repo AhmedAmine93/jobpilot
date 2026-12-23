@@ -23,6 +23,7 @@ import {createCvPdf} from "./lib/cv-pdf.mjs";
 import {profileRepository} from "./lib/profiles.mjs";
 import {watchRepository} from "./lib/watch-presets.mjs";
 import {extractPdfText} from "./lib/pdf-text.mjs";
+import {predictiveRepository} from "./lib/predictive.mjs";
 import {applicationRepository} from "./lib/applications.mjs";
 import {versionAttachment} from "./lib/application-docs.mjs";
 import {negotiationRepository} from "./lib/negotiation.mjs";
@@ -182,6 +183,7 @@ async function graph(endpoint,opts={}){
 }
 const mailById=id=>{if(typeof id!=="string"||id.length>500)return null;const row=db.prepare("SELECT payload FROM mails WHERE id=?").get(id);return row?JSON.parse(row.payload):null;};
 const workspace=workspaceTools(db,{profiles,activity,allJobs,mailById,jobById});
+const predictive=predictiveRepository(db);
 const privacy=privacyRepository(db,{profiles,get,set,activity});
 const workspaceTimer=setInterval(()=>{try{workspace.reminders();}catch{}},60000);workspaceTimer.unref();
 const putMail=m=>db.prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload").run(m.id,JSON.stringify(m));
@@ -312,7 +314,7 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai"),
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
 const applicationAccount=()=>oauthConfig().send&&get("outlookToken")&&get("outlookAccountId")?{ref:get("outlookAccountId"),label:get("outlookAccount")||"Compte Outlook connecté"}:null;
-const applications=applicationRepository(db,{jobById,allJobs,requireProfile:profiles.requireProfile,versionById:id=>typeof id==="string"?db.prepare("SELECT * FROM versions WHERE id=?").get(id):null,
+const applications=applicationRepository(db,{predictive,jobById,allJobs,requireProfile:profiles.requireProfile,versionById:id=>typeof id==="string"?db.prepare("SELECT * FROM versions WHERE id=?").get(id):null,
  legacyAttempt:id=>!!db.prepare("SELECT id FROM sends WHERE job_id=? AND kind='candidature' LIMIT 1").get(id),legacyBusy:id=>legacySending.has(id),
  account:applicationAccount,activity,
  saveVersion:d=>{const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,d.jobId,clean(d.label,180),d.cv,now(),d.profileId,d.profileLabel);event(d.jobId,"cv","Version du dossier de candidature validée");return id;},
@@ -503,12 +505,14 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(p.startsWith("/api/calendar/blocks/")&&req.method==="DELETE")return response(res,200,calendar.remove(p.slice("/api/calendar/blocks/".length)));
   if(p==="/api/calendar/check"&&req.method==="POST"){const b=await body(req);const ctx=agentContext("calendar",{check:()=>calendar.check(b)});return response(res,200,ctx.call("check"));}
   if(p==="/api/calendar/sync"&&req.method==="POST"){const b=await body(req);if(b.confirm!==true)fail("Confirme la lecture des disponibilités de ton agenda principal.");const ctx=agentContext("calendar",{sync:()=>syncCalendar(b.provider)});return response(res,200,await ctx.call("sync"));}
+  if(p==="/api/predictive"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));const ctx=agentContext("predictive",{score:()=>predictive.score(requiredJob(u.searchParams.get("jobId")),q),modelStatus:()=>predictive.modelStatus(q.id)});return response(res,200,{profileId:q.id,model:ctx.call("modelStatus"),prediction:ctx.call("score")});}
   if(p==="/api/applications"&&req.method==="GET")return response(res,200,{dossiers:applications.list()});
   if(p==="/api/applications/plan"&&req.method==="GET"){const q=profiles.requireProfile(u.searchParams.get("profileId"));const ctx=agentContext("application",{plan:()=>applications.plan(q.id)});return response(res,200,{profileId:q.id,suggestions:ctx.call("plan")});}
   if(p==="/api/applications"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle des agents.",409);const b=await body(req);const ctx=agentContext("application",{prepare:()=>applications.create(b)});return response(res,201,ctx.call("prepare"));}
   if(p.startsWith("/api/applications/")){
    const parts=p.slice("/api/applications/".length).split("/");if(parts.length>2)fail("Route introuvable.",404);
    const [id,op]=parts;
+   if(req.method==="POST"&&op==="outcome"){const b=await body(req);const q=profiles.requireProfile(b.profileId);return response(res,200,predictive.outcome(applications.detail(id,q.id),b));}
    if(req.method==="GET"&&!op)return response(res,200,applications.detail(id));
    if(req.method==="GET"&&op==="history")return response(res,200,applications.history(id,Number(u.searchParams.get("revision"))));
    if(req.method==="GET"&&op==="pdf"){const pdf=applications.pdf(id);res.writeHead(200,{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=CV-JobPilot.pdf","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});return res.end(pdf);}

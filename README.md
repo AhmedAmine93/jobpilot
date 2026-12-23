@@ -8,6 +8,10 @@ Assistant de recherche d’emploi privé et local : catalogue d’offres, suivi 
 
 **Le dépôt contient uniquement le code source.** Aucun fichier d’offres réel, aucun CV, aucune base ni clé n'est inclus. À la première ouverture, la base est vide.
 
+## Pipeline prédictif local
+
+[Architecture, score, boucle d’apprentissage et limites](PREDICTIVE_PIPELINE.md) : le planificateur propose une décision explicable, sans envoi automatique ni clé API.
+
 ## Cahier des charges et sécurité V5
 
 [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) : 252 tickets conservés, 50 nouveaux travaux plateforme et 10 campagnes de tests. 29 réceptions historiques ; 283 restent à recevoir. Voir [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv), [Freefall/ECC et extensions](SPEC_PLATEFORME_V5.md), [Interview Lab et Career OS](SPEC_CAREER_OS.md), [Reporting](SPEC_REPORTING_AGENT.md). Ce référentiel n'est pas une version logicielle livrée.

@@ -1,3 +1,4 @@
+import {controlRoom} from "./lib/control-room.mjs";
 import {secureMail,secureStoredMail,agentMailView,safeMailMatches,inspectMailBody} from "./lib/mail-security.mjs";
 import {dispatchScopedMessage,validateAgentRequest} from "./lib/agent-scope.mjs";
 import {nativePushRepository} from "./lib/native-push.mjs";
@@ -312,7 +313,7 @@ const inference=inferenceService(db,{get,set,cloudCredentials:()=>secrets("ai"),
   for(const m of messages.filter(m=>m.category==="Alerte d’offres"))for(const url of offerLinks(m.preview))links.add(url);
   return {messages:messages.length,relevant:relevant.length,unlinked:relevant.filter(m=>!m.linkedJob&&m.category!=="Alerte d’offres").length,alertLinks:links.size,quarantined:messages.filter(m=>m.security.state==="quarantine").length};
  }
- const agents=agentEngine(db,{inference,activity,mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
+ const agents=agentEngine(db,{inference,activity,onHandoffs:(profile,role)=>{try{return room.consume(profile,role);}catch{console.warn("Salle agents : réception des transmissions indisponible.");return 0;}},mailReport,get,set,allJobs,jobById,profiles,certifications,hunt:presetId=>runWatch({id:presetId},true),aiAvailable:()=>Boolean(get("ai")),aiRewrite:(job,profile)=>aiText(job,"cv",profile),saveVersion:(draft,text)=>{
  const id=randomUUID();db.prepare("INSERT INTO versions(id,job_id,label,text,created,profile_id,profile_label) VALUES(?,?,?,?,?,?,?)").run(id,draft.jobId,clean(draft.label,180)||"CV agent",text,now(),draft.profileId,draft.profileLabel);
  event(draft.jobId,"cv","Brouillon agent validé ("+draft.profileLabel+")");return id;
 }});
@@ -329,6 +330,10 @@ const applications=applicationRepository(db,{predictive,jobById,allJobs,requireP
 // A single local worker executes persisted tasks, never external writes.
 const taskScope=()=>({profileId:profiles.active().id,profileVersion:profiles.active().version});
 const queue=taskQueue(db,{snapshot:taskScope,current:taskScope,resource:resources.pressure,run:(role,input,trigger)=>role==="availability"?runAvailabilityCycle():agents.run(role,input,trigger),busy:()=>agents.busy()||watchBusy||healthBusy,activity});
+const room=controlRoom(db,{queue});
+room.materialize(profiles.active().id);
+const roomTimer=setInterval(()=>{try{room.materialize(profiles.active().id);}catch{}},3000);roomTimer.unref();
+
 const workerTimer=setInterval(()=>{queue.execute().catch(()=>{});},1000);workerTimer.unref();
 const agentTimer=setInterval(()=>{
  if(queue.paused())return;
@@ -384,7 +389,7 @@ function mobileCareer(d){
  return {counts:{jobs:jobs.length,applications:db.prepare("SELECT COUNT(*) AS n FROM career_applications WHERE profile_id=?").get(d.profileId).n},jobs:jobs.slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:"Voir le dossier du profil",availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:""})),mails,versions,blocks};
 }
 let companion=null,companionConfigError=null;
-try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,workers,hardware:()=>({...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom"),pressure:resources.pressure()}),applyHardware:applyHostPreset,approvals,applications,learning,interviews,negotiation,push:mobilePush,nativePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
+try{const config=mobileConfig();if(config){companion=mobileListener({config,db,pairing,activity,notifications,profiles,updateProfile:updateMobileProfile,career:mobileCareer,queue,room,workers,hardware:()=>({...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom"),pressure:resources.pressure()}),applyHardware:applyHostPreset,approvals,applications,learning,interviews,negotiation,push:mobilePush,nativePush,assetsDir:path.join(ROOT,"mobile"),icons:MOBILE_ICONS});companion.listen();}}
 catch{companionConfigError="Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";}
 const pushTimer=setInterval(()=>{if(companion?.status().enabled){mobilePush.tick().catch(()=>{});nativePush.tick().catch(()=>{});}else try{mobilePush.prune();}catch{}},5000);pushTimer.unref();
 const mobileAdminStatus=()=>({...companion?.status()||{enabled:false,configured:process.env.JOBPILOT_MOBILE==="1",origin:null,error:companionConfigError},push:companion?.status().enabled?mobilePush.adminStatus():{available:false,reason:"Canal HTTPS mobile indisponible."},devices:pairing.devices().map(d=>({...d,pushSubscribed:mobilePush.deviceSubscribed(d.id)})),pending:pairing.pending(),profiles:profiles.all().map(p=>({id:p.id,label:p.label}))});
@@ -499,6 +504,8 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(p==="/api/notifications"&&req.method==="GET")return response(res,200,notifications.status());
   if(p==="/api/notifications/preferences"&&req.method==="PATCH"){notifications.configure(await body(req));return response(res,200,notifications.status());}
   if(p==="/api/notifications/read"&&req.method==="POST"){const b=await body(req);return response(res,200,notifications.read(b.ids));}
+  if(p==="/api/room"&&req.method==="GET")return response(res,200,room.snapshot(profiles.active().id));
+  if(p.startsWith("/api/room/")&&req.method==="POST"){const b=await body(req),id=profiles.active().id;const op=p.slice("/api/room/".length);if(op==="goals")return response(res,200,room.saveGoals(id,b));if(op==="ask")return response(res,200,room.ask(id,b));if(op==="convene")return response(res,201,room.convene(id,b));if(op==="close")return response(res,200,room.close(id,b));}
   if(p==="/api/queue"&&req.method==="GET")return response(res,200,queue.status());
   if(p==="/api/queue/config"&&req.method==="PATCH"){const b=await body(req);return response(res,200,queue.setPaused(b.paused));}
   if(p==="/api/queue/tasks"&&req.method==="POST"){const b=validateAgentRequest(await body(req));if(b.agent==="availability")fail("Configure la surveillance dans Veille ; vérification manuelle dans Offres.",403);if(b.agent==="hunter"&&b.confirm!==true)fail("Confirme la collecte via les sources configurées.");return response(res,202,queue.enqueue(b.agent,b.agent==="hunter"?{presetId:b.presetId}:{}));}
@@ -716,7 +723,7 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   if(p.startsWith("/api/"))return response(res,404,{error:"Route introuvable"});
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!["GET","HEAD"].includes(req.method)||!Object.hasOwn(mime,path.extname(target))||!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile()||!fs.realpathSync(target).startsWith(base))return response(res,404,{error:"Fichier introuvable"});
-  res.writeHead(200,{"Content-Type":mime[path.extname(target)]||"application/octet-stream","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});fs.createReadStream(target).pipe(res);
+  res.writeHead(200,{"Content-Type":mime[path.extname(target)]||"application/octet-stream","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(self), microphone=(self), geolocation=(), on-device-speech-recognition=(self)","Content-Security-Policy":"default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});fs.createReadStream(target).pipe(res);
  }catch(e){const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500;response(res,status,{error:status>=500?"Service indisponible ou erreur interne. Consulte le diagnostic local.":redactError(e.message)});}
 });
 server.maxConnections=64;

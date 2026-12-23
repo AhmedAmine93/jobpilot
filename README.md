@@ -234,3 +234,7 @@ Voir [ROADMAP.md](ROADMAP.md) pour les prochaines évolutions.
 ### Sécurité du dialogue et de la messagerie
 
 Voir [les protections, limites et règles de quarantaine](docs/SECURITE_AGENTS_MAIL.md).
+
+### Salle des agents
+
+[Mode opératoire, objectifs, réunions et sécurité](docs/SALLE_AGENTS.md).

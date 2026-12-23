@@ -4,20 +4,22 @@ import assert from "node:assert/strict";
 import {emptyCandidate} from "../lib/candidate-profile.mjs";
 
 class Element{
- constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attrs={};this.listeners={};this.value="";this.checked=false;this.hidden=false;}
+ constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attrs={};this.listeners={};this.value="";this.checked=false;this.hidden=false;this.dataset={};this.isConnected=true;this.classList={add(){},remove(){}};}
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(...nodes){this.children=nodes;}
  setAttribute(k,v){this.attrs[k]=v;if(k==="value")this.value=v;}
  addEventListener(k,f){this.listeners[k]=f;}
  set textContent(v){this.children=[String(v)];}
  get textContent(){return this.children.map(x=>typeof x==="string"?x:x.textContent).join("");}
- async click(){await this.listeners.click?.({currentTarget:this});}
+ focus(){}
+ contains(e){return this.walk().includes(e);}
+ async click(){await (this.listeners.click||this.onclick)?.({currentTarget:this});}
  walk(){return [this,...this.children.flatMap(x=>typeof x==="string"?[]:x.walk())];}
 }
 test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM simulé",async()=>{
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element("div"));return nodes.get(id);},interval=globalThis.setInterval;
  globalThis.setInterval=()=>0;
- globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},hidden:false};
+ globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},removeEventListener(){},hidden:false};
  globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
  let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false,learnProgress=0,interviewAnswered=false;
@@ -49,6 +51,7 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   if(url==="/api/v1/interviews/int-ui/answer"){assert.deepEqual(JSON.parse(opts.body),{expectedRevision:1,questionId:"q-ui",value:"Réponse test"});interviewAnswered=true;return Response.json(intSession());}
   if(url==="/api/v1/learning")return Response.json(learn());
   if(url==="/api/v1/learning/cert-ui/progress"){const b=JSON.parse(opts.body);assert.deepEqual(b,{expectedPlanRevision:1,expectedRevision:1,progress:65});learnProgress=b.progress;return Response.json(learn());}
+  if(url==="/api/v1/room")return Response.json({day:"2026-12-23",timezone:"Europe/Paris",paused:false,progress:{analyses:2,prepared:1,submissions:0,handoffs:1},goals:{analyses:10,prepared:10,submissions:10,handoffs:60},agents:[{role:"reporting",label:"Reporting",state:"idle"},{role:"analyst",label:"Analyste",state:"queued"}],commands:{reporting:["rapport"],analyst:["état des analyses"]},meeting:null,messages:[{seq:1,kind:"handoff",sender:"reporting",recipient:"analyst",text:"Transmission fictive",occurred_at:"2026-12-23T09:00:00Z"}]});
   if(url==="/api/v1/agents")return Response.json({counts:{queued:1},tasks:[{id:"t1",role:"analyst",state:"queued",attempt:1,createdAt:"2026-12-21T10:00:00Z"}],paused:false});
   return Response.json({error:"Non prévu"},{status:404});
  };
@@ -77,6 +80,7 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   node("main").walk().find(x=>x.tagName==="TEXTAREA").value="Réponse test";await click("main","Enregistrer et voir le retour");assert.equal(interviewAnswered,true);assert.match(node("main").textContent,/Séance terminée/);
   await click("nav","Propositions");assert.match(node("main").textContent,/Proposition fictive/);await click("main","Ouvrir");assert.match(node("main").textContent,/Fixe annuel brut/);assert.match(node("main").textContent,/Message non envoyé/);
   await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
+  await click("nav","Salle");await new Promise(r=>setImmediate(r));assert.match(node("main").textContent,/Salle des agents/);assert.match(node("main").textContent,/Transmission fictive/);assert.match(node("main").textContent,/2 \/ 10/);
   await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);assert.match(node("main").textContent,/Notifications push/);
  }finally{globalThis.setInterval=interval;}
 });

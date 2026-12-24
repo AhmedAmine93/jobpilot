@@ -24,3 +24,25 @@
 .activity-dot{width:10px;height:10px;border-radius:50%;background:#7392ac;flex-shrink:0}
 .activity-dot.success{background:#22986a}.activity-dot.warning{background:#d49324}.activity-dot.error{background:#d45858}
 @media(max-width:680px){.activity-item{align-items:flex-start;flex-wrap:wrap}.candidate-row{padding:12px}}
+
+
+/* Aurora Glass — production shell, adapted from the V5.1 desktop mockup. */
+:root{--bg:#edf1fa;--surface:#fff;--ink:#17243a;--sub:#52647d;--line:#dce4f1;--accent:#3956d0;--accent-dark:#3048b7;--accent-pale:#e5ebff;--radius:22px;--shadow:0 8px 28px #35476b12}
+@media screen{
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at 85% 0%,#e4dcfa,transparent 55%),radial-gradient(ellipse at 0% 90%,#dcefeb,transparent 50%),var(--bg)}
+.sidebar{background:#f8faff;color:var(--ink);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.sidebar .brand small,.sidebar .workspace small,.sidebar .nav-caption,.sidebar-bottom small{color:var(--sub)}
+.sidebar .workspace{background:#eaf0fb;border-color:var(--line)}
+.sidebar nav button{color:var(--sub);white-space:normal;border-radius:12px;padding:9px 10px}
+.sidebar nav button:hover{background:#e8eefb;color:var(--ink)}
+.sidebar nav button.active{background:#dce6ff;color:#3048a5;box-shadow:none}
+.sidebar .nav-count{color:#3048a5;background:#dce6ff}
+.sidebar .brand-mark,.btn.primary{background:linear-gradient(145deg,#627deb,#3956d0)}
+.sidebar .nav-caption.separate{margin-top:20px}
+.topbar{background:#f8faff;box-shadow:0 4px 20px #35476b0a}
+@supports(backdrop-filter:blur(20px)){.topbar{background:#f8faffd9;backdrop-filter:blur(20px) saturate(150%)}}
+.btn{border-radius:24px}.metric,.panel,.card{border-radius:var(--radius);box-shadow:var(--shadow)}
+input,select,textarea{border-radius:12px}.dialog{border-radius:26px}.toast{border-radius:18px}
+@media(max-width:850px){.sidebar{height:100dvh}.sidebar.open{background:#f8faff}}
+@media(prefers-reduced-motion:reduce){.sidebar{transition:none}}
+}

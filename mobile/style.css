@@ -8,3 +8,22 @@ main{width:min(100%,760px);margin:0 auto;padding:20px 16px;display:grid;gap:14px
 
 /* The extra dossier permission can create seven tabs; keep each touch target readable. */
 @media(max-width:500px){nav{overflow-x:auto;justify-content:flex-start}nav button{flex:1 0 54px;min-width:54px}}
+
+
+/* Aurora Glass — companion PWA, adapted from the V5.1 mobile mockup. */
+:root{--bg:#edf1fa;--surface:#fff;--ink:#17243a;--muted:#52647d;--border:#dce4f1;--accent:#3956d0;--brand:#3048a5}
+html{background:var(--bg)}
+body{min-height:100dvh;background:radial-gradient(ellipse at 90% 0%,#e4dcfa,transparent 55%),radial-gradient(ellipse at 0% 90%,#dcefeb,transparent 50%),var(--bg);padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+header{background:#f8faff;color:var(--ink);border-bottom:1px solid var(--border);box-shadow:0 4px 20px #35476b0a}
+.brand small,#connection{color:var(--muted)}
+.card{border-radius:24px;box-shadow:0 8px 28px #35476b12}
+.hero{background:radial-gradient(ellipse at 90% 0%,#d6acff85,transparent 60%),linear-gradient(125deg,#d5e9ff,#e8e7ff 55%,#b4e8e1);color:#213b70;border:1px solid #fff}
+.hero small,.hero p{color:#40577c}
+.stat{border-radius:18px}.stat strong{letter-spacing:-.04em}
+button{border-radius:24px}button.primary{background:linear-gradient(145deg,#627deb,#3956d0);border-color:#3956d0}
+nav{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-width:740px;margin:auto;padding:7px;min-height:66px;border:1px solid var(--border);border-radius:32px;background:#f8faff;box-shadow:0 12px 30px #233a6e2d}
+nav button{background:transparent;color:var(--muted);border-radius:24px}
+nav button[aria-current=page]{background:#e0e8ff;color:#3048a5}
+@supports(backdrop-filter:blur(20px)){header,nav{background:#f8faffe6;backdrop-filter:blur(20px) saturate(150%)}}
+#message{bottom:calc(100px + env(safe-area-inset-bottom));border-radius:18px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

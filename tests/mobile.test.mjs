@@ -53,7 +53,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
  const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"});assert.equal(gen.status,0);
  const ca=fs.readFileSync(cert);
  let child,csrf,sessionCookie="";
- const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
+ const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
  const admin=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  const mobile=(url,method="GET",data,{auth=true,originHeader=mOrigin,intent=true,host=null}={})=>new Promise((resolve,reject)=>{
   const raw=data===undefined?null:JSON.stringify(data);

@@ -390,7 +390,10 @@ function mobileCareer(d){
  const versions=db.prepare("SELECT id,job_id,label,created FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(d.profileId);
  const linked=new Set(db.prepare("SELECT job_id FROM versions WHERE profile_id=? UNION SELECT job_id FROM career_applications WHERE profile_id=? UNION SELECT job_id FROM agent_drafts WHERE profile_id=?").all(d.profileId,d.profileId,d.profileId).map(x=>x.job_id));
  const jobs=allJobs().filter(j=>linked.has(j.id));
- const mails=db.prepare("SELECT m.id,m.received,m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 40").all(d.profileId).map(r=>{const m=agentMailView(unseal(r.payload));return {id:r.id,subject:clean(m.subject,300),category:m.category||"À qualifier",received:r.received};});
+ const scoped=db.prepare("SELECT m.id,m.received,m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 40").all(d.profileId).map(r=>({...agentMailView(unseal(r.payload)),id:r.id,received:r.received}));
+ // Les messageries historiques (table mails) appartiennent au seul profil principal.
+ const legacy=d.profileId==="principal"?db.prepare("SELECT payload FROM mails").all().map(r=>agentMailView(JSON.parse(r.payload))).filter(m=>m.category&&m.category!=="Autre"):[];
+ const mails=[...legacy,...scoped].sort((a,b)=>String(b.received||"").localeCompare(String(a.received||""))).slice(0,40).map(m=>({id:m.id,subject:clean(m.subject,300),category:m.category||"À qualifier",received:m.received||""}));
  const blocks=db.prepare("SELECT id,kind,label,due FROM workspace_deadlines WHERE profile_id=? AND done=0 ORDER BY due LIMIT 100").all(d.profileId).map(x=>({...x,start:x.due,end:x.due}));
  return {counts:{jobs:jobs.length,applications:db.prepare("SELECT COUNT(*) AS n FROM career_applications WHERE profile_id=?").get(d.profileId).n},jobs:jobs.slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:"Voir le dossier du profil",availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:""})),mails,versions,blocks};
 }

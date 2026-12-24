@@ -32,7 +32,7 @@ test("Orchestrateur : local sans cloud, plafond persistant, résumé agrégé et
  const engine=inferenceService(db,deps),rows=[{job,profile,analysis:analyze(job,profile.cv)}],perf={applied:0,responded:0,interviews:0,due:0};
  assert.equal(engine.settings().mode,"rules");assert.equal((await engine.refine(job,profile)).provider,"Règles locales");assert.equal(calls.length,0);
  engine.configure({mode:"local",localLimit:1});assert.match((await engine.refine(job,profile)).provider,/Ollama/);
- await assert.rejects(engine.refine(job,profile),/Plafond/);assert.equal(calls.length,0);assert.equal(await engine.supervise(rows,perf,{maxDrafts:3}),null);
+ assert.match((await engine.refine(job,profile)).provider,/cache/);await assert.rejects(engine.refine({...job,title:job.title+" (autre)"},profile),/Plafond/);assert.equal(calls.length,0);assert.equal(await engine.supervise(rows,perf,{maxDrafts:3}),null);
  assert.throws(()=>engine.configure({mode:"hybrid",strategy:true}),/Autorise/);
  engine.configure({mode:"hybrid",strategy:true,confirm:true});const plan=await engine.supervise(rows,perf,{maxDrafts:3});assert.equal(plan.focus,job.category);assert.equal(plan.draftLimit,3);
  assert.equal(calls.length,1);const payload=JSON.stringify(calls[0].body);for(const str of [job.company,job.description,profile.label,profile.cv])assert.ok(!payload.includes(str));

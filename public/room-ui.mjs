@@ -15,7 +15,7 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  const header=node("header","jr-header"),heading=node("div"),status=node("span","jr-live","Connexion au PC…");
  heading.append(node("div","jr-eyebrow","JOBPILOT / ESPACE COLLABORATIF"),node("h1","","Salle des agents"),node("p","","Observe les événements, les transmissions et les réunions de ton équipe locale."));
  header.append(heading,status);
- const goals=node("div","jr-goals"),goalForm=node("form","jr-goal-form");
+ const overview=node("section","jr-overview");overview.setAttribute("aria-label","État de l’équipe");const goals=node("div","jr-goals"),goalForm=node("form","jr-goal-form");
  const goalInputs={};for(const [k,l] of Object.entries(names)){const f=node("label","jr-field",l),input=node("input");input.type="number";input.min="0";input.max=k==="handoffs"?"200":"100";input.required=true;f.append(input);goalInputs[k]=input;goalForm.append(f);}
  const save=node("button","jr-button","Enregistrer les objectifs");save.type="submit";goalForm.append(save);
  const left=node("section","jr-panel"),roster=node("div","jr-roster"),leftTitle=node("h2","","Équipe en direct");
@@ -27,7 +27,7 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  const commandList=node("div","jr-commands"),form=node("form","jr-composer"),input=node("input");input.maxLength=240;input.placeholder="Ex. rapport";input.setAttribute("aria-label","Message à l’agent");const send=node("button","jr-button","Envoyer");send.type="submit";form.append(input,send);
  const feedLabel=node("h2","","Messagerie d’équipe");feed.setAttribute("role","log");feed.setAttribute("aria-live","polite");feed.setAttribute("aria-label","Messages récents");
  chat.append(feedLabel,notice,feed,commandList,form,messageStatus);
- const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,goals,goalDetails,split);
+ const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,split);
  const alive=()=>!disposed&&root.isConnected&&active();
  const displayName=r=>r==="candidate"?"Vous":data?.agents.find(a=>a.role===r)?.label||r;
  function showError(e){if(alive())messageStatus.textContent=e.message||String(e);}
@@ -43,8 +43,9 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  function renderRoster(force=false){
   const key=JSON.stringify([data.agents,data.meeting?.participants,selected,speaking,listening]);if(!force&&key===lastRoster)return;lastRoster=key;
   roster.replaceChildren(...data.agents.map((a,i)=>{
-   const tile=node("button","jr-agent"+(a.role===selected?" jr-selected":"")+(a.role===speaking?" jr-speaking":"")+(a.role===listening?" jr-listening":""));tile.type="button";tile.title=a.last?.text||"Aucune activité enregistrée";
+   const tile=node("button","jr-agent"+(a.role===selected?" jr-selected":"")+(a.role===speaking?" jr-speaking":"")+(a.role===listening?" jr-listening":""));tile.type="button";tile.dataset.state=a.state;tile.setAttribute("aria-pressed",String(a.role===selected));tile.title=a.last?.text||"Aucune activité enregistrée";
    const art=avatar(a.role,i);tile.append(art,node("strong","",a.label),node("span","jr-agent-state "+a.state,a.role===speaking?"Parle":a.role===listening?"Écoute (dictée)":labels[a.state]||a.state));
+   if(a.last?.text)tile.append(node("span","jr-last-event",a.last.text));
    if(data.meeting?.participants.includes(a.role))tile.append(node("span","jr-in-meeting","En réunion"));
    tile.addEventListener("click",()=>choose(a.role));return tile;
   }));
@@ -109,7 +110,7 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   goals.replaceChildren(...Object.entries(names).map(([k,l])=>{const c=node("article","jr-metric"),current=data.progress[k]||0,target=data.goals[k],p=node("progress");p.max=Math.max(target,1);p.value=Math.min(current,p.max);c.append(node("span","",l),node("strong","",current+" / "+target),p);return c;}));
   if(!initialized||!goalForm.contains(document.activeElement)&&!goalForm.dataset.dirty)for(const k of Object.keys(goalInputs))goalInputs[k].value=String(data.goals[k]);
  }
- function render(d){data=d;if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
+ function render(d){data=d;const counts=Object.entries(labels).map(([key,label])=>{const item=node("div","jr-overview-item "+key);item.append(node("strong","",String(d.agents.filter(a=>a.state===key).length)),node("span","",label));return item;});overview.replaceChildren(...counts);if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
   status.textContent=(d.paused?"File suspendue":"Connecté · "+localDate(new Date()))+" · "+d.timezone+(d.distributed?.leased?" · "+d.distributed.leased+" worker(s) attribué(s)":"");status.classList.add("connected");renderRoster();renderMeeting();renderFeed();renderGoals();renderCommands();initialized=true;
  }
  async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");showError(e);}}finally{working=false;}}
@@ -120,7 +121,7 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  one.onclick=()=>mutate("convene",{roles:[selected]});all.onclick=()=>{if(data)mutate("convene",{roles:data.agents.map(a=>a.role)});};
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;const payload={role:selected,message:input.value};if(data?.meeting?.participants.includes(selected))payload.meetingId=data.meeting.id;mutate("ask",payload);};
  const timer=setInterval(()=>{if(!alive()){dispose();return;}refresh();},2500);
- function hidden(){if(document.hidden){stopMedia();if(alive()){renderRoster(true);renderMeeting();}}}
+ function hidden(){if(document.hidden){stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
  document.addEventListener("visibilitychange",hidden);
  function dispose(){disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",hidden);stopMedia();}
  refresh();return dispose;

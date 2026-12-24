@@ -51,7 +51,7 @@ function activityPage(){
 function careerPage(){
  const c=state.career;if(!c)return main.replaceChildren(heading("Suivi","Actualise pour récupérer les données du PC."),button("Actualiser",()=>navigate("career")));
  const list=(items,renderRow,empty)=>items?.length?items.map(renderRow):txt(empty,"muted");
- main.replaceChildren(heading("Suivi des candidatures","Les données affichées sont les derniers éléments enregistrés sur ton PC."),el("div",{class:"summary"},stat(c.counts.jobs,"Offres"),stat(c.counts.applications,"Candidatures suivies")),
+ main.replaceChildren(heading("Suivi des candidatures","Les données affichées sont les derniers éléments enregistrés sur ton PC."),el("div",{class:"summary"},stat(c.counts.jobs,"Offres"),stat(c.counts.applications,"Candidatures suivies"),stat(c.mails?.length??0,"Mails récents"),stat(c.blocks?.filter(x=>x.kind==="interview").length??0,"Entretiens affichés")),
  card(el("h2",{},"Offres récentes"),list(c.jobs,x=>row(x.title,x.company+" · "+(x.location||"Lieu non précisé")+(x.availability?" · "+x.availability:"")+(x.availabilityCheckedAt?" · Vérifiée "+date(x.availabilityCheckedAt):""),pill(x.status)),"Aucune offre.")),
  card(el("h2",{},"Derniers mails classés"),list(c.mails,x=>row(x.subject||"Message",date(x.received),pill(x.category)),"Aucun mail de recrutement."),txt("Contenu et pièces jointes restent sur le PC.","muted")),
  card(el("h2",{},"CV enregistrés"),list(c.versions,x=>row(x.label,date(x.created)), "Aucun CV adapté enregistré pour ce profil.")),

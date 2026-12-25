@@ -99,7 +99,7 @@ test("API agents et certifications : approbation sans envoyer, persistance aprè
   await req("/api/profile","PATCH",{cv:p1.cv});
   await req("/api/jobs","POST",{title:job.title,company:job.company,category:job.category,description:job.description});
   await req("/api/agents/config","POST",{minScore:20,maxDrafts:2});
-  const run=await req("/api/agents/run","POST",{agent:"daily"});assert.equal(run.status,200);assert.equal(run.data.result.drafts.created,1);
+  const run=await req("/api/agents/run","POST",{agent:"daily"});assert.equal(run.status,200,JSON.stringify([run.data,(await req("/api/queue")).data.tasks?.map(t=>[t.role,t.state,t.defer_reason])]));assert.equal(run.data.result.drafts.created,1);
   const id=run.data.result.drafts.ids[0],d=(await req("/api/agents/drafts/"+id)).data;
   assert.equal((await req("/api/agents/drafts/"+id+"/rewrite","POST",{})).status,400);
   assert.equal((await req("/api/agents/drafts/"+id+"/approve","POST",{confirm:true,text:d.text})).status,201);

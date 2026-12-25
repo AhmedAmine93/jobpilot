@@ -118,7 +118,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   const cv=(await admin("/api/profile","PATCH",{cv:ccv,expectedVersion:3,name:"Personne fictive"})).data.profile;assert.equal(cv.version,4);
   const j=(await admin("/api/jobs","POST",{title:"Démo SQL Docker",company:"Entreprise fictive",description:"SQL Docker",skills:"SQL, Docker",category:"Bases de données",status:"À étudier",experience:"2 ans"})).data;
   assert.ok(j.id);await admin("/api/agents/config","POST",{minScore:20,maxDrafts:2});
-  const run=await admin("/api/agents/run","POST",{agent:"cv"});assert.equal(run.status,200);assert.equal(run.data.result.created,1);
+  const run=await admin("/api/agents/run","POST",{agent:"cv"});assert.equal(run.status,200,JSON.stringify([run.data,(await admin("/api/queue")).data.tasks?.map(t=>[t.role,t.state,t.defer_reason])]));assert.equal(run.data.result.created,1);
   const ds=(await mobile("/api/v1/approvals")).data.drafts;assert.equal(ds.length,1);
   const draft=(await mobile("/api/v1/approvals/"+ds[0].id)).data;assert.ok(draft.text);
   const url="/api/v1/approvals/"+draft.id,prep=(await mobile(url+"/prepare","POST",{confirm:true,decision:"approve",draftDigest:draft.digest,text:draft.text})).data;

@@ -62,7 +62,7 @@ test("push : consentement, chiffrement local, rattachement au profil, regroupeme
  await p.tick();assert.equal(calls.length,0); // No history replay.
  x.emit("p2");const e1=x.emit("p1"),e2=x.emit(null);
  await p.tick();assert.equal(calls.length,1);assert.equal(p.status(d).last.state,"accepted");
- assert.deepEqual(db.prepare("SELECT event_id FROM mobile_push_deliveries WHERE state='accepted' ORDER BY event_id").all().map(r=>r.event_id),[e1,e2].sort());
+ assert.deepEqual(db.prepare("SELECT event_id FROM mobile_push_deliveries WHERE state='accepted' ORDER BY event_id").all().map(r=>r.event_id),[e1]);assert.ok(e2); // événement sans profil : jamais poussé vers un appareil lié à un profil
  x.advance(31000);await p.tick();assert.equal(calls.length,1);
  notifications.configure({...DEFAULT_NOTIFICATIONS,mutedTypes:["offer.discovered"]});x.emit("p1");await p.tick();assert.equal(calls.length,1);
  notifications.configure(DEFAULT_NOTIFICATIONS);x.emit("p1");pairing.revoke(d.id);x.advance(31000);await p.tick();assert.equal(calls.length,1);assert.equal(p.deviceSubscribed(d.id),false);db.close();

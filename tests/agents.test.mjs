@@ -89,8 +89,8 @@ test("certifications : mentions directes, compétences liées, suivi vérifié e
 });
 test("API agents et certifications : approbation sans envoyer, persistance après redémarrage",{timeout:30000},async()=>{
  const root=path.dirname(path.dirname(fileURLToPath(import.meta.url))),dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-agent-test-")),port=4378,origin="http://localhost:"+port;
- let child,csrf;const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed to start");})]);const boot=await (await fetch(origin+"/api/bootstrap")).json();csrf=boot.csrf;};
- const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
+ let child,csrf;const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed to start");})]);const boot=await (await fetch(origin+"/api/bootstrap")).json();csrf=boot.csrf;};
+ const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
  const req=async(url,method="GET",body)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();assert.equal((await req("/api/agents/status")).data.pending,0);assert.equal((await req("/api/certifications")).data.certifications.length,CERT_CATALOG.length);
@@ -99,7 +99,7 @@ test("API agents et certifications : approbation sans envoyer, persistance aprè
   await req("/api/profile","PATCH",{cv:p1.cv});
   await req("/api/jobs","POST",{title:job.title,company:job.company,category:job.category,description:job.description});
   await req("/api/agents/config","POST",{minScore:20,maxDrafts:2});
-  const run=await req("/api/agents/run","POST",{agent:"daily"});assert.equal(run.status,200);assert.equal(run.data.result.drafts.created,1);
+  const run=await req("/api/agents/run","POST",{agent:"daily"});assert.equal(run.status,200,JSON.stringify([run.data,(await req("/api/queue")).data.tasks?.map(t=>[t.role,t.state,t.defer_reason])]));assert.equal(run.data.result.drafts.created,1);
   const id=run.data.result.drafts.ids[0],d=(await req("/api/agents/drafts/"+id)).data;
   assert.equal((await req("/api/agents/drafts/"+id+"/rewrite","POST",{})).status,400);
   assert.equal((await req("/api/agents/drafts/"+id+"/approve","POST",{confirm:true,text:d.text})).status,201);

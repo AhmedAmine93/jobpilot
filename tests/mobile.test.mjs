@@ -53,7 +53,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
  const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"});assert.equal(gen.status,0);
  const ca=fs.readFileSync(cert);
  let child,csrf,sessionCookie="";
- const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
+ const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
  const admin=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  const mobile=(url,method="GET",data,{auth=true,originHeader=mOrigin,intent=true,host=null}={})=>new Promise((resolve,reject)=>{
   const raw=data===undefined?null:JSON.stringify(data);
@@ -61,7 +61,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   const req=https.request(mOrigin+url,{method,headers,ca,rejectUnauthorized:true,checkServerIdentity:(_,certificate)=>checkServerIdentity("127.0.0.1",certificate),timeout:5000},res=>{let s="";res.on("data",b=>{s+=b;});res.on("end",()=>{const ct=res.headers["content-type"]||"";resolve({status:res.statusCode,data:ct.includes("json")?JSON.parse(s):s,headers:res.headers});});});
   req.on("error",reject);req.on("timeout",()=>req.destroy(Error("Timeout")));req.end(raw||undefined);
  });
- const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
+ const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
   for(let i=0;i<30;i++){const m=(await admin("/api/mobile/status")).data;if(m.enabled)return;await new Promise(r=>setTimeout(r,100));}throw Error("TLS absent");
  };
  async function pair(scopes,profileId="principal"){
@@ -118,7 +118,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   const cv=(await admin("/api/profile","PATCH",{cv:ccv,expectedVersion:3,name:"Personne fictive"})).data.profile;assert.equal(cv.version,4);
   const j=(await admin("/api/jobs","POST",{title:"Démo SQL Docker",company:"Entreprise fictive",description:"SQL Docker",skills:"SQL, Docker",category:"Bases de données",status:"À étudier",experience:"2 ans"})).data;
   assert.ok(j.id);await admin("/api/agents/config","POST",{minScore:20,maxDrafts:2});
-  const run=await admin("/api/agents/run","POST",{agent:"cv"});assert.equal(run.status,200);assert.equal(run.data.result.created,1);
+  const run=await admin("/api/agents/run","POST",{agent:"cv"});assert.equal(run.status,200,JSON.stringify([run.data,(await admin("/api/queue")).data.tasks?.map(t=>[t.role,t.state,t.defer_reason])]));assert.equal(run.data.result.created,1);
   const ds=(await mobile("/api/v1/approvals")).data.drafts;assert.equal(ds.length,1);
   const draft=(await mobile("/api/v1/approvals/"+ds[0].id)).data;assert.ok(draft.text);
   const url="/api/v1/approvals/"+draft.id,prep=(await mobile(url+"/prepare","POST",{confirm:true,decision:"approve",draftDigest:draft.digest,text:draft.text})).data;

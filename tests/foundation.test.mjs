@@ -69,8 +69,8 @@ test("diagnostic : faible RAM, pression mémoire, quatre choix et absence de GPU
 });
 test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fournisseur externe",{timeout:30000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-foundation-")),port=4388,origin="http://localhost:"+port;let child,csrf;
- const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Serveur non lancé");})]);csrf=(await req("/api/bootstrap")).data.csrf;};
- const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
+ const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Serveur non lancé");})]);csrf=(await req("/api/bootstrap")).data.csrf;};
+ const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
  const req=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();const begin=await req("/api/candidate");assert.equal(begin.data.version,1);
@@ -82,7 +82,7 @@ test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fo
   const added=await req("/api/jobs","POST",job);assert.equal(added.status,201);const jid=added.data.id;
   assert.equal((await req("/api/agents/config","POST",{minScore:20})).status,200);
   assert.equal((await req("/api/hardware/preset","POST",{preset:"ultra-light"})).status,200);
-  const r=await req("/api/agents/run","POST",{agent:"cv"});assert.equal(r.status,200);assert.equal(r.data.result.created,1);
+  const r=await req("/api/agents/run","POST",{agent:"cv"});assert.equal(r.status,200,JSON.stringify([r.data,(await req("/api/queue")).data.tasks?.map(t=>[t.role,t.state,t.defer_reason])]));assert.equal(r.data.result.created,1);
   const did=r.data.result.ids[0];assert.equal((await req("/api/agents/drafts/"+did)).data.profileVersion,3);
   assert.equal((await req("/api/candidate","PATCH",{expectedVersion:3,candidate:c})).status,200);
   assert.equal((await req("/api/agents/drafts/"+did+"/approve","POST",{confirm:true,acknowledgeStale:true,text:"CV fictif"})).status,409);

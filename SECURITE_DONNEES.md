@@ -64,3 +64,9 @@ Les portails et fournisseurs peuvent conserver leurs propres journaux. JobPilot 
 - Sauvegarde JSON : traiter comme donnée privée. Ne pas copier `runtime` ni `local.key` dans Git, une archive publique ou un répertoire partagé.
 
 JP-009 reçu en tant qu'inventaire et modèle technique documenté. Les contrôles et les tests réels associés sont suivis séparément ; aucune déclaration de conformité ni d'audit complet.
+
+## JP-128 — durcissement de l'API et du web (à recetter)
+
+`tests/http-hardening.test.mjs` vérifie sur un serveur local réel : contrôle Host/Origin et intersite, CSRF, méthodes refusées, type et taille des corps, JSON invalide, traversée de chemins, adresse mal encodée (400), absence de chemin ou de pile dans les erreurs, CSP et en-têtes, aucune mise en file après refus.
+
+Non couvert par ce test : revue exhaustive de l'encodage XSS dans chaque écran, fuzzing étendu (JP-167), accès LAN du compagnon mobile (JP-154).

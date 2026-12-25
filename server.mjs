@@ -390,7 +390,10 @@ function mobileCareer(d){
  const versions=db.prepare("SELECT id,job_id,label,created FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50").all(d.profileId);
  const linked=new Set(db.prepare("SELECT job_id FROM versions WHERE profile_id=? UNION SELECT job_id FROM career_applications WHERE profile_id=? UNION SELECT job_id FROM agent_drafts WHERE profile_id=?").all(d.profileId,d.profileId,d.profileId).map(x=>x.job_id));
  const jobs=allJobs().filter(j=>linked.has(j.id));
- const mails=db.prepare("SELECT m.id,m.received,m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 40").all(d.profileId).map(r=>{const m=agentMailView(unseal(r.payload));return {id:r.id,subject:clean(m.subject,300),category:m.category||"À qualifier",received:r.received};});
+ const scoped=db.prepare("SELECT m.id,m.received,m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 40").all(d.profileId).map(r=>({...agentMailView(unseal(r.payload)),id:r.id,received:r.received}));
+ // Les messageries historiques (table mails) appartiennent au seul profil principal.
+ const legacy=d.profileId==="principal"?db.prepare("SELECT payload FROM mails").all().map(r=>agentMailView(JSON.parse(r.payload))).filter(m=>m.category&&m.category!=="Autre"):[];
+ const mails=[...legacy,...scoped].sort((a,b)=>String(b.received||"").localeCompare(String(a.received||""))).slice(0,40).map(m=>({id:m.id,subject:clean(m.subject,300),category:m.category||"À qualifier",received:m.received||""}));
  const blocks=db.prepare("SELECT id,kind,label,due FROM workspace_deadlines WHERE profile_id=? AND done=0 ORDER BY due LIMIT 100").all(d.profileId).map(x=>({...x,start:x.due,end:x.due}));
  return {counts:{jobs:jobs.length,applications:db.prepare("SELECT COUNT(*) AS n FROM career_applications WHERE profile_id=?").get(d.profileId).n},jobs:jobs.slice(0,100).map(j=>({id:j.id,title:j.title,company:j.company,location:j.location,status:"Voir le dossier du profil",availability:j.availability||"",availabilityCheckedAt:j.health?.checkedAt||"",lastSeenAt:j.lastSeenAt||"",appliedAt:""})),mails,versions,blocks};
 }
@@ -735,7 +738,7 @@ const server=http.createServer({maxHeaderSize:8192,requestTimeout:30000,headersT
   const relative=p==="/"?"index.html":p.slice(1);const target=path.resolve(ROOT,"public",relative);const base=path.resolve(ROOT,"public")+path.sep;
   if(!["GET","HEAD"].includes(req.method)||!Object.hasOwn(mime,path.extname(target))||!target.startsWith(base)||!fs.existsSync(target)||!fs.statSync(target).isFile()||!fs.realpathSync(target).startsWith(base))return response(res,404,{error:"Fichier introuvable"});
   res.writeHead(200,{"Content-Type":mime[path.extname(target)]||"application/octet-stream","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Permissions-Policy":"camera=(self), microphone=(self), geolocation=(), on-device-speech-recognition=(self)","Content-Security-Policy":"default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});fs.createReadStream(target).pipe(res);
- }catch(e){const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500;response(res,status,{error:status>=500?"Service indisponible ou erreur interne. Consulte le diagnostic local.":redactError(e.message)});}
+ }catch(e){const status=e instanceof URIError?400:Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500;response(res,status,{error:e instanceof URIError?"Adresse mal encodée.":status>=500?"Service indisponible ou erreur interne. Consulte le diagnostic local.":redactError(e.message)});}
 });
 server.maxConnections=64;
 for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>{stopOps();server.close(()=>{try{db.close();}finally{unlockRuntime();process.exit(0);}})});

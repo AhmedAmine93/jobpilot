@@ -20,7 +20,7 @@ test("démonstration : données fictives, scénario hors ligne, isolement, garde
   let error="";c.stderr.on("data",b=>error+=b);
   await Promise.race([once(c.stdout,"data").then(([b])=>assert.match(b.toString(),/DÉMONSTRATION/)),once(c,"exit").then(()=>{throw Error("Demo failed: "+error);})]);
  };
- const stop=async()=>{if(c?.exitCode===null){const exited=once(c,"exit");c.kill("SIGTERM");await exited;}};
+ const stop=async()=>{if(c?.exitCode===null&&c.signalCode===null){const exited=once(c,"exit");c.kill("SIGTERM");await exited;}};
  const req=async(p,method="GET",body)=>{
   const r=await fetch(origin+p,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":csrf||""},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,data:await r.json()};
  };
@@ -53,7 +53,9 @@ test("démonstration : données fictives, scénario hors ligne, isolement, garde
   assert.equal((await req("/api/watch/config","POST",{appId:"fixture",appKey:"fixture"})).status,403);
   const jobId=r.data.jobs[0].id;assert.equal((await req("/api/jobs/"+jobId,"PATCH",{notes:"modification temporaire"})).status,200);
   assert.equal(fs.readdirSync(personal).length,1);assert.equal(fs.readFileSync(path.join(personal,"sentinel.txt"),"utf8"),"fixture privée non modifiée");
-  await stop();assert.deepEqual(fs.readdirSync(tmp),[]);
+  await stop();
+  // Windows termine le processus sans lancer son nettoyage : ce contrôle ne vaut que sur Unix.
+  if(process.platform!=="win32")assert.deepEqual(fs.readdirSync(tmp),[]);
   await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,3);assert.ok(r.data.jobs.every(j=>j.id!==jobId&&j.notes!=="modification temporaire"));
  }finally{await stop();fs.rmSync(folder,{recursive:true,force:true});}
 });

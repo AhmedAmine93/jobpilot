@@ -10,7 +10,7 @@ import {replyRepository} from "../lib/replies.mjs";
 const memory=()=>new DatabaseSync(":memory:");
 test("file durable : priorité, déduplication, pause, annulation et reprise manuelle",async()=>{
  const db=memory(),activity=activityRepository(db),calls=[];
- const deps={activity,run:async(role)=>{calls.push(role);if(role==="skills")throw Object.assign(Error("fixture"),{status:503});return {id:"run-fictif",status:"terminé",secretText:"not persisted"};}};
+ let offset=0;const deps={activity,clock:()=>new Date(Date.now()+offset),run:async(role)=>{calls.push(role);if(role==="skills")throw Object.assign(Error("fixture"),{status:503});return {id:"run-fictif",kind:role,status:"terminé",result:{},secretText:"not persisted"};}};
  let q=taskQueue(db,deps);
  const cv=q.enqueue("cv").task,mail=q.enqueue("mail").task;
  assert.equal(q.enqueue("cv").task.id,cv.id);assert.equal(q.enqueue("cv").duplicate,true);
@@ -19,8 +19,8 @@ test("file durable : priorité, déduplication, pause, annulation et reprise man
  q=taskQueue(db,deps);assert.equal(q.status().paused,true);assert.equal(q.status().counts.queued,1);
  q.setPaused(false);const result=await q.execute();assert.equal(result.task.id,mail.id);assert.deepEqual(result.task.result,{runId:"run-fictif",status:"terminé"});
  const s=q.enqueue("skills").task;assert.equal((await q.execute()).task.state,"failed");assert.throws(()=>q.retry(s.id,false));
- let retry=q.retry(s.id,true).task;assert.equal(retry.attempt,2);assert.throws(()=>q.retry(s.id,true));await q.execute();
- retry=q.retry(retry.id,true).task;await q.execute();assert.throws(()=>q.retry(retry.id,true));
+ let retry=q.retry(s.id,true).task;assert.equal(retry.attempt,2);assert.throws(()=>q.retry(s.id,true));assert.equal(await q.execute(),null,"délai avant reprise");offset+=61000;await q.execute();
+ retry=q.retry(retry.id,true).task;offset+=61000;await q.execute();assert.throws(()=>q.retry(retry.id,true));
  const stale=q.enqueue("cv").task;db.prepare("UPDATE career_tasks SET state='running' WHERE id=?").run(stale.id);
  q.enqueue("performance");q=taskQueue(db,deps);assert.equal(q.status().counts.interrupted,1);
  assert.equal((await q.execute()).task.role,"performance");assert.equal(await q.execute(),null);
@@ -105,7 +105,7 @@ test("réponses : source modifiée, copie Gmail, envoi incertain et redémarrage
 test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons privés",{timeout:30000},async()=>{
  const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path"),{spawn}=await import("node:child_process"),{once}=await import("node:events");
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-operations-")),port=4389,origin="http://localhost:"+port;
- let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
+ let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
  const req=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);};
  try{

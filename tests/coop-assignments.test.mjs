@@ -4,11 +4,12 @@ import {loadAssignments, parseCsv, validateAssignments, assertBranchPaths} from 
 
 const run = ({official, assignments, registry}) => validateAssignments(official, assignments, registry);
 test("JP-298 : tous les IDs, preuves, critères historiques et responsables uniques", () => {
-  const result = run(loadAssignments());
+  const data=loadAssignments(),result = run(data);
   assert.equal(result.official,348);
   assert.equal(result.proposed,17);
   assert.deepEqual(result.totals,{ChatGPT:132,"IA locale":216});
-  assert.equal(result.activeClaims,4);
+  assert.equal(result.activeClaims,data.registry.claims.length);
+  assert.ok(data.registry.claims.some(c=>c.tickets.includes("JP-298")));
 });
 test("JP-298 : refuse doublon, suppression et altération historique", () => {
   let data=loadAssignments(); data.assignments[1].id=data.assignments[0].id;
@@ -21,9 +22,9 @@ test("JP-298 : refuse doublon, suppression et altération historique", () => {
   assert.throws(()=>run(data),/preuve/);
 });
 test("JP-298 : refuse la collision de fichiers exacts ou d'arborescences et un pilote illégitime", () => {
-  let data=loadAssignments();data.registry.claims[3].paths.push("lib/control-room.mjs");
+  let data=loadAssignments();data.registry.claims.find(c=>c.id==="C-004").paths.push("lib/control-room.mjs");
   assert.throws(()=>run(data),/Collision/);
-  data=loadAssignments();data.registry.claims[3].paths.push("docs/coop/**");
+  data=loadAssignments();data.registry.claims.find(c=>c.id==="C-004").paths.push("docs/coop/**");
   assert.throws(()=>run(data),/Collision/);
   data=loadAssignments();data.registry.claims[0].owner="IA locale";
   data.registry.claims[0].reviewer="ChatGPT";
@@ -40,4 +41,16 @@ test("JP-298 : contrôler le diff d'une branche contre les réservations", () =>
   assert.throws(()=>assertBranchPaths(registry,"chatgpt/l0-reporting-jp183-184",["server.mjs"]),/hors revendication/);
   assert.throws(()=>assertBranchPaths(registry,"inconnue",["lib/control-room.mjs"]),/sans revendication/);
   assert.throws(()=>assertBranchPaths(registry,"coop/local/JP-173-journaux",["lib/reporting-projection.mjs"]),/hors revendication/);
+});
+
+
+test("JP-298 : recouvrement séquentiel seulement pour un propriétaire et une dépendance déclarée",()=>{
+ const data=loadAssignments(),child=data.registry.claims.find(c=>c.id==="C-005"),parent=data.registry.claims.find(c=>c.id==="C-004");
+ assert.equal(run(data).activeClaims,data.registry.claims.length);
+ assert.equal(assertBranchPaths(data.registry,child.branch,["lib/logger.mjs","lib/audit.mjs"]),2);
+ assert.throws(()=>assertBranchPaths(data.registry,parent.branch,["lib/audit.mjs"]),/hors revendication/);
+ child.dependsOn=[];assert.throws(()=>run(data),/Collision/);
+ child.dependsOn=["C-004"];parent.dependsOn=["C-005"];assert.throws(()=>run(data),/Cycle/);
+ delete parent.dependsOn;child.dependsOn=["absent"];assert.throws(()=>run(data),/Dépendance inconnue/);
+ child.dependsOn=["C-004","C-003"];child.paths.push("lib/control-room.mjs");assert.throws(()=>run(data),/Collision/);
 });

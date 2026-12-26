@@ -826,7 +826,7 @@ try {
         await fill("phrase locale fictive", "une autre");
         await box.getByRole("alert").filter({ hasText: "différents" }).waitFor();
         await fill("qwertyuiop", "qwertyuiop");
-        await box.getByRole("alert").filter({ hasText: "trop courant" }).waitFor();
+        await box.getByRole("alert").filter({ hasText: "fuites publiques" }).waitFor();
         const download = tab.waitForEvent("download");
         await fill("phrase locale fictive", "phrase locale fictive");
         assert.match((await download).suggestedFilename(), /sauvegarde/);

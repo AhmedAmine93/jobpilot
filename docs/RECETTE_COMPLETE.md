@@ -2,24 +2,24 @@
 
 Généré par `npm run recette`. Données fictives, aucun envoi réel, aucun appel payant.
 
-- Date : 2026-12-26T17:30:32.787Z
-- Commit de départ : 12ade4a103d7b5493387817e5da18e3785df43d3
+- Date : 2026-12-26T19:28:51.917Z
+- Commit de départ : 5cf8f76641d55d42726fe8be4213c06fe43a9b20
 - Machine : linux x64, 2 cœurs, Node v24.24.0
-- Résultat : toutes les suites réussissent
+- Résultat : 1 suite(s) en échec
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|
-| Serveur, agents et mobile | `npm test` | réussie | tests 435, pass 433, fail 0 | 117 s |
-| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 28 | 9 s |
-| Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 5 s |
-| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 91 réussis, 0 en échec | 85 s |
-| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 30 s |
-| Collecte par navigateur, pages fictives | `npm run test:browser` | réussie | — | 2 s |
-| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 11 réussis, 0 en échec | 60 s |
-| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 40 s |
+| Serveur, agents et mobile | `npm test` | réussie | tests 451, pass 449, fail 0 | 159 s |
+| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 28 | 10 s |
+| Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 6 s |
+| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 92 réussis, 0 en échec | 99 s |
+| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 32 s |
+| Collecte par navigateur, pages fictives | `npm run test:browser` | échec (1) | — | 1 s |
+| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 11 réussis, 0 en échec | 61 s |
+| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 41 s |
 | Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 18 s |
 | Disque plein réel | `node scripts/test-disk-full.mjs` | réussie | 3 réussis, 0 en échec | 3 s |
-| Dépendances, licences et alertes | `npm run audit:deps` | réussie | — | 1 s |
+| Dépendances, licences et alertes | `npm run audit:deps` | réussie | — | 2 s |
 
 ## Où chaque domaine est vérifié
 

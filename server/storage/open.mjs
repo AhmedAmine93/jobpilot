@@ -103,9 +103,12 @@ export function openStorage(folder, options = {}) {
       // Rien n'existe encore : mieux vaut ne pas démarrer que créer en clair un dossier annoncé chiffré.
       if (born) {
         for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(path.join(folder, PLAIN + suffix), { force: true });
-        throw Error("Le chiffrement n’a pas pu démarrer : aucune donnée n’a été créée. JOBPILOT_ENCRYPT=0 s’en passe.", {
-          cause: error,
-        });
+        throw Error(
+          "Le chiffrement n’a pas pu démarrer : aucune donnée n’a été créée. JOBPILOT_ENCRYPT=0 s’en passe.",
+          {
+            cause: error,
+          },
+        );
       }
       failure = error;
     }

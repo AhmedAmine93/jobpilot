@@ -131,6 +131,9 @@ test("JP-123 : version de Node trop ancienne ou chiffrement impossible, l'applic
   fs.mkdirSync(data);
   const open = new URL("../server/storage/open.mjs", import.meta.url),
     guard = new URL("../lib/crash-guard.mjs", import.meta.url);
+  const env = { ...process.env };
+  delete env.JOBPILOT_ENCRYPT;
+  const run = () => spawnSync(process.execPath, [probe], { encoding: "utf8", env });
   try {
     fs.writeFileSync(
       probe,
@@ -139,7 +142,7 @@ test("JP-123 : version de Node trop ancienne ou chiffrement impossible, l'applic
        const { openStorage } = await import(${JSON.stringify(open.href)});
        openStorage(${JSON.stringify(data)}, { sealNew: true });`,
     );
-    const failed = spawnSync(process.execPath, [probe], { encoding: "utf8" });
+    const failed = run();
     assert.notEqual(failed.status, 0);
     assert.match(failed.stderr, /aucune donnée n’a été créée/);
     assert.deepEqual(
@@ -151,7 +154,7 @@ test("JP-123 : version de Node trop ancienne ou chiffrement impossible, l'applic
       `Object.defineProperty(process.versions, "node", { value: "22.24.0" });
        await import(${JSON.stringify(guard.href)}); console.log("démarré");`,
     );
-    const old = spawnSync(process.execPath, [probe], { encoding: "utf8" });
+    const old = run();
     assert.equal(old.status, 1);
     assert.match(old.stderr, /Node\.js 24 ou plus récent/);
     assert.doesNotMatch(old.stdout, /démarré/);

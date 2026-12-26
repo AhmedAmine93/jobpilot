@@ -219,7 +219,9 @@ test("JP-033/035/046 : dossier complet après accord, lettre fidèle, relance se
 });
 
 test("JP-030 : les PDF produits par l'application sont lus par un outil indépendant", (t) => {
-  if (spawnSync("pdftotext", ["-v"]).error) return t.skip("Poppler absent");
+  // Git pour Windows fournit un autre pdftotext, sans lecture de l'entrée standard.
+  const version = spawnSync("pdftotext", ["-v"], { encoding: "utf8" });
+  if (!/poppler/i.test(version.stdout + version.stderr)) return t.skip("Poppler absent");
   const run = spawnSync("pdftotext", ["-layout", "-", "-"], { input: createCvPdf(cv) });
   const text = run.stdout.toString("utf8");
   assert.match(text, /Élodie Témoin-Fictive/);

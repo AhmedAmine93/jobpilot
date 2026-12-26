@@ -7,6 +7,8 @@ import { predictiveRepository } from "../lib/predictive.mjs";
 import { recruiterWatch } from "../lib/recruiter-watch.mjs";
 import { startServer } from "./helpers/server.mjs";
 
+// La charge de la machine d'essai ne doit pas mettre les agents en attente.
+const calm = { NODE_OPTIONS: "--import=" + new URL("./fixtures/calm-load.mjs", import.meta.url).href };
 const client = (s) => async (method, url, body) => {
   const r = await s.call(method, url, body && { body });
   assert.ok(r.status < 300, method + " " + url + " : " + r.text.slice(0, 300));
@@ -185,7 +187,7 @@ test("JP-326/331 : signaux sans identité, valeur absente dite inconnue, agréga
 });
 
 test("JP-333 : Redis absent ou en panne, aucune tâche ni donnée perdue", async (t) => {
-  const s = await startServer({ JOBPILOT_REDIS_URL: "redis://127.0.0.1:1" });
+  const s = await startServer({ ...calm, JOBPILOT_REDIS_URL: "redis://127.0.0.1:1" });
   t.after(s.stop);
   const ok = client(s);
   await ok("POST", "/api/jobs", { title: "Offre", company: "Société", category: "Bases de données" });

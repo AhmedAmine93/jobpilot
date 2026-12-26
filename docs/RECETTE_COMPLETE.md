@@ -2,23 +2,24 @@
 
 Généré par `npm run recette`. Données fictives, aucun envoi réel, aucun appel payant.
 
-- Date : 2026-12-26T19:28:51.917Z
-- Commit de départ : 5cf8f76641d55d42726fe8be4213c06fe43a9b20
+- Date : 2026-12-26T20:04:12.020Z
+- Commit de départ : cad28bd53e1d52298170adbf219b139b63666520
 - Machine : linux x64, 2 cœurs, Node v24.24.0
-- Résultat : 1 suite(s) en échec
+- Résultat : toutes les suites réussissent
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|
-| Serveur, agents et mobile | `npm test` | réussie | tests 451, pass 449, fail 0 | 159 s |
-| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 28 | 10 s |
+| Serveur, agents et mobile | `npm test` | réussie | tests 479, pass 477, fail 0 | 162 s |
+| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 29 | 11 s |
 | Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 6 s |
-| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 92 réussis, 0 en échec | 99 s |
+| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 94 réussis, 0 en échec | 101 s |
 | Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 32 s |
-| Collecte par navigateur, pages fictives | `npm run test:browser` | échec (1) | — | 1 s |
+| Collecte par navigateur, pages fictives | `npm run test:browser` | réussie | — | 3 s |
+| Extension navigateur, portails fictifs | `npm run test:extension` | réussie | — | 2 s |
 | Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 11 réussis, 0 en échec | 61 s |
-| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 41 s |
+| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 45 s |
 | Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 18 s |
-| Disque plein réel | `node scripts/test-disk-full.mjs` | réussie | 3 réussis, 0 en échec | 3 s |
+| Disque plein réel | `node scripts/test-disk-full.mjs` | réussie | 3 réussis, 0 en échec | 4 s |
 | Dépendances, licences et alertes | `npm run audit:deps` | réussie | — | 2 s |
 
 ## Où chaque domaine est vérifié

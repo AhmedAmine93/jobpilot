@@ -9,6 +9,8 @@ import { SOURCE_REGISTRY } from "../lib/recruitment-tools.mjs";
 import { zipStored } from "../lib/office-docs.mjs";
 import { startServer } from "./helpers/server.mjs";
 
+// La charge de la machine d'essai ne doit pas mettre les agents en attente.
+const calm = { NODE_OPTIONS: "--import=" + new URL("./fixtures/calm-load.mjs", import.meta.url).href };
 const xlsx = (rows) => {
   const cell = (v, r, c) =>
     `<c r="${String.fromCharCode(65 + c)}${r}" t="inlineStr"><is><t>${v.replace(/&/g, "&amp;")}</t></is></c>`;
@@ -139,7 +141,7 @@ test("JP-314 : publication triée : piste, à revoir, ancienne ou piégée ; pro
 });
 
 test("JP-317 : du guetteur à l'analyste : une notification, une offre après accord, jamais deux", async (t) => {
-  const s = await startServer();
+  const s = await startServer(calm);
   t.after(s.stop);
   const { id: profileId } = s.profile;
   const ok = async (method, url, body) => {

@@ -1,0 +1,21 @@
+# Préproduction : les mêmes manifestes, dans un espace à part, avec moins de ressources et des données fictives.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: jobpilot-staging
+resources: [../../infra]
+labels:
+  - pairs: {environnement: staging}
+patches:
+  - target: {kind: Namespace}
+    patch: |-
+      - {op: replace, path: /metadata/name, value: jobpilot-staging}
+  - target: {kind: PersistentVolumeClaim}
+    patch: |-
+      - {op: replace, path: /spec/resources/requests/storage, value: 1Gi}
+  - target: {kind: Deployment, name: jobpilot}
+    patch: |-
+      - {op: replace, path: /spec/template/spec/terminationGracePeriodSeconds, value: 30}
+      - {op: replace, path: /spec/template/spec/containers/0/imagePullPolicy, value: Never}
+images:
+  - name: jobpilot-local
+    newTag: staging

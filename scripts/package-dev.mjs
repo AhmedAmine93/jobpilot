@@ -11,7 +11,7 @@ function visit(dir){
   const rel=path.join(dir,e.name);if(e.isDirectory())visit(rel);else if(e.isFile()&&/\.(mjs|js|ts|tsx|css|html|json|md|sh|ps1|webmanifest|svg|bat)$/.test(e.name))files.push(rel.replaceAll(path.sep,"/"));
  }
 }
-for(const dir of ["lib","public","mobile","scripts","native-app"])visit(dir);
+for(const dir of ["lib","server","public","mobile","scripts","native-app"])visit(dir);
 for(const e of fs.readdirSync(root,{withFileTypes:true}))if(e.isFile()&&/^(server\.mjs|package(-lock)?\.json|Lancer-JobPilot\.bat|[A-Z_0-9.]+\.md)$/.test(e.name))files.push(e.name);
 const entries=[],manifest=[];
 for(const name of [...new Set(files)].sort()){

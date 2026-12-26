@@ -1,0 +1,11 @@
+import {privacyRepository} from "../../../lib/privacy.mjs";
+import {workspaceTools} from "../../../lib/workspace-tools.mjs";
+
+// Atelier carrière et confidentialité.
+export function createWorkshopService(deps){
+ const {activity,allJobs,db,get,jobById,mailById,profiles,set}=deps;
+ const workspace=workspaceTools(db,{profiles,activity,allJobs,mailById,jobById});
+ const privacy=privacyRepository(db,{profiles,get,set,activity});
+ const workspaceTimer=setInterval(()=>{try{workspace.reminders();}catch{}},60000);workspaceTimer.unref();
+ return {workspace,privacy};
+}

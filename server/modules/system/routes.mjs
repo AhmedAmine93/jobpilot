@@ -1,0 +1,21 @@
+import {DATA} from "../../config.mjs";
+import {body,fail,response} from "../../http/respond.mjs";
+import {hardwareInfo} from "../../../lib/hardware.mjs";
+
+// Santé, exploitation, matériel et inférence.
+export function createSystemRoutes(deps){
+ const {agents,applyHostPreset,benchmark,db,diagnostics,get,inference,opsRuntimeService,set}=deps;
+ return async function systemRoutes({p,req,res}){
+  if(p==="/healthz"&&req.method==="GET"){db.prepare("SELECT 1").get();return response(res,200,{ok:true});}
+  if(p==="/api/ops"&&req.method==="GET")return response(res,200,opsRuntimeService.summary());
+  if(p==="/api/ops/incidents"&&req.method==="POST")return response(res,200,opsRuntimeService.action(await body(req)));
+  if(p==="/api/diagnostics"&&req.method==="GET")return response(res,200,await diagnostics());
+  if(p==="/api/workshop/runtime"&&req.method==="GET")return response(res,200,await diagnostics());
+  if(p==="/api/hardware/benchmark"&&req.method==="POST"){if(agents.busy()||inference.status().busy)fail("Attends la fin du cycle.",409);return response(res,202,benchmark.start(await body(req)));}
+  if(p==="/api/hardware/benchmark"&&req.method==="DELETE")return response(res,200,benchmark.stop());
+  if(p==="/api/hardware"&&req.method==="GET")return response(res,200,{...hardwareInfo({dataDir:DATA}),selected:get("hardwarePreset","custom")});
+  if(p==="/api/hardware/preset"&&req.method==="POST"){const b=await body(req);return response(res,200,applyHostPreset(b.preset));}
+  if(p==="/api/inference/config"&&req.method==="POST"){if(agents.busy())fail("Attends la fin du cycle.",409);const result=inference.configure(await body(req));set("hardwarePreset","custom");if(result.settings.mode!=="rules"&&agents.settings().cloudReview)agents.configure({cloudReview:false});return response(res,200,result);}
+   if(p==="/api/inference/models"&&req.method==="POST")return response(res,200,{models:await inference.models()});
+ };
+}

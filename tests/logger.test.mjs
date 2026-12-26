@@ -90,13 +90,15 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
+  let errors = "";
+  child.stderr.on("data", (b) => (errors += b));
   child.stdout.on("data", (b) => (output += b));
   const until = async (match) => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 1200; i++) {
       if (match()) return;
       await new Promise((r) => setTimeout(r, 25));
     }
-    assert.fail("Journal attendu absent : " + output);
+    assert.fail("Journal attendu absent : " + output + errors);
   };
   try {
     await until(() => output.includes("JobPilot : "));

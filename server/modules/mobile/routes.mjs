@@ -1,6 +1,7 @@
 import { DEMO } from "../../config.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 
+import { requireText } from "../../http/validate.mjs";
 // Mobile et workers.
 export function createMobileRoutes(deps) {
   const { companion, mobileAdminStatus, mobilePush, nativePush, pairing, profiles, workers } = deps;
@@ -19,6 +20,7 @@ export function createMobileRoutes(deps) {
     }
     if (p === "/api/workers/revoke" && req.method === "POST") {
       const b = await body(req);
+      requireText(b, "id");
       return response(res, 200, workers.revoke(profiles.active().id, b.id, b));
     }
     if (p === "/api/workers/tasks" && req.method === "POST") {
@@ -30,6 +32,7 @@ export function createMobileRoutes(deps) {
     }
     if (p === "/api/workers/cancel" && req.method === "POST") {
       const b = await body(req);
+      requireText(b, "id");
       return response(res, 200, workers.cancel(profiles.active().id, b.id, b));
     }
     if (p === "/api/mobile/status" && req.method === "GET") return response(res, 200, mobileAdminStatus());

@@ -48,7 +48,7 @@ Rotation conseillée : une fois par an, et tout de suite après un doute.
 
 Règles du mot de passe local : 10 caractères au moins, 200 au plus, tous les caractères acceptés, aucun renouvellement forcé. Sont refusés les mots de passe très courants, ceux de moins de cinq caractères différents et ceux qui se réduisent à « jobpilot » ou au nom d'un profil. Un mot de passe oublié s'efface depuis le compte du PC (`reset-password`), pas depuis l'interface.
 
-Rôles et permissions : une personne par installation. Les profils séparent les dossiers, pas des personnes. Côté téléphone, chaque route exige une permission nommée et un appareil ne voit qu'un profil.
+Rôles et permissions : deux rôles sur le PC. Le **candidat** voit tout. Le **support** (Assistance → Mode support) ne voit que la santé du service, les incidents techniques, les journaux expurgés et la documentation : la liste fermée est dans `server/modules/support/session.mjs`, toute autre route est refusée par le serveur dans tous les onglets. Il s'ouvre pour 15 minutes à 2 heures avec le mot de passe local et ne se referme qu'avec lui ; à la fin du temps, ou après un redémarrage, l'espace du candidat reste fermé. Ce mode ne protège pas contre une personne qui utilise la même session du PC pour lire les fichiers : pour cela, il faut le chiffrement et sa propre session. Les profils séparent les dossiers, pas des personnes. Côté téléphone, chaque route exige une permission nommée et un appareil ne voit qu'un profil.
 
 ## Règles de saisie et limites
 

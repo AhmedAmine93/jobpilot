@@ -36,6 +36,9 @@ pm2 set pm2-logrotate:retain 5
 
 `scripts/test-pm2.mjs` lance JobPilot sous un vrai PM2 et vérifie la rotation, l'absence de jeton dans chaque fichier, la relance après un processus tué, l'arrêt demandé et l'abandon d'un démarrage impossible.
 
+## Lecture dans l'interface
+Assistance → Journal technique : les 2 000 dernières lignes depuis le démarrage, gardées en mémoire (`lib/log-buffer.mjs`), avec filtre par niveau, événement et numéro de demande. Journal d'audit au même endroit, sans identifiant de dossier ni de profil. Une lecture faite en mode support est elle-même tracée (`support.logs.read`, `support.audit.read`).
+
 ## Hors de JP-173
 Lecture centralisée dans Loki : elle relève de la partie infrastructure (L5).
 

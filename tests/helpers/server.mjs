@@ -75,7 +75,8 @@ export async function startServer(env = {}) {
     if (child.exitCode === null) await Promise.race([once(child, "exit"), new Promise((r) => setTimeout(r, 2000))]);
     throw Error(output || e.message);
   });
-  csrf = boot.data.csrf;
+  // Refusé quand le serveur redémarre en mode support.
+  csrf = boot.data.csrf ?? "";
   // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié. Battement et compteurs réseau à part.
   const snapshot = () => {
     const db = openData(dir);

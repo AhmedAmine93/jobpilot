@@ -3,8 +3,10 @@ import { Api } from '../../core/api';
 import { Files } from '../../core/files';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
+import { Session } from '../../core/session';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
+import { Journal } from './journal';
 
 const SERVICES: Record<string, [string, string]> = {
   ok: ['Conforme', 'green'],
@@ -16,7 +18,7 @@ const SERVICES: Record<string, [string, string]> = {
 
 @Component({
   selector: 'jp-assist',
-  imports: [KIT],
+  imports: [KIT, Journal],
   template: `
     <div
       jpHead="Assistance"
@@ -39,7 +41,7 @@ const SERVICES: Record<string, [string, string]> = {
                 <h3>{{ r.title }}</h3>
                 <p>{{ r.excerpt }}</p>
                 <small>{{ r.file }} · version {{ a['version'] }}</small>
-                @if (r.screen) {
+                @if (r.screen && !support()) {
                   <button class="btn small-btn" [jpNav]="r.screen">Ouvrir l’écran</button>
                 }
               </div>
@@ -103,7 +105,7 @@ const SERVICES: Record<string, [string, string]> = {
                 <span class="pill" [class]="a.state === 'open' ? (a.severity === 'critical' ? 'rose' : 'amber') : ''">{{
                   a.state === 'open' ? 'Ouverte' : 'Close'
                 }}</span>
-                @if (a.state === 'open') {
+                @if (a.state === 'open' && !support()) {
                   <button class="btn small-btn" [jpAct]="() => close(a.id)">Clore</button>
                 }
               </div>
@@ -113,25 +115,66 @@ const SERVICES: Record<string, [string, string]> = {
           }
           <div class="actions">
             <button class="btn small-btn" [jpAct]="() => update('scan')">Analyser maintenant</button>
-            <button class="btn small-btn" [jpAct]="togglePolicy">
-              {{
-                s['policy'].pauseOnCritical
-                  ? 'Ne plus suspendre automatiquement'
-                  : 'Suspendre la file en cas d’alerte critique'
-              }}
-            </button>
+            @if (!support()) {
+              <button class="btn small-btn" [jpAct]="togglePolicy">
+                {{
+                  s['policy'].pauseOnCritical
+                    ? 'Ne plus suspendre automatiquement'
+                    : 'Suspendre la file en cas d’alerte critique'
+                }}
+              </button>
+            }
           </div>
         } @else {
           <jp-wait [source]="security" />
         }
       </section>
     </div>
+    @if (!support()) {
+      <section jpPanel="Mode support">
+        <p>
+          Pour te faire dépanner sur ce PC sans montrer ta recherche d’emploi. Offres, CV, mails et réglages se ferment
+          dans tous les onglets ; il reste la santé du service, les journaux et cette aide.
+        </p>
+        @if (door.value(); as d) {
+          @if (d['passwordSet']) {
+            <details>
+              <summary>Ce que le support pourra faire</summary>
+              <ul>
+                @for (right of d['rights']; track right) {
+                  <li>{{ right }}</li>
+                }
+              </ul>
+            </details>
+            <form class="filter-row" (submit)="$event.preventDefault()">
+              <label class="field">Durée<select [jpSelect]="durations" [(value)]="minutes"></select></label>
+              <label class="field"
+                >Ton mot de passe local<input
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  [(ngModel)]="password"
+              /></label>
+              <button class="btn" [jpAct]="openSupport">Ouvrir le mode support</button>
+            </form>
+            <p class="hint">À la fin du temps, tout reste fermé jusqu’à ce que tu redonnes ce mot de passe.</p>
+          } @else {
+            <div jpNotice>Choisis d’abord un mot de passe local : lui seul referme le mode support.</div>
+            <button class="btn" jpNav="security">Choisir un mot de passe</button>
+          }
+        } @else {
+          <jp-wait [source]="door" />
+        }
+      </section>
+      <jp-journal />
+    }
   `,
 })
 export class Assist {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   private readonly files = inject(Files);
+  protected readonly support = inject(Session).support;
   protected readonly services = SERVICES;
   protected readonly question = signal('');
   protected readonly answer = signal<Payload | null>(null);
@@ -139,6 +182,22 @@ export class Assist {
   protected readonly diagnostic = live(() => this.api.get('/api/support/diagnostic'));
   protected readonly security = live(() => this.api.get('/api/support/security'));
 
+  protected readonly door = live(() => this.api.get('/api/support/session'));
+  protected readonly durations = [
+    ['15', '15 minutes'],
+    ['30', '30 minutes'],
+    ['60', '1 heure'],
+    ['120', '2 heures'],
+  ] as const;
+  protected readonly minutes = signal<string>('30');
+  protected readonly password = signal('');
+
+  protected readonly openSupport = async (): Promise<void> => {
+    const body = { open: true, minutes: Number(this.minutes()), password: this.password() };
+    this.password.set('');
+    await this.api.post('/api/support/session', body);
+    location.reload();
+  };
   protected readonly ask = async (): Promise<void> => {
     this.answer.set(await this.api.post('/api/support/ask', { question: this.question() }));
   };

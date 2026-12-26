@@ -77,6 +77,15 @@ Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste 
 2. `npm run audit:verify` indique la première ligne en cause.
 3. Compare avec la dernière sauvegarde. Restaure si les données métier diffèrent.
 
+## Se faire dépanner sur ce PC
+
+1. Un mot de passe local doit exister (Confidentialité). Assistance → Mode support : choisis la durée.
+2. L'espace du candidat se ferme dans tous les onglets. La personne voit la santé, les incidents, le diagnostic et les journaux, et peut suspendre ou reprendre la file.
+3. « Rendre JobPilot au candidat » avec ton mot de passe. Mot de passe oublié : arrête JobPilot, puis `node scripts/maintenance.mjs reset-password`.
+4. Assistance → Journal d'audit, action `support` : ce qui a été consulté et fait.
+
+Le téléphone associé et la file continuent de fonctionner pendant ce temps. Suspends la file d'abord si le doute porte sur un envoi.
+
 ## Transmettre un diagnostic
 
 Écran Support, bouton « Exporter le diagnostic ». Le fichier contient des états et des compteurs, sans nom, contenu, identifiant ni chemin. Relis-le avant de le partager.

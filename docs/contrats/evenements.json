@@ -149,6 +149,10 @@
   "protection.password.refused": "refused",
   "protection.encryption.requested": "started",
   "protection.encryption.removal_requested": "started",
-  "protection.key.moved": "completed"
+  "protection.key.moved": "completed",
+  "support.opened": "started",
+  "support.closed": "completed",
+  "support.logs.read": "completed",
+  "support.audit.read": "completed"
  }
 }

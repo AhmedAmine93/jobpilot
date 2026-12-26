@@ -30,6 +30,7 @@ import { createApplicationsRoutes } from "./modules/applications/routes.mjs";
 import { createCareerRoutes } from "./modules/career/routes.mjs";
 import { createJobsRoutes } from "./modules/jobs/routes.mjs";
 import { createLogger } from "../lib/logger.mjs";
+import { logBuffer } from "../lib/log-buffer.mjs";
 import { auditLog } from "../lib/audit.mjs";
 import { egressGuard } from "../lib/limits.mjs";
 import { httpCounters } from "../lib/metrics.mjs";
@@ -39,7 +40,13 @@ import { DEMO, VERSION } from "./config.mjs";
 
 // Seul endroit qui connaît tous les modules : ils ne s’importent jamais entre eux.
 export async function compose({ isListening }) {
-  const app = { isListening, log: createLogger() };
+  // Le journal part sur la sortie standard ; ses dernières lignes restent lisibles dans l'interface.
+  const logs = logBuffer();
+  const write = (line) => {
+    logs.add(line);
+    process.stdout.write(line);
+  };
+  const app = { isListening, logs, log: createLogger({ write }) };
   Object.assign(app, createStore(app));
   app.audit = auditLog(app.db, { version: VERSION });
   app.counters = httpCounters();

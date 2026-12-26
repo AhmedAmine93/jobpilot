@@ -30,10 +30,18 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request.clone({ setHeaders: headers })).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.error?.code === 'profile-changed') session.displacedBy.set(error.error.activeLabel);
+      if (error.error?.code === 'support-mode') enterSupport(session);
       return throwError(() => error);
     }),
   );
 };
+
+/** Un onglet resté ouvert sur l'espace du candidat est rechargé : rien de cet espace ne reste en mémoire. */
+function enterSupport(session: Session): void {
+  if (session.support()) return;
+  if (session.profileId()) location.reload();
+  else session.support.set(true);
+}
 
 export type Query = Record<string, string | number | null | undefined>;
 const READ_LIMIT = 30_000;

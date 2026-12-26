@@ -9,12 +9,13 @@ version de l'application, état, identifiant de corrélation (`X-Request-Id`, le
   déduite de l'URL.
 - Actes métier : validation et envoi de dossier, réponses et prises de contact, décisions de brouillon,
   profil créé, modifié ou supprimé, purge de mails, appareil associé ou révoqué. Ils sont écrits **dans la
-  même transaction** que la modification, avec la référence validée et la version de l'acte quand elle existe.
-  Si l'audit échoue, la modification est annulée.
+  même transaction** que la modification. La référence est celle validée par le code (identifiant du dossier
+  et révision pour les candidatures). Si l'audit échoue, la modification en base est annulée.
 - Le cycle des tâches d'agents.
 
-Une tentative d'envoi déjà partie ne peut pas être annulée : l'état `started` est écrit avant l'appel au
-fournisseur. `accepted` ne veut **pas** dire livré.
+Un envoi déjà parti ne peut pas être annulé. Si l'audit échoue après l'acceptation par le fournisseur,
+l'élément reste en `sending` (ou passe en `uncertain`), n'est jamais réessayé automatiquement et devient
+`uncertain` au redémarrage. `accepted` ne veut **pas** dire livré.
 
 ## Contrôle et export
 

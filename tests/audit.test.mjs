@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import { auditLog } from "../lib/audit.mjs";
+import { atomically, auditLog } from "../lib/audit.mjs";
 import { observeRequest } from "../lib/http-observe.mjs";
 import { taskQueue } from "../lib/task-queue.mjs";
 import { activityRepository } from "../lib/activity.mjs";
@@ -40,7 +44,7 @@ test("audit : écritures HTTP tracées avec leur résultat, lectures ordinaires 
   const base = "http://127.0.0.1:" + server.address().port;
   const ids = [];
   for (const [method, url] of [
-    ["POST", "/api/jobs/secret1234/approve?secret=abc"],
+    ["POST", "/api/applications/secret1234/approve?secret=abc"],
     ["GET", "/api/jobs"],
     ["DELETE", "/api/refus"],
     ["GET", "/api/backup"],
@@ -54,8 +58,8 @@ test("audit : écritures HTTP tracées avec leur résultat, lectures ordinaires 
   assert.deepEqual(
     rows.map((r) => [r.action, r.state]),
     [
-      ["POST /api/jobs/:id/approve", "accepted"],
-      ["DELETE /api/:id", "refused"],
+      ["POST /api/applications/:id/approve", "accepted"],
+      ["DELETE /api/unknown", "refused"],
       ["GET /api/backup", "accepted"],
     ],
   );
@@ -117,5 +121,53 @@ test("audit : un acte métier partage la transaction et porte la version de l'ac
   db.exec("UPDATE dossier SET state='draft'; DROP TABLE audit_log");
   assert.throws(approve, /audit_log/);
   assert.equal(db.prepare("SELECT state FROM dossier").get().state, "draft");
+  db.close();
+});
+
+test("audit : si la trace échoue à la suppression d'un profil, le profil et son PDF restent", () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), "jobpilot-audit-"));
+  const script = `
+    const fs = await import("node:fs");
+    const { compose } = await import("./server/composition.mjs");
+    const app = await compose({ isListening: () => false });
+    const profile = app.profiles.create({ label: "Profil fictif" });
+    const pdf = app.profiles.pdfPath(profile.id);
+    fs.writeFileSync(pdf, "pdf-fictif");
+    const request = { profileId: profile.id, expectedVersion: profile.version, label: profile.label, confirm: true };
+    app.db.exec("CREATE TRIGGER refus BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT,'panne fictive'); END");
+    let refused = false;
+    try { app.privacy.deleteProfile(request); } catch { refused = true; }
+    const kept = refused && fs.existsSync(pdf) && !!app.profiles.requireProfile(profile.id);
+    app.db.exec("DROP TRIGGER refus");
+    app.privacy.deleteProfile(request);
+    console.log(JSON.stringify({ kept, removed: !fs.existsSync(pdf) && !fs.existsSync(pdf + ".suppression") }));
+    process.exit(0);
+  `;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    env: { ...process.env, JOBPILOT_DATA: data, JOBPILOT_LOG: "off" },
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  assert.deepEqual(
+    JSON.parse(result.stdout.trim().split("\n").at(-1) || "null"),
+    { kept: true, removed: true },
+    result.stderr,
+  );
+  fs.rmSync(data, { recursive: true, force: true });
+});
+
+test("audit : panne d'audit après un envoi accepté : aucun état accepté sans trace, aucun second envoi", () => {
+  const db = new DatabaseSync(":memory:");
+  const audit = auditLog(db);
+  const activity = activityRepository(db, { audit });
+  db.exec("CREATE TABLE intent(state TEXT); INSERT INTO intent VALUES('sending')");
+  db.exec("CREATE TRIGGER refus BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT,'panne fictive'); END");
+  assert.throws(() =>
+    atomically(db, () => {
+      db.exec("UPDATE intent SET state='accepted'");
+      activity.emit("mail.account.accepted", { actor: "connector", entityKind: "send", entityId: "envoi-1" });
+    }),
+  );
+  assert.equal(db.prepare("SELECT state FROM intent").get().state, "sending");
   db.close();
 });

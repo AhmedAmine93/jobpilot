@@ -80,7 +80,15 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   };
   reportResult.append(grid,exportButton,node("p","","Les acceptations ne prouvent pas la livraison. Les propositions, entretiens et refus détectés restent potentiels. Verdicts de compatibilité et résultats confirmés non disponibles."));
  }
- const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,reportBox,split);
+ const observationsBox=node("section","jr-note");observationsBox.hidden=true;
+ function renderObservations(d){
+  observationsBox.replaceChildren();observationsBox.hidden=true;
+  const o=d.observations;if(document.hidden||!o||o.day!==d.day||!Array.isArray(o.items)||!o.items.length)return;
+  const valid=o.items.filter(x=>x&&Number.isSafeInteger(x.count)&&x.count>0&&typeof x.label==="string"&&x.label.length<=180).slice(0,9);
+  if(!valid.length)return;
+  observationsBox.hidden=false;observationsBox.append(node("strong","","Points à vérifier aujourd’hui"),...valid.map(x=>node("p","",x.count+" · "+x.label)),node("p","","Constats du journal, pas un état de résolution. Calcul UTC : "+o.asOf));
+ }
+ const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,observationsBox,reportBox,split);
  const alive=()=>!disposed&&root.isConnected&&active();
  const displayName=r=>r==="candidate"?"Vous":data?.agents.find(a=>a.role===r)?.label||r;
  function showError(e){if(alive())messageStatus.textContent=e.message||String(e);}
@@ -104,7 +112,7 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   }));
  }
  function choose(role){selected=role;select.value=role;renderRoster(true);renderCommands();input.focus();}
- function renderCommands(){const commands=data?.commands[selected]||[],key=selected+JSON.stringify(commands);if(key===lastCommands)return;lastCommands=key;commandList.replaceChildren(...commands.slice(0,7).map(c=>{const b=node("button","jr-chip",c);b.type="button";b.onclick=()=>{input.value=c;input.focus();};return b;}));input.placeholder="Message à "+displayName(selected);}
+ function renderCommands(){const commands=data?.commands[selected]||[],key=selected+JSON.stringify(commands);if(key===lastCommands)return;lastCommands=key;commandList.replaceChildren(...commands.slice(0,9).map(c=>{const b=node("button","jr-chip",c);b.type="button";b.onclick=()=>{input.value=c;input.focus();};return b;}));input.placeholder="Message à "+displayName(selected);}
  function renderMeeting(){
   const m=data.meeting,key=JSON.stringify([m,speaking,listening,!!cameraStream]);if(key===lastMeeting)return;lastMeeting=key;
   meetingBox.replaceChildren();
@@ -163,13 +171,13 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   goals.replaceChildren(...Object.entries(names).map(([k,l])=>{const c=node("article","jr-metric"),current=data.progress[k]||0,target=data.goals[k],p=node("progress");p.max=Math.max(target,1);p.value=Math.min(current,p.max);c.append(node("span","",l),node("strong","",current+" / "+target),p);return c;}));
   if(!initialized||!goalForm.contains(document.activeElement)&&!goalForm.dataset.dirty)for(const k of Object.keys(goalInputs))goalInputs[k].value=String(data.goals[k]);
  }
- function render(d){data=d;const counts=Object.entries(labels).map(([key,label])=>{const item=node("div","jr-overview-item "+key);item.append(node("strong","",String(d.agents.filter(a=>a.state===key).length)),node("span","",label));return item;});overview.replaceChildren(...counts);if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
+ function render(d){data=d;renderObservations(d);const counts=Object.entries(labels).map(([key,label])=>{const item=node("div","jr-overview-item "+key);item.append(node("strong","",String(d.agents.filter(a=>a.state===key).length)),node("span","",label));return item;});overview.replaceChildren(...counts);if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
   reportBox.hidden=!d.reportOptions;if(reportBox.hidden)clearReport();
   if(d.reportOptions){reportFrom.max=reportTo.max=d.day;if(!reportFrom.value)reportFrom.value=d.day;if(!reportTo.value)reportTo.value=d.day;
    if(!reportActor.options.length){const option=(label,value)=>{const o=node("option","",label);o.value=value;return o;};reportActor.replaceChildren(option("Tous",""),...d.reportOptions.actors.map(x=>option(displayName(x),x)));reportCategory.replaceChildren(option("Tous",""),...d.reportOptions.categories.map(x=>option(x,x)));}}
   status.textContent=(d.paused?"File suspendue":"Connecté · "+localDate(new Date()))+" · "+d.timezone+(d.distributed?.leased?" · "+d.distributed.leased+" worker(s) attribué(s)":"");status.classList.add("connected");renderRoster();renderMeeting();renderFeed();renderGoals();renderCommands();initialized=true;
  }
- async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");clearReport();showError(e);}}finally{working=false;}}
+ async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");observationsBox.hidden=true;observationsBox.replaceChildren();clearReport();showError(e);}}finally{working=false;}}
  async function mutate(op,payload){if(!alive())return;if(working){messageStatus.textContent="Actualisation en cours, réessaie dans un instant.";return;}working=true;const filtered=op==="ask"&&Boolean(payload.filters),epoch=reportEpoch;if(filtered)reportResult.replaceChildren(node("p","","Calcul du rapport…"));try{const r=await api("room/"+op,"POST",payload);if(!alive())return;
   if(op==="ask"&&!r.accepted){if(filtered&&epoch===reportEpoch)clearReport();messageStatus.textContent=r.message+" (0 appel IA)";return;}if(op==="ask"){if(filtered){if(epoch===reportEpoch&&!document.hidden)renderReport(validateWebReport(r.report,payload.filters));}else input.value="";}if(op==="goals"){delete goalForm.dataset.dirty;lastGoals="";}messageStatus.textContent=op==="ask"?"Réponse enregistrée · 0 appel IA":op==="goals"?"Objectifs enregistrés.":"Réunion mise à jour.";const d=await api("room");if(alive())render(d);
  }catch(e){if(filtered&&alive()){clearReport();if(!document.hidden)reportResult.replaceChildren(node("p","","Rapport non disponible. Réessaie après actualisation."));}else if(alive())clearReport();showError(e);}finally{working=false;}}
@@ -178,8 +186,8 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;const payload={role:selected,message:input.value};if(data?.meeting?.participants.includes(selected))payload.meetingId=data.meeting.id;mutate("ask",payload);};
  reportForm.onsubmit=e=>{e.preventDefault();const filters={from:reportFrom.value,to:reportTo.value,actor:reportActor.value||null,category:reportCategory.value||null};const payload={role:"reporting",message:"rapport",filters};if(data?.meeting)payload.meetingId=data.meeting.id;mutate("ask",payload);};
  const timer=setInterval(()=>{if(!alive()){dispose();return;}refresh();},2500);
- function hidden(){if(document.hidden){clearReport();stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
+ function hidden(){if(document.hidden){observationsBox.hidden=true;observationsBox.replaceChildren();clearReport();stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
  document.addEventListener("visibilitychange",hidden);
- function dispose(){clearReport();disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",hidden);stopMedia();}
+ function dispose(){observationsBox.hidden=true;observationsBox.replaceChildren();clearReport();disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",hidden);stopMedia();}
  refresh();return dispose;
 }

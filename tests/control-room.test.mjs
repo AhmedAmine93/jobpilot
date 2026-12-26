@@ -73,3 +73,24 @@ test("Salle : journal corrompu, version inconnue et futur ne créent ni transmis
   assert.equal(room.snapshot("p").messages.length,r.messages.length);
  }finally{db.close();}
 });
+
+test("JP-187 : observations locales par profil, pause réelle et aucune alerte persistée automatiquement",()=>{
+ const {db,activity,room,setTime,setQueue}=setup();
+ try{
+  setTime(new Date("2026-12-24T12:00:00.000Z"));room.snapshot("p");
+  const emit=(type,id,profile="p")=>{const e=activity.emit(type,{profileId:profile,actor:"connector",entityKind:"job",entityId:id});db.prepare("UPDATE career_activity SET occurred_at=? WHERE event_id=?").run("2026-12-24T10:00:00.000Z",e);return e;};
+  emit("application.dossier.uncertain","a");emit("application.dossier.uncertain","a");emit("application.dossier.uncertain","foreign","other");
+  emit("task.failed","t");emit("task.interrupted","t");
+  setQueue({paused:true,tasks:[{role:"cv",state:"queued"},{role:"mail",state:"running"}]});
+  const first=room.snapshot("p"),items=Object.fromEntries(first.observations.items.map(x=>[x.code,x.count]));
+  assert.deepEqual(items,{paused_queue:1,uncertain:1,failed_tasks:1,interrupted_tasks:1});
+  assert.equal(first.observations.day,first.day);
+  assert.equal(first.observations.asOf,"2026-12-24T12:00:00.000Z");
+  assert.doesNotMatch(JSON.stringify(first.observations),/foreign|eventId|profileId/);
+  const messages=first.messages.length;assert.equal(room.snapshot("p").messages.length,messages);
+  setQueue({paused:false,tasks:[{role:"cv",state:"queued"}]});
+  assert.ok(!room.snapshot("p").observations.items.some(x=>x.code==="paused_queue"));
+  assert.equal(room.snapshot("p").progress.submissions,0);
+  setQueue({paused:false,tasks:[]});assert.equal(room.snapshot("p").observations.items.find(x=>x.code==="goal_gap").count,3);
+ }finally{db.close();}
+});

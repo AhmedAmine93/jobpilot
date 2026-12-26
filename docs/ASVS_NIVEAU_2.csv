@@ -130,10 +130,10 @@ V7.6.1,2,Sans objet,Aucune session fédérée,
 V7.6.2,2,Conforme,Association confirmée sur le PC,lib/mobile-pairing.mjs
 V8.1.1,1,Conforme,Permissions et champs par rôle écrits,docs/PROTECTION_DES_DONNEES.md docs/MODELE_MENACES.md
 V8.1.2,2,Conforme,Permissions et champs par rôle écrits,docs/PROTECTION_DES_DONNEES.md docs/MODELE_MENACES.md
-V8.2.1,1,Conforme,"Permission par route mobile, refus par défaut",tests/recette-mobile-sessions.test.mjs
+V8.2.1,1,Conforme,"Permission par route mobile et liste fermée du rôle support, refus par défaut",tests/recette-mobile-sessions.test.mjs tests/recette-mode-support.test.mjs
 V8.2.2,1,Conforme,Un appareil ne voit que son profil,tests/recette-mobile-sessions.test.mjs
 V8.2.3,2,Conforme,Champs modifiables et visibles listés,lib/mobile-approvals.mjs lib/agent-scope.mjs
-V8.3.1,1,Conforme,Décision prise par le serveur,lib/mobile-server.mjs server/http/app.mjs
+V8.3.1,1,Conforme,Décision prise par le serveur,lib/mobile-server.mjs server/http/app.mjs server/modules/support/session.mjs
 V8.4.1,2,Conforme,"Profils séparés, testés entre eux",tests/recette-mobile-sessions.test.mjs
 V9.1.1,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
 V9.1.2,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",

@@ -72,12 +72,12 @@ export async function startServer(env = {}) {
     });
   const boot = await call("GET", "/api/bootstrap");
   csrf = boot.data.csrf;
-  // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié.
+  // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié. Battement et compteurs réseau à part.
   const snapshot = () => {
     const db = openData(dir);
     const tables = db
       .prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('audit_log','sqlite_sequence') ORDER BY name",
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('audit_log','sqlite_sequence','service_runs','resource_egress') ORDER BY name",
       )
       .all();
     const result = Object.fromEntries(

@@ -68,7 +68,7 @@ test(
   async (t) => {
     const server = await startServer();
     t.after(server.stop);
-    const secret = "jeton-fictif-0123456789abcdef";
+    const secret = "jeton-fictif-a-ne-pas-ecrire";
     const ok = await server.call("PATCH", "/api/queue/config", {
       body: { paused: true },
       headers: { Authorization: secret },

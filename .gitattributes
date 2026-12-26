@@ -1,2 +1,2 @@
-lib/common-passwords.txt text eol=lf
 *.pdf binary
+*.bin binary

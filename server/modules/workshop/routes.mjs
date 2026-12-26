@@ -1,4 +1,5 @@
 import { DATA } from "../../config.mjs";
+import { assertHarmless } from "../../../lib/antivirus.mjs";
 import { SOURCE_REGISTRY, factualDraft, requirements, skillReference } from "../../../lib/recruitment-tools.mjs";
 import { alertQueue, benchmarkPreset, trackingReport } from "../../../lib/pilotage.mjs";
 import { body, fail, redactError, response } from "../../http/respond.mjs";
@@ -55,13 +56,11 @@ export function createWorkshopRoutes(deps) {
       return response(res, 200, resources.configure(await body(req)));
     }
     if (p === "/api/workshop/import-preview" && req.method === "POST") {
-      const b = await body(req);
+      const b = await body(req),
+        bytes = decodeUpload(b);
+      await assertHarmless(bytes);
       try {
-        return response(
-          res,
-          200,
-          await parseIsolated("offers", decodeUpload(b), { format: b.format, mapping: b.mapping }),
-        );
+        return response(res, 200, await parseIsolated("offers", bytes, { format: b.format, mapping: b.mapping }));
       } catch (e) {
         fail(redactError(e.message));
       }
@@ -72,8 +71,10 @@ export function createWorkshopRoutes(deps) {
       if (pdfBusy.has(q.id)) fail("Extraction en cours.", 409);
       pdfBusy.add(q.id);
       try {
+        const bytes = decodeUpload(b);
+        await assertHarmless(bytes);
         return response(res, 200, {
-          ...(await previewDocument(decodeUpload(b), b.format, { ocr: b.ocr === true, strict: strictDocuments() })),
+          ...(await previewDocument(bytes, b.format, { ocr: b.ocr === true, strict: strictDocuments() })),
           profileVersion: q.version,
           profileId: q.id,
         });
@@ -298,7 +299,9 @@ export function createWorkshopRoutes(deps) {
       if (mailState.syncBusy || mailState.imapBusy) fail("Synchronisation en cours.", 409);
       return response(res, 200, privacy.pruneMail(await body(req)));
     }
-    if (p === "/api/pilotage" && req.method === "GET") {
+    // Les filtres peuvent nommer une entreprise : l'interface les envoie dans le corps, jamais dans l'adresse.
+    if (p === "/api/pilotage" && ["GET", "POST"].includes(req.method)) {
+      const filters = req.method === "POST" ? await body(req) : Object.fromEntries(u.searchParams);
       const ds = db
           .prepare("SELECT job_id,profile_id,approved_version_id,proof FROM career_applications")
           .all()
@@ -321,7 +324,7 @@ export function createWorkshopRoutes(deps) {
             : [],
           get("alertDecisions", {}),
         ),
-        tracking: trackingReport(allJobs(), ds, vs, Object.fromEntries(u.searchParams)),
+        tracking: trackingReport(allJobs(), ds, vs, filters),
         hardware: {
           ...h,
           runtime: { node: process.version, browser: isBrowserInstalled(), sqlite: true },

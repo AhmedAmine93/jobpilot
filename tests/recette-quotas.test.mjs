@@ -127,6 +127,25 @@ test("JP-136 : appels externes bornés par destination, par jour, en cadence et 
   assert.equal(destination("carrieres.entreprise-fictive.example"), "Autre", "aucun nom de site choisi n'est compté");
 });
 
+test("JP-147 : une adresse hors de la liste des services est refusée avant tout appel", async () => {
+  const db = new DatabaseSync(":memory:"),
+    seen = [];
+  const guard = egressGuard(db, { perDay: () => 100 });
+  const fetcher = guard.wrap(async (url) => (seen.push(url), new Response("ok")));
+  for (const url of [
+    "https://exemple-fictif.fr/vol",
+    "https://googleapis.com.exemple-fictif.fr/",
+    "https://api.openai.com.evil.example/",
+    "http://169.254.169.254/latest/meta-data",
+    "http://192.168.1.1/",
+  ])
+    await assert.rejects(fetcher(url), { status: 403, message: /liste des services/ }, url);
+  assert.deepEqual(seen, []);
+  assert.equal(guard.usage().find((r) => r.destination === "Autre").refused, 5);
+  await fetcher("https://boards-api.greenhouse.io/v1/boards/fictif/jobs");
+  assert.equal(seen.length, 1);
+});
+
 test("JP-136 : une panne réseau ou un refus ne bloque pas les places", async () => {
   const guard = egressGuard(new DatabaseSync(":memory:"), { perDay: () => 100, concurrency: 1 });
   const broken = guard.wrap(async () => {

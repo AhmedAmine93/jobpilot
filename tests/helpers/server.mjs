@@ -28,7 +28,7 @@ export async function startServer(env = {}) {
   await new Promise((resolve) => probe.close(resolve));
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: new URL("../..", import.meta.url),
-    env: { ...process.env, PORT: String(port), JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_PUSH: "0", ...env },
+    env: { ...process.env, PORT: String(port), JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_PUSH: "0", JOBPILOT_ANTIVIRUS: "0", ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

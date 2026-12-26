@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "baseSha": "26f07aceb2a73984a3832582196c87bf6229096b",
+  "claims": [
+    {
+      "id": "C-001", "tickets": ["JP-298", "JPC-001"], "owner": "ChatGPT",
+      "branch": "chatgpt/l0-reporting-jp183-184", "reviewer": "IA locale",
+      "paths": ["docs/coop/CLAIMS.md", "docs/coop/CLAIMS_ACTIVE.json", "docs/coop/ASSIGNMENTS.csv", "docs/coop/check-assignments.mjs", "docs/coop/RECETTE_JP298.md", "tests/coop-assignments.test.mjs"]
+    },
+    {
+      "id": "C-002", "tickets": ["JP-299"], "owner": "ChatGPT",
+      "branch": "chatgpt/l0-reporting-jp183-184", "reviewer": "IA locale",
+      "paths": ["docs/coop/CONTRACTS_V1.md"]
+    },
+    {
+      "id": "C-003", "tickets": ["JP-183", "JP-184"], "owner": "ChatGPT",
+      "branch": "chatgpt/l0-reporting-jp183-184", "reviewer": "IA locale",
+      "paths": ["lib/reporting-projection.mjs", "lib/control-room.mjs", "tests/reporting-projection.test.mjs", "tests/control-room.test.mjs", "docs/COOPERATION_L0_REPORTING.md"]
+    },
+    {
+      "id": "C-004", "tickets": ["JP-173"], "owner": "IA locale",
+      "branch": "coop/local/JP-173-journaux", "reviewer": "ChatGPT",
+      "paths": ["compose.yaml", "docs/JOURNAUX.md", "lib/logger.mjs", "lib/task-queue.mjs", "server.mjs", "server/composition.mjs", "server/http/app.mjs", "server/modules/agents/service.mjs", "tests/logger.test.mjs"]
+    }
+  ]
+}

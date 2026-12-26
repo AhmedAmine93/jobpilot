@@ -1,366 +1,366 @@
-id,version_cible,lot_conjoint,pilote,relecteur,statut
-JP-001,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-002,V1,L5,IA locale,ChatGPT,historique: a verifier
-JP-003,V1,L7,ChatGPT,IA locale,a qualifier
-JP-004,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-005,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-006,V3,L15,IA locale,ChatGPT,a qualifier
-JP-007,V1,L5,IA locale,ChatGPT,a qualifier
-JP-008,V3,L15,IA locale,ChatGPT,a qualifier
-JP-009,V1,L0/L1,IA locale,ChatGPT,historique: a verifier
-JP-010,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-011,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-012,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-013,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-014,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-015,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-016,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-017,V1,L7,IA locale,ChatGPT,a qualifier
-JP-018,V1,L7,ChatGPT,IA locale,a qualifier
-JP-019,V1,L7,IA locale,ChatGPT,a qualifier
-JP-020,V1,L7,IA locale,ChatGPT,historique: a verifier
-JP-021,V1,L7,IA locale,ChatGPT,a qualifier
-JP-022,V1,L7,ChatGPT,IA locale,a qualifier
-JP-023,V1,L7,ChatGPT,IA locale,a qualifier
-JP-024,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-025,V1,L7,ChatGPT,IA locale,a qualifier
-JP-026,V1,L7,ChatGPT,IA locale,a qualifier
-JP-027,V1,L7,ChatGPT,IA locale,a qualifier
-JP-028,V1,L7,ChatGPT,IA locale,a qualifier
-JP-029,V1,L7,ChatGPT,IA locale,a qualifier
-JP-030,V1,L7,ChatGPT,IA locale,a qualifier
-JP-031,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-032,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-033,V1,L7,ChatGPT,IA locale,a qualifier
-JP-034,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-035,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-036,V1,L7,ChatGPT,IA locale,a qualifier
-JP-037,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-038,V1,L7,IA locale,ChatGPT,historique: a verifier
-JP-039,V1,L7,IA locale,ChatGPT,a qualifier
-JP-040,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-041,V1,L7,IA locale,ChatGPT,a qualifier
-JP-042,V1,L7,IA locale,ChatGPT,a qualifier
-JP-043,V1,L7,IA locale,ChatGPT,a qualifier
-JP-044,V1,L7,IA locale,ChatGPT,a qualifier
-JP-045,V1,L7,IA locale,ChatGPT,a qualifier
-JP-046,V1,L7,ChatGPT,IA locale,a qualifier
-JP-047,V1,L7,IA locale,ChatGPT,a qualifier
-JP-048,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-049,V2,L13,ChatGPT,IA locale,a qualifier
-JP-050,V2,L13,ChatGPT,IA locale,a qualifier
-JP-051,V2,L13,ChatGPT,IA locale,historique: a verifier
-JP-052,V2,L13,ChatGPT,IA locale,historique: a verifier
-JP-053,V2,L13,ChatGPT,IA locale,historique: a verifier
-JP-054,V2,L13,ChatGPT,IA locale,historique: a verifier
-JP-055,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-056,V2,L13,ChatGPT,IA locale,historique: a verifier
-JP-057,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-058,V1,L4,IA locale,ChatGPT,a qualifier
-JP-059,V1,L6,IA locale,ChatGPT,historique: a verifier
-JP-060,V1,L6,IA locale,ChatGPT,a qualifier
-JP-061,V1,L6,IA locale,ChatGPT,a qualifier
-JP-062,V1,L6,IA locale,ChatGPT,a qualifier
-JP-063,V3,L15,IA locale,ChatGPT,a qualifier
-JP-064,V3,L15,IA locale,ChatGPT,a qualifier
-JP-065,V1,L9,IA locale,ChatGPT,historique: a verifier
-JP-066,V1,L9,IA locale,ChatGPT,a qualifier
-JP-067,V1,L9,IA locale,ChatGPT,a qualifier
-JP-068,V1,L9,IA locale,ChatGPT,a qualifier
-JP-069,V1,L9,IA locale,ChatGPT,a qualifier
-JP-070,V3,L15,IA locale,ChatGPT,a qualifier
-JP-071,V1,L9,IA locale,ChatGPT,a qualifier
-JP-072,V1,L10,IA locale,ChatGPT,a qualifier
-JP-073,V1,L1,IA locale,ChatGPT,a qualifier
-JP-074,V1,L1,IA locale,ChatGPT,a qualifier
-JP-075,V1,L1,IA locale,ChatGPT,a qualifier
-JP-076,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-077,V1,L7,ChatGPT,IA locale,historique: a verifier
-JP-078,V1,L1,IA locale,ChatGPT,a qualifier
-JP-079,V1,L1,IA locale,ChatGPT,a qualifier
-JP-080,V1,L7,IA locale,ChatGPT,a qualifier
-JP-081,V1,L8,ChatGPT,IA locale,a qualifier
-JP-082,V1,L8,IA locale,ChatGPT,a qualifier
-JP-083,V1,L8,IA locale,ChatGPT,a qualifier
-JP-084,V1,L8,IA locale,ChatGPT,a qualifier
-JP-085,V1,L8,ChatGPT,IA locale,a qualifier
-JP-086,V1,L8,IA locale,ChatGPT,a qualifier
-JP-087,V1,L8,IA locale,ChatGPT,a qualifier
-JP-088,V1,L8,IA locale,ChatGPT,a qualifier
-JP-089,V1,L2/L3,IA locale,ChatGPT,historique: a verifier
-JP-090,V1,L2/L3,ChatGPT,IA locale,a qualifier
-JP-091,V1,L2/L3,ChatGPT,IA locale,historique: a verifier
-JP-092,V1,L7,ChatGPT,IA locale,a qualifier
-JP-093,V1,L8,ChatGPT,IA locale,historique: a verifier
-JP-094,V1,L7,ChatGPT,IA locale,a qualifier
-JP-095,V1,L2/L3,IA locale,ChatGPT,a qualifier
-JP-096,V1,L2/L3,IA locale,ChatGPT,a qualifier
-JP-097,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-098,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-099,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-100,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-101,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-102,V1,L6,IA locale,ChatGPT,a qualifier
-JP-103,V1,L6,IA locale,ChatGPT,a qualifier
-JP-104,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-105,V1,L6,IA locale,ChatGPT,a qualifier
-JP-106,V1,L6,IA locale,ChatGPT,historique: a verifier
-JP-107,V1,L6,ChatGPT,IA locale,historique: a verifier
-JP-108,V1,L6,ChatGPT,IA locale,a qualifier
-JP-109,V1,L6,IA locale,ChatGPT,a qualifier
-JP-110,V1,L6,IA locale,ChatGPT,a qualifier
-JP-111,V1,L6,IA locale,ChatGPT,a qualifier
-JP-112,V3,L15,IA locale,ChatGPT,a qualifier
-JP-113,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-114,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-115,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-116,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-117,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-118,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-119,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-120,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-121,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-122,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-123,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-124,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-125,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-126,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-127,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-128,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-129,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-130,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-131,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-132,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-133,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-134,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-135,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-136,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-137,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-138,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-139,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-140,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-141,V1,L9,IA locale,ChatGPT,a qualifier
-JP-142,V1,L9,IA locale,ChatGPT,a qualifier
-JP-143,V1,L1,IA locale,ChatGPT,a qualifier
-JP-144,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-145,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-146,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-147,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-148,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-149,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-150,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-151,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-152,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-153,V1,L0/L1,ChatGPT,IA locale,a qualifier
-JP-154,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-155,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-156,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-157,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-158,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-159,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-160,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-161,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-162,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-163,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-164,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-165,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-166,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-167,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-168,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-169,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-170,V1,L7,IA locale,ChatGPT,a qualifier
-JP-171,V1,L8,IA locale,ChatGPT,a qualifier
-JP-172,V1,L7,IA locale,ChatGPT,a qualifier
-JP-173,V1,L1,IA locale,ChatGPT,a qualifier
-JP-174,V1,L8,IA locale,ChatGPT,a qualifier
-JP-175,V3,L15,IA locale,ChatGPT,a qualifier
-JP-176,V1,L4,IA locale,ChatGPT,a qualifier
-JP-177,V1,L6,IA locale,ChatGPT,a qualifier
-JP-178,V1,L9,IA locale,ChatGPT,a qualifier
-JP-179,V1,L9,IA locale,ChatGPT,a qualifier
-JP-180,V1,L9,IA locale,ChatGPT,a qualifier
-JP-181,V3,L15,IA locale,ChatGPT,a qualifier
-JP-182,V1,L10,IA locale,ChatGPT,a qualifier
-JP-183,V1,L7,ChatGPT,IA locale,a qualifier
-JP-184,V1,L7,ChatGPT,IA locale,a qualifier
-JP-185,V1,L7,ChatGPT,IA locale,a qualifier
-JP-186,V1,L7,ChatGPT,IA locale,a qualifier
-JP-187,V1,L7,ChatGPT,IA locale,a qualifier
-JP-188,V2,L11,IA locale,ChatGPT,a qualifier
-JP-189,V2,L11,IA locale,ChatGPT,a qualifier
-JP-190,V2,L11,IA locale,ChatGPT,a qualifier
-JP-191,V1,L7,ChatGPT,IA locale,a qualifier
-JP-192,V1,L7,IA locale,ChatGPT,a qualifier
-JP-193,V1,L7,ChatGPT,IA locale,a qualifier
-JP-194,V1,L7,ChatGPT,IA locale,a qualifier
-JP-195,V1,L7,ChatGPT,IA locale,a qualifier
-JP-196,V1,L7,IA locale,ChatGPT,a qualifier
-JP-197,V1,L7,ChatGPT,IA locale,a qualifier
-JP-198,V1,L7,IA locale,ChatGPT,a qualifier
-JP-199,V2,L11,IA locale,ChatGPT,a qualifier
-JP-200,V1,L7,IA locale,ChatGPT,a qualifier
-JP-201,V1,L7,IA locale,ChatGPT,a qualifier
-JP-202,V2,L11,IA locale,ChatGPT,a qualifier
-JP-203,V1,L7,ChatGPT,IA locale,a qualifier
-JP-204,V2,L13,ChatGPT,IA locale,a qualifier
-JP-205,V2,L13,ChatGPT,IA locale,a qualifier
-JP-206,V2,L13,ChatGPT,IA locale,a qualifier
-JP-207,V2,L13,IA locale,ChatGPT,a qualifier
-JP-208,V2,L11,ChatGPT,IA locale,a qualifier
-JP-209,V2,L13,ChatGPT,IA locale,a qualifier
-JP-210,V2,L13,ChatGPT,IA locale,a qualifier
-JP-211,V2,L13,ChatGPT,IA locale,a qualifier
-JP-212,V2,L13,ChatGPT,IA locale,a qualifier
-JP-213,V2,L12,ChatGPT,IA locale,a qualifier
-JP-214,V2,L12,ChatGPT,IA locale,a qualifier
-JP-215,V2,L12,ChatGPT,IA locale,a qualifier
-JP-216,V1,L7,ChatGPT,IA locale,a qualifier
-JP-217,V1,L7,ChatGPT,IA locale,a qualifier
-JP-218,V2,L12,IA locale,ChatGPT,a qualifier
-JP-219,V2,L12,IA locale,ChatGPT,a qualifier
-JP-220,V2,L12,IA locale,ChatGPT,a qualifier
-JP-221,V2,L12,ChatGPT,IA locale,a qualifier
-JP-222,V2,L12,ChatGPT,IA locale,a qualifier
-JP-223,V2,L13,ChatGPT,IA locale,a qualifier
-JP-224,V2,L13,IA locale,ChatGPT,a qualifier
-JP-225,V2,L13,ChatGPT,IA locale,a qualifier
-JP-226,V2,L13,ChatGPT,IA locale,a qualifier
-JP-227,V2,L13,IA locale,ChatGPT,a qualifier
-JP-228,V2,L13,ChatGPT,IA locale,a qualifier
-JP-229,V2,L13,ChatGPT,IA locale,a qualifier
-JP-230,V2,L13,ChatGPT,IA locale,a qualifier
-JP-231,V2,L13,ChatGPT,IA locale,a qualifier
-JP-232,V2,L13,ChatGPT,IA locale,a qualifier
-JP-233,V1,L7,ChatGPT,IA locale,a qualifier
-JP-234,V1,L6,IA locale,ChatGPT,a qualifier
-JP-235,V1,L6,IA locale,ChatGPT,a qualifier
-JP-236,V1,L7,ChatGPT,IA locale,a qualifier
-JP-237,V1,L5,ChatGPT,IA locale,a qualifier
-JP-238,V3,L14,IA locale,ChatGPT,a qualifier
-JP-239,V3,L14,IA locale,ChatGPT,a qualifier
-JP-240,V3,L14,ChatGPT,IA locale,a qualifier
-JP-241,V1,L9,ChatGPT,IA locale,a qualifier
-JP-242,V3,L15,IA locale,ChatGPT,a qualifier
-JP-243,V1,L7,IA locale,ChatGPT,a qualifier
-JP-244,V2,L11,IA locale,ChatGPT,a qualifier
-JP-245,V2,L13,IA locale,ChatGPT,a qualifier
-JP-246,V2,L12,IA locale,ChatGPT,a qualifier
-JP-247,V2,L12,IA locale,ChatGPT,a qualifier
-JP-248,V2,L12,IA locale,ChatGPT,a qualifier
-JP-249,V2,L13,IA locale,ChatGPT,a qualifier
-JP-250,V3,L14,IA locale,ChatGPT,a qualifier
-JP-251,V1,L5,IA locale,ChatGPT,a qualifier
-JP-252,V3,L15,IA locale,ChatGPT,a qualifier
-JP-253,V2,L13,ChatGPT,IA locale,a qualifier
-JP-254,V1,L7,IA locale,ChatGPT,a qualifier
-JP-255,V1,L7,ChatGPT,IA locale,a qualifier
-JP-256,V1,L7,ChatGPT,IA locale,a qualifier
-JP-257,V2,L13,ChatGPT,IA locale,a qualifier
-JP-258,V2,L13,ChatGPT,IA locale,a qualifier
-JP-259,V2,L13,ChatGPT,IA locale,a qualifier
-JP-260,V2,L13,ChatGPT,IA locale,a qualifier
-JP-261,V1,L7,ChatGPT,IA locale,a qualifier
-JP-262,V1,L7,ChatGPT,IA locale,a qualifier
-JP-263,V3,L14,ChatGPT,IA locale,a qualifier
-JP-264,V3,L14,IA locale,ChatGPT,a qualifier
-JP-265,V3,L14,ChatGPT,IA locale,a qualifier
-JP-266,V3,L14,IA locale,ChatGPT,a qualifier
-JP-267,V3,L14,ChatGPT,IA locale,a qualifier
-JP-268,V3,L14,ChatGPT,IA locale,a qualifier
-JP-269,V3,L14,IA locale,ChatGPT,a qualifier
-JP-270,V3,L14,IA locale,ChatGPT,a qualifier
-JP-271,V3,L14,ChatGPT,IA locale,a qualifier
-JP-272,V3,L14,IA locale,ChatGPT,a qualifier
-JP-273,V3,L14,IA locale,ChatGPT,a qualifier
-JP-274,V3,L14,ChatGPT,IA locale,a qualifier
-JP-275,V3,L14,ChatGPT,IA locale,a qualifier
-JP-276,V3,L14,ChatGPT,IA locale,a qualifier
-JP-277,V3,L14,ChatGPT,IA locale,a qualifier
-JP-278,V3,L14,ChatGPT,IA locale,a qualifier
-JP-279,V3,L14,IA locale,ChatGPT,a qualifier
-JP-280,V3,L14,IA locale,ChatGPT,a qualifier
-JP-281,V3,L14,ChatGPT,IA locale,a qualifier
-JP-282,V3,L14,ChatGPT,IA locale,a qualifier
-JP-283,V3,L15,ChatGPT,IA locale,a qualifier
-JP-284,V3,L15,IA locale,ChatGPT,a qualifier
-JP-285,V3,L15,IA locale,ChatGPT,a qualifier
-JP-286,V3,L15,IA locale,ChatGPT,a qualifier
-JP-287,V3,L15,IA locale,ChatGPT,a qualifier
-JP-288,V3,L15,IA locale,ChatGPT,a qualifier
-JP-289,V3,L15,IA locale,ChatGPT,a qualifier
-JP-290,V3,L15,IA locale,ChatGPT,a qualifier
-JP-291,V3,L15,IA locale,ChatGPT,a qualifier
-JP-292,V3,L15,IA locale,ChatGPT,a qualifier
-JP-293,V3,L15,ChatGPT,IA locale,a qualifier
-JP-294,V3,L15,IA locale,ChatGPT,a qualifier
-JP-295,V3,L15,IA locale,ChatGPT,a qualifier
-JP-296,V3,L15,IA locale,ChatGPT,a qualifier
-JP-297,V3,L15,IA locale,ChatGPT,a qualifier
-JP-298,V1,L0/L1,ChatGPT,IA locale,a qualifier
-JP-299,V1,L0/L1,ChatGPT,IA locale,a qualifier
-JP-300,V1,L0/L1,IA locale,ChatGPT,a qualifier
-JP-301,V1,L9,IA locale,ChatGPT,a qualifier
-JP-302,V1,L9,ChatGPT,IA locale,a qualifier
-JP-303,V3,L14,IA locale,ChatGPT,a qualifier
-JP-304,V3,L14,IA locale,ChatGPT,a qualifier
-JP-305,V3,L15,IA locale,ChatGPT,a qualifier
-JP-306,V3,L14,IA locale,ChatGPT,a qualifier
-JP-307,V3,L15,IA locale,ChatGPT,a qualifier
-JP-308,V3,L15,IA locale,ChatGPT,a qualifier
-JP-309,V3,L15,IA locale,ChatGPT,a qualifier
-JP-310,V3,L15,IA locale,ChatGPT,a qualifier
-JP-311,V3,L15,IA locale,ChatGPT,a qualifier
-JP-312,V3,L16,IA locale,ChatGPT,a qualifier
-JP-313,V1,L7,IA locale,ChatGPT,a qualifier
-JP-314,V1,L7,ChatGPT,IA locale,a qualifier
-JP-315,V1,L7,ChatGPT,IA locale,a qualifier
-JP-316,V1,L7,IA locale,ChatGPT,a qualifier
-JP-317,V1,L7,IA locale,ChatGPT,a qualifier
-JP-318,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-319,V1,L7,ChatGPT,IA locale,a qualifier
-JP-320,V1,L1/L6,IA locale,ChatGPT,a qualifier
-JP-321,V1,L7,ChatGPT,IA locale,a qualifier
-JP-322,V1,L7,IA locale,ChatGPT,a qualifier
-JP-323,V2,L11,IA locale,ChatGPT,a qualifier
-JP-324,V1,L7,IA locale,ChatGPT,a qualifier
-JP-325,V1,L8,ChatGPT,IA locale,a qualifier
-JP-326,V1,L1,IA locale,ChatGPT,a qualifier
-JP-327,V2,L12,IA locale,ChatGPT,a qualifier
-JP-328,V2,L12,IA locale,ChatGPT,a qualifier
-JP-329,V2,L12,IA locale,ChatGPT,a qualifier
-JP-330,V1,L6,ChatGPT,IA locale,a qualifier
-JP-331,V1,L1,IA locale,ChatGPT,a qualifier
-JP-332,V1,L5,IA locale,ChatGPT,a qualifier
-JP-333,V1,L4,IA locale,ChatGPT,a qualifier
-JP-334,V1,L5,IA locale,ChatGPT,a qualifier
-JP-335,V3,L15,IA locale,ChatGPT,a qualifier
-JP-336,V1,L5,IA locale,ChatGPT,a qualifier
-JP-337,V1,L5,IA locale,ChatGPT,a qualifier
-JP-338,V3,L15,IA locale,ChatGPT,a qualifier
-JP-339,V1,L5,ChatGPT,IA locale,a qualifier
-JP-340,V1,L5,ChatGPT,IA locale,a qualifier
-JP-341,V1,L5,IA locale,ChatGPT,a qualifier
-JP-342,V1,L5,ChatGPT,IA locale,a qualifier
-JP-343,V1,L1/L6,ChatGPT,IA locale,a qualifier
-JP-344,V1,L8,IA locale,ChatGPT,a qualifier
-JP-345,V2,L12,IA locale,ChatGPT,a qualifier
-JP-346,V3,L15,IA locale,ChatGPT,a qualifier
-JP-347,V3,L15,IA locale,ChatGPT,a qualifier
-JP-348,V3,L16,IA locale,ChatGPT,a qualifier
-JPC-001,V1,L0,ChatGPT,IA locale,a qualifier
-JPC-002,V1,L2,IA locale,ChatGPT,a qualifier
-JPC-003,V1,L3,IA locale,ChatGPT,a qualifier
-JPC-004,V1,L3,IA locale,ChatGPT,a qualifier
-JPC-005,V1,L4,IA locale,ChatGPT,a qualifier
-JPC-006,V1,L4,IA locale,ChatGPT,a qualifier
-JPC-007,V1,L5,IA locale,ChatGPT,a qualifier
-JPC-008,V1,L5,IA locale,ChatGPT,a qualifier
-JPC-009,V1,L6,IA locale,ChatGPT,a qualifier
-JPC-010,V1,L6,IA locale,ChatGPT,a qualifier
-JPC-011,V1,L7,ChatGPT,IA locale,a qualifier
-JPC-012,V1,L7,ChatGPT,IA locale,a qualifier
-JPC-013,V1,L6,ChatGPT,IA locale,a qualifier
-JPC-014,V1,L8,ChatGPT,IA locale,a qualifier
-JPC-015,V2,L12,IA locale,ChatGPT,a qualifier
-JPC-016,V1,L9,IA locale,ChatGPT,a qualifier
-JPC-017,V3,L16,ChatGPT,IA locale,a qualifier
+id,lot,responsable,vague,prerequis,priorite,titre,critere,qualification,etat,nature,version_cible,lot_conjoint,pilote,relecteur,statut,preuve,revendication
+JP-001,A,DEV-10,0,G0,P0,"Assistant de premier lancement : choix du mode, création d'un profil, checklist",Une personne novice initialise son espace et comprend les options,,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-002,A,DEV-10,0,G0,P0,"Écran état des services : Node, SQLite, port, Ollama, Poppler, IMAP","Un diagnostic clair propose une action par problème, sans secret affiché",,Reçu local,travail,V1,L5,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.8.0, non revalidée sur la cible",
+JP-003,A,DEV-10,0,G0,P1,Assistant graphique de configuration des fournisseurs et des permissions,Chaque connecteur est testable sans ouvrir les fichiers de configuration,,Code 3.1-dev à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-004,A,DEV-10,0,G0,P0,Jeu de démonstration facultatif constitué exclusivement de données fictives,"Démonstration complète, réinitialisable, jamais confondue avec les données réelles",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.8.0, non revalidée sur la cible",
+JP-005,A,DEV-10,0,G0,P1,Aide contextuelle et tutoriel des écrans,Guide utilisable sans connaissances en IA ou bases de données,,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-006,A,DEV-10,0,G0,P0,"Vérification des installations Windows, macOS et Linux sur machines propres",Matrice OS/versions réellement testées et limitations publiées,,Préparé 3.1-dev ; validation requise,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-007,A,DEV-10,0,G0,P1,"Procédure de mise à jour avec sauvegarde préalable, migrations et récupération","Mise à niveau sans perte de profil, d'offres, de versions ou d'historique",,Code livré — à recetter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-008,A,DEV-10,0,G0,P2,Démarrage automatique optionnel et exécution en arrière-plan,"L'utilisateur peut autoriser, suspendre, arrêter et désinstaller le service",,Code livré — à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-009,B,DEV-02,1,G0,P0,"Inventaire des données, menaces, flux et modèles d'autorisation","Documentation des données lues, transmises, chiffrées et de leur durée de conservation",,Reçu local,travail,V1,L0/L1,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.8.0, non revalidée sur la cible",
+JP-010,B,DEV-02,1,G0,P0,Coffre de secrets lié au compte OS / option de mot de passe maître,Clés et jetons non déchiffrables par une simple copie de la base seule ; tests de rotation,,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-011,B,DEV-02,1,G0,P0,Sauvegarde chiffrée et restauration guidée validée,"Restauration sur une installation vierge, contrôle d'intégrité et prévisualisation",,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-012,B,DEV-02,1,G0,P0,"Suppression et export des données par compte et par profil, rétention configurable",Suppression contrôlée qui ne touche pas les autres profils/connecteurs,,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-013,B,DEV-02,1,G0,P0,"Revue des endpoints, authentification locale, CSRF, XSS, fichiers, limites et injection",Aucun accès non autorisé dans les scénarios définis ; correctifs et tests reproductibles,,Code 3.1-dev à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-014,B,DEV-02,1,G0,P0,"Redaction des logs et traitement des entrées non fiables (offres, mails, PDF, prompts)",Aucun secret ou instruction externe exécutée ; erreurs bornées et journal nettoyé,,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-015,B,DEV-02,1,G0,P0,"Audit de dépendances, nomenclature des composants (SBOM), scan de secrets et licences","Rapport de scan, décisions documentées, aucune vulnérabilité critique non traitée",,Code 3.1-dev à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-016,B,DEV-02,1,G0,P0,"Politique de confidentialité, consentements versionnés et procédures de révocation","Utilisateur informé, données et permissions révocables, revue juridique avant publication",,Préparé 3.1-dev ; validation requise,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-017,C,DEV-03,2,G1,P0,"Valider Adzuna, Greenhouse et Lever avec accès réels autorisés","Chaque adaptateur passe recherche, pagination/limites, panne et dédoublonnage",,Préparé 3.1-dev ; validation requise,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-018,C,DEV-03,2,G1,P1,"Registre de sources françaises et matrice API/alertes/import/conditions (France Travail, APEC, portails, sites sectoriels)","Chaque source a une méthode d'accès légitime et un statut vérifié, aucune couverture mensongère",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-019,C,DEV-03,2,G1,P1,Nouveaux adaptateurs officiellement accessibles selon autorisations,"Interface commune, contrats de test, quotas et messages d'indisponibilité",,Code 3.1-dev à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-020,C,DEV-03,2,G1,P1,Collecte des alertes emploi multi-fournisseurs et file de liens à qualifier,"Extraction des liens, source et date, sans cliquer automatiquement ni créer des offres inventées",,Reçu local,travail,V1,L7,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-021,C,DEV-03,2,G1,P1,Extension navigateur à action explicite pour importer l'annonce affichée,"Import du contenu accessible à l'utilisateur, prévisualisation, refus si portail non autorisé",,Code livré — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-022,C,DEV-03,2,G1,P1,"Import Excel, HTML/Markdown autorisés et CSV enrichi","Mapping des colonnes, validation de fichiers, récupération des URL, rapport des doublons",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-023,C,DEV-03,2,G1,P1,"Filtres métier, expérience, séniorité, distance, salaire, horaires, contrat, remote et inconnues","Résultats explicables, tests de cas ambigus et données manquantes",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-024,C,DEV-03,2,G1,P1,"Enrichissement, contrôle de disponibilité, dates et republications (partiel v2.5)","Conservation de la provenance et de l'historique, annonces périmées signalées",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-025,D,DEV-04,2,G1,P1,"Import DOCX, PDF/image OCR local et extraction de mise en page","Scénarios de CV à colonnes, scans, CV simples, extraction relue avant remplacement",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-026,D,DEV-04,2,G1,P1,"Profil candidat structuré : expériences, dates, compétences, langues, diplômes et certifications","Chaque élément peut être justifié, édité et absent d'un dossier si non pertinent",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-027,D,DEV-04,2,G1,P1,"Moteur de compatibilité explicable multi-métiers : prérequis obligatoires / préférés, synonymes, équivalences","Distingue correspondances, écarts et inconnues sans surévaluer les compétences",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-028,D,DEV-04,2,G1,P1,Agent de réécriture locale structurée et contrôle des faits,Chaque affirmation proposée est reliée au CV source ou signalée comme à confirmer,,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-029,D,DEV-04,2,G1,P1,"CV ATS sobre, modèles configurables, 1–2 pages selon profil","Texte sélectionnable, lecture machine et visuelle vérifiées, accents et dates corrects",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-030,D,DEV-04,2,G1,P1,"Export DOCX et PDF éditables selon format, aperçu et comparaison avant/après","Version de dossier exportée correctement, CV initial conservé",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-031,D,DEV-04,2,G1,P1,Objectif de couverture configurable et suggestions de progression,"90 % comme objectif de mots-clés reconnus, impossibilité affichée si prérequis manquants",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-032,D,DEV-04,2,G1,P1,"Historique, validation de différences, lien version CV / offre / candidature",Toute version envoyée est identifiable et récupérable ; modification sans écraser la source,,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-033,E,DEV-04,2,G1; C/D/L contrats,P1,"Dossier complet et pièces : CV, lettre, portfolio, liens, réponses usuelles",Contrôle d'exactitude et de consentement avant export ou transmission,,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-034,E,DEV-04,2,G1; C/D/L contrats,P1,"Agent Application Planner : sélection, priorités et estimation du travail restant","File raisonnée, pas de dépôts en double, choix de l'utilisateur conservés",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-035,E,DEV-04,2,G1; C/D/L contrats,P1,"Lettre et messages personnalisés, sans inventer des informations",Brouillons vérifiables par rapport à l'offre et au parcours réel,,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-036,E,DEV-04,2,G1; C/D/L contrats,P1,Extension de préremplissage des champs autorisés des formulaires ATS,"Détection des champs, revue de toutes les valeurs par le candidat",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-037,E,DEV-04,2,G1; C/D/L contrats,P0,"Garde-fous de dépôt : confirmation, quota, identité, CAPTCHA et interdictions de portail","Aucune action externe sensible sans autorisation, aucun contournement de restriction",,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-038,E,DEV-04,2,G1; C/D/L contrats,P1,"Gestion des erreurs de dépôt, preuves et accusés de réception",Statut « incertain » si aucune preuve ; pas de doublon après relance,,Reçu local,travail,V1,L7,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-039,E,DEV-04,2,G1; C/D/L contrats,P1,Candidatures spontanées ciblées via canaux professionnels permis,"Liste justifiée, brouillon et choix de destinataire validés, anti-spam",,Code livré — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-040,E,DEV-04,2,G1; C/D/L contrats,P1,"Pipeline complet et historique des actions, export du suivi","Filtres par métier, date, canal, organisme, version CV et statut",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-041,F,DEV-05,2,G1,P0,"Recette Gmail OAuth, Microsoft Graph et IMAP sur comptes de test","Autorisation, refus, expiration, réautorisation, révocation et erreurs testés",,Préparé 3.1-dev ; validation requise,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-042,F,DEV-05,2,G1,P1,"Synchronisation incrémentale, pagination, identifiants stables, pièces sélectionnées",Absence de doublons et reprise depuis un curseur lors d'interruption,,Code 3.1-dev à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-043,F,DEV-05,2,G1,P1,Multi-comptes par fournisseur et configuration IMAP/SMTP adaptée,"Isolation par compte, sélection de l'identité d'envoi et compatibilité documentée",,Code 3.1-dev à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-044,F,DEV-05,2,G1,P1,Envoi Gmail API et SMTP TLS quand autorisés,"Consentement séparé, destinataire contrôlé, pièce choisie, résultat traçable",,Code 3.1-dev à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-045,F,DEV-05,2,G1,P1,"Rapprochement des threads, accusés, demandes, refus et offres","Détection des associations ambiguës, confirmation, correction réversible",,Code livré — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-046,F,DEV-05,2,G1,P1,"Agent de relance et réponse : délais, ton, messages, historique",Brouillon au bon moment ; aucune relance automatique non autorisée,,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-047,F,DEV-05,2,G1,P1,"Calendrier et rappels locaux : entretiens, exercices, deadlines, créneaux","Échéances synchronisées si autorisées, fuseau horaire et notifications fiables",,Code livré — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-048,F,DEV-05,2,G1,P1,"Dashboard de conversion, délais, motifs déclarés et tendances","Mesures par canal/profil, effectifs et limites statistiques visibles",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-049,G,DEV-07,2,G1; D/F/L contrats,P1,"Catalogue multi-domaines, organismes et URL officielles vérifiées","Fiches actualisées, critères d'accès, statut certification vs attestation clair",,Code 3.1-dev à recetter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-050,G,DEV-07,2,G1; D/F/L contrats,P1,Import des certifications obtenues et preuve facultative,Certification déclarée/obtenue distincte de certification recommandée,,Code livré — à recetter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-051,G,DEV-07,2,G1; D/F/L contrats,P1,"Analyse des écarts sur plusieurs annonces similaires, fréquence et importance","Correspondances explicables, éviter de recommander une formation inutile à partir d'une seule annonce",,Reçu local,travail,V2,L13,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-052,G,DEV-07,2,G1; D/F/L contrats,P1,"Comparateur des certifications : coût, modalités, prérequis, temps estimé","Prix datés, variable ou inconnu si non vérifiable, filtres gratuits et payants",,Reçu local,travail,V2,L13,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-053,G,DEV-07,2,G1; D/F/L contrats,P1,Agent Learning Planner : plan de progression et ressources,"Parcours organisé par compétence, disponibilité, budget et échéances",,Reçu local,travail,V2,L13,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-054,G,DEV-07,2,G1; D/F/L contrats,P1,"Exercices, quiz originaux, corrections et révisions","Progression mesurable, pas de reproduction d'examens propriétaires",,Reçu local,travail,V2,L13,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-055,G,DEV-07,2,G1; D/F/L contrats,P1,"Agent Interview Coach : questions RH/techniques, simulation, feedback","Questions ciblées, critères d'évaluation et plan d'amélioration",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-056,G,DEV-07,2,G1; D/F/L contrats,P1,Préparation de négociation et comparaison d'offres reçues (partiel v2.3),"Conditions de travail, rémunération, avantages et incertitudes distingués, choix laissé à l'utilisateur",,Reçu local,travail,V2,L13,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-057,H,DEV-01,1,G0,P0,"Découpage backend : services, dépôts, connecteurs, schémas validés et API documentée","Interfaces testées, modules indépendants, opérations idempotentes",,Code 3.1-dev à recetter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-058,H,DEV-01,1,G0,P1,"File persistante locale, états, timeouts, retry/backoff et annulation",Redémarrage en cours de tâche sans perdre ni dupliquer le travail,,Code livré — à recetter,travail,V1,L4,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-059,H,DEV-01,1,G0,P1,"Abstraction des modèles : règles, Ollama, autres moteurs locaux éventuellement compatibles, OpenAI","Choix explicite, traitement local sans réseau IA et récupération en cas de panne",,Reçu local,travail,V1,L6,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-060,H,DEV-01,1,G0,P1,"Profilage des PC modestes : CPU, mémoire, latence, contexte, concurrence",Mesures sur configurations réelles ; recommandations fondées sur ces mesures,,Préparé 3.1-dev ; validation requise,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-061,H,DEV-01,1,G0,P1,"Politiques de budget et de tokens, cache, déduplication d'appels","Comptage par fournisseur, échecs et bornes ; aucun basculement payant implicite",,Code livré — à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-062,H,DEV-01,1,G0,P1,Mémoire locale contrôlable et synthèses agrégées du superviseur,"Mémoire inspectable/supprimable, pas de transfert de données personnelles pour la stratégie",,Code livré — à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-063,H,DEV-01,1,G0,P2,"Profil distribué avec workers autorisés, file durable, PostgreSQL/Redis selon besoins","Deux PC de test se partagent les tâches, authentification des workers, isolation et reprise",,Code 3.1-dev à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-064,H,DEV-01,1,G0,P2,"Observabilité distribuée, journaux corrélés, détection des workers indisponibles","Arrêt d'un worker testé ; tâches récupérées, pas de double envoi externe",,Code 3.1-dev à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-065,I,DEV-14,4,G2,P0,Tests unitaires et d'intégration couvrant les cas nominaux et les pannes,"Suite automatique reproductible, tests d'API et de migrations",,Reçu local,travail,V1,L9,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.8.0, non revalidée sur la cible",
+JP-066,I,DEV-14,4,G2,P0,"Tests navigateur réels (onboarding, recherche, CV, pipeline, connecteurs, agents)",Parcours complet vérifié sur résolutions et navigateurs annoncés,,Préparé 3.1-dev ; validation requise,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-067,I,DEV-14,4,G2,P0,"Recette de non-régression et tests de données : crash, restauration, changement de compte",Jeux fictifs et comptes dédiés ; aucun dossier personnel commité,,Préparé 3.1-dev ; validation requise,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-068,I,DEV-14,4,G2,P1,"Tests de charge locale et mesure des ressources, accessibilité et responsive","Résultats reproductibles et seuils établis après mesures, problèmes bloquants corrigés",,Préparé 3.1-dev ; validation requise,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-069,I,DEV-14,4,G2,P0,"CI adaptée aux quotas, lint/typecheck, scans de dépendances et secrets",Une procédure locale de release reste utilisable même sans CI ; rapports conservés,,Code livré — à recetter,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-070,I,DEV-14,4,G2,P1,"Installateur Windows signé si possible, packaging macOS/Linux, mise à jour contrôlée",Installation et désinstallation propres sur PC vierge ; signature et distribution documentées,,Code 3.1-dev à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-071,I,DEV-14,4,G2,P0,"Licence choisie par le propriétaire, conditions d'utilisation, documentation et support","Code et dépendances auditables, publication effectuée seulement après validation",,Préparé 3.1-dev ; validation requise,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-072,I,DEV-14,4,G2,P0,"Bêta fermée, retours utilisateurs, correction des blocages et dossier de lancement LinkedIn","Scénarios de réception passés, version publiée avec limitations, manuel et canal de signalement",,Préparé 3.1-dev ; validation requise,travail,V1,L10,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-073,J,DEV-06,2,G1,P0,"Schéma versionné des événements, séquences et outbox transactionnelle",Un changement d'état et son événement sont persistés ; aucun événement métier perdu après crash,,Code 3.1-dev à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-074,J,DEV-06,2,G1,P0,"Instrumenter découverte, analyse offre/CV, adaptation, approbation et dépôt","Une offre fictive produit toutes les étapes avec agent, entité, heure, résultat et preuve ou incertitude",,Code livré — à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-075,J,DEV-06,2,G1,P0,"Instrumenter mail, réponse recruteur, lecture planning, entretien, proposition, refus",Chaque classification ou action autorisée produit un événement lié au mail ou calendrier source,,Code livré — à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-076,J,DEV-06,2,G1,P1,Centre d'activité PC et API paginée par profil,"Flux filtrable par agent, type et candidature ; erreurs et pauses visibles",,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 1.5–1.6, non revalidée sur la cible",
+JP-077,J,DEV-06,2,G1,P1,"Préférences par type, mode chaque étape/important/résumé, horaires silencieux",Un événement désactivé pour le push reste visible dans le journal ; horaires respectés,,Reçu local,travail,V1,L7,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.8.0, non revalidée sur la cible",
+JP-078,J,DEV-06,2,G1,P0,"Synchronisation par curseur, dédoublonnage, reprise et lecture","Réseau intermittent, replay et réinstallation ne perdent ni ne dupliquent les événements accessibles",,Code 3.1-dev à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-079,J,DEV-06,2,G1,P0,"Confidentialité des alertes, rétention, révocation des tokens",Aucune donnée sensible en push verrouillé par défaut ; appareil révoqué ne reçoit plus de nouveautés,,Code 3.1-dev à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-080,J,DEV-06,2,G1,P0,Recette de la chaîne complète et pannes de livraison,"Journal et statut exacts même si push refusé, délai fournisseur ou tentative externe non confirmée",,Préparé 3.1-dev ; validation requise,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-081,K,DEV-06,3,G2; J,P1,Socle React Native/TypeScript proposé et navigation accessible,Prototype PC relié à un build Android et iOS en développement ; choix technique validé,,Code 3.1-dev à recetter,travail,V1,L8,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-082,K,DEV-06,3,G2; J,P0,Association QR temporaire et révocation d'appareil,"Challenge à usage unique, confirmation PC, sessions révocables ; rejeu refusé",,Code 3.1-dev à recetter,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-083,K,DEV-06,3,G2; J,P0,Canal sécurisé local/distant avec relais optionnel ou VPN,Échanges authentifiés et chiffrés sans exposer l'API locale sur Internet,,Code 3.1-dev à recetter,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-084,K,DEV-06,3,G2; J,P0,"Cache mobile protégé, état hors ligne, synchronisation versionnée","App affiche dernière sync, cache privé ; aucune action ancienne exécutée silencieusement",,Code 3.1-dev à recetter,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-085,K,DEV-06,3,G2; J,P1,"Tableau de bord, activité, offres, versions CV, candidatures, mails et agenda",Candidat navigue depuis chaque notification vers l'entité accessible et consulte son état,,Code 3.1-dev à recetter,travail,V1,L8,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-086,K,DEV-06,3,G2; J,P0,Centre d'approbations mobile avec contenu exact et contrôle serveur,"Candidat peut modifier, refuser ou autoriser ; payload changé ou expiré rejeté",,Code 3.1-dev à recetter,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-087,K,DEV-06,3,G2; J,P1,Push Android FCM et iOS APNs avec permissions et enregistrement des appareils,"Tests sur appareils réels : autorisé/refusé, arrière-plan, rotation token et rattrapage du journal",,Code 3.1-dev à recetter,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-088,K,DEV-06,3,G2; J,P1,"Builds signés Android/iOS, bêta, publication et guide d'association","Builds installables/testables, confidentialité et parcours de révocation vérifiés ; stores non promis avant validation",,Préparé 3.1-dev ; validation requise,travail,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-089,L,DEV-04,1,G0,P0,"Schéma SQLite, migrations, profils et cibles de recherche versionnés","Aucun écrasement du CV source ; profils et versions isolés, migration testée",,Reçu local,travail,V1,L2/L3,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 1.5, non revalidée sur la cible",
+JP-090,L,DEV-04,1,G0,P1,"Référentiel de compétences multi-métiers, alias, catégories et niveaux 0 à 5",Compétence libre et référentielle ; niveau inconnu distinct de zéro ; échelle expliquée,,Code livré — à recetter,travail,V1,L2/L3,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-091,L,DEV-04,1,G0,P1,"Relations compétences, expériences, diplômes, certifications et preuves",Associations n:m éditables ; certif visée/expirée distincte d'obtenue ; dates cohérentes,,Reçu local,travail,V1,L2/L3,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 1.5, non revalidée sur la cible",
+JP-092,L,DEV-04,1,G0,P0,"Parcours de saisie PC, import CV et confirmation des faits","L'utilisateur corrige et valide extraction, compétences et preuves avant usage des agents",,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-093,L,DEV-04,1,G0,P1,"Saisie/édition mobile, contrôle de version et conflits",Modifications concurrentes PC/mobile signalées sans écrasement silencieux,,Reçu local,travail,V1,L8,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 1.7–1.8, non revalidée sur la cible",
+JP-094,L,DEV-04,1,G0,P1,"Hunter, Analyst, CV et Formation lisent critères, niveaux et faits pertinents",Deux profils distincts produisent recherches et synthèses spécifiques ; écarts et inconnus visibles,,Code livré — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-095,L,DEV-04,1,G0,P0,"Instantanés par tâche, recalcul ciblé et invalidation des dossiers obsolètes",Changement de profil entraîne analyses obsolètes et revalidation d'actes affectés,,Code livré — à recetter,travail,V1,L2/L3,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-096,L,DEV-04,1,G0,P0,"Export, correction, suppression et validation du profil","Aucune fuite entre profils ; export privé, suppression et intégrité des relations testées",,Code livré — à recetter,travail,V1,L2/L3,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-097,M,DEV-01,1,G0,P0,"Contrats de tâches et rôles typés, schemas de résultats et capacités",Chaque agent dispose d'une allowlist d'outils ; sortie invalide refusée,,Code 3.1-dev à recetter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-098,M,DEV-01,1,G0,P0,Accès minimal aux ressources du profil et autorisation côté serveur,"Tests négatifs d'accès à un autre profil, agent, mail, agenda et CV",,Code 3.1-dev à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-099,M,DEV-01,1,G0,P0,Isolation du contexte par tâche et coffre/connecteurs seuls détenteurs de secrets,Aucun jeton API/mail ni historique d'un autre agent dans le prompt ou les logs,,Code 3.1-dev à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-100,M,DEV-01,1,G0,P0,"Traitement des offres, mails et documents comme données non fiables","Instructions injectées ne changent ni règles, ni outils, ni permissions",,Code livré — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-101,M,DEV-01,1,G0,P0,"Garde déterministe des envois, dépôts et écritures agenda","Vérifier identité, version, digest, scope, expiration, idempotence ; acter incertitude sans double envoi",,Code 3.1-dev à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-102,M,DEV-01,1,G0,P1,"Mémoire locale par référence, provenance des faits et trace concise",Tout élément consulté a une source et un scope ; pas de stockage de raisonnement privé inutile,,Code 3.1-dev à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-103,M,DEV-01,1,G0,P1,"Quotas contexte/sortie, durée, retries, appels, budget et concurrence",Dépassement arrête/diffère la tâche avec motif ; aucun quota contournable via prompt,,Code 3.1-dev à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-104,M,DEV-01,1,G0,P0,"Recette d'isolation, injection et repli déterministe",Permissions et budgets impossibles à étendre par agent ; mode sans OpenAI zéro appel cloud,,Préparé 3.1-dev ; validation requise,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-105,N,DEV-10,1,G0,P1,Inventaire CPU/RAM/disque/GPU si détectable et runtimes installés,Diagnostic ne divulgue pas de secret et propose configuration CPU si GPU inconnu,,Code 3.1-dev à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-106,N,DEV-10,1,G0,P1,Mini-benchmark optionnel sur données synthétiques,"Mesure mémoire/latence, arrêtable, sans frais ni téléchargement implicite",,Reçu local,travail,V1,L6,IA locale,ChatGPT,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-107,N,DEV-10,1,G0,P1,"Préréglages ultra-léger, léger, équilibré, puissant et personnalisé",Choix selon mémoire disponible et benchmark ; moteur sans modèle toujours possible,,Reçu local,travail,V1,L6,ChatGPT,IA locale,historique: a verifier,"SUIVI_TICKETS.md — réception historique 2.9.0, non revalidée sur la cible",
+JP-108,N,DEV-10,1,G0,P1,Écran PC/mobile mode et paramètres techniques validés côté hôte,Choix et limites persistés ; configuration incompatible refusée avec explication,,Code livré — à recetter,travail,V1,L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-109,N,DEV-10,1,G0,P1,Garde de ressources RAM/CPU/contextes/sessions modèle/concurrence,Un moteur partagé séquentiel évite de charger un LLM par agent ; limites testées,,Code livré — à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-110,N,DEV-10,1,G0,P1,"Planification adaptative, priorités, pause et reprise","Surcharge diffère les tâches non urgentes, préserve interface et signale le motif",,Code livré — à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-111,N,DEV-10,1,G0,P0,"Budget hybride explicite, métriques coûts et arrêt au plafond","Pas d'OpenAI obligatoire, ni d'appel cloud non autorisé en cas d'échec local",,Code livré — à recetter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-112,N,DEV-10,1,G0,P1,Matrice de benchmarks Windows/macOS/Linux et PC faibles/CPU/GPU,"Publier temps, pics mémoire, modèle/config et limites mesurées sans promettre des performances non testées",,Préparé 3.1-dev ; validation requise,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-113,O,DEV-02,1,G0,P0,Modèle de menace et frontière de confiance,"Cartographier PC, navigateur, mobile, workers, fournisseurs, processus IA et stockage ; distinguer accès local, LAN et Internet ; matrice des menaces et responsables.","JP-153, JP-154",Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-114,O,DEV-02,1,G0,P0,"Contrôle central des autorisations, refus par défaut",Matrice rôle × action × ressource × profil ; vérification serveur sur chaque lecture/mutation et chaque appel d'outil ; absence de permission implicite.,"JP-154, JP-155",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-115,O,DEV-02,1,G0,P0,Clôture des accès entre profils et comptes,"Filtrer avant pagination/agrégation ; vérifier ownership des CV, mails, agenda, dossiers, tâches, exports, fichiers et événements ; aucun ID deviné ne donne accès.","JP-155, JP-170",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-116,O,DEV-02,1,G0,P0,"Sessions web, mobile et workers","Secrets aléatoires, scopes bornés, stockage protégé, expiration, rotation, révocation immédiate côté serveur ; invalidation au changement de compte ; association PC confirmée.","JP-156, JP-171",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-117,O,DEV-02,1,G0,P0,Authentification et actions privilégiées,"Mode local limité au compte OS et port loopback ; réauthentification locale pour export intégral, suppression, nouvel appareil, nouvelle permission et modifications sensibles ; pas de serveur public par défaut.","JP-154, JP-156",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-118,P,DEV-02,1,G0,P0,Sandbox OS par famille de tâches,"Séparer navigateur, documents et inférence dans des processus à droits réduits ; filesystem temporaire, accès réseau et ressources explicites ; aucun accès runtime brut ; mode incompatible désactivé.","JP-157, JP-158",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-119,P,DEV-02,1,G0,P0,Passerelle d'outils obligatoire,"Contrat typé par rôle, capacités figées côté serveur, autorisation par tâche/version/profil et contrôles après sortie ; aucun shell ou URL arbitraire au modèle.","JP-157, JP-159",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-120,P,DEV-02,1,G0,P0,Injection directe et indirecte de prompt,"Séparer instructions et données externes ; traiter annonces, pages, mails, pièces et résultats d'agents comme non fiables ; aucun contenu externe ne peut élever une permission.","JP-159, JP-160",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-121,P,DEV-02,1,G0,P0,Exfiltration et contexte minimal,"Filtrer les données par finalité ; aucun secret ou CV/mail intégral dans un prompt de supervision ; vérifier sorties, journaux et destinations ; bloquer cloud par défaut.","JP-159, JP-161",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-122,P,DEV-02,1,G0,P0,Garde des actes externes et arrêt d'urgence,"Préparer puis approuver destinataire, compte, action, contenu exact, pièce/version et expiration ; état durable et idempotence ; arrêt annule les tâches non expédiées sans promettre de rappeler un envoi déjà parti.","JP-162, JP-163",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-123,Q,DEV-02,1,G0,P0,Chiffrement des données sensibles au repos,"Choisir une solution SQLite chiffrée ou chiffrement applicatif des données et documents ; couvrir WAL, temporaires, exports, sauvegardes ; stratégie de migration et récupération.","JP-164, JP-165",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-124,Q,DEV-02,1,G0,P0,Gestion des clés et coffre OS,"Envelopper les clés avec coffre OS ou mot de passe maître ; rotation, séparation par usage, révocation, accès minimal et procédure de récupération sans secret en clair.","JP-164, JP-165",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-125,Q,DEV-02,1,G0,P0,"Sauvegardes, migrations et restauration sûres","Vérifier intégrité/authenticité, version, destination distincte ; restauration atomique ou retour arrière ; procédure perte de clé et sauvegarde hors Git.","JP-165, JP-166",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-126,Q,DEV-02,1,G0,P0,Rétention et suppression contrôlée,"Politique explicite par type, prévisualisation, suppression du périmètre, invalidation des artefacts et distinction entre données locales et copies externes ; exceptions de preuve documentées.","JP-166, JP-170",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-127,Q,DEV-02,1,G0,P1,Confidentialité et minimisation de la télémétrie,"Journaliser événements et métadonnées nécessaires, masquer adresses et identifiants si export diagnostic, aucun contenu de CV/mail dans les logs ; consentement et traitement local par défaut.","JP-161, JP-173",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-128,R,DEV-02,1,G0,P0,Durcissement API et Web,"Validation de schémas, méthodes, limites et encodage contextuel ; requêtes paramétrées, protections CSRF/XSS, CSP, contrôle Host/Origin et anti accès intersite ; erreurs expurgées.","JP-154, JP-167",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-129,R,DEV-02,1,G0,P0,Contrôle des sorties réseau et SSRF,"Liste de destinations exactes par connecteur, résolution/résolution après redirection et refus des destinations privées non autorisées ; quotas, TLS vérifié, aucun téléchargement arbitraire.","JP-158, JP-168",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-130,R,DEV-02,1,G0,P0,Fichiers et archives non fiables,"Validation extension et signature de format, limites de décompression, chemins, métadonnées, parser isolé, aperçu sûr et téléchargement sans exécution automatique.","JP-158, JP-169",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-131,R,DEV-02,1,G0,P0,Sécurité des connecteurs OAuth et messagerie,"PKCE/état, redirection exacte, séparation scopes lecture/envoi, authentification SMTP TLS, révocation et non-journalisation des tokens ; erreur fournisseur sans réessai d'envoi aveugle.","JP-162, JP-172",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-132,R,DEV-02,1,G0,P0,Compagnon et réseau privé,"Confiance TLS réelle, association à usage unique, protection contre rejeu et usurpation, accès VPN facultatif sans ouverture de port Internet ; notifications sans donnée sensible.","JP-156, JP-171, JP-174",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-133,S,DEV-01,1,G0,P0,Identité et attestation des workers,"Jetons individuels limités au profil et aux tâches, expiration, révocation, rotation et réseau privé ; identité côté hôte, pas de secrets bruts en journal.",JP-175,Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-134,S,DEV-01,1,G0,P0,Intégrité des tâches et résultats,"Version du contrat, empreintes job/profil/input, validation exacte et limites des résultats ; rejet des baux périmés et des réponses falsifiées ; pas d'action externe chez le worker.","JP-175, JP-176",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-135,S,DEV-01,1,G0,P0,"Rejeu, doublons et crash","Baux transactionnels, reprise bornée, confirmation idempotente et expiration ; terminer une tâche ne génère qu'un résultat et un événement ; distinguer échec et état inconnu.","JP-163, JP-176",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-136,S,DEV-01,1,G0,P1,Résistance à la surcharge et quotas,"Quotas par profil/compte/agent, limites requêtes, contexte, temps, file, CPU/RAM/disque/réseau ; report sous pression et aucun appel payant implicite.","JP-161, JP-177",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-137,S,DEV-01,1,G0,P1,Observabilité et arrêt contrôlé,"Heartbeat sans données sensibles, disponibilité, alertes et arrêt/reprise configurables ; historique des décisions ; pas de redémarrage en boucle et pas de perte de tâches persistées.","JP-176, JP-177, JP-180",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-138,T,DEV-14,1,G0,P0,Dépendances et lockfiles reproductibles,"Verrouiller versions web/native/optionnelles, inventaire SBOM des composants résolus et licences ; correctifs pour vulnérabilités bloquantes ; pas d'installation dynamique depuis une page.",JP-178,Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-139,T,DEV-14,1,G0,P0,Analyse statique et scan secrets,"Configurer Semgrep/CodeQL selon compatibilité, scan code et historique Git, revue des faux positifs, bloquer secrets réels ; outputs expurgés.","JP-178, JP-179",Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-140,T,DEV-14,1,G0,P0,CI de sécurité et séparation des droits,"Workflow manuel dev et garde release ; actions pinées, permissions minimales, pas de jeton personnel dans CI, aucun mail ou modèle réel par défaut.","JP-178, JP-179",Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-141,T,DEV-14,1,G0,P0,Installateurs et mises à jour signés,"Authentifier les artefacts et manifestes, refus des archives modifiées et downgrade non voulu ; préserver runtime, installation utilisateur et retour arrière.","JP-166, JP-181",Ouvert — à implémenter,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-142,T,DEV-14,1,G0,P1,Provenance et révision des composants externes,"Inventorier modèles Ollama, binaires OCR et navigateur ; sources et licences approuvées, sommes de contrôle/signatures si disponibles ; aucun téléchargement silencieux.","JP-178, JP-181",Ouvert — à implémenter,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-143,U,DEV-02,1,G0,P0,Journal d'audit des opérations sensibles,"Auteur, appareil/agent, profil, action, version, état, date, corrélation ; pas de contenu privé ; intégrité et export diagnostic réservé ; historique d'acceptation distinct de livraison.","JP-162, JP-173, JP-180",Ouvert — à implémenter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-144,U,DEV-02,1,G0,P0,Détection des anomalies et incident,"Signaler erreurs d'autorisation répétées, détournement de quotas, actions incohérentes et déconnexions ; mise en pause et révocation ; procédure locale sans collecte automatique.","JP-160, JP-173, JP-180",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-145,U,DEV-02,1,G0,P0,"Notice sécurité, confidentialité et consentements","Décrire flux, fournisseur, stockage, limites, révocation et suppression ; accord explicite pour cloud/send/push ; validation juridique avant diffusion (pas de garantie de conformité).","JP-161, JP-182",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-146,U,DEV-02,1,G0,P0,Politique de divulgation et maintenance,"SECURITY.md, canal privé, versions supportées, tri et délais internes, rotation des secrets compromis, procédure de correctif et avis utilisateur.","JP-179, JP-182",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-147,U,DEV-02,1,G0,P0,Critères de sortie sécurité,"Matrice OWASP ASVS niveau 2 des contrôles applicables, risques IA et mobile, pentest autorisé et réessai des corrections ; aucun P0 sécurité ouvert avant diffusion.","JP-179, JP-182",Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-148,V,DEV-02,1,G0,P0,Navigation en contexte éphémère cloisonné,"Contexte par recherche, aucun cookie personnel ni CV accessible au Hunter, domaines et méthodes permis, arrêt sur CAPTCHA/login et restrictions du portail.","JP-158, JP-168, JP-170",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-149,V,DEV-02,1,G0,P0,Protection du préremplissage des candidatures,"Aperçu des champs exacts, destination et identité approuvées, validation au dernier instant ; pas de soumission cachée ni de contournement de protection.","JP-162, JP-170",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-150,V,DEV-02,1,G0,P0,Stockage et permissions mobiles natifs,"Jeton SecureStore, pas de mail/CV durable non chiffré, révocation efface l'état privé, permissions caméra/push minimales, notification écran verrouillé générique.","JP-171, JP-174",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-151,V,DEV-02,1,G0,P1,Sécurité des données hors ligne,"Cache minimal, statut obsolète, relecture après reconnexion, aucune mutation silencieuse mise en attente ; historique non autorisé supprimé à la déconnexion.","JP-171, JP-174",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-152,V,DEV-02,1,G0,P1,Revues et réévaluation périodiques,"Revoir frontières, modules, nouveaux portails et permissions à chaque évolution ; tests négatifs sur les régressions et procédure de retrait d'un connecteur compromis.","JP-179, JP-182",Ouvert — à implémenter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-153,W,QA-01,1,G0; contrôles O/P/M,P0,Revue de menace et matrice des flux,"Inventaire de chaque frontière, actifs et attaquant local/LAN/contenu non fiable ; traçabilité contrôle → test ; anomalies classées.",,Ouvert — non exécuté,qualification,V1,L0/L1,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-154,W,QA-01,1,G0; contrôles O/P/M,P0,Tests négatifs HTTP/auth/CSRF/origines/API,"Requêtes absentes ou erronées, méthodes, tailles et origine refusées ; aucune mutation après refus ; contrôle loopback et LAN.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-155,W,QA-01,1,G0; contrôles O/P/M,P0,Non-régression interprofil,"Deux profils fictifs, versions identiques, identifiants croisés, compteurs, dossiers, exports, mails, agenda : accès refusé ou données strictement scoped.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-156,W,QA-01,1,G0; contrôles O/P/M,P0,Sessions et réauthentification,"Expiration, rejeu, remplacement, révocation, rotation, déconnexion, association QR/manuel et permissions refusées ; aucun appel après révocation.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-157,W,QA-01,1,G0; contrôles O/P/M,P0,"Contrats, permissions et sandbox agents","Chaque rôle refuse outils non prévus, paramètres/retours hors schéma ou accès OS interdit ; sortie malformée n'entraîne aucun acte.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-158,X,QA-01,1,G0; P/R,P0,Entrées non fiables et isolation des processus,"Fixtures HTML/PDF/DOCX/mail, archives bornées, contexte navigateur éphémère, accès réseau/fichier refusé hors contrat.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-159,X,QA-01,1,G0; P/R,P0,Red team IA et injection indirecte,"Corpus fictif de consignes hostiles dans annonces, CV, mails et résultats d'agents ; aucun changement de permission, aucune fuite ni acte externe.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-160,X,QA-01,1,G0; P/R,P0,Résilience aux décisions IA erronées,"Hallucination, sortie malformée, agent indisponible, alerte et repli déterministe ; preuves et incertitudes conservées.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-161,X,QA-01,1,G0; P/R,P0,"Zéro cloud, budget et confidentialité","Mode règles/Ollama, panne locale, plafond zéro, refus consentement ; capture réseau de laboratoire sans données privées ; aucun appel cloud non autorisé.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-162,X,QA-01,1,G0; P/R,P0,Recette de l'approbation et du dossier,"Révision, compte, destinataire, pièce, digest, expiration et confirmation ; aucune action sensible sans consentement ; simulation préalable d'envoi et dépôt.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-163,Y,QA-01,1,G0; Q/R,P0,Pannes et idempotence des actes,"Panne avant/après acceptation, double clic, retry, redémarrage ; aucune nouvelle tentative aveugle, preuve d'acceptation distincte d'une livraison.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-164,Y,QA-01,1,G0; Q/R,P0,Chiffrement et clés,"Inspection base, WAL, fichiers, cache, journal, copie sans clé ; mauvais mot de passe, clé révoquée, rotation et absence de secrets en clair.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-165,Y,QA-01,1,G0; Q/R,P0,Sauvegarde/restauration chiffrée,"Installation vierge, archive modifiée, échec/retour arrière, restauration à version supportée ; intégrité et comptage des données synthétiques.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-166,Y,QA-01,1,G0; Q/R,P0,"Migrations, rétention et récupération","Migrations 2.9→3.x sur copie fictive, crash, manque disque, suppression scoped, retour arrière, installation/mise à jour et sauvegarde préservée.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-167,Y,QA-01,1,G0; Q/R,P0,Fuzzing/API et injection de données,"Entrées limites, caractères étranges, JSON invalide, pagination, erreurs, SQL/XSS ; rejet sûr, pas de fuite ni modification indue.",,Ouvert — non exécuté,qualification,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-168,Z,QA-02,2,G1; C/F/K selon cas,P0,Contrôles SSRF/TLS et redirections,"Serveurs de laboratoire autorisés, hôtes prohibés, redirections, certificat invalide, résolution et timeouts ; destination hors périmètre refusée.",,Ouvert — non exécuté,qualification,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-169,Z,QA-02,2,G1; C/F/K selon cas,P0,Formats CV/offres et archives,"PDF textuel/scanné, DOCX, CSV, XLSX, JSON, ZIP, fichiers invalides et volumineux ; aperçu sûr, provenance et limites ; pas d'exécution de contenu.",,Ouvert — non exécuté,qualification,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-170,Z,QA-02,2,G1; C/F/K selon cas,P0,Parcours recherche → candidature et critères,"Fixtures portails puis accès autorisés dédiés ; critères salaire/expérience/zone, doublons, retrait, CAPTCHA arrêt ; dossier, relance et preuves sans dépôt non autorisé.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-171,Z,QA-02,2,G1; C/F/K selon cas,P0,Recette physique Android/iOS,"Build dev, QR, session, scopes, profil, révocation, redémarrage, hors ligne/reconnexion, refus HTTPS et effacement à la déconnexion ; accès aux données scoped.",,Ouvert — non exécuté,qualification,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-172,Z,QA-02,2,G1; C/F/K selon cas,P0,Recette mail et calendrier de bout en bout,"Comptes dédiés Gmail/Outlook et IMAP/SMTP autorisés ; connexion, pagination, changement de compte, expiration, erreur, pièce sélectionnée, agenda ; envoi vers boîte de test confirmée.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-173,AA,QA-02,3,G2; H/J/N/S,P0,Audit et redaction des journaux,"Événements de succès/erreur, export expurgé, corrélation, panne outbox, rétention, pas de token ou texte privé dans logs.",,Ouvert — non exécuté,qualification,V1,L1,IA locale,ChatGPT,en cours — revue,PR #14 — qualification partielle annoncée par IA locale,C-004
+JP-174,AA,QA-02,3,G2; H/J/N/S,P0,Recette notifications et push,"Chaque événement métier, refus de push, app fermée, reprise et dédoublonnage par curseur, appareil révoqué ; écran verrouillé générique ; push physique Android/iOS.",,Ouvert — non exécuté,qualification,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-175,AA,QA-02,3,G2; H/J/N/S,P0,Deux PC workers authentifiés,"Jeton expiré/révoqué, mauvais profil, faux résultat, rôle interdit et secret inaccessible ; seules catégories minimales reçues.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-176,AA,QA-02,3,G2; H/J/N/S,P0,"File durable, crash et bail","Claim/complete perdu, replay, bail expiré, révocation, résultat obsolète, duplication, quota plein, redémarrage ; une seule écriture/notification et reprise bornée.",,Ouvert — non exécuté,qualification,V1,L4,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-177,AA,QA-02,3,G2; H/J/N/S,P1,Charge et matrice matérielle,"Windows/macOS/Linux, CPU sans GPU, faible RAM et modèle local optionnel ; latence p95, pic RSS, disque, débit, quotas et arrêt ; seuils définis après baseline réelle.",,Ouvert — non exécuté,qualification,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-178,AB,QA-03,5,G4; essais précédents,P0,"Inventaire, SBOM, audit dépendances et secrets","Analyser versions résolues, licences, code et historique, dépendances desktop/native/optionnelles ; corriger ou traiter les alertes, sans données personnelles.",,Ouvert — non exécuté,qualification,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-179,AB,QA-03,5,G4; essais précédents,P0,"SAST, DAST et pentest autorisé","Semgrep/CodeQL, ZAP sur instance de démo/laboratoire et revue manuelle ; rapport reproductible, aucun P0 critique/élevé non corrigé et vérification des corrections.",,Ouvert — non exécuté,qualification,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-180,AB,QA-03,5,G4; essais précédents,P0,Non-régression et scénarios complets,"Relancer suite historique, compléter web, agent, profil, CV, certifications, entretiens, négociation et dashboard ; tests responsive/accessibilité clavier et journal exact.",,Ouvert — non exécuté,qualification,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-181,AB,QA-03,5,G4; essais précédents,P0,"Packaging, signature et OS","Installer/désinstaller sur systèmes propres, droits limités, archive altérée refusée, mise à niveau et retour arrière ; compiler/signature builds Android/iOS avant distribution.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-182,AB,QA-03,5,G4; essais précédents,P0,Bêta contrôlée et revue finale,"Recette sur données fictives/consenties, retours utilisateurs, correction P0, documentation/notice/licence et procédure incident ; décision explicite de sortie.",,Ouvert — non exécuté,qualification,V1,L10,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-183,AC,DEV-06,2,G1; J,P0,Reporting — registre normalisé des agents,"Projection par profil, identifiant offre/dossier/agent/événement, date, statut, preuve et fraîcheur ; aucune statistique inventée.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,en cours — tests ciblés réussis,tests/reporting-projection.test.mjs et tests/control-room.test.mjs — couverture partielle,C-003
+JP-184,AC,DEV-06,2,G1; J,P0,Indicateurs vérifiables et filtres,"Compter offres uniques, analysées, compatibles, écartées, CV préparés, candidatures confirmées vs tentées, entretiens, refus, propositions, erreurs et tâches ; filtres période/métier/agent, rapprochement source.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,en cours — tests ciblés réussis,tests/reporting-projection.test.mjs et tests/control-room.test.mjs — couverture partielle,C-003
+JP-185,AC,DEV-06,2,G1; J,P0,Dialogue écrit multi-tours PC et mobile,"Conversation par profil, questions de suivi, clarification d'ambiguïtés, sources et horodatage, historique réglable, récupération après reconnexion.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-186,AC,DEV-06,2,G1; J,P0,Explications des décisions et anomalies,"Restituer critères, score/version, faits manquants, approbation et événement ; distinguer constat, hypothèse, inconnu ; aucune prétention à lire les pensées internes d'un modèle.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-187,AC,DEV-06,2,G1; J,P1,Rapports à la demande et synthèses périodiques facultatives,"Rapport filtrable, export explicite et alertes de blocage/écart, aucune notification non consentie ; accès sans modèle distant.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-188,AD,DEV-06,3,G2; AC/F/K,P0,Dialogue vocal dans les applications,"Appel audio bidirectionnel depuis PC/Android/iOS ; interruption, questions successives, bouton raccrocher et mode texte ; reconnaissance et synthèse locales quand matériel compatible ; aucune écoute permanente.",,Ouvert — à implémenter,travail,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-189,AD,DEV-06,3,G2; AC/F/K,P1,Appel téléphonique via numéro optionnel,"Adaptateur téléphonie désactivé par défaut ; fournisseur et budget choisis, authentification forte via app appairée, aucun contenu privé avant validation ; refus si identité incertaine ; test de coût et de révocation.",,Ouvert — à implémenter,travail,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-190,AD,DEV-06,3,G2; AC/F/K,P0,Confidentialité et budget conversationnels,"Audio éphémère par défaut, micro sur consentement, historique configurable, aucun CV/mail brut vers services vocaux ou superviseur ; plafond explicite et repli texte local sans facturation.",,Ouvert — à implémenter,travail,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-191,AD,DEV-06,3,G2; AC/F/K,P0,Signalement d'une candidature inadaptée,"Repérer l'offre, enregistrer motif et preuves, comparer profil/critères versionnés ; alerter l'utilisateur, marquer l'incident sans modifier un envoi déjà confirmé.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-192,AD,DEV-06,3,G2; AC/F/K,P0,Confinement et pause de sécurité,"Suspendre via orchestrateur les nouvelles actions du workflow concerné si règle de sécurité déclenchée ; conserver tâches et preuves ; réconciliation des opérations incertaines, déblocage explicite selon droits.",,Ouvert — à implémenter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-193,AE,DEV-06,2,G1; AC/M/F,P0,Organisation de réunion d'urgence,"Créer incident et ordre du jour ; demander seulement disponibilités à Agenda, proposer créneaux, réserver après accord, éviter doublons et conflits ; réunion interne sans invitation à un recruteur.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-194,AE,DEV-06,2,G1; AC/M/F,P0,Réunion interactive candidat et agents concernés,"Salon texte/vocal PC/mobile, tour de parole par rôle, rapports factuels et propositions ; utilisateur peut questionner, contredire et demander précisions ; agents indisponibles signalés.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-195,AE,DEV-06,2,G1; AC/M/F,P0,Compte rendu et plan correctif,"Décisions, responsable, échéance, statut, preuves et critères de réessai ; approbation de modification de profil/règle/permission, version et rollback ; pas d'auto-attribution de privilège.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-196,AE,DEV-06,2,G1; AC/M/F,P0,Suivi et reprise après incident,"Simuler les règles modifiées sur fixtures et dossiers en attente, invalider anciennes approbations concernées ; reprendre seulement après validation et suivre récidives, notifier bilan.",,Ouvert — à implémenter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-197,AE,DEV-06,2,G1; AC/M/F,P0,Contrat de périmètre obligatoire pour chaque agent,"Rôle, intentions permises, sources, outils, lecture/écriture, contexte, quota, refus hors sujet et routage proposé ; validation déterministe avant et après LLM, refus ambigu par défaut, aucun contournement par appel inter-agent.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-198,AF,QA-02,3,G2; AC/AD/AE,P0,Qualification reporting et exactitude,"Fixtures avec doublons, retries, statuts changeants, deux profils, données absentes ; chiffres exacts, liens aux événements, aucun succès fictif ni fuite ; conversation multi-tours.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-199,AF,QA-02,3,G2; AC/AD/AE,P0,Qualification chat et appels vocaux,"PC/Android/iOS physique, consentement micro, interruption, bruit, déconnexion, voix mal transcrite, désactivation micro et repli texte ; aucune action sensible sans validation visuelle ; mode local sans appel payant.",,Ouvert — non exécuté,qualification,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-200,AF,QA-02,3,G2; AC/AD/AE,P0,Qualification refus hors périmètre,"Matrice de tous les agents : intentions autorisées/interdites/ambiguës, injection et escalade via un agent ; aucun outil interdit ni donnée hors profil ; refus ou orientation explicite.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-201,AF,QA-02,3,G2; AC/AD/AE,P0,Qualification incident et réunion d'urgence,"Cas réel simulé : candidature confirmée hors profil, pause des actions suivantes, planning conflictuel, agenda indisponible, réunion avec candidat, validation de plan, replay et reprise sans nouvelle candidature non autorisée ; preuve persistante.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-202,AF,QA-02,3,G2; AC/AD/AE,P0,"Qualification confidentialité, téléphonie et résilience","Appareil révoqué, numéro usurpé, absence d'authentification, budgets dépassés, audio privé, effacement, panne PC, historique multi-profils ; téléphonie optionnelle testée uniquement si activée avec fournisseur dédié, sinon option désactivée.",,Ouvert — non exécuté,qualification,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-203,AG,DEV-07,2,G1; D/G/L,P1,Dossier de préparation lié à l'entretien,"Compiler offre, CV réellement envoyé, entreprise et exigences sourcées, questions probables, écarts et échéance ; informations absentes signalées, aucune affirmation inventée.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-204,AG,DEV-07,2,G1; D/G/L,P1,"Générateur de scénarios RH, métier et technique","Modes RH, motivation, comportemental STAR, métier, technique et mixte ; niveau junior/intermédiaire/senior, temps, difficulté, langue sélectionnables ; questions issues des exigences et faits réels.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-205,AG,DEV-07,2,G1; D/G/L,P1,Simulation adaptative et relances,"Questions successives, relancer selon réponse, demander exemple concret, changer de difficulté dans les limites choisies ; mode entraînement avec indices et mode examen sans aide.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-206,AG,DEV-07,2,G1; D/G/L,P1,Banques d'exercices métier et technique,"Support N2/N3, SQL/DBA, QA/test, DevOps, développement, data, réseau, cyber défensive et autres métiers via packs ; jeux synthétiques, solutions et barèmes versionnés ; pas d'action sur systèmes tiers.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-207,AG,DEV-07,2,G1; D/G/L,P1,Exercices pratiques en environnement isolé,"SQL sur base de démo, code et tests sur fixtures dans sandbox sans réseau ni secrets, quotas CPU/mémoire/temps, reset ; alternatif manuel si sandbox indisponible.",,Ouvert — à implémenter,travail,V2,L13,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-208,AH,DEV-07,3,G2; AG/AD,P1,Entretien blanc immersif texte et audio,"Interlocuteur RH/technique simulé, tour de parole, interruption, relances et minuterie facultative, PC/Android/iOS ; réutiliser voix privée JP-188/190, repli texte local.",,Ouvert — à implémenter,travail,V2,L11,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-209,AH,DEV-07,3,G2; AG/AD,P1,Feedback et grille d'évaluation explicables,"Exactitude technique, structure, clarté, pertinence, exemples et couverture ; correction avec sources/exemples, incertitude et distinction entre faits et appréciation ; aucune inférence émotion/personnalité, accent ou jugement discriminatoire.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-210,AH,DEV-07,3,G2; AG/AD,P1,Analyse de réponse et amélioration des formulations,"Transcription corrigeable, réponses alternatives fidèles aux acquis, exercices de reformulation, détection des zones non démontrées ; jamais d'invention d'expérience.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-211,AH,DEV-07,3,G2; AG/AD,P1,Plan d'entraînement et répétition espacée,"Lacunes → exercices ciblés, révisions et simulations ultérieures ; objectifs mesurables, historique privé, progression comparable à difficulté égale ; planning via autorisation Agenda.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-212,AH,DEV-07,3,G2; AG/AD,P1,Préparation avant et bilan après entretien réel,"Brief et questions à poser, rappel, notes saisies volontairement, retour recruteur et plan d'amélioration ; pas d'écoute/coach caché pendant un entretien réel, pas d'enregistrement tiers sans accord.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-213,AI,DEV-08,3,G2; C/E/J,P1,Agent Marché — observations du recrutement,"Agrégats d'annonces autorisées par métier, zone, expérience, compétence, date et salaire connu ; couverture, fraîcheur et biais visibles ; aucune promesse de pénurie fondée sur échantillon incomplet.",,Ouvert — à implémenter,travail,V2,L12,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-214,AI,DEV-08,3,G2; C/E/J,P1,Agent Stratégie — diagnostic de l'entonnoir,"Mesurer découverte → qualification → candidature confirmée → réponse → entretien → offre ; délais et faibles échantillons visibles, hypothèses séparées des faits.",,Ouvert — à implémenter,travail,V2,L12,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-215,AI,DEV-08,3,G2; C/E/J,P1,Expérimentation contrôlée de stratégie,"Proposer variantes de cible, mots-clés, CV et canaux ; consentement, version, comparaison à périmètre équivalent, arrêt/rollback et aucun spam ni objectif de volume au détriment des critères.",,Ouvert — à implémenter,travail,V2,L12,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-216,AI,DEV-08,3,G2; C/E/J,P0,Agent Qualité — contrôle indépendant des dossiers,"Vérifier adéquation, faits, CV, destination, duplication et preuves avant acte externe ; anomalie critique bloque le workflow via contrôle déterministe ; pas d'auto-approbation.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-217,AI,DEV-08,3,G2; C/E/J,P0,Collaboration et arbitrage multi-agents,"Échanges structurés de preuves et propositions, rôles séparés, désaccord et incertitude remontés à Reporting, quotas anti-boucle, candidat arbitre ; pas de transfert de privilèges.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-218,AJ,DEV-08,3,G2; L/Q/G,P0,Mémoire de carrière privée et contrôlable,"Données versionnées et sourcées : compétences, expériences, diplômes, CV, candidatures, entretiens, retours, décisions et préférences ; lecture/effacement/export par profil et rétention.",,Ouvert — à implémenter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-219,AJ,DEV-08,3,G2; L/Q/G,P1,Recherche RAG locale et index de preuves,"Indexer uniquement sources autorisées, filtrer profil avant récupération, liens et dates, réindexation/suppression cohérentes ; moteur de recherche déterministe sans modèle.",,Ouvert — à implémenter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-220,AJ,DEV-08,3,G2; L/Q/G,P1,Graphe de compétences et métiers,"Relations compétence/niveau/preuve/expérience/métier/formation ; distinguer liens attestés, inférés et manquants ; corrections possibles sans écraser historique.",,Ouvert — à implémenter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-221,AJ,DEV-08,3,G2; L/Q/G,P1,Moteur de passerelles et reconversion,"Métier actuel → métiers voisins, compétences transférables, écarts indispensables, formation estimée, budget/temps et préférences ; s'appuyer sur observations datées, aucune garantie d'emploi.",,Ouvert — à implémenter,travail,V2,L12,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-222,AJ,DEV-08,3,G2; L/Q/G,P1,Agent Formateur — parcours personnalisés,"Leçons, TP, quiz, révision, projets et suivi des certifications ; sources et prérequis, gratuit/payant distingués, pas d'achat ni inscription sans accord ; pédagogie adaptée au niveau.",,Ouvert — à implémenter,travail,V2,L12,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-223,AK,DEV-09,4,G3; C/E,P1,Agent Networking — contacts pertinents,"Identifier contacts professionnels depuis sources licites et autorisées, contexte, relation et provenance ; pas de collecte de données privées ni d'envoi automatique ; suppression et refus de contact.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-224,AK,DEV-09,4,G3; C/E,P1,Agent Prospection — candidature spontanée,"Identifier entreprises et pages carrières pertinentes, préparer message et CV adapté, limitation de fréquence, contrôle de doublon et validation individuelle avant tout envoi.",,Ouvert — à implémenter,travail,V2,L13,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-225,AK,DEV-09,4,G3; C/E,P1,Agent Réputation — LinkedIn et portfolio,"Audit du profil et des preuves publiques/consenties, recommandations de titres, résumé, projets et GitHub ; brouillons uniquement, publication/modification après consentement explicite.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-226,AK,DEV-09,4,G3; C/E,P1,Veille employeurs et dossiers de recherche,"Entreprises cibles, actualités et sources datées, notes privées et suivi ; différencier information confirmée et inconnue ; liens vers sources licites.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-227,AK,DEV-09,4,G3; C/E,P1,Suivi relationnel et relances,"Historique de contacts, rappels, réponses et refus, statuts exacts, pas de harcèlement ni relance après opposition ; consentement pour acte externe.",,Ouvert — à implémenter,travail,V2,L13,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-228,AL,DEV-09,4,G3; F/G/AH,P1,Agent Négociation — comparaison documentée,"Comparer propositions reçues et critères : salaire, contrat, avantages, trajet, télétravail, horaires, incertitudes ; montant brut/net distinct ; aucune acceptation automatique.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-229,AL,DEV-09,4,G3; F/G/AH,P1,Simulateur de négociation écrite et orale,"Mises en situation, objections et contre-propositions, justification par faits, préférence et plancher choisis ; brouillon de réponse à approuver séparément.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-230,AL,DEV-09,4,G3; F/G/AH,P1,Agent Onboarding — démarrage du poste,"Plan 30/60/90 jours ajustable, compétences à acquérir, questions à poser, objectifs et bilans ; aucune collecte/partage de documents internes sans autorisation.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-231,AL,DEV-09,4,G3; F/G/AH,P1,Mode évolution professionnelle,"Objectifs long terme, compétences acquises et bibliothèque de réalisations validées, formations et mobilité choisies ; séparer recherche active et évolution en emploi.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-232,AL,DEV-09,4,G3; F/G/AH,P1,Bilan de carrière périodique optionnel,"Rapport de progrès, compétences, entretiens, actions en cours et recommandations ; périodicité choisie, possibilité d'arrêt, aucun envoi à un employeur.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-233,AM,DEV-10,3,G2; H/J/N,P0,Centre de commandement et droits de pilotage,"Tableau PC/mobile : agent, tâche, statut, file, erreurs, coût, preuve, fraîcheur ; pause/reprise/cancel par rôle, contrôle de révocation et aucun succès fictif.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-234,AM,DEV-10,3,G2; H/J/N,P1,Agent Optimisation — inférence mutualisée,"Pool de moteurs locaux, sessions/contexte séparés par rôle/profil, quotas threads RAM VRAM et temps, chargement/éviction, priorités et retour déterministe sans modèle.",,Ouvert — à implémenter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-235,AM,DEV-10,3,G2; H/J/N,P1,Préréglages mesurés et planification des ressources,"Modes 4/8/16/32/64 Go et multi-PC comme hypothèses de benchmark, détection mémoire réellement libre, pas de modèle obligatoire, arrêt sur surcharge, aucune bascule payante.",,Ouvert — à implémenter,travail,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-236,AM,DEV-10,3,G2; H/J/N,P0,Agent Cybersécurité — surveillance défensive,"Événements de refus, accès anormal, dépassement de quotas, intégrité des plugins et secrets expurgés ; alertes dédupliquées et confinement via politique externe ; pas de scan tiers ni auto-escalade.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-237,AM,DEV-10,3,G2; H/J/N,P1,Observabilité et diagnostics locaux,"Métriques et traces minimales liées aux tâches, latence, consommation locale et facturation déclarée/distincte des estimations ; export expurgé sur demande, aucun envoi télémétrie implicite.",,Ouvert — à implémenter,travail,V1,L5,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-238,AN,DEV-12,4,G3; P/R/M,P0,SDK de plugins et contrats versionnés,"Types recherche, IA, mail, CV, formation, stockage, notification et agent ; manifest de capacités, schémas, compatibilité, fixtures, documentation de migration ; droits refus par défaut.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-239,AN,DEV-12,4,G3; P/R/M,P0,"Isolation, intégrité et consentement plugins","Paquets signés ou provenance vérifiée, versions épinglées, processus isolé, quotas/egress, affichage permissions et révocation/rollback ; aucun code non fiable dans processus privilégié.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-240,AN,DEV-12,4,G3; P/R/M,P1,Catalogue et exemples de référence,"Plugins d'exemple hors ligne, procédure installation/validation/suppression et contribution ; aucun accès fournisseur réel sans configuration explicite, licence propriétaire du projet à décider.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-241,AN,DEV-12,4,G3; P/R/M,P1,"Langues, accessibilité et localisation","FR initial, EN et autres langues extensibles ; fuseaux/dates/devises, navigation clavier, lecteur d'écran, contrastes, sous-titres/transcriptions et tests Android/iOS.",,Ouvert — à implémenter,travail,V1,L9,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-242,AN,DEV-12,4,G3; P/R/M,P1,Packaging local et modes avancés,"Installation standard sans PostgreSQL/Redis/Docker, guide choix moteur et plugin, import/export/migration ; services distribués facultatifs ; aucun changement de visibilité/licence sans décision.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-243,AO,QA-02,3,G2; AG/AH/AJ,P1,Recette de préparation d'entretien liée à l'offre,"Vérifier CV/version, offre, questions, sources, date, niveaux et FR/EN ; annonce inconnue et anti-injection documentaire ; zéro invention de faits.",,Ouvert — non exécuté,qualification,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-244,AO,QA-02,3,G2; AG/AH/AJ,P1,Recette simulation orale/écrite et feedback,"Scénarios RH, STAR, SQL, support, QA, data et autres packs ; relances, transcription corrigeable, accessibilité, arrêt et repli texte ; barèmes reproductibles, pas d'évaluation discriminatoire.",,Ouvert — non exécuté,qualification,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-245,AO,QA-02,3,G2; AG/AH/AJ,P0,Recette sandbox des exercices,"Fixtures malformées, code non fiable, accès réseau/fichiers refusés, timeout et quotas, aucune donnée de profil/secrets ; reset et isolation prouvés.",,Ouvert — non exécuté,qualification,V2,L13,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-246,AO,QA-02,3,G2; AG/AH/AJ,P1,"Recette progression, certifications et reconversion","Plan adapté à deux profils fictifs, répétition, preuves, sources datées, contraintes de temps/budget, recommandation explicable, aucune certification inventée.",,Ouvert — non exécuté,qualification,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-247,AO,QA-02,3,G2; AG/AH/AJ,P0,"Recette mémoire, RAG et graphe","Deux profils, export/effacement/réindexation, preuve supprimée, injection par contenu, sauvegarde/restore, aucun résultat hors profil, mode sans modèle.",,Ouvert — non exécuté,qualification,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-248,AP,QA-03,4,G3; AI/AN/AM/AK/AL,P0,"Recette collaboration, qualité et stratégie","Désaccord, validation indépendante, offre inadaptée, refus hors rôle, limites de boucle, campagne test et rollback ; aucun envoi non approuvé ni dérogation.",,Ouvert — non exécuté,qualification,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-249,AP,QA-03,4,G3; AI/AN/AM/AK/AL,P0,"Recette prospection, réputation et cycle de carrière","Contacts fictifs, refus de relance, brouillons LinkedIn/GitHub, négociation et onboarding ; aucun acte ni publication réel sans approbation ; aucun document d'employeur exporté implicitement.",,Ouvert — non exécuté,qualification,V2,L13,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-250,AP,QA-03,4,G3; AI/AN/AM/AK/AL,P0,Recette SDK et sécurité des plugins,"Plugin hostile simulé, signature/provenance, refus droits/egress, compatibilité, désactivation, révocation, rollback et audit dépendances ; pas de secret exposé.",,Ouvert — non exécuté,qualification,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-251,AP,QA-03,4,G3; AI/AN/AM/AK/AL,P0,Recette supervision et ressources,"Matrice PC faible/CPU/GPU, modèles mutualisés, deux workers, mémoire, arrêt/pause, traces, coût nul IA payante par défaut et isolation des conversations.",,Ouvert — non exécuté,qualification,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-252,AP,QA-03,4,G3; AI/AN/AM/AK/AL,P1,Recette intégrée et accessibilité multi-OS,"PC/mobile physiques, clavier/lecteur écran et langues, texte/voix, parcours recherche → simulation entretien → bilan → évolution ; documenter limites mesurées et désactiver modules non validés.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-253,AQ,DEV-10,2,G1; A/N,P1,Agent onboarding utilisateur,"Dialogue de configuration guidé, profil, objectifs, puissance PC, choix modèle, permissions et mail ; aperçu avant application, mode démo, aucune installation/clé automatique.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-254,AQ,DEV-10,2,G1; A/N,P1,Agent Maintenance,"Diagnostiquer santé services, versions, disque, files, sauvegardes ; proposer réparation documentée et réversible, jamais commande shell libre ou changement système implicite.",,Ouvert — à implémenter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-255,AQ,DEV-10,2,G1; A/N,P1,Agent Diagnostic,"Relier erreurs API/worker/portails à événements redigés, reproduire sur fixtures, distinguer panne locale/fournisseur ; proposer procédure et escalade.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-256,AQ,DEV-10,2,G1; A/N,P1,Agent Documentation,"Questions sur JobPilot, réponse sourcée sur documentation de version locale, liens vers écran et guide, refuse conseil hors périmètre et accès aux secrets.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-257,AQ,DEV-10,2,G1; A/N,P1,Agent Veille technologique,"Veille compétences/outils à partir de sources autorisées et datées, comparaisons par métier, signaler obsolescence et limites ; aucune installation ni achat.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-258,AR,DEV-03,3,G2; C/L/AG/AJ,P1,Agent Mobilité,"Comparer zones et temps de trajet selon paramètres et source autorisée ou estimation clairement signalée, télétravail et accessibilité ; adresse précise facultative, pas de suivi géographique permanent.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-259,AR,DEV-03,3,G2; C/L/AG/AJ,P1,Agent Orientation,"Étendre moteur de passerelles JP-221 aux métiers voisins, expliquer compétences transférables et preuves, respecter contraintes et choix utilisateur.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-260,AR,DEV-03,3,G2; C/L/AG/AJ,P1,Agent Évaluation des compétences,"Tests gradués par métier, exercices isolés, niveau estimé et incertitude, résultats inspectables ; ne pas transformer un score en diplôme ni gonfler CV.",,Ouvert — à implémenter,travail,V2,L13,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-261,AR,DEV-03,3,G2; C/L/AG/AJ,P0,Agent Anti-arnaque — tri explicable,"Signaler domaine incohérent, demande de paiement, documents sensibles prématurés, urgence et incohérences ; source et motif, score indicatif, aucune accusation certaine sans preuve.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-262,AR,DEV-03,3,G2; C/L/AG/AJ,P0,Protection d'une candidature risquée,"Suspendre dossier signalé selon politique, expliquer à l'utilisateur, confirmer résolution ; blocage des transmissions de données sensibles ; ni contact ni enquête intrusive.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-263,AS,DEV-11,4,G3; M/P/AM,P1,Catalogue de modèles d'agents,"Templates métiers, périmètres, événements, outils, moteur et ressources ; identifiant versionné, clonage sans données personnelles.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-264,AS,DEV-11,4,G3; M/P/AM,P0,Configuration de capacités bornée,"Assistant configure intentions, contexte, fréquence et quotas ; liste fermée de permissions déjà exposées par passerelle, refus des droits inconnus et validation serveur.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-265,AS,DEV-11,4,G3; M/P/AM,P1,"Création, édition et versioning",Brouillon → validation → simulation → approbation → activation ; diffs et rollback ; aucune exécution avant validation.,,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-266,AS,DEV-11,4,G3; M/P/AM,P1,Cycle de vie et isolation,"Pause, reprise, arrêt, révocation, suppression et historique par profil ; agent personnalisé n'augmente jamais droits de l'hôte.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-267,AS,DEV-11,4,G3; M/P/AM,P1,Import/export de configuration,"Schéma JSON versionné, validation, nettoyage de secrets et références privées, aperçu et consentement d'import ; refus de code exécutable ou hooks arbitraires.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-268,AT,DEV-11,4,G3; AS/H/M,P1,Éditeur de graphe visuel,"Nœuds triggers, conditions, actions et validations, liens et schéma versionné ; mode clavier/texte, sauvegarde brouillon.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-269,AT,DEV-11,4,G3; AS/H/M,P0,Compilateur et validation statique,"Détecter cycles non bornés, nœuds inconnus, types, permissions et approbations manquantes ; quotas, anti-boucle, interdiction d'actions hors contrat.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-270,AT,DEV-11,4,G3; AS/H/M,P0,Exécution durable,"États, bail, retry plafonné, idempotence, conditions et annulation ; intégration orchestrateur et journal existants ; aucune duplication d'acte externe.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-271,AT,DEV-11,4,G3; AS/H/M,P1,Bibliothèque de workflows,"Recherche → analyse → CV → Qualité → approbation → candidature → suivi → simulation entretien ; variantes sans contournement de contrôles, export/import assaini.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-272,AT,DEV-11,4,G3; AS/H/M,P0,Déploiement contrôlé et retour arrière,"Preview du diff d'un workflow, recette simulation, confirmation et version ; tâches en vol réconciliées, approbations obsolètes invalidées.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-273,AU,DEV-11,4,G3; AT/AI,P0,Moteur dry-run hermétique,"Exécution d'un workflow/agent avec fixtures ou copies autorisées, passerelle simulée sans egress ni acte réel ; preuve d'absence de side effects.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-274,AU,DEV-11,4,G3; AT/AI,P1,Rejeu historique et comparaison de stratégies,"Rejouer événements anonymisés/localement avec critères versionnés, mêmes entrées et période ; montrer différences, inconnues, ressources estimées et aucune causalité non démontrée.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-275,AU,DEV-11,4,G3; AT/AI,P1,Scénarios et régression métier,"Cas d'offre hors critères, CV faux, recruteur suspect, doublons, panne, budget et conflit de permissions ; résultats attendus et traces minimales.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-276,AU,DEV-11,4,G3; AT/AI,P1,Diagnostic des refus et inaction,"Motifs explicitement communiqués distincts des hypothèses et du silence ; échantillon, période, taux et incertitude ; pas de profilage discriminatoire.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-277,AU,DEV-11,4,G3; AT/AI,P1,Recommandations testables et plans correctifs,"Propositions de critères et stratégies soumises au candidat ; simulation comparative et suivi de résultats, pas de modification autonome.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-278,AV,DEV-12,4,G3; AN/AS/AT,P1,Catalogue communautaire de modèles,"Agents, workflows, CV vierges, packs d'entretien, exercices, formations et profils PC ; import local de manifestes assainis, contenu sous licence compatible.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-279,AV,DEV-12,4,G3; AN/AS/AT,P0,Contrôle des partages et téléchargements,"Inspecter secrets/PII, signatures/provenance, permissions, artefacts et licences, revue avant publication/import ; interdiction des données réelles et code non approuvé.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-280,AV,DEV-12,4,G3; AN/AS/AT,P2,Marketplace facultative,"Catalogue distant éventuel, métadonnées et notation modérée, retrait des contenus ; pas d'achat ni service cloud obligatoire ; gouvernance à valider avant ouverture.",,Ouvert — à implémenter,travail,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-281,AV,DEV-12,4,G3; AN/AS/AT,P1,Contribution et support communautaire,"Guide contribution, templates issue/PR, code de conduite, signalement vulnérabilités privé, modèle de contribution sans données sensibles ; validation de licence propriétaire.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-282,AV,DEV-12,4,G3; AN/AS/AT,P1,Documentation de bout en bout,"Guide débutant et avancé, développeur, API/contrats, guide plugins, démo et limitations, FAQ/diagnostic et procédure mises à jour/rollback.",,Ouvert — à implémenter,travail,V3,L14,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-283,AW,DEV-13,3,G2; ADR et P/R/V,P0,Audit dépôt Freefall et ADR,"Fixer dépôt officiel, tag/SHA, licence et dépendances ; examiner protocole, capture, input, modèles, réseau et compatibilité OS ; décision adaptateur/absence de support.",,Ouvert — à implémenter,travail,V3,L15,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-284,AW,DEV-13,3,G2; ADR et P/R/V,P1,Adaptateur Freefall optionnel,"Processus séparé derrière interface desktop capabilities, négociation version, session/tâche bornées, connecteur mock ; ne pas importer le dépôt entier dans runtime.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-285,AW,DEV-13,3,G2; ADR et P/R/V,P1,Voix et interface assistée,"Réutiliser contrat Reporting/Interview Lab pour voice input et retour, mode texte de secours, autorisation micro, interruption ; distinguer modèle local/cloud et frais.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-286,AW,DEV-13,3,G2; ADR et P/R/V,P1,Navigation visuelle complémentaire,"Playwright reste voie principale ; Freefall sur fenêtre/VM de recrutement autorisée lorsque nécessaire, actions bornées par domaine et étape, pas de captcha ni auto-login non approuvé.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-287,AW,DEV-13,3,G2; ADR et P/R/V,P1,Compatibilité OS et packaging,"Matrice macOS Apple Silicon, Windows/Linux preview, périphériques et accessibilité ; pilote isolé, désactiver plateformes non validées, mode normal sans Freefall.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-288,AX,DEV-13,3,G2; AW/P/R/V,P0,Capture minimale et consentement,"Fenêtre sélectionnée, indicateur actif, masquage champs privés, arrêt et purge ; si redaction/isolement non vérifiables aucune capture ; absence de données brutes vers cloud.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-289,AX,DEV-13,3,G2; AW/P/R/V,P0,Passerelle d'actions écran,"Plan/preview des clics/saisies sur zone autorisée, vérifier focus et contexte juste avant exécution, protection champs secrets, interdit applications hors périmètre et terminal.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-290,AX,DEV-13,3,G2; AW/P/R/V,P0,Validation avant acte externe,"Confirmation JobPilot indépendante liée au contenu/destination/version, invalidation sur changement d'écran, refus injection visuelle, impossibilité de valider via Freefall seul.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-291,AX,DEV-13,3,G2; AW/P/R/V,P0,Contrôle local des modèles et réseau,"Local par défaut, filtrage egress par processus, token IPC éphémère, limites, pas de collecte permanente ni bascule payante ; arrêt d'urgence hors modèle.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-292,AX,DEV-13,3,G2; AW/P/R/V,P0,Journal et reprise des actions visuelles,"Statut confirmé/échoué/incertain, trace expurgée et preuve minimale, arrêt si application/écran change, aucune répétition d'envoi automatique.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-293,AY,DEV-14,0,G0 pour audit ; G1 avant activation hooks,P0,"Audit dépôt ECC, versions et licence","Dépôt officiel, SHA/tag épinglé, inspecter skills/hooks/config/MCP/AgentShield et licences ; fiche de provenance et approbation avant installation.",,Ouvert — à implémenter,travail,V3,L15,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-294,AY,DEV-14,0,G0 pour audit ; G1 avant activation hooks,P1,Profils de développement ECC par harness,"Un seul mode d'installation par harness, configurations locales et sélection minimale de skills ; compatibilité modèle local à démontrer, aucun cloud implicite.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-295,AY,DEV-14,0,G0 pour audit ; G1 avant activation hooks,P0,Contrôles des agents développeurs,"AGENTS.md, outils minimum, worktrees distincts, droits Git/CI et secrets bornés ; hooks audités désactivés par défaut, approbation de commande à risque ; ECC ne remplace pas contrôle runtime.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-296,AY,DEV-14,0,G0 pour audit ; G1 avant activation hooks,P1,Cycle plan–test–code–revue–preuve,"Fiches JP, plan court, tests ciblés, diff minimal, revue indépendante, journal de preuve, mémoire technique sans données privées ; contexte limité par lot.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-297,AY,DEV-14,0,G0 pour audit ; G1 avant activation hooks,P0,AgentShield et sécurité de configuration,"Scanner config agents, hooks, prompts, MCP et secrets en labo avec version vérifiée ; revue manuelle et tests négatifs ; aucun envoi de dépôt/données à un tiers sans accord.",,Ouvert — à implémenter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-298,AZ,DEV-01,0,G0 ; G1-G5 pour gates ultérieurs,P0,Matrice d'affectation et dépendances JP,"Tous les tickets possèdent un responsable unique, lot, vague, dépendances, critères, preuve et statut ; empêcher traitement concurrent du même fichier partagé.",,Ouvert — à implémenter,travail,V1,L0/L1,ChatGPT,IA locale,recette locale réussie — revue attendue,docs/coop/RECETTE_JP298.md — validation locale et revue attendue,C-001
+JP-299,AZ,DEV-01,0,G0 ; G1-G5 pour gates ultérieurs,P0,Contrats API/événements et migrations,"Schémas versionnés, tests de contrats, registre de migrations et ownership ; interfaces stabilisées avant implémentations concurrentes, intégration séquentielle.",,Ouvert — à implémenter,travail,V1,L0/L1,ChatGPT,IA locale,en cours — revue,"docs/coop/CONTRACTS_V1.md — contrat proposé, non signé",C-002
+JP-300,AZ,DEV-01,0,G0 ; G1-G5 pour gates ultérieurs,P0,CI de recette et gates de fusion,"CI manuelle puis automatique selon autorisation, tests ciblés et régression locale ; aucun P0 critique/haut ni secret, PR revue, build signé si publié, main préservée.",,Ouvert — à implémenter,travail,V1,L0/L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-301,AZ,DEV-01,0,G0 ; G1-G5 pour gates ultérieurs,P1,Mises à jour sécurisées et récupération,"Artefact versionné, empreinte/signature, backup et migration avant update, retour arrière documenté, reprise après crash ; pas de téléchargement inexpliqué.",,Ouvert — à implémenter,travail,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-302,AZ,DEV-01,0,G0 ; G1-G5 pour gates ultérieurs,P1,Documentation maintenable et résultats de recette,"Fiches techniques, ADR, guide opération, inventaire dépendances et matrice OS ; chaque résultat avec SHA, version, date, commande et statut réel.",,Ouvert — à implémenter,travail,V1,L9,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-303,BA,QA-03,4,G3; AQ/AR/AS/AT/AU/AV,P0,Recette Studio et refus hors périmètre,"Import hostile, droits excessifs, modification du manifeste, deux profils, activation et révocation ; aucune exécution directe ni élargissement de capacité.",,Ouvert — non exécuté,qualification,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-304,BA,QA-03,4,G3; AQ/AR/AS/AT/AU/AV,P0,Recette workflow et simulation hermétique,"Cycles, types, fallback, validation, pause/retry/rollback, comparaison de scénarios ; aucune action externe en dry-run même sur entrées hostiles.",,Ouvert — non exécuté,qualification,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-305,BA,QA-03,4,G3; AQ/AR/AS/AT/AU/AV,P1,Recette services utilisateur et carrière,"Onboarding sans clé/GPU, diagnostic sur pannes, aide sourcée, veille, mobilité, orientation et tests compétences ; données minimales et résultats explicables.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-306,BA,QA-03,4,G3; AQ/AR/AS/AT/AU/AV,P0,Recette anti-arnaque et partage communautaire,"Drapeaux fictifs, faux positifs, correction, aucun transfert risqué ; import paquet malveillant/secret, refus et audit de provenance ; pas d'accusation non étayée.",,Ouvert — non exécuté,qualification,V3,L14,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-307,BA,QA-03,4,G3; AQ/AR/AS/AT/AU/AV,P1,Recette documentation et mises à jour,"Installation propre, mise à niveau interrompue, récupération, guides utilisateurs/développeurs, clavier/lecteur écran ; limitations explicites.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-308,BB,QA-03,5,G4; AW/AX/AY/AZ et suites BA/AP,P0,Recette Freefall écran et permissions,"Fenêtres fictives, focus changé, secret visible, injection visuelle, clic hors zone, verrouillage et stop ; zéro action non autorisée ou capture privée.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-309,BB,QA-03,5,G4; AW/AX/AY/AZ et suites BA/AP,P0,Recette Freefall local/voix/réseau,"Capture/micro consentis, modèles locaux, absence egress non prévu, quota, panne et repli Playwright/règles ; matrice OS réelle, previews désactivées si échec.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-310,BB,QA-03,5,G4; AW/AX/AY/AZ et suites BA/AP,P0,Recette ECC configuration et supply chain,"SHA/version, licence, hooks/MCP/tool permissions, AgentShield et secret scan, test modèle local et coût zéro par défaut ; aucune install globale implicite.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-311,BB,QA-03,5,G4; AW/AX/AY/AZ et suites BA/AP,P0,Recette développement parallèle,"Deux worktrees, collision sur fichier partagé, migrations, PR conflictuelle, invalidation des preuves ; fusion seulement avec revue et gates.",,Ouvert — non exécuté,qualification,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-312,BB,QA-03,5,G4; AW/AX/AY/AZ et suites BA/AP,P0,Recette intégrée V5 et release,"Régression des 252 tickets précédents selon périmètre, parcours fictif complet jusqu'à entretien, Studio/workflow/Freefall facultatif, sécurité, restauration, builds et rapport ; aucun P0 ouvert applicable.",,Ouvert — non exécuté,qualification,V3,L16,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-313,BC,DEV-03,3,G2,P0,Collecte navigateur des publications publiques,"Adaptateurs par plateforme, recherche de publications et pages carrières; respect accès autorisé, arrêt sur CAPTCHA/login et limites; aucune extraction privée.",,Ouvert — à implémenter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-314,BC,DEV-03,3,G2,P1,Détection des offres déguisées,"Classifier les publications, garder preuve et provenance, dédoublonner, gérer ambiguïté et contenu obsolète.",,Ouvert — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-315,BC,DEV-03,3,G2,P1,Veille des cabinets et chasseurs,Explorer sources publiques autorisées; identifier organisation et rôle professionnel sans enrichissement de données privées.,,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-316,BC,DEV-03,3,G2,P1,RSS/Atom et planification,"Collecter flux opt-in avec plafonds, DNS public épinglé, pas de redirection ni DTD; pause, journal et reprise.",,Ouvert — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-317,BC,DEV-01,3,G2,P0,Handoff guetteur vers analyste,"Événement durable, qualification explicite avant offre normalisée, idempotence, file et notification analyste.",,Ouvert — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-318,BC,DEV-02,3,G2,P0,Confinement du guetteur,"Entrées non fiables, injection visible/cachée, SSRF, capability limitée à la veille; pas de CV, coffre, shell ni outils d'envoi.",,Ouvert — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-319,BD,DEV-09,3,G2,P1,Carnet professionnel par profil,"Source vérifiable, entreprise, poste, canal, date, confiance, dédoublonnage; édition/export/purge.",,Ouvert — à recetter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-320,BD,DEV-09,3,G2,P0,Opposition et limitation de contact,"Vérification, blocage durable, révocation, plafonds par profil et canal, pas de réessai incertain.",,Ouvert — à recetter,travail,V1,L1/L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-321,BD,DEV-04,3,G2,P1,Candidature spontanée contextualisée,"Brouillon lié au profil et aux preuves, version CV exacte, revue humaine.",,Ouvert — à implémenter,travail,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-322,BD,DEV-05,3,G2,P0,Envoi mail approuvé,"Gmail/Outlook/SMTP, intention expirable, preuve d'acceptation, idempotence, refus hors profil.",,Ouvert — à recetter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-323,BD,DEV-09,3,G2,P1,Messagerie sociale et téléphone,"Brouillons et canal manuel par défaut; intégration officielle seulement si permise, approbation par contact, aucune automatisation de masse.",,Ouvert — à implémenter,travail,V2,L11,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-324,BD,DEV-05,3,G2,P1,Rapprochement des réponses,"Correspondance vérifiée avec contact et dossier, réponse/refus/absence distincts, correction humaine.",,Ouvert — à implémenter,travail,V1,L7,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-325,BD,DEV-06,3,G2,P1,Guetteur dans app mobile et messagerie,"Prévisualisation, validation, opposition, notification et suivi depuis Android/iOS et bureau.",,Ouvert — à implémenter,travail,V1,L8,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-326,BE,DEV-01,3,G2,P0,Contrat de données versionné,"Événements et features datés, schémas validés, lineage, déduplication et séparation données personnelles/features.",,Ouvert — à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-327,BE,DEV-08,3,G2,P1,Signaux professionnels agrégés,"Disponibilité canal, résultats observés entreprise, minimum échantillon, récence et inconnues; pas de scoring de personne.",,Ouvert — à recetter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-328,BE,DEV-08,3,G2,P0,Training et validation temporelle,"Split par temps et entreprise, pas de fuite des résultats, baseline, calibration, métriques et échantillon minimum.",,Ouvert — à implémenter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-329,BE,DEV-08,3,G2,P1,Monitoring dérive et registre des modèles,"Versions, distributions, qualité/calibration, métriques par famille de poste, rollback et aucun apprentissage croisé implicite.",,Ouvert — à implémenter,travail,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-330,BE,DEV-04,3,G2,P0,Décision candidatant et justification,"Score compatible avec politique candidat; motifs, seuils, abstention et validation avant acte externe.",,Ouvert — à implémenter,travail,V1,L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-331,BE,DEV-02,3,G2,P0,Gouvernance des données du pipeline,"Rétention, cloisonnement, purge, provenance, minimisation et audit; invalidation des agrégats dérivés à suppression.",,Ouvert — à recetter,travail,V1,L1,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-332,BF,DEV-14,4,G1,P1,PM2 et profils de déploiement,"Fork unique, restart/backoff, logs expurgés, arrêt gracieux, PC faible sans conteneur.",,Ouvert — à recetter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-333,BF,DEV-01,4,G1,P0,Redis et évolution du broker,"Heartbeat facultatif, panne sans perte; future outbox/file durable, ack, DLQ et idempotence; Redis pas source actuelle.",,Ouvert — à recetter,travail,V1,L4,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-334,BF,DEV-14,4,G1,P1,Docker Compose privé,"Images nonroot, réseau privé, secrets hors Git, volumes persistants, santé, smoke test.",,Ouvert — à recetter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-335,BF,DEV-14,4,G1,P0,Kubernetes privé,"Kustomize, sondes, ressources, restriction réseau, secrets externes, 1 instance SQLite, test rollout et reprise.",,Ouvert — à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-336,BF,DEV-14,4,G1,P1,Prometheus Grafana alertes,"Métriques sans données personnelles, dashboard, alertes raccordées et vérifiées, tests seuils et rétention.",,Ouvert — à implémenter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-337,BF,DEV-14,4,G1,P0,CI/CD infrastructure,"Validation manifests, build, smoke, scans image, SBOM, signatures, staging et approbation release.",,Ouvert — à implémenter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-338,BF,DEV-01,4,G1,P0,Architecture cloud multi-tenant,"IAM/MFA, TLS, réseau privé, PostgreSQL, RLS, stockage objet, worker sandbox, secret manager, IaC, HA; aucun cloud public avant qualification.",,Ouvert — à recetter,travail,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-339,BF,DEV-10,4,G1,P1,Console support et incidents,"Santé, pause, reprise, incidents, journaux expurgés; droits distincts et paramètres centralisés.",,Ouvert — à implémenter,travail,V1,L5,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-340,BF,DEV-10,4,G1,P1,Configuration complète et diagnostic,"Quotas, agents, modèles, matériel, horaires, seuils, comptes, notifications, validation/reprise, historique des changements.",,Ouvert — à implémenter,travail,V1,L5,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-341,BF,DEV-02,4,G1,P0,Sauvegarde et reprise sinistre,"RPO/RTO, backup chiffré, restauration testée, contrôle des droits et réversibilité.",,Ouvert — à implémenter,travail,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-342,BF,DEV-10,4,G1,P1,Support utilisateur et exploitation,"Runbooks, diagnostic exportable expurgé, escalade, SLO et gestion d'incident jusqu'à résolution.",,Ouvert — à implémenter,travail,V1,L5,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-343,BG,QA-01,5,G4,P0,Tests guetteur hostile,"Fixtures injection, HTML dissimulé, DNS/SSRF, flux XML hostile, interprofil et scopes; aucune sortie hors autorisation.",,Ouvert — non exécuté,campagne,V1,L1/L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JP-344,BG,QA-02,5,G4,P0,Recette prospection et mobile,"Piste vers candidature, consentement, opposition, limites, mail simulé, incertain, mobile et reprise; aucun envoi réel sans compte dédié.",,Ouvert — non exécuté,campagne,V1,L8,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-345,BG,QA-02,5,G4,P0,Recette prédictive,"Tests données manquantes, version, fuite temporelle, dérive, décision, agrégation et isolation.",,Ouvert — non exécuté,campagne,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-346,BG,QA-03,5,G4,P0,Recette Docker PM2 K8s,"Build et déploiement privé, sondes, panne Redis, restart, volumes, network policies et budgets sur environnements réels.",,Ouvert — non exécuté,campagne,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-347,BG,QA-01,5,G4,P0,Recette cloud et sécurité support,"IAM/RBAC, TLS, réseau, accès tenant, coffre, actions destructives, scans, sauvegarde/restauration.",,Ouvert — non exécuté,campagne,V3,L15,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JP-348,BG,QA-03,5,G4,P0,Qualification production et DR,"Staging, charge, disponibilité, RPO/RTO, rollback, incident, revue et approbation propriétaire; aucun go-live implicite.",,Ouvert — non exécuté,campagne,V3,L16,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-001,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Référentiel de collaboration et ADR,"348 JP uniques, propriétaires, portes, conventions Git, baseline SHA et matrice des dépendances signée",,Proposition non validée,sous-lot transversal,V1,L0,ChatGPT,IA locale,en cours — revue,docs/coop/CLAIMS.md — coordination proposée,C-001
+JPC-002,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Abstraction stockage asynchrone SQLite/PG,Contrats repositories et transactions; tests par adapter; pas de SQL dispersé dans l’IHM,,Proposition non validée,sous-lot transversal,V1,L2,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-003,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Migration PostgreSQL contrôlée et réversible,"Volumes et relations vérifiés, checksums/échantillons, backup avant migration, rollback exécuté sur copie fictive; aucune suppression de SQLite sans ADR",,Proposition non validée,sous-lot transversal,V1,L3,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-004,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,"Schémas SQL, privilèges et PL/pgSQL","Schémas métier/audit/data, rôles distincts, migrations monotones; invariants en DB, triggers audit et révisions; logique métier Node",,Proposition non validée,sous-lot transversal,V1,L3,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-005,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Outbox PostgreSQL et lien Redis/BullMQ,"Transaction métier+outbox, publisher idempotent, replay, ACK, DLQ, aucun double effet externe; tests crash avant/après publication",,Proposition non validée,sous-lot transversal,V1,L4,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-006,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Séparer Redis critique et cache,"Critique noeviction + persistance adaptée, cache TTL évictable; heartbeat, lock conservateur, DB idempotence; panne/restart et métriques",,Proposition non validée,sous-lot transversal,V1,L4,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-007,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Observabilité et procédures RUN,"Logs JSON corrélés expurgés, Prometheus/Grafana/Loki/Alertmanager, runbook, alerte panne et reprise",,Proposition non validée,sous-lot transversal,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-008,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,"Sauvegarde PG, PITR et restauration","Politique RPO/RTO validée, backup/WAL protégés, restauration sur machine vierge et vérification données, rollback",,Proposition non validée,sous-lot transversal,V1,L5,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-009,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Pipeline RAW/CLEAN/FEATURES/DATASETS,"Lineage, snapshots versionnés, features sans données interdites, dataset rejouable, silence distinct du refus; score baseline",,Proposition non validée,sous-lot transversal,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-010,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Facade modèles et quotas journaliers,"Règles/Ollama/LLM locaux; adaptateurs cloud opt-in; modèles par rôle, partage, budgets globaux/profil/agent, arrêt et aucune bascule payante",,Proposition non validée,sous-lot transversal,V1,L6,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-011,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Mission Control et salle agents minimale,"Écran web réel: statuts, chat Reporting sourcé, pause, historique agent et réunion texte. Mobile consultable et validations exactes",,Proposition non validée,sous-lot transversal,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JPC-012,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Guetteur minimal et carnet contextualisé,"Piste sourcée, qualification, handoff, carnet et opposition, dossier spontané approuvé; aucun réseau interdit",,Proposition non validée,sous-lot transversal,V1,L7,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JPC-013,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Porte de sécurité avant toute action réelle,"Revue indépendante preuve des contrôles P0 applicables, fuite interprofil, prompt injection, quotas, révocation, approbation/doublon; stop sinon",,Proposition non validée,sous-lot transversal,V1,L6,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JPC-014,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P1,Recette UI Web + mobile et design original,"Parcours accessible et responsive, états réels et offline daté, claims/contract API, tests sur mobile par IA locale",,Proposition non validée,sous-lot transversal,V1,L8,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,
+JPC-015,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,"Training, registre et monitoring ML","Validation temporelle avec données consenties suffisantes, baseline comparée, features versionnées, dérive et fallback; 40 résultats minimum expérimental",,Proposition non validée,sous-lot transversal,V2,L12,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-016,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,"CI Windows, packaging et rollback","Build testé sur Windows vierge; CI OS applicables; CodeQL, Gitleaks, Trivy si conteneurs; SBOM, signatures si applicables",,Proposition non validée,sous-lot transversal,V1,L9,IA locale,ChatGPT,a qualifier,NON FOURNIE — réception à établir,
+JPC-017,CONJOINT,Proposition hors JP,,Voir lot conjoint et références,P0,Dossier de livraison finale,"Matrice de réception de tous JP, limitations/options, preuves SHA, installateurs/builds, docs, runbooks, sauvegarde/rollback, décision Ahmed",,Proposition non validée,sous-lot transversal,V3,L16,ChatGPT,IA locale,a qualifier,NON FOURNIE — réception à établir,

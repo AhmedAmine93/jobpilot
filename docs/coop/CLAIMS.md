@@ -1,6 +1,6 @@
 # Registre de coordination L0 — JP-298
 
-Ce registre complète [la baseline du rôle IA locale](L0_BASELINE.md) et [BACKLOG_V5.csv](../../BACKLOG_V5.csv). Les 348 JP officiels conservent leurs statuts historiques ; les 17 JPC ne sont pas des tickets officiels. [ASSIGNMENTS.csv](ASSIGNMENTS.csv) apporte une affectation unique par ID (132 JP ChatGPT, 216 JP IA locale). Le CSV officiel reste la source de critères, priorités, vagues et prérequis.
+Ce registre complète [la baseline du rôle IA locale](L0_BASELINE.md) et [BACKLOG_V5.csv](../../BACKLOG_V5.csv). Les 348 JP officiels conservent leurs statuts historiques ; les 17 JPC ne sont pas des tickets officiels. [ASSIGNMENTS.csv](ASSIGNMENTS.csv) apporte une affectation unique par ID (132 JP ChatGPT, 216 JP IA locale). Les champs d’origine sont copiés à l’identique dans la matrice et vérifiés contre le CSV officiel. Les preuves historiques et les absences de preuve sont explicites.
 
 ## Baseline commune
 
@@ -14,10 +14,10 @@ Ce registre complète [la baseline du rôle IA locale](L0_BASELINE.md) et [BACKL
 
 | ID | Pilote | Zone | Branche / état | Relecteur |
 |---|---|---|---|---|
-| JPC-001, JP-298 | ChatGPT | docs/coop/ASSIGNMENTS.csv, CLAIMS.md | chatgpt/l0-reporting-jp183-184 ; registre préparé, revue attendue | IA locale |
+| JPC-001, JP-298 | ChatGPT | docs/coop/ASSIGNMENTS.csv, CLAIMS.md, CLAIMS_ACTIVE.json, vérificateur et tests | chatgpt/l0-reporting-jp183-184 ; recette locale réussie, revue attendue | IA locale |
 | JP-299 | ChatGPT | docs/coop/CONTRACTS_V1.md | même branche ; contrat proposé, non signé | IA locale DEV-01/02 |
-| JP-183, JP-184 | ChatGPT | lib/reporting-projection.mjs, lib/control-room.mjs, tests/reporting-projection.test.mjs, tests/control-room.test.mjs | même branche ; code partiel, recette non exécutée | IA locale |
-| JP-173 | IA locale | journalisation / tests de qualification | annoncé dans L0_BASELINE.md ; chantier local, branche exacte à renseigner | ChatGPT |
+| JP-183, JP-184 | ChatGPT | lib/reporting-projection.mjs, lib/control-room.mjs, tests/reporting-projection.test.mjs, tests/control-room.test.mjs | même branche ; code partiel, tests ciblés réussis | IA locale |
+| JP-173 | IA locale | journalisation / tests de qualification | coop/local/JP-173-journaux ; PR #14, revue ChatGPT envoyée | ChatGPT |
 | JP-143 | IA locale | audit des opérations sensibles | annoncé / à planifier ; branche à renseigner | ChatGPT |
 | JP-138 | IA locale | dépendances, lockfiles, CI | annoncé / dépendance accès registre npm | ChatGPT |
 
@@ -31,4 +31,6 @@ Pas de modification de fichiers réservés à l'autre rôle sans accord. IA loca
 4. Mettre à jour la preuve et l'état seulement après réception ; ne pas fermer de JP sans résultat complet.
 5. Intégration par le responsable désigné et décision propriétaire pour release.
 
-État : préparé pour revue croisée. Pas de signature ni de clôture présumée.
+Contrôle automatique : `node docs/coop/check-assignments.mjs`, puis `node docs/coop/check-assignments.mjs --branch NOM chemin1 chemin2` pour contrôler un diff. Le registre machine [CLAIMS_ACTIVE.json](CLAIMS_ACTIVE.json) est obligatoire pour les nouvelles revendications. En cas de conflit, le contrôle échoue ; ne pas intégrer tant que la coordination n’est pas résolue. Voir [recette JP-298](RECETTE_JP298.md).
+
+État : recette locale JP-298 réussie, revue indépendante attendue. Pas de clôture intégrée présumée.

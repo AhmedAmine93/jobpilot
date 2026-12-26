@@ -1,0 +1,17 @@
+# Les alertes reviennent dans JobPilot (Support & exploitation). Aucun service extérieur, aucun mail.
+# « JobPilot ne répond plus » ne peut pas y arriver : elle reste visible dans Prometheus et Grafana. Pour la recevoir
+# ailleurs, ajouter un destinataire ici, avec l'accord du propriétaire.
+route:
+  receiver: jobpilot
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+receivers:
+  - name: jobpilot
+    webhook_configs:
+      - url: http://jobpilot:9464/alerts
+        send_resolved: true
+        max_alerts: 50
+        http_config:
+          authorization: {type: Bearer, credentials_file: /run/secrets/alert_token}

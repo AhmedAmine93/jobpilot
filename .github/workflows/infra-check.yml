@@ -1,8 +1,8 @@
 name: Infrastructure - validation privée
 on:
   pull_request:
-    branches: [dev, main]
-    paths: [Dockerfile, .dockerignore, compose.yaml, infra/**, server.mjs, server/**, lib/**, scripts/init-ops-secrets.mjs, .github/workflows/infra-check.yml]
+    branches: [dev, main, 'coop/**']
+    paths: [Dockerfile, .dockerignore, compose.yaml, ecosystem.config.cjs, infra/**, server.mjs, server/**, lib/**, scripts/init-ops-secrets.mjs, scripts/test-pm2.mjs, scripts/test-supervision.mjs, .github/workflows/infra-check.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,10 +22,26 @@ jobs:
           node scripts/init-ops-secrets.mjs
           docker compose config -q
           kubectl kustomize infra > /tmp/jobpilot-k8s.yaml
+      - name: Validate Kubernetes objects against their schemas
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --max-time 120 -o /tmp/kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          echo "95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73  /tmp/kubeconform.tar.gz" | sha256sum --check
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
+          # Les schémas viennent du réseau : gardés en cache, un essai coupé reprend où il en était.
+          mkdir -p /tmp/schemas
+          for essai in 1 2 3 4; do
+            if /tmp/kubeconform -strict -summary -cache /tmp/schemas -kubernetes-version 1.33.0 /tmp/jobpilot-k8s.yaml > /tmp/kubeconform.txt; then cat /tmp/kubeconform.txt; exit 0; fi
+            cat /tmp/kubeconform.txt
+            # Une vraie erreur de manifeste échoue tout de suite.
+            if ! grep -q 'Invalid: 0,' /tmp/kubeconform.txt; then exit 1; fi
+            sleep $((essai * 10))
+          done
+          exit 1
       - name: Smoke test local containers and metrics
         run: |
           set -euo pipefail
-          trap 'docker compose down -v' EXIT
+          trap 'code=$?; if [ "$code" != 0 ]; then docker compose ps -a; docker compose logs --tail 40; fi; docker compose down -v' EXIT
           docker compose up -d --build
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4375/healthz >/dev/null; then break; fi
@@ -33,4 +49,67 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4375/healthz >/dev/null
           docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          docker compose exec -T alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
+          # Tableau de bord et source de données réellement chargés par Grafana, requête comprise.
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          printf 'user = "admin:%s"\n' "$(cat infra/secrets/grafana_password)" > /tmp/grafana.curl
+          # Grafana répond avant d'avoir chargé ses tableaux.
+          for _ in $(seq 1 30); do
+            if curl -fsS -K /tmp/grafana.curl http://127.0.0.1:3000/api/dashboards/uid/jobpilot-ops | grep -q 'Âge du battement'; then tableau=ok; break; fi
+            sleep 2
+          done
+          test "${tableau:-}" = ok
+          for _ in $(seq 1 30); do
+            if curl -fsS -K /tmp/grafana.curl 'http://127.0.0.1:3000/api/datasources/proxy/uid/jobpilot-prometheus/api/v1/query?query=jobpilot_heartbeat_age_seconds' | grep -q '"value"'; then collecte=ok; break; fi
+            sleep 2
+          done
+          test "${collecte:-}" = ok
+          # Arrêt demandé : le conteneur sort proprement et n'est pas relancé.
+          docker compose stop jobpilot
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq jobpilot)")" = 0
+          docker compose start jobpilot
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4375/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:4375/healthz >/dev/null
           docker compose exec -T jobpilot node -e "fetch('http://127.0.0.1:9464/metrics').then(async r=>{if(!r.ok||!(await r.text()).includes('jobpilot_queue_tasks'))process.exit(1)}).catch(()=>process.exit(1))"
+  exploitation:
+    name: Seuils, chaîne d'alerte et PM2 réels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Prometheus et Alertmanager vérifiés
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/supervision"
+          cd "$RUNNER_TEMP/supervision"
+          curl -fsSL --retry 2 --max-time 180 -o prometheus.tar.gz https://github.com/prometheus/prometheus/releases/download/v3.4.0/prometheus-3.4.0.linux-amd64.tar.gz
+          curl -fsSL --retry 2 --max-time 180 -o alertmanager.tar.gz https://github.com/prometheus/alertmanager/releases/download/v0.28.1/alertmanager-0.28.1.linux-amd64.tar.gz
+          printf '%s\n' \
+            'e9d80c21f9c4aeefebcc1ab909b1a0cbaaa0950c22ae34cdeda9143ac2392a46  prometheus.tar.gz' \
+            '5ac7ab5e4b8ee5ce4d8fb0988f9cb275efcc3f181b4b408179fafee121693311  alertmanager.tar.gz' | sha256sum --check
+          tar -xzf prometheus.tar.gz --strip-components=1 --wildcards '*/prometheus' '*/promtool'
+          tar -xzf alertmanager.tar.gz --strip-components=1 --wildcards '*/alertmanager'
+      - name: Seuils à la limite
+        run: |
+          "$RUNNER_TEMP/supervision/promtool" check rules infra/prometheus/alerts.yml
+          "$RUNNER_TEMP/supervision/promtool" test rules infra/prometheus/alerts.test.yml
+      - name: Seuil franchi, incident ouvert puis refermé
+        run: |
+          export JOBPILOT_TEST_PROMETHEUS="$RUNNER_TEMP/supervision/prometheus"
+          export JOBPILOT_TEST_ALERTMANAGER="$RUNNER_TEMP/supervision/alertmanager"
+          node scripts/test-supervision.mjs
+      - name: PM2 réel, rotation, relance et arrêt
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pm2" --ignore-scripts --no-audit --no-fund pm2@7.1.4
+          JOBPILOT_TEST_PM2="$RUNNER_TEMP/pm2/node_modules/.bin/pm2" node scripts/test-pm2.mjs

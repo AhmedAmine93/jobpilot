@@ -11,6 +11,9 @@ Une ligne JSON par événement sur la sortie standard. Niveau : `JOBPILOT_LOG=in
 | `http.request` | appels API et échecs ; les fichiers statiques servis ne sont pas tracés ; `499` = client parti |
 | `task.*` | cycle d'une tâche d'agent (`taskId`, `role`, `attempt`) ; `task.error` ajoute code et emplacement |
 | `server.stopping`, `process.crash` | arrêt demandé, erreur fatale |
+| `service.unclean_stop`, `service.restart_loop` | arrêt brutal constaté au démarrage, cinq démarrages ratés de suite |
+| `outbox.route_failed`, `outbox.recovered` | début et fin d'une panne d'acheminement ; les événements attendent, puis partent une seule fois |
+| `egress.refused` | appel externe refusé par un quota (`day` ou `minute`) |
 
 ## Ce qui n'est jamais écrit
 Les champs forment une liste fermée avec un format imposé : pas de message d'erreur, de corps, de paramètres
@@ -19,10 +22,22 @@ d'URL, d'identité ni de jeton. Une erreur est décrite par son nom et son empla
 `X-Request-Id` est renvoyé sur chaque réponse : le donner pour retrouver la ligne correspondante.
 
 ## Rétention
-Docker Compose : 5 fichiers de 10 Mo. PM2 et systemd : rotation à configurer sur l'hôte.
+| Mode | Rotation |
+|---|---|
+| Docker Compose | 5 fichiers de 10 Mo, déjà réglé |
+| systemd | celle de journald (`SystemMaxUse=` dans `journald.conf`) |
+| PM2 | module `pm2-logrotate`, à installer une fois : |
 
-## Pas encore couvert par JP-173
-Export expurgé, traçage des pannes d'outbox, rotation PM2, lecture dans Loki (L5). Le ticket reste ouvert.
+```sh
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 5
+```
+
+`scripts/test-pm2.mjs` lance JobPilot sous un vrai PM2 et vérifie la rotation, l'absence de jeton dans chaque fichier, la relance après un processus tué, l'arrêt demandé et l'abandon d'un démarrage impossible.
+
+## Hors de JP-173
+Lecture centralisée dans Loki : elle relève de la partie infrastructure (L5).
 
 ## Routes et erreurs fatales
 

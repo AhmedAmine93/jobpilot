@@ -72,12 +72,12 @@ export async function startServer(env = {}) {
     });
   const boot = await call("GET", "/api/bootstrap");
   csrf = boot.data.csrf;
-  // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié.
+  // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié. Battement et compteurs réseau à part.
   const snapshot = () => {
     const db = openData(dir);
     const tables = db
       .prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('audit_log','sqlite_sequence') ORDER BY name",
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('audit_log','sqlite_sequence','service_runs','resource_egress') ORDER BY name",
       )
       .all();
     const result = Object.fromEntries(
@@ -94,5 +94,43 @@ export async function startServer(env = {}) {
     }
     if (!env.JOBPILOT_DATA) fs.rmSync(dir, { recursive: true, force: true });
   }
-  return { call, port, origin, csrf, profile: boot.data.profile, dir, snapshot, stop, output: () => output };
+  const exited = () => once(child, "exit").then(([code]) => code);
+  /** Coupure brutale, comme une panne de courant du processus. */
+  const kill = () => {
+    const gone = exited();
+    child.kill("SIGKILL");
+    return gone;
+  };
+  return {
+    call,
+    port,
+    origin,
+    csrf,
+    profile: boot.data.profile,
+    dir,
+    snapshot,
+    stop,
+    kill,
+    exited,
+    output: () => output,
+  };
+}
+
+/**
+ * Dossier temporaire gardé entre plusieurs démarrages. À la fin, les serveurs sont arrêtés puis le dossier effacé :
+ * dans l'autre ordre, Windows refuse d'effacer une base ouverte et le serveur oublié bloque toute la suite.
+ */
+export function workspace(t, prefix) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix)),
+    started = [];
+  t.after(async () => {
+    for (const server of started) await server.stop();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+  const start = async (env = {}) => {
+    const server = await startServer({ JOBPILOT_DATA: dir, ...env });
+    started.push(server);
+    return server;
+  };
+  return { dir, start };
 }

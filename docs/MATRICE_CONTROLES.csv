@@ -43,3 +43,8 @@ Session mobile fermée sans contact,Téléphone,Appareil oublié,JP-151,tests/re
 Autorité du compagnon limitée à l'adresse du PC,Téléphone,Usurpation de site,JP-132,tests/recette-certificat-mobile.test.mjs,JP-132 : la racine créée
 Certificat expiré ou public refusé,Téléphone,Interception,JP-132,tests/recette-certificat-mobile.test.mjs,JP-132 : certificat expiré refusé
 "Jeton natif lié au téléphone, effacé à la révocation",Téléphone,Vol de session,JP-150,tests/recette-mobile-natif.test.mjs,JP-150/151 : session révoquée
+"Quotas de requêtes, réseau, disque, tâches et envois",PC,Emballement et déni de service,JP-136,tests/recette-quotas.test.mjs,JP-136 : appels externes bornés
+Verrou repris seulement si son propriétaire a disparu,PC,Deux processus sur une base,JP-137,tests/recette-service.test.mjs,JP-137 : verrou d'un processus disparu
+Boucle de démarrages contenue,PC,Relances sans fin,JP-137,tests/recette-service.test.mjs,JP-137 : boucle de démarrages réelle
+Alertes reçues avec un jeton,PC,Fausse alerte,JP-336,tests/recette-service.test.mjs,JP-336 : alertes reçues avec le bon jeton
+Panne d'acheminement sans perte ni répétition,PC,Alerte perdue,JP-173,tests/recette-journaux.test.mjs,JP-173 : panne de l'outbox

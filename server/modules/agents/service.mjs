@@ -75,6 +75,8 @@ export function createAgentsService(deps) {
     snapshot: taskScope,
     current: taskScope,
     resource: resources.pressure,
+    perDay: () => resources.settings().tasksPerDay,
+    draining: () => deps.health.stopping(),
     run: (role, input, trigger) =>
       role === "availability" ? runAvailabilityCycle() : agents.run(role, input, trigger),
     busy: () => agents.busy() || watchState.watchBusy || watchState.healthBusy,

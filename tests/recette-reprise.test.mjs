@@ -35,8 +35,6 @@ test("JP-341 : sauvegarde d'un vrai runtime, exercice chronométré, restauratio
     } finally {
       await server.stop();
     }
-    // Sous Windows, un arrêt brutal laisse le verrou : il est retiré ici comme le ferait l'utilisateur averti.
-    fs.rmSync(path.join(data, ".jobpilot.lock"), { force: true });
     assert.notEqual(run("backup", path.join(data, "dedans.backup"), { JOBPILOT_DATA: data }).status, 0);
     const made = run("backup", file, { JOBPILOT_DATA: data });
     assert.equal(made.status, 0, made.text);

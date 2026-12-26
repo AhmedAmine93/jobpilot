@@ -293,12 +293,17 @@ export function createMailService(deps) {
       });
     },
   });
+  // Les événements restent en attente pendant une panne et repartent après : une ligne au début, une à la fin.
+  let routeFailed = false;
   const noticeTimer = setInterval(() => {
     try {
       calendar.reminders();
       notifications.route();
+      if (routeFailed) deps.log?.info("outbox.recovered");
+      routeFailed = false;
     } catch (e) {
-      deps.log?.error("outbox.route_failed", errorFields(e));
+      if (!routeFailed) deps.log?.error("outbox.route_failed", errorFields(e));
+      routeFailed = true;
     }
   }, 5000);
   noticeTimer.unref();

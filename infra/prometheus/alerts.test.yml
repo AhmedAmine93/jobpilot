@@ -1,0 +1,72 @@
+# Essai des seuils : juste avant, à la limite, puis après la durée exigée.
+rule_files: [alerts.yml]
+evaluation_interval: 30s
+tests:
+  - name: service absent, deux minutes exigées
+    interval: 30s
+    input_series:
+      - {series: 'up{job="jobpilot"}', values: '1 0x10'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: JobPilotMetricsUnavailable, exp_alerts: []}
+      - eval_time: 2m30s
+        alertname: JobPilotMetricsUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, job: jobpilot}
+            exp_annotations:
+              summary: "JobPilot ne répond plus aux collectes"
+              action: "docs/RUNBOOKS.md, « JobPilot ne répond plus »"
+  - name: battement, 120 secondes acceptées, 121 refusées
+    interval: 30s
+    input_series:
+      - {series: 'jobpilot_heartbeat_age_seconds{job="jobpilot"}', values: '120x10 121x4'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="JobPilotHeartbeatLost",alertstate="firing"}) or vector(0)', eval_time: 5m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotHeartbeatLost",alertstate="firing"}) or vector(0)', eval_time: 6m30s, exp_samples: [{labels: '{}', value: 1}]}
+  - name: arrêts brutaux, quatre acceptés, cinq signalés
+    interval: 30s
+    input_series:
+      - {series: 'jobpilot_unclean_stops_24h', values: '4 4 5'}
+      - {series: 'jobpilot_restart_loop', values: '0 0 0'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="JobPilotRestartLoop"}) or vector(0)', eval_time: 30s, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotRestartLoop"}) or vector(0)', eval_time: 1m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: Redis désactivé, aucune alerte
+    interval: 30s
+    input_series:
+      - {series: 'jobpilot_redis_enabled', values: '0x20 1x20'}
+      - {series: 'jobpilot_redis_reachable', values: '0x40'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="JobPilotRedisUnavailable"}) or vector(0)', eval_time: 10m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotRedisUnavailable",alertstate="firing"}) or vector(0)', eval_time: 13m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: file, vingt tâches acceptées, dix minutes exigées au-delà, silence si elle est suspendue
+    interval: 1m
+    input_series:
+      - {series: 'jobpilot_queue_tasks{state="queued"}', values: '20x20 21x30'}
+      - {series: 'jobpilot_queue_paused', values: '0x35 1x20'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="JobPilotQueueBacklog"}) or vector(0)', eval_time: 20m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotQueueBacklog",alertstate="firing"}) or vector(0)', eval_time: 30m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotQueueBacklog",alertstate="firing"}) or vector(0)', eval_time: 32m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotQueueBacklog"}) or vector(0)', eval_time: 38m, exp_samples: [{labels: '{}', value: 0}]}
+  - name: tâche longue, disque, sauvegarde et événements en attente, à la limite
+    interval: 1m
+    input_series:
+      - {series: 'jobpilot_task_running_seconds', values: '900 901'}
+      - {series: 'jobpilot_disk_free_bytes', values: '500 499 499 499'}
+      - {series: 'jobpilot_disk_reserve_bytes', values: '500x10'}
+      - {series: 'jobpilot_backup_age_seconds', values: '604800x5 604801x70'}
+      - {series: 'jobpilot_outbox_oldest_seconds', values: '300 301 301 301'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"JobPilot(TaskStuck|DiskLow|BackupLate|OutboxStuck)"}) or vector(0)', eval_time: 0m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotTaskStuck",alertstate="firing"})', eval_time: 1m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotDiskLow",alertstate="firing"})', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotOutboxStuck",alertstate="firing"})', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotBackupLate",alertstate="firing"}) or vector(0)', eval_time: 60m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotBackupLate",alertstate="firing"})', eval_time: 67m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: lenteur, une seconde de retard acceptée
+    interval: 1m
+    input_series:
+      - {series: 'jobpilot_event_loop_lag_seconds', values: '1x10 1.1x10'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="JobPilotSlow"}) or vector(0)', eval_time: 10m, exp_samples: [{labels: '{}', value: 0}]}
+      - {expr: 'count(ALERTS{alertname="JobPilotSlow",alertstate="firing"})', eval_time: 17m, exp_samples: [{labels: '{}', value: 1}]}

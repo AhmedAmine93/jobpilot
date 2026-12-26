@@ -28,9 +28,20 @@ export function createSystemRoutes(deps) {
   return async function systemRoutes({ p, req, res }) {
     if (p === "/healthz" && req.method === "GET") {
       db.prepare("SELECT 1").get();
-      return response(res, 200, { ok: true });
+      // Une réponse ne suffit pas : le battement prouve que les tâches de fond et la base avancent encore.
+      const { alive } = deps.health.status();
+      return response(res, alive ? 200 : 503, { ok: alive });
     }
-    if (p === "/api/ops" && req.method === "GET") return response(res, 200, opsRuntimeService.summary());
+    if (p === "/api/ops" && req.method === "GET") return response(res, 200, deps.service());
+    if (p === "/api/ops/service" && req.method === "PATCH")
+      return response(res, 200, deps.health.configure(await body(req)));
+    if (p === "/api/ops/service/stop" && req.method === "POST") {
+      const b = await body(req);
+      if (b.confirm !== true) fail("Confirme l’arrêt de JobPilot.");
+      response(res, 202, { stopping: true, drainSeconds: deps.health.settings().drainSeconds });
+      deps.lifecycle.shutdown("user");
+      return;
+    }
     if (p === "/api/ops/incidents" && req.method === "POST")
       return response(res, 200, opsRuntimeService.action(await body(req)));
     if (p === "/api/diagnostics" && req.method === "GET") return response(res, 200, await diagnostics());

@@ -8,8 +8,8 @@ Référence : OWASP ASVS 5.0.0, niveaux 1 et 2, 253 exigences. Détail, note et 
 
 | Statut | Nombre |
 |---|---|
-| Conforme selon l'auto-évaluation | 165 |
-| Partiel | 24 |
+| Conforme selon l'auto-évaluation | 168 |
+| Partiel | 21 |
 | Non conforme | 3 |
 | Sans objet | 61 |
 

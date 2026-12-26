@@ -90,7 +90,7 @@ test("certifications : mentions directes, compétences liées, suivi vérifié e
 test("API agents et certifications : approbation sans envoyer, persistance après redémarrage",{timeout:30000},async()=>{
  const root=path.dirname(path.dirname(fileURLToPath(import.meta.url))),dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-agent-test-")),port=4378,origin="http://localhost:"+port;
  let child,csrf;const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed to start");})]);const boot=await (await fetch(origin+"/api/bootstrap")).json();csrf=boot.csrf;};
- const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
+ const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const req=async(url,method="GET",body)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();assert.equal((await req("/api/agents/status")).data.pending,0);assert.equal((await req("/api/certifications")).data.certifications.length,CERT_CATALOG.length);

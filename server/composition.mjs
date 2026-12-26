@@ -31,6 +31,9 @@ import { createCareerRoutes } from "./modules/career/routes.mjs";
 import { createJobsRoutes } from "./modules/jobs/routes.mjs";
 import { createLogger } from "../lib/logger.mjs";
 import { auditLog } from "../lib/audit.mjs";
+import { egressGuard } from "../lib/limits.mjs";
+import { httpCounters } from "../lib/metrics.mjs";
+import { serviceHealth } from "../lib/service-health.mjs";
 import { seedDemo } from "./demo-seed.mjs";
 import { DEMO, VERSION } from "./config.mjs";
 
@@ -39,6 +42,18 @@ export async function compose({ isListening }) {
   const app = { isListening, log: createLogger() };
   Object.assign(app, createStore(app));
   app.audit = auditLog(app.db, { version: VERSION });
+  app.counters = httpCounters();
+  app.health = serviceHealth(app.db, {
+    get: app.get,
+    set: app.set,
+    version: VERSION,
+    log: app.log,
+    audit: app.audit,
+    onBeat: app.unlockRuntime.touch,
+  });
+  // Avant tout connecteur : chaque appel HTTP sortant du serveur passe par ce compteur.
+  app.egress = egressGuard(app.db, { perDay: () => app.resources.settings().externalPerDay, log: app.log });
+  globalThis.fetch = app.egress.wrap(globalThis.fetch);
   Object.assign(app, createProtectionService(app));
   Object.assign(app, createRepositories(app));
   Object.assign(app, createCareerService(app));
@@ -60,6 +75,8 @@ export async function compose({ isListening }) {
   app.guard = { assertExternal: (context) => app.externalGuard(context) };
   Object.assign(app, createApplicationsService(app));
   Object.assign(app, createAgentsService(app));
+  // Cinq démarrages ratés de suite : l'interface reste ouverte pour réparer, les agents attendent un accord.
+  if (app.health.looping) app.queue.setPaused(true);
   Object.assign(app, createAssuranceService(app));
   Object.assign(app, createReportingService(app));
   Object.assign(app, await createMobileService(app));

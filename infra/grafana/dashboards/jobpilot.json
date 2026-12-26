@@ -1,8 +1,8 @@
 {
   "uid": "jobpilot-ops",
-  "title": "JobPilot \u2014 Exploitation",
+  "title": "JobPilot — Exploitation",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": {
     "from": "now-6h",
@@ -11,14 +11,8 @@
   "panels": [
     {
       "id": 1,
-      "title": "Disponibilit\u00e9",
+      "title": "Service joignable",
       "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
@@ -27,54 +21,183 @@
         {
           "expr": "up{job=\"jobpilot\"}",
           "refId": "A",
-          "legendFormat": "{{state}}"
+          "legendFormat": ""
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none"
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Non"
+                },
+                "1": {
+                  "text": "Oui"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
       }
     },
     {
       "id": 2,
-      "title": "Redis joignable",
+      "title": "Âge du battement",
       "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
       },
       "targets": [
         {
-          "expr": "jobpilot_redis_reachable",
+          "expr": "jobpilot_heartbeat_age_seconds",
           "refId": "A",
-          "legendFormat": "{{state}}"
+          "legendFormat": ""
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none"
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
       }
     },
     {
       "id": 3,
-      "title": "T\u00e2ches par \u00e9tat",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
+      "title": "Alertes en cours",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
       },
+      "targets": [
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": 4,
+      "title": "Arrêts brutaux sur 24 h",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_unclean_stops_24h",
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": 5,
+      "title": "Tâches par état",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
@@ -91,18 +214,51 @@
           "unit": "none"
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
       }
     },
     {
-      "id": 4,
-      "title": "M\u00e9moire processus",
+      "id": 6,
+      "title": "Attente et durée des tâches",
       "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_queue_oldest_seconds",
+          "refId": "A",
+          "legendFormat": "Plus ancienne en attente"
+        },
+        {
+          "expr": "jobpilot_task_running_seconds",
+          "refId": "B",
+          "legendFormat": "En cours"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 5,
         "w": 12,
         "h": 8
-      },
+      }
+    },
+    {
+      "id": 7,
+      "title": "Mémoire du processus",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
@@ -111,7 +267,7 @@
         {
           "expr": "jobpilot_process_resident_memory_bytes",
           "refId": "A",
-          "legendFormat": "{{state}}"
+          "legendFormat": "Mémoire"
         }
       ],
       "fieldConfig": {
@@ -119,27 +275,149 @@
           "unit": "bytes"
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 8,
+        "h": 7
       }
     },
     {
-      "id": 5,
-      "title": "Uptime",
-      "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
+      "id": 8,
+      "title": "Disque libre et réserve",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
       },
       "targets": [
         {
-          "expr": "jobpilot_process_uptime_seconds",
+          "expr": "jobpilot_disk_free_bytes",
           "refId": "A",
-          "legendFormat": "{{state}}"
+          "legendFormat": "Libre"
+        },
+        {
+          "expr": "jobpilot_disk_reserve_bytes",
+          "refId": "B",
+          "legendFormat": "Réserve"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 13,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 9,
+      "title": "Taille des données",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_data_bytes",
+          "refId": "A",
+          "legendFormat": "Dossier"
+        },
+        {
+          "expr": "jobpilot_database_bytes",
+          "refId": "B",
+          "legendFormat": "Base"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 13,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 10,
+      "title": "Réponses par classe",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "rate(jobpilot_http_responses_total[5m])",
+          "refId": "A",
+          "legendFormat": "{{class}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 11,
+      "title": "Durée des réponses, 95e centile",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(jobpilot_http_duration_milliseconds_bucket[5m])))",
+          "refId": "A",
+          "legendFormat": "95 %"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 12,
+      "title": "Retard de la boucle",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_event_loop_lag_seconds",
+          "refId": "A",
+          "legendFormat": "99e centile"
         }
       ],
       "fieldConfig": {
@@ -147,18 +425,230 @@
           "unit": "s"
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 7
       }
     },
     {
-      "id": 6,
-      "title": "File suspendue",
+      "id": 13,
+      "title": "Appels sortants du jour",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_egress_calls_today",
+          "refId": "A",
+          "legendFormat": "{{destination}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 14,
+      "title": "Appels refusés par quota",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_egress_refused_today",
+          "refId": "A",
+          "legendFormat": "{{destination}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 27,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 15,
+      "title": "Appels de modèle du jour",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_ai_calls_today",
+          "refId": "A",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 27,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "id": 16,
+      "title": "Sauvegarde",
       "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_backup_age_seconds",
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 432000
+              },
+              {
+                "color": "red",
+                "value": 604800
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "description": "Vide tant qu'aucune sauvegarde n'a été faite.",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": 17,
+      "title": "Événements à router",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_outbox_pending",
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 34,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": 18,
+      "title": "Redis joignable",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "jobpilot-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "jobpilot_redis_reachable",
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Non"
+                },
+                "1": {
+                  "text": "Oui"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
       "gridPos": {
         "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
+        "y": 34,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": 19,
+      "title": "File suspendue / arrêt d'urgence",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "jobpilot-prometheus"
@@ -167,14 +657,51 @@
         {
           "expr": "jobpilot_queue_paused",
           "refId": "A",
-          "legendFormat": "{{state}}"
+          "legendFormat": "File"
+        },
+        {
+          "expr": "jobpilot_emergency_stop",
+          "refId": "B",
+          "legendFormat": "Urgence"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none"
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Non"
+                },
+                "1": {
+                  "text": "Oui"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 34,
+        "w": 6,
+        "h": 5
       }
     }
   ]

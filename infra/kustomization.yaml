@@ -11,6 +11,8 @@ configMapGenerator:
     files:
       - prometheus/prometheus.yml
       - prometheus/alerts.yml
+  - name: jobpilot-alertmanager
+    files: [prometheus/alertmanager.yml]
   - name: jobpilot-grafana-datasource
     files: [grafana/provisioning/datasources/prometheus.yml]
   - name: jobpilot-grafana-provider

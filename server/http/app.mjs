@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { errorFields } from "../../lib/logger.mjs";
 import { observeRequest } from "../../lib/http-observe.mjs";
+import { rateLimiter } from "../../lib/limits.mjs";
 import { demoForbidden } from "../../lib/demo.mjs";
-import { DEMO, ORIGIN, PORT, ROOT } from "../config.mjs";
+import { API_PER_MINUTE, DEMO, ORIGIN, PORT, ROOT } from "../config.mjs";
 import { body, fail, redactError, response } from "./respond.mjs";
 
 const mime = {
@@ -29,12 +30,23 @@ function staticFile(p) {
 }
 
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
-export function createHttpServer({ routes, csrf, log, audit, profiles, reauth }) {
+const MAX_ACTIVE = 48;
+export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, counters, health }) {
+  // Bien au-dessus de l'usage de l'interface : arrête une page ou un script qui s'emballe.
+  const limited = rateLimiter({ perMinute: API_PER_MINUTE, burst: API_PER_MINUTE / 2 });
+  let active = 0;
   return http.createServer(
     { maxHeaderSize: 8192, requestTimeout: 30000, headersTimeout: 10000, keepAliveTimeout: 5000 },
     (req, res) => {
-      const context = { log, audit, actor: "local", profileId: audit && profiles.active().id };
-      return observeRequest(req, res, context, () => handle(req, res));
+      const context = { log, audit, counters, actor: "local", profileId: audit && profiles.active().id };
+      return observeRequest(req, res, context, async () => {
+        active++;
+        try {
+          await handle(req, res);
+        } finally {
+          active--;
+        }
+      });
     },
   );
   async function handle(req, res) {
@@ -59,6 +71,19 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth })
           req.headers["x-jobpilot-csrf"] !== csrf
         )
           return response(res, 403, { error: "Origine ou session non autorisée" });
+      }
+      // Après les contrôles d'origine : une page étrangère ne peut pas épuiser le quota de l'interface.
+      if (p.startsWith("/api/")) {
+        const wait = active > MAX_ACTIVE ? 1 : limited();
+        if (wait)
+          return response(
+            res,
+            429,
+            { error: "Trop de requêtes. Réessaie dans " + wait + " s." },
+            { "Retry-After": wait },
+          );
+        if (health?.stopping() && req.method !== "GET")
+          return response(res, 503, { error: "JobPilot s’arrête : rien de nouveau n’est accepté." });
       }
       if (DEMO && demoForbidden(p, req.method))
         fail("Fonction externe désactivée en démonstration. Utilise uniquement les exemples fictifs.", 403);

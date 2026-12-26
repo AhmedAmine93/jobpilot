@@ -1,0 +1,395 @@
+import { ORIGIN } from "../../config.mjs";
+import { agentMailView, secureMail, secureStoredMail } from "../../../lib/mail-security.mjs";
+import { calendarRepository, outlookBusy } from "../../../lib/calendar.mjs";
+import { clean, fail, redactError } from "../../http/respond.mjs";
+import { gmailService, imapInbox } from "../../../lib/mail-providers.mjs";
+import { graphRequest, inboxPages } from "../../../lib/outlook.mjs";
+import { now } from "../../shared/dates.mjs";
+import { offerLinks } from "../../../lib/watch.mjs";
+import { replyRepository } from "../../../lib/replies.mjs";
+import { safeUrl } from "../../../public/core.mjs";
+
+// Messageries, agendas et réponses.
+export function createMailService(deps) {
+  const { activity, db, get, notifications, profiles, secrets, set, storeSecret, unseal } = deps;
+  const mailState = {
+    syncBusy: false,
+    imapBusy: false,
+    refreshInFlight: null,
+    sessionGeneration: 0,
+    calendarSyncBusy: false,
+  };
+  const oauth = new Map();
+  function oauthConfig() {
+    return {
+      clientId: "",
+      send: false,
+      auto: false,
+      calendar: false,
+      accountType: "consumers",
+      ...get("outlookConfig", {}),
+    };
+  }
+  const authority = () =>
+    "https://login.microsoftonline.com/" +
+    (oauthConfig().accountType === "common" ? "common" : "consumers") +
+    "/oauth2/v2.0";
+  const scopes = () =>
+    [
+      "openid",
+      "profile",
+      "offline_access",
+      "https://graph.microsoft.com/User.Read",
+      "https://graph.microsoft.com/Mail.Read",
+      ...(oauthConfig().send ? ["https://graph.microsoft.com/Mail.Send"] : []),
+      ...(oauthConfig().calendar ? ["https://graph.microsoft.com/Calendars.ReadBasic"] : []),
+    ].join(" ");
+  async function exchange(params) {
+    let resp;
+    try {
+      resp = await fetch(authority() + "/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(params),
+        signal: AbortSignal.timeout(25000),
+        redirect: "error",
+      });
+    } catch {
+      fail("Impossible de joindre Microsoft.", 502);
+    }
+    const d = await resp.json();
+    if (!resp.ok || !d.access_token)
+      fail(
+        "Microsoft : autorisation refusée (" +
+          clean(d.error || resp.status, 100) +
+          "). Reconnecte le compte si nécessaire.",
+        401,
+      );
+    return { ...d, expiresAt: Date.now() + Number(d.expires_in || 3600) * 1000 };
+  }
+  async function outlookToken(force = false) {
+    const t = secrets("outlookToken");
+    if (!t) fail("Connecte d'abord Outlook dans Paramètres.", 401);
+    if (!force && t.expiresAt > Date.now() + 60000) return t.access_token;
+    if (!t.refresh_token) fail("Session expirée : reconnecte Outlook.", 401);
+    if (!mailState.refreshInFlight) {
+      const generation = mailState.sessionGeneration;
+      mailState.refreshInFlight = exchange({
+        client_id: oauthConfig().clientId,
+        grant_type: "refresh_token",
+        refresh_token: t.refresh_token,
+        scope: scopes(),
+      })
+        .then((n) => {
+          if (generation !== mailState.sessionGeneration) fail("Session Outlook modifiée.", 401);
+          storeSecret("outlookToken", { ...n, refresh_token: n.refresh_token || t.refresh_token });
+          return n.access_token;
+        })
+        .finally(() => {
+          mailState.refreshInFlight = null;
+        });
+    }
+    return mailState.refreshInFlight;
+  }
+  async function graph(endpoint, opts = {}) {
+    return graphRequest(endpoint, opts, { token: () => outlookToken(), refresh: () => outlookToken(true) });
+  }
+  const mailById = (id) => {
+    if (profiles.active().id !== "principal" || typeof id !== "string" || id.length > 500) return null;
+    const row = db.prepare("SELECT payload FROM mails WHERE id=?").get(id);
+    return row ? secureStoredMail(JSON.parse(row.payload)) : null;
+  };
+  const putMail = (m) =>
+    db
+      .prepare("INSERT INTO mails(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload")
+      .run(m.id, JSON.stringify(secureStoredMail(m)));
+  function mailActivity(mail, prior = {}) {
+    if (mail.security?.state === "quarantine") {
+      activity.emit("mail.security.quarantined", {
+        actor: "mail",
+        profileId: "principal",
+        entityKind: "mail",
+        entityId: mail.id,
+        dedup: mail.id,
+      });
+      return;
+    }
+    if (prior.id && prior.category === mail.category) return;
+    const types = {
+      Entretien: "interview.detected",
+      "Offre reçue": "application.offer.received",
+      Refus: "application.rejection.received",
+      "Réponse potentielle": "mail.recruiter.received",
+    };
+    if (types[mail.category])
+      activity.emit(types[mail.category], {
+        actor: "mail",
+        profileId: "principal",
+        entityKind: "mail",
+        entityId: mail.id,
+        dedup: mail.internetMessageId || mail.id,
+      });
+  }
+  function clearProviderMails(provider) {
+    for (const r of db.prepare("SELECT id,payload FROM mails").all()) {
+      const m = JSON.parse(r.payload);
+      if (!m.manual && (m.provider || "outlook") === provider) db.prepare("DELETE FROM mails WHERE id=?").run(r.id);
+    }
+  }
+  function clearOutlookMails() {
+    calendar.clear("outlook");
+    clearProviderMails("outlook");
+    set("lastSync", null);
+    set("syncDetails", null);
+    set("syncError", "");
+  }
+  async function syncMail() {
+    if (mailState.syncBusy) return { skipped: true };
+    mailState.syncBusy = true;
+    try {
+      const generation = mailState.sessionGeneration,
+        { messages, pages, truncated } = await inboxPages(graph);
+      if (generation !== mailState.sessionGeneration) fail("Session Outlook modifiée.", 401);
+      const existing = db
+        .prepare("SELECT payload FROM mails")
+        .all()
+        .map((r) => JSON.parse(r.payload))
+        .filter((m) => !m.manual && (m.provider || "outlook") === "outlook");
+      const byId = new Map(existing.map((m) => [m.id, m])),
+        byInternet = new Map(existing.filter((m) => m.internetMessageId).map((m) => [m.internetMessageId, m]));
+      let added = 0,
+        updated = 0;
+      db.exec("BEGIN");
+      try {
+        for (const m of messages) {
+          const prior = byId.get(m.id) || byInternet.get(m.internetMessageId) || {};
+          const mail = {
+            ...prior,
+            provider: "outlook",
+            id: m.id,
+            threadId: clean(m.conversationId, 250) || prior.threadId || "",
+            internetMessageId: m.internetMessageId || prior.internetMessageId || "",
+            subject: m.subject || "(sans objet)",
+            sender: m.from?.emailAddress?.name || "",
+            address: m.from?.emailAddress?.address || "",
+            preview: m.bodyPreview || "",
+            received: m.receivedDateTime,
+            webLink: safeUrl(m.webLink),
+            isRead: m.isRead,
+          };
+          Object.assign(mail, secureMail(mail));
+          if (prior.id && prior.id !== m.id) db.prepare("DELETE FROM mails WHERE id=?").run(prior.id);
+          putMail(mail);
+          mailActivity(mail, prior);
+          byId.set(mail.id, mail);
+          if (mail.internetMessageId) byInternet.set(mail.internetMessageId, mail);
+          prior.id ? updated++ : added++;
+        }
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      const result = { count: messages.length, added, updated, pages, truncated };
+      set("lastSync", now());
+      set("syncDetails", result);
+      set("syncError", "");
+      activity.emit("mail.sync.completed", { actor: "connector" });
+      return result;
+    } catch (e) {
+      set("syncError", redactError(e.message));
+      throw e;
+    } finally {
+      mailState.syncBusy = false;
+    }
+  }
+  function persistProviderMails(messages) {
+    db.exec("BEGIN");
+    try {
+      for (const m of messages) {
+        const row = db.prepare("SELECT payload FROM mails WHERE id=?").get(m.id),
+          prior = row ? JSON.parse(row.payload) : {};
+        const mail = secureMail(
+          { ...prior, ...m, security: prior.security?.state === "quarantine" ? prior.security : m.security },
+          { source: m.security?.state === "plain" ? "plain" : "preview" },
+        );
+        putMail(mail);
+        mailActivity(mail, prior);
+      }
+      activity.emit("mail.sync.completed", { actor: "connector" });
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  const gmail = gmailService({
+    get,
+    set,
+    secrets,
+    storeSecret,
+    origin: ORIGIN,
+    persist: persistProviderMails,
+    clear: clearProviderMails,
+    clearCalendar: () => calendar.clear("google"),
+  });
+  const calendar = calendarRepository(db, {
+    activity,
+    providers: () => [
+      { id: "outlook", enabled: oauthConfig().calendar === true, connected: !!get("outlookToken") },
+      {
+        id: "google",
+        enabled: gmail.status().calendar,
+        connected: gmail.status().connected && gmail.status().calendarGranted,
+      },
+    ],
+  });
+  async function syncCalendar(provider) {
+    if (mailState.calendarSyncBusy) fail("Une consultation calendrier est déjà en cours.", 409);
+    if (!["outlook", "google"].includes(provider)) fail("Fournisseur calendrier inconnu.");
+    if (provider === "outlook" && (!oauthConfig().calendar || !get("outlookToken")))
+      fail("Autorise la lecture du calendrier Outlook et reconnecte le compte.", 403);
+    if (
+      provider === "google" &&
+      (!gmail.status().calendar || !gmail.status().calendarGranted || !gmail.status().connected)
+    )
+      fail("Autorise les disponibilités Google et reconnecte le compte.", 403);
+    mailState.calendarSyncBusy = true;
+    const start = now(),
+      end = new Date(Date.now() + 7 * 86400000).toISOString();
+    try {
+      const snapshot = provider === "outlook" ? await outlookBusy(graph, start, end) : await gmail.freeBusy(start, end);
+      return calendar.store(provider, snapshot);
+    } catch (e) {
+      calendar.clear(provider);
+      activity.emit("calendar.sync.failed", { actor: "calendar", entityKind: "calendar" });
+      throw e;
+    } finally {
+      mailState.calendarSyncBusy = false;
+    }
+  }
+  const replies = replyRepository(db, {
+    activity,
+    mailById,
+    activeName: () => profiles.active().name,
+    account: () => get("outlookAccountId"),
+    canSend: () => oauthConfig().send === true && !!get("outlookToken"),
+    send: async ({ to, subject, body, accountRef }) => {
+      if (accountRef !== get("outlookAccountId") || !oauthConfig().send || !get("outlookToken"))
+        fail("Compte Outlook non autorisé.", 403);
+      return graph("/me/sendMail", {
+        method: "POST",
+        body: JSON.stringify({
+          message: {
+            subject,
+            body: { contentType: "Text", content: body },
+            toRecipients: [{ emailAddress: { address: to } }],
+          },
+          saveToSentItems: true,
+        }),
+      });
+    },
+  });
+  const noticeTimer = setInterval(() => {
+    try {
+      calendar.reminders();
+      notifications.route();
+    } catch {}
+  }, 5000);
+  noticeTimer.unref();
+  const imapStatus = () => {
+    const c = secrets("imapConfig");
+    return {
+      configured: !!c,
+      provider: c?.provider || "yahoo",
+      user: c?.user || "",
+      auto: !!c?.auto,
+      lastSync: get("imapLastSync"),
+      error: get("imapError", ""),
+    };
+  };
+  async function syncImap() {
+    if (mailState.imapBusy) fail("Synchronisation IMAP déjà en cours.", 409);
+    const c = secrets("imapConfig");
+    if (!c) fail("Configure IMAP dans Paramètres.", 401);
+    mailState.imapBusy = true;
+    try {
+      const r = await imapInbox(c);
+      persistProviderMails(r.messages);
+      set("imapLastSync", now());
+      set("imapError", "");
+      return { count: r.messages.length, truncated: r.truncated };
+    } catch (e) {
+      set("imapError", redactError(e.message));
+      throw e;
+    } finally {
+      mailState.imapBusy = false;
+    }
+  }
+  const otherMailTimer = setInterval(
+    () => {
+      if (gmail.status().auto && gmail.status().connected) gmail.sync().catch(() => {});
+      if (imapStatus().auto && imapStatus().configured) syncImap().catch(() => {});
+    },
+    15 * 60 * 1000,
+  );
+  otherMailTimer.unref();
+  const timer = setInterval(
+    () => {
+      if (oauthConfig().auto && get("outlookToken")) syncMail().catch(() => {});
+    },
+    5 * 60 * 1000,
+  );
+  timer.unref();
+  function mailReport() {
+    const active = profiles.active().id,
+      scoped = db
+        .prepare(
+          "SELECT m.payload FROM mailbox_messages m JOIN mailbox_accounts a ON a.id=m.account_id WHERE a.profile_id=? ORDER BY m.received DESC LIMIT 1000",
+        )
+        .all(active)
+        .map((row) => unseal(row.payload)),
+      messages = [
+        ...(active === "principal"
+          ? db
+              .prepare("SELECT payload FROM mails")
+              .all()
+              .map((row) => JSON.parse(row.payload))
+          : []),
+        ...scoped,
+      ].map(agentMailView),
+      links = new Set(),
+      relevant = messages.filter((m) => m.security.state !== "quarantine" && m.category !== "Autre");
+    for (const m of messages.filter((m) => m.category === "Alerte d’offres"))
+      for (const url of offerLinks(m.preview)) links.add(url);
+    return {
+      messages: messages.length,
+      relevant: relevant.length,
+      unlinked: relevant.filter((m) => !m.linkedJob && m.category !== "Alerte d’offres").length,
+      alertLinks: links.size,
+      quarantined: messages.filter((m) => m.security.state === "quarantine").length,
+    };
+  }
+  return {
+    mailState,
+    oauth,
+    oauthConfig,
+    authority,
+    scopes,
+    exchange,
+    graph,
+    mailById,
+    putMail,
+    mailActivity,
+    clearProviderMails,
+    clearOutlookMails,
+    syncMail,
+    gmail,
+    calendar,
+    syncCalendar,
+    replies,
+    imapStatus,
+    syncImap,
+    mailReport,
+  };
+}

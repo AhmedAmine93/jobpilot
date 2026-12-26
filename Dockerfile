@@ -3,6 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production JOBPILOT_CONTAINER=1 JOBPILOT_BIND=0.0.0.0 JOBPILOT_DATA=/data PORT=4375
 COPY --chown=node:node package.json server.mjs ./
 COPY --chown=node:node lib ./lib
+COPY --chown=node:node server ./server
 COPY --chown=node:node public ./public
 COPY --chown=node:node mobile ./mobile
 COPY --chown=node:node scripts ./scripts

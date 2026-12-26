@@ -2,7 +2,7 @@ name: Infrastructure - validation privée
 on:
   pull_request:
     branches: [dev, main]
-    paths: [Dockerfile, .dockerignore, compose.yaml, infra/**, server.mjs, lib/**, scripts/init-ops-secrets.mjs, .github/workflows/infra-check.yml]
+    paths: [Dockerfile, .dockerignore, compose.yaml, infra/**, server.mjs, server/**, lib/**, scripts/init-ops-secrets.mjs, .github/workflows/infra-check.yml]
   workflow_dispatch:
 permissions:
   contents: read

@@ -150,3 +150,17 @@ test("Reporting : référence de preuve non opaque exclue, cohérence client nat
  assert.equal(r.omittedEvents,1);
  assert.doesNotMatch(JSON.stringify(r),/example/);
 });
+
+test("Reporting : interruptions, reports, annulations et décisions CV sans faux succès",t=>{
+ const {emit,report}=setup(t);
+ emit("cv.review.resolved","d",{actor:"candidate",kind:"draft"});
+ emit("agent.interrupted","r",{actor:"analyst",kind:"run"});
+ for(const event of ["task.queued","task.started","task.deferred","task.interrupted","task.canceled"])emit(event,"t",{actor:"cv",kind:"task"});
+ emit("task.deferred","t",{actor:"cv",kind:"task",at:"2026-12-24T11:00:00.000Z"});
+ emit("task.canceled","other",{profile:"other",kind:"task"});
+ const r=report(),m=r.metrics;
+ for(const key of ["resolvedCvReviews","interruptedRuns","startedTasks","interruptedTasks","canceledTasks","deferredTasks","queuedTasks"])assert.equal(m[key].count,1,key);
+ for(const key of ["completedRuns","failedRuns","completedTasks","failedTasks","approvedApplications"])assert.equal(m[key].count,0,key);
+ assert.ok(r.unavailable.includes("approvedCv"));
+ assert.equal(report({actor:"cv"}).metrics.interruptedRuns.count,0);
+});

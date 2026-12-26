@@ -6,11 +6,12 @@ export type Evidence={eventId:string;at:string};
 export type Metric={count:number;evidence:Evidence[];evidenceTruncated:boolean};
 export const metricLabels={
  offers:'Offres enregistrées',analyzedOffers:'Offres analysées',analyses:'CV analysés',prepared:'CV préparés',
- preparedApplications:'Dossiers préparés',approvedApplications:'Dossiers approuvés',attemptedApplications:'Tentatives',
+ preparedApplications:'Références préparées',approvedApplications:'Références approuvées',attemptedApplications:'Tentatives',
  accepted:'Acceptations fournisseur',declared:'Déclarations candidat',submissions:'Références transmises ou déclarées',
  uncertainApplications:'Envois incertains',interviews:'Entretiens potentiels',potentialOffers:'Propositions potentielles',
  potentialRejections:'Refus potentiels',mails:'Contacts potentiels',completedRuns:'Cycles terminés',failedRuns:'Cycles en échec',
- queuedTasks:'Tâches mises en file',completedTasks:'Tâches terminées',failedTasks:'Tâches en échec'
+ queuedTasks:'Tâches mises en file',completedTasks:'Tâches terminées',failedTasks:'Tâches en échec',
+ resolvedCvReviews:'Décisions CV enregistrées (sans verdict)',interruptedRuns:'Cycles interrompus',startedTasks:'Tâches prises en charge',interruptedTasks:'Tâches interrompues',canceledTasks:'Tâches annulées',deferredTasks:'Tâches reportées'
 } as const;
 export type MetricKey=keyof typeof metricLabels;
 export type Report={from:string;to:string;timezone:string;actor:string|null;category:string|null;asOf:string;lastEventAt:string|null;omittedEvents:number;unclassifiedEvents:number;metrics:Record<MetricKey,Metric>};

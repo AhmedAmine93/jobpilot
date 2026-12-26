@@ -2,14 +2,14 @@
 const node=(tag,cls="",value="")=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!=="")e.textContent=value;return e;};
 const labels={working:"En travail",queued:"En attente",paused:"En pause (file)",idle:"Au repos"};
 const colors=["violet","cyan","amber","rose","green"];
-const names={analyses:"CV analysés",prepared:"CV préparés",submissions:"Dossiers transmis / déclarés",handoffs:"Échanges internes"};
+const names={analyses:"CV analysés",prepared:"CV préparés",submissions:"Références transmises / déclarées",handoffs:"Échanges internes"};
 const localDate=t=>new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 function avatar(role,index){
  const a=node("div","jr-avatar "+colors[index%colors.length]);a.dataset.role=role;a.setAttribute("aria-hidden","true");
  a.append(node("span","jr-hair"),node("span","jr-face"),node("span","jr-eye jr-eye-a"),node("span","jr-eye jr-eye-b"),node("span","jr-mouth"),node("span","jr-shirt"),node("span","jr-headset"));
  return a;
 }
-const reportLabels={offers:"Offres enregistrées",analyzedOffers:"Offres analysées",analyses:"CV analysés",prepared:"CV préparés",preparedApplications:"Dossiers préparés",approvedApplications:"Dossiers approuvés",attemptedApplications:"Tentatives",accepted:"Acceptations fournisseur",declared:"Déclarations candidat",submissions:"Références transmises ou déclarées",uncertainApplications:"Envois incertains",interviews:"Entretiens potentiels",potentialOffers:"Propositions potentielles",potentialRejections:"Refus potentiels",mails:"Contacts potentiels",completedRuns:"Cycles terminés",failedRuns:"Cycles en échec",queuedTasks:"Tâches mises en file",completedTasks:"Tâches terminées",failedTasks:"Tâches en échec"};
+const reportLabels={offers:"Offres enregistrées",analyzedOffers:"Offres analysées",analyses:"CV analysés",prepared:"CV préparés",preparedApplications:"Références préparées",approvedApplications:"Références approuvées",attemptedApplications:"Tentatives",accepted:"Acceptations fournisseur",declared:"Déclarations candidat",submissions:"Références transmises ou déclarées",uncertainApplications:"Envois incertains",interviews:"Entretiens potentiels",potentialOffers:"Propositions potentielles",potentialRejections:"Refus potentiels",mails:"Contacts potentiels",completedRuns:"Cycles terminés",failedRuns:"Cycles en échec",queuedTasks:"Tâches mises en file",completedTasks:"Tâches terminées",failedTasks:"Tâches en échec",resolvedCvReviews:'Décisions CV enregistrées (sans verdict)',interruptedRuns:'Cycles interrompus',startedTasks:'Tâches prises en charge',interruptedTasks:'Tâches interrompues',canceledTasks:'Tâches annulées',deferredTasks:'Tâches reportées'};
 // Web/companion validation uses the same bounded contract as the native client.
 export function validateWebReport(report, expected){
  const invalid=()=>{throw Error("Rapport invalide ou hors périmètre.");};

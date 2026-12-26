@@ -8,7 +8,7 @@ type Message={seq:number;kind:string;sender:string;recipient:string;text:string;
 type Goals={analyses:number;prepared:number;submissions:number;handoffs:number};
 type Room={agents:Agent[];messages:Message[];commands:Record<string,string[]>;goals:Goals;progress:Goals;meeting:{id:string;participants:string[]}|null;paused:boolean;day:string;timezone:string;reportOptions?:ReportOptions};
 type Reply={accepted?:boolean;message?:string;report?:unknown};
-const labels:Record<keyof Goals,string>={analyses:'CV analysés',prepared:'CV préparés',submissions:'Dossiers transmis / déclarés',handoffs:'Échanges internes'};
+const labels:Record<keyof Goals,string>={analyses:'CV analysés',prepared:'CV préparés',submissions:'Références transmises / déclarées',handoffs:'Échanges internes'};
 const statuses:Record<string,string>={working:'En travail',queued:'En attente',paused:'File suspendue',idle:'Au repos'};
 const palette=['#6052a0','#276582','#9a7240','#9b4e73','#387961'];
 export default function RoomScreen({connection}:{connection:Connection}){

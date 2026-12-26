@@ -140,3 +140,8 @@ body.dark .pill:not(.green,.blue,.amber,.rose,.violet){color:#d3deed;background:
 body.dark :is(.pill.blue,.mode-tag,.score.mid){color:#d5e2ff;background:#344a76}
 body.dark .preset-card.selected{background:#22385a}
 body.dark .jr-select{background:#1c2b42;color:var(--ink)}
+/* Barre du haut sur petit écran : le titre se raccourcit, les boutons restent accessibles. */
+@media (max-width: 850px) {
+  .topbar > .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .top-actions { flex-shrink: 0; }
+}

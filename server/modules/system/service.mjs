@@ -1,5 +1,6 @@
 import { DATA, PORT } from "../../config.mjs";
 import { collectDiagnostics } from "../../../lib/diagnostics.mjs";
+import { configurationCenter } from "./configuration.mjs";
 import { opsRuntime } from "../../../lib/ops-runtime.mjs";
 
 // Exploitation et diagnostic.
@@ -24,5 +25,5 @@ export function createSystemService(deps) {
         });
     return diagnosticPending;
   }
-  return { opsRuntimeService, diagnostics, stopOps };
+  return { opsRuntimeService, diagnostics, stopOps, configuration: configurationCenter(deps) };
 }

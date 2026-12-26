@@ -3,6 +3,7 @@ import path from "node:path";
 import { DATA, DEMO } from "../config.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { settingHistory } from "./setting-history.mjs";
 import { loadKey, runtimeLock } from "../../lib/vault.mjs";
 import { demoHandle } from "../config.mjs";
 
@@ -25,10 +26,12 @@ export function createStore() {
     const row = db.prepare("SELECT value FROM settings WHERE key=?").get(k);
     return row ? JSON.parse(row.value) : def;
   };
-  const set = (k, v) =>
+  const writeSetting = (k, v) =>
     db
       .prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
       .run(k, JSON.stringify(v));
+  const settingChanges = settingHistory(db, { get, set: writeSetting });
+  const { set } = settingChanges;
   const putJob = (j) =>
     db
       .prepare("INSERT INTO jobs(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload")
@@ -100,6 +103,7 @@ export function createStore() {
     db,
     get,
     set,
+    settingChanges,
     putJob,
     allJobs,
     jobById,

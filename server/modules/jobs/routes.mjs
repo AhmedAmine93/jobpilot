@@ -135,7 +135,7 @@ export function createJobsRoutes(deps) {
       const job = requiredJob(b.jobId),
         profile = profiles.requireProfile(b.profileId);
       if (inference.settings().mode !== "rules") {
-        if (b.mode === "cv") return response(res, 200, await inference.refine(job, profile));
+        if (b.mode === "cv") return response(res, 200, await inference.refineOrRules(job, profile));
         if (b.mode === "letter")
           return response(res, 200, {
             text: makeLetter(job, profile.cv, "candidature", profile.name).body,

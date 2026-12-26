@@ -14,6 +14,7 @@ export function createAgentsService(deps) {
     availabilityConfig,
     availabilityMonitor,
     certifications,
+    collectPublications,
     db,
     event,
     get,
@@ -21,6 +22,7 @@ export function createAgentsService(deps) {
     jobById,
     mailReport,
     profiles,
+    publicationsDue,
     resources,
     runAvailabilityCycle,
     runWatch,
@@ -35,7 +37,7 @@ export function createAgentsService(deps) {
     activity,
     scanPublications: async (trigger) => {
       const p = profiles.active().id,
-        r = await watcher.collect(p, trigger === "planifié");
+        r = await collectPublications(p, trigger === "planifié");
       return { ...r, ...watcher.scan(p) };
     },
     onHandoffs: (profile, role) => {
@@ -110,7 +112,7 @@ export function createAgentsService(deps) {
       try {
         queue.enqueue("daily", {}, "scheduled");
       } catch {}
-    if (watcher.due(profiles.active().id) && !queue.hasActive("watcher"))
+    if (publicationsDue(profiles.active().id) && !queue.hasActive("watcher"))
       try {
         queue.enqueue("watcher", {}, "scheduled");
       } catch {}

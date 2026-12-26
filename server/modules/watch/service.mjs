@@ -8,6 +8,8 @@ import {
   verifyJobAvailability,
 } from "../../../lib/offer-health.mjs";
 import { DEMO } from "../../config.mjs";
+import { firmWatch } from "./firms.mjs";
+import { publicationCollector } from "./publications.mjs";
 import { agentContext } from "../../../lib/agent-contracts.mjs";
 import {
   availabilityEligible,
@@ -55,7 +57,17 @@ export function createWatchService(deps) {
     accounts,
     profile: profiles.requireProfile,
     external: !DEMO,
+    companyOpposed: (profileId, company) => firms.opposed(profileId, company),
   });
+  const firms = firmWatch(db, { watcher, demo: DEMO });
+  const publications = publicationCollector(db, { watcher, activity, external: !DEMO });
+  // Flux autorisés, puis pages publiques : même passage, mêmes règles de tri ensuite.
+  async function collectPublications(profileId, scheduled = false) {
+    const feeds = await watcher.collect(profileId, scheduled),
+      pages = await publications.collect(profileId, scheduled);
+    return { collected: feeds.collected + pages.collected, sources: feeds.sources + pages.sources };
+  }
+  const publicationsDue = (profileId) => watcher.due(profileId) || publications.due(profileId);
   const healthProviderPause = new Map();
   const availabilityMonitor = availabilitySchedule({ get, set });
   const availabilityConfig = () => ({
@@ -283,6 +295,10 @@ export function createWatchService(deps) {
   return {
     watchState,
     watcher,
+    firms,
+    publications,
+    collectPublications,
+    publicationsDue,
     availabilityMonitor,
     availabilityConfig,
     franceTravail,

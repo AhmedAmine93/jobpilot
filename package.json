@@ -20,17 +20,19 @@
     "setup:browser": "npm install --no-save --package-lock=false playwright@1.57.0 && npx playwright install chromium",
     "test:browser": "node scripts/test-browser.mjs",
     "test:parcours": "node scripts/test-parcours.mjs",
-    "setup:push": "npm install --no-save --package-lock=false web-push@3.6.7",
+    "setup:push": "npm install --no-save --package-lock=false --ignore-scripts web-push@3.6.7",
     "test:push": "node scripts/test-push.mjs",
     "maintenance": "node scripts/maintenance.mjs",
     "audit:verify": "node scripts/audit.mjs verify",
     "inventory": "node scripts/inventory.mjs",
     "prepare:update": "node scripts/update-local.mjs",
-    "setup:mail": "npm install --no-save --package-lock=false imapflow nodemailer",
-    "setup:qr": "npm install --no-save --package-lock=false qrcode",
+    "setup:mail": "npm install --no-save --package-lock=false --ignore-scripts imapflow@2.15.2 mailparser@3.15.14 nodemailer@11.4.0",
+    "setup:qr": "npm install --no-save --package-lock=false --ignore-scripts qrcode@1.5.4",
     "worker": "node scripts/worker.mjs",
     "benchmark:matrix": "node scripts/benchmark-matrix.mjs",
     "package:dev": "node scripts/package-dev.mjs",
-    "sbom": "node scripts/inventory.mjs --cyclonedx"
+    "sbom": "node scripts/inventory.mjs --cyclonedx",
+    "recette": "node scripts/recette.mjs",
+    "audit:deps": "node scripts/inventory.mjs --audit"
   }
 }

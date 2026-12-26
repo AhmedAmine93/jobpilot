@@ -10,6 +10,10 @@ Le guetteur est un agent métier borné, distinct du Hunter et du candidatant. I
 4. Préparer une candidature spontanée, relire et valider individuellement l'envoi depuis un compte mail autorisé. Le fournisseur confirme l'acceptation, non la livraison. Un envoi incertain n'est jamais relancé automatiquement. Pour les réseaux et appels, copier le brouillon et effectuer le contact soi-même ; déclarer le contact et son résultat. Aucun envoi automatique de SMS, appel ou message social n'est livré.
 5. Les limites actuelles sont trois contacts sur 24 h par profil, sept jours entre contacts du même canal, revérification après 90 jours, opposition bloquante. Les limites ne constituent pas une autorisation de prospecter. Respecter les règles d’accès et le refus du contact ; limiter les données au nécessaire.
 
+6. **Pages publiques lues par le navigateur** (interface `/app/`) : hashtags de deux serveurs Mastodon et pages carrières que tu ajoutes. Une seule origine par source, robots.txt respecté, huit offres et six heures entre deux lectures. Une demande de connexion ou un CAPTCHA met la source en pause une semaine. Adresses, numéros et comptes de personnes sont masqués avant l'enregistrement. LinkedIn, Facebook, Bluesky et X demandent un compte : la publication se colle à la main.
+7. **Cabinets et chasseurs** : recherche par département dans l'annuaire public des entreprises (API Recherche d'entreprises de l'État, sans clé). Les dirigeants renvoyés par l'API, les entreprises individuelles et celles qui refusent la diffusion sont écartés. S'opposer à un cabinet bloque tous ses contacts, présents et futurs.
+8. **Téléphone** : la permission « Guetteur : relire et envoyer » se donne à part lors de l'association. Le téléphone affiche les pistes, prépare un message, montre le texte exact, puis demande un second accord. Le PC garde les comptes et fait l'envoi, avec les mêmes plafonds et le même arrêt d'urgence.
+
 ## Pipeline prédictif
 
 Publication importée → contrôle provenance / contenu → piste à qualifier → offre normalisée → analyse CV et compatibilité → dossier de candidature → score explicable → décision du candidatant dans sa politique → autorisation humaine → résultat observé.
@@ -18,4 +22,4 @@ Le vecteur de caractéristiques V2 passe de 14 à 18 champs. Il ajoute la dispon
 
 ## Restant à réaliser et recetter
 
-Adaptateurs navigateur publics site par site (sans contournement de CAPTCHA, sans cookies récupérés), collecte et rapprochement assistés de recruteurs, routage automatique des dossiers qualifiés vers analyste et candidatant, mobile natif, suivi des retours mail relié aux contacts, intégrations de messagerie officielle et consentement, rétention/purge configurable, simulation de campagne et évaluation ML temporelle. Voir les tickets JP-313 à JP-348 dans le cahier consolidé. Recette sur fixtures uniquement avant tout test avec comptes dédiés autorisés.
+Essai des adaptateurs sur les vrais sites, routage automatique des dossiers qualifiés vers analyste et candidatant, essai sur un vrai téléphone, suivi des retours mail relié aux contacts, intégrations de messagerie officielle et consentement, rétention/purge configurable, simulation de campagne et évaluation ML temporelle. Voir les tickets JP-313 à JP-348 dans le cahier consolidé. Recette sur fixtures uniquement avant tout test avec comptes dédiés autorisés.

@@ -49,6 +49,11 @@ const screens: Routes = [
   { path: 'assist', loadComponent: () => import('./features/system/assist').then((m) => m.Assist) },
   { path: 'plugins', loadComponent: () => import('./features/system/plugins').then((m) => m.Plugins) },
   { path: 'ops', loadComponent: () => import('./features/system/ops').then((m) => m.Ops) },
+  {
+    path: 'configuration',
+    loadComponent: () => import('./features/system/configuration').then((m) => m.Configuration),
+  },
+  { path: 'engine', loadComponent: () => import('./features/system/engine').then((m) => m.Engine) },
   { path: 'settings', loadComponent: () => import('./features/system/settings').then((m) => m.Settings) },
 ];
 export const routes: Routes = [

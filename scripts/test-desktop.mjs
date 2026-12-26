@@ -74,11 +74,13 @@ try {
       console.log("ok    " + name);
     } catch (error) {
       failed++;
-      console.log("ÉCHEC " + name + "\n      " + error.message.split("\n").filter(Boolean).slice(0, 8).join("\n      "));
+      console.log(
+        "ÉCHEC " + name + "\n      " + error.message.split("\n").filter(Boolean).slice(0, 8).join("\n      "),
+      );
     }
   };
 
-  assert.equal(screens.length, 36, "le menu doit lister les 36 écrans");
+  assert.equal(screens.length, 38, "le menu doit lister les 38 écrans");
   for (const screen of screens)
     await step("écran " + screen, async () => {
       await open(screen);
@@ -550,6 +552,91 @@ try {
     await button("Bloquer / opposition").click();
     await panel("Carnet des recruteurs").locator(".pill", { hasText: "Opposition" }).waitFor();
     assert.equal((await get("/api/watcher")).contacts[0].blocked, true);
+  });
+  await step("ajouter une page carrières, suivre un cabinet puis s'y opposer", async () => {
+    await open("watcher");
+    const pages = panel("Pages publiques lues par le navigateur");
+    await pages.getByLabel("Où chercher").selectOption("careers");
+    await pages.getByLabel("Page carrières (HTTPS)").fill("https://example.com/jobs");
+    await pages.getByLabel("Entreprise recherchée").fill("Société carrières");
+    await button("Ajouter cette source", pages).click();
+    await button("Retirer Société carrières", pages).waitFor();
+    const firms = panel("Cabinets et chasseurs");
+    await firms.getByLabel("Département").fill("93");
+    await button("Chercher des cabinets", firms).click();
+    await button("Suivre CABINET FICTIF RECRUT", firms).click();
+    await button("Ne plus contacter", firms).click();
+    await firms.locator(".pill", { hasText: "Ne plus contacter" }).waitFor();
+    const state = await get("/api/watcher");
+    assert.deepEqual([state.sources.length, state.firms[0].opposed], [1, true]);
+  });
+  await step("lire l'état du moteur, changer un réglage puis revenir en arrière", async () => {
+    await open("engine");
+    await main.getByText("Ollama ne répond pas sur ce PC.").waitFor();
+    await main.locator(".pill", { hasText: "Hypothèse" }).first().waitFor();
+    await panel("Modes selon la mémoire").getByText("ce PC").waitFor();
+    await open("agents");
+    const before = (await get("/api/agents/status")).settings.minScore;
+    await main
+      .getByLabel(/Score minimum|Index minimum|minimum/i)
+      .first()
+      .fill("55");
+    await button("Enregistrer").first().click();
+    await open("configuration");
+    await panel("Historique des changements").getByText("Agents automatiques").first().waitFor();
+    await button("Revenir à l’ancienne valeur").first().click();
+    await toast("Réglage restauré.");
+    assert.equal((await get("/api/agents/status")).settings.minScore, before);
+  });
+  for (const [label, width, height] of [
+    ["téléphone", 390, 844],
+    ["tablette", 820, 1180],
+    ["petit portable", 1100, 700],
+  ])
+    await step("tous les écrans tiennent en largeur : " + label, async () => {
+      const wide = [];
+      try {
+        await page.setViewportSize({ width, height });
+        for (const screen of screens) {
+          await page.evaluate((id) => (location.hash = "/" + id), screen);
+          // Firefox ignore les changements d'adresse au-delà de 200 en 10 secondes : aucun humain n'y arrive, ce test si.
+          await page.waitForTimeout(process.env.JOBPILOT_E2E_BROWSER === "firefox" ? 150 : 0);
+          await page.locator('nav [data-nav="' + screen + '"][aria-current="page"]').waitFor({ state: "attached" });
+          await main.getByText("Chargement…").first().waitFor({ state: "detached" });
+          const over = await page.evaluate(() => {
+            const extra = document.documentElement.scrollWidth - innerWidth;
+            if (extra <= 1) return "";
+            const wide = [...document.querySelectorAll("main *")].filter(
+              (e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".table-wrap"),
+            );
+            return extra + " px : " + wide.slice(0, 3).map((e) => e.tagName + "." + e.className);
+          });
+          if (over) wide.push(screen + " : " + over);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 800 });
+      }
+      assert.deepEqual(wide, []);
+    });
+  await step("tout faire au clavier : menu, écran, action", async () => {
+    const reach = async (target) => {
+      for (let i = 0; i < 120; i++) {
+        await page.keyboard.press("Tab");
+        if (await target.evaluate((e) => e === document.activeElement)) return;
+      }
+      throw Error("Élément jamais atteint au clavier.");
+    };
+    await reach(page.locator('nav [data-nav="queue"]'));
+    const outline = await page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement);
+      return s.outlineStyle !== "none" || s.boxShadow !== "none";
+    });
+    assert.equal(outline, true, "le focus doit se voir");
+    await page.keyboard.press("Enter");
+    await page.locator('nav [data-nav="queue"][aria-current="page"]').waitFor();
+    const refresh = main.getByRole("button").first();
+    await refresh.waitFor();
+    await reach(refresh);
   });
   await step("chercher dans la documentation et analyser la sécurité", async () => {
     await open("assist");

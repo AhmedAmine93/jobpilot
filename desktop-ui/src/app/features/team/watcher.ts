@@ -7,7 +7,9 @@ import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
 import { ContactDraft } from './contact-draft';
+import { Firms } from './firms';
 import { Promote } from './promote';
+import { PublicSources } from './public-sources';
 
 const OUTCOMES = [
   ['replied', 'Réponse'],
@@ -20,7 +22,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
 
 @Component({
   selector: 'jp-watcher',
-  imports: [KIT, ContactDraft, Promote],
+  imports: [KIT, ContactDraft, Firms, Promote, PublicSources],
   template: `
     <div
       jpHead="Guetteur · publications et recruteurs"
@@ -82,6 +84,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
           </div>
         }
       </section>
+      <jp-public-sources [data]="d" [done]="page.reload" />
       <section jpPanel="Capturer une publication">
         <div class="split">
           <label class="field">Lien public HTTPS<input type="url" [(ngModel)]="post.url" /></label>
@@ -125,11 +128,17 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
           <p class="hint">Aucune publication.</p>
         }
       </section>
+      <jp-firms [data]="d" [done]="page.reload" />
       <section jpPanel="Enregistrer un canal professionnel">
         <div class="split">
           <label class="field">Entreprise<input [(ngModel)]="contact.company" /></label>
           <label class="field">Nom professionnel (facultatif)<input [(ngModel)]="contact.name" /></label>
-          <label class="field">Fonction professionnelle<input [(ngModel)]="contact.role" /></label>
+          <label class="field">Fonction professionnelle<input list="watcher-roles" [(ngModel)]="contact.role" /></label>
+          <datalist id="watcher-roles">
+            @for (r of d['roles']; track r) {
+              <option [value]="r"></option>
+            }
+          </datalist>
           <label class="field">Page où le canal est publié<input type="url" [(ngModel)]="contact.sourceUrl" /></label>
           <label class="field">Canal<select [jpSelect]="channels" [(value)]="contact.channel"></select></label>
           <label class="field"

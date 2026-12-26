@@ -9,11 +9,13 @@ import { makePushDriver, pushRepository } from "../../../lib/mobile-push.mjs";
 import { mobileApprovals } from "../../../lib/mobile-approvals.mjs";
 import { mobileConfig, mobileListener } from "../../../lib/mobile-server.mjs";
 import { mobilePairing } from "../../../lib/mobile-pairing.mjs";
+import { phoneWatcher } from "./watcher.mjs";
 import { nativePushRepository } from "../../../lib/native-push.mjs";
 
 // Compagnon mobile, workers et notifications push.
 export async function createMobileService(deps) {
   const {
+    accounts,
     activity,
     agents,
     allJobs,
@@ -36,6 +38,7 @@ export async function createMobileService(deps) {
     storeSecret,
     transaction,
     unseal,
+    watcher,
   } = deps;
   // The companion uses a separate, optional HTTPS listener with a strict route allowlist.
   function applyHostPreset(preset) {
@@ -181,6 +184,7 @@ export async function createMobileService(deps) {
         incidents: deps.incidents,
         emergency: deps.emergency,
         command: deps.command,
+        watcher: phoneWatcher({ watcher, accounts, profiles, db, guard: deps.outreachGuard, disabled: DEMO }),
         workers,
         hardware: () => ({
           ...hardwareInfo({ dataDir: DATA }),

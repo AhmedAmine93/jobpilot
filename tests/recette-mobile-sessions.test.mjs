@@ -23,6 +23,15 @@ const REQUIRED = {
   negotiation: ["GET negotiation", "GET negotiation/:id"],
   interview: ["GET interviews", "GET interviews/:id", "POST interviews/:id/answer"],
   learning: ["GET learning", "PATCH learning/:id/progress"],
+  watcher: [
+    "GET watcher",
+    "GET watcher/draft/:id",
+    "POST watcher/prepare/:id",
+    "POST watcher/execute/:id",
+    "POST watcher/block/:id",
+    "POST watcher/outcome/:id",
+    "POST watcher/dismiss/:id",
+  ],
   career: ["GET career"],
   profile: ["GET profile", "PATCH profile"],
   control: [

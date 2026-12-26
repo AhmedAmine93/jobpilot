@@ -187,7 +187,9 @@ test(
     const { DatabaseSync } = await import("node:sqlite");
     fs.mkdirSync(data);
     const db = new DatabaseSync(path.join(data, "jobpilot.sqlite"));
+    db.exec("BEGIN");
     for (const sql of old.sql) db.exec(sql);
+    db.exec("COMMIT");
     db.close();
     fs.writeFileSync(path.join(data, "local.key"), Buffer.from(old.cle), { mode: 0o600 });
     const count = () => {

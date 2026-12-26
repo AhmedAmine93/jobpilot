@@ -28,7 +28,10 @@ function folder(t) {
 function data29(t) {
   const dir = folder(t),
     db = new DatabaseSync(path.join(dir, "jobpilot.sqlite"));
+  // Une seule écriture sur le disque : instruction par instruction, Windows y passe dix secondes.
+  db.exec("BEGIN");
   for (const sql of old.sql) db.exec(sql);
+  db.exec("COMMIT");
   db.close();
   fs.writeFileSync(path.join(dir, "local.key"), Buffer.from(old.cle), { mode: 0o600 });
   return dir;
@@ -87,10 +90,13 @@ test("JP-166 : coupée à n'importe quel moment, la mise à jour reprend sans pe
     const child = spawn(process.execPath, ["server.mjs"], {
       cwd: root,
       env: { ...process.env, ...PLAIN, PORT: "0", JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_LOG: "off" },
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     });
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    let trouble = "";
+    child.stderr.on("data", (chunk) => (trouble += chunk));
     const gone = once(child, "exit");
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    assert.equal(child.exitCode, null, "arrêté avant la coupure, à " + delay + " ms : " + trouble);
     child.kill("SIGKILL");
     await gone;
     if (version(dir) < SCHEMA_VERSION) cut++;

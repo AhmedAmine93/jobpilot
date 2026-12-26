@@ -28,7 +28,16 @@ jobs:
           curl -fsSL --retry 2 --max-time 120 -o /tmp/kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
           echo "95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73  /tmp/kubeconform.tar.gz" | sha256sum --check
           tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
-          /tmp/kubeconform -strict -summary -kubernetes-version 1.33.0 /tmp/jobpilot-k8s.yaml
+          # Les schémas viennent du réseau : gardés en cache, un essai coupé reprend où il en était.
+          mkdir -p /tmp/schemas
+          for essai in 1 2 3 4; do
+            if /tmp/kubeconform -strict -summary -cache /tmp/schemas -kubernetes-version 1.33.0 /tmp/jobpilot-k8s.yaml > /tmp/kubeconform.txt; then cat /tmp/kubeconform.txt; exit 0; fi
+            cat /tmp/kubeconform.txt
+            # Une vraie erreur de manifeste échoue tout de suite.
+            if ! grep -q 'Invalid: 0,' /tmp/kubeconform.txt; then exit 1; fi
+            sleep $((essai * 10))
+          done
+          exit 1
       - name: Smoke test local containers and metrics
         run: |
           set -euo pipefail

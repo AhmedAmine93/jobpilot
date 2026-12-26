@@ -164,6 +164,8 @@ test("JP-136 : aucun quota ne s'élargit en silence, et aucun dépassement n'ouv
   const repo = resourceRepository(new DatabaseSync(":memory:"), {
     get: (k, d) => kept[k] ?? d,
     set: (k, v) => (kept[k] = v),
+    // La mémoire libre de la machine d'essai ne doit pas décider du résultat.
+    measure: (policy) => pressure(policy, quiet),
   });
   for (const wrong of [
     { sendsPerDay: 51 },

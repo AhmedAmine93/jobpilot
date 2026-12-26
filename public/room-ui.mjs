@@ -9,8 +9,25 @@ function avatar(role,index){
  a.append(node("span","jr-hair"),node("span","jr-face"),node("span","jr-eye jr-eye-a"),node("span","jr-eye jr-eye-b"),node("span","jr-mouth"),node("span","jr-shirt"),node("span","jr-headset"));
  return a;
 }
+const reportLabels={offers:"Offres enregistrées",analyzedOffers:"Offres analysées",analyses:"CV analysés",prepared:"CV préparés",preparedApplications:"Dossiers préparés",approvedApplications:"Dossiers approuvés",attemptedApplications:"Tentatives",accepted:"Acceptations fournisseur",declared:"Déclarations candidat",submissions:"Références transmises ou déclarées",uncertainApplications:"Envois incertains",interviews:"Entretiens potentiels",potentialOffers:"Propositions potentielles",potentialRejections:"Refus potentiels",mails:"Contacts potentiels",completedRuns:"Cycles terminés",failedRuns:"Cycles en échec",queuedTasks:"Tâches mises en file",completedTasks:"Tâches terminées",failedTasks:"Tâches en échec"};
+// Web/companion validation uses the same bounded contract as the native client.
+export function validateWebReport(report, expected){
+ const invalid=()=>{throw Error("Rapport invalide ou hors périmètre.");};
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ const iso=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+ if(!report||report.schemaVersion!==1||!expected||["from","to","actor","category"].some(k=>report[k]!==expected[k])||typeof report.timezone!=="string"||!report.timezone||report.timezone.length>100||!iso(report.asOf)||report.lastEventAt!==null&&(!iso(report.lastEventAt)||report.lastEventAt>report.asOf)||!count(report.omittedEvents)||!count(report.unclassifiedEvents))invalid();
+ const metrics={};
+ for(const key of Object.keys(reportLabels)){
+  const m=report.metrics?.[key];
+  if(!m||!count(m.count)||!Array.isArray(m.evidence)||m.evidence.length>10||m.evidence.length>m.count||m.evidenceTruncated!==(m.count>m.evidence.length))invalid();
+  const evidence=m.evidence.map(e=>{if(!e||typeof e.eventId!=="string"||!/^[A-Za-z0-9._:-]{1,100}$/.test(e.eventId)||!iso(e.at)||e.at>report.asOf)invalid();return {eventId:e.eventId,at:e.at};});
+  if(new Set(evidence.map(e=>e.eventId)).size!==evidence.length)invalid();
+  metrics[key]={count:m.count,evidence,evidenceTruncated:m.evidenceTruncated};
+ }
+ return {from:report.from,to:report.to,actor:report.actor,category:report.category,timezone:report.timezone,asOf:report.asOf,lastEventAt:report.lastEventAt,omittedEvents:report.omittedEvents,unclassifiedEvents:report.unclassifiedEvents,metrics};
+}
 export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
- let data=null,working=false,disposed=false,speaking="",listening="",recognizer=null,cameraStream=null,selected="reporting",voiceUtterance=null,lastRoster="",lastFeed="",lastMeeting="",lastMeetingId=null,lastGoals="",lastCommands="",initialized=false;
+ let data=null,working=false,disposed=false,speaking="",listening="",recognizer=null,cameraStream=null,selected="reporting",voiceUtterance=null,lastRoster="",lastFeed="",lastMeeting="",lastMeetingId=null,lastGoals="",lastCommands="",initialized=false,reportEpoch=0;
  root.className="jr-room";
  const header=node("header","jr-header"),heading=node("div"),status=node("span","jr-live","Connexion au PC…");
  heading.append(node("div","jr-eyebrow","JOBPILOT / ESPACE COLLABORATIF"),node("h1","","Salle des agents"),node("p","","Observe les événements, les transmissions et les réunions de ton équipe locale."));
@@ -33,9 +50,11 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  reportFrom.type=reportTo.type="date";reportFrom.required=reportTo.required=true;
  for(const [label,control] of [["Du",reportFrom],["Au",reportTo],["Agent",reportActor],["Métier",reportCategory]]){const field=node("label","jr-field",label);field.append(control);reportForm.append(field);}
  const reportSubmit=node("button","jr-button","Générer le rapport");reportSubmit.type="submit";reportForm.append(reportSubmit);reportBox.append(node("summary","","Rapport d’activité filtré"),reportForm,reportResult);
- const reportLabels={offers:"Offres enregistrées",analyzedOffers:"Offres analysées",analyses:"CV analysés",prepared:"CV préparés",preparedApplications:"Dossiers préparés",approvedApplications:"Dossiers approuvés",attemptedApplications:"Tentatives",accepted:"Acceptations fournisseur",declared:"Déclarations candidat",submissions:"Références transmises ou déclarées",uncertainApplications:"Envois incertains",interviews:"Entretiens potentiels",potentialOffers:"Propositions potentielles",potentialRejections:"Refus potentiels",mails:"Contacts potentiels",completedRuns:"Cycles terminés",failedRuns:"Cycles en échec",queuedTasks:"Tâches mises en file",completedTasks:"Tâches terminées",failedTasks:"Tâches en échec"};
+
+ function clearReport(){reportEpoch++;reportResult.replaceChildren();}
  function renderReport(report){
   reportResult.replaceChildren(node("p","","Rapport du "+report.from+" au "+report.to+" · "+report.timezone+" · calculé "+report.asOf));
+  reportResult.append(node("p","","Agent : "+(report.actor?displayName(report.actor):"Tous")+" · Métier : "+(report.category||"Tous")));
   if(report.lastEventAt)reportResult.append(node("p","","Dernière preuve : "+report.lastEventAt));else reportResult.append(node("p","","Aucun événement exploitable dans ce périmètre."));
   if(report.category)reportResult.append(node("p","","Métier du catalogue actuel. "+report.unclassifiedEvents+" événement(s) non rattachable(s) exclu(s)."));
   if(report.omittedEvents)reportResult.append(node("p","",report.omittedEvents+" événement(s) invalide(s) exclu(s)."));
@@ -132,22 +151,22 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   if(!initialized||!goalForm.contains(document.activeElement)&&!goalForm.dataset.dirty)for(const k of Object.keys(goalInputs))goalInputs[k].value=String(data.goals[k]);
  }
  function render(d){data=d;const counts=Object.entries(labels).map(([key,label])=>{const item=node("div","jr-overview-item "+key);item.append(node("strong","",String(d.agents.filter(a=>a.state===key).length)),node("span","",label));return item;});overview.replaceChildren(...counts);if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
-  reportBox.hidden=!d.reportOptions;
+  reportBox.hidden=!d.reportOptions;if(reportBox.hidden)clearReport();
   if(d.reportOptions){reportFrom.max=reportTo.max=d.day;if(!reportFrom.value)reportFrom.value=d.day;if(!reportTo.value)reportTo.value=d.day;
    if(!reportActor.options.length){const option=(label,value)=>{const o=node("option","",label);o.value=value;return o;};reportActor.replaceChildren(option("Tous",""),...d.reportOptions.actors.map(x=>option(displayName(x),x)));reportCategory.replaceChildren(option("Tous",""),...d.reportOptions.categories.map(x=>option(x,x)));}}
   status.textContent=(d.paused?"File suspendue":"Connecté · "+localDate(new Date()))+" · "+d.timezone+(d.distributed?.leased?" · "+d.distributed.leased+" worker(s) attribué(s)":"");status.classList.add("connected");renderRoster();renderMeeting();renderFeed();renderGoals();renderCommands();initialized=true;
  }
- async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");showError(e);}}finally{working=false;}}
- async function mutate(op,payload){if(!alive())return;if(working){messageStatus.textContent="Actualisation en cours, réessaie dans un instant.";return;}working=true;if(op==="ask"&&payload.filters)reportResult.replaceChildren(node("p","","Calcul du rapport…"));try{const r=await api("room/"+op,"POST",payload);if(!alive())return;
-  if(op==="ask"&&!r.accepted){messageStatus.textContent=r.message+" (0 appel IA)";return;}if(op==="ask"){if(r.report)renderReport(r.report);else input.value="";}if(op==="goals"){delete goalForm.dataset.dirty;lastGoals="";}messageStatus.textContent=op==="ask"?"Réponse enregistrée · 0 appel IA":op==="goals"?"Objectifs enregistrés.":"Réunion mise à jour.";const d=await api("room");if(alive())render(d);
- }catch(e){if(op==="ask"&&payload.filters&&alive())reportResult.replaceChildren(node("p","","Rapport non calculé. "+(e.message||"Erreur.")));showError(e);}finally{working=false;}}
+ async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");clearReport();showError(e);}}finally{working=false;}}
+ async function mutate(op,payload){if(!alive())return;if(working){messageStatus.textContent="Actualisation en cours, réessaie dans un instant.";return;}working=true;const filtered=op==="ask"&&Boolean(payload.filters),epoch=reportEpoch;if(filtered)reportResult.replaceChildren(node("p","","Calcul du rapport…"));try{const r=await api("room/"+op,"POST",payload);if(!alive())return;
+  if(op==="ask"&&!r.accepted){if(filtered&&epoch===reportEpoch)clearReport();messageStatus.textContent=r.message+" (0 appel IA)";return;}if(op==="ask"){if(filtered){if(epoch===reportEpoch&&!document.hidden)renderReport(validateWebReport(r.report,payload.filters));}else input.value="";}if(op==="goals"){delete goalForm.dataset.dirty;lastGoals="";}messageStatus.textContent=op==="ask"?"Réponse enregistrée · 0 appel IA":op==="goals"?"Objectifs enregistrés.":"Réunion mise à jour.";const d=await api("room");if(alive())render(d);
+ }catch(e){if(filtered&&alive()){clearReport();if(!document.hidden)reportResult.replaceChildren(node("p","","Rapport non disponible. Réessaie après actualisation."));}else if(alive())clearReport();showError(e);}finally{working=false;}}
  select.onchange=()=>choose(select.value);goalForm.addEventListener("input",()=>goalForm.dataset.dirty="true");goalForm.onsubmit=e=>{e.preventDefault();mutate("goals",Object.fromEntries(Object.entries(goalInputs).map(([k,v])=>[k,v.valueAsNumber])));};
  one.onclick=()=>mutate("convene",{roles:[selected]});all.onclick=()=>{if(data)mutate("convene",{roles:data.agents.map(a=>a.role)});};
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;const payload={role:selected,message:input.value};if(data?.meeting?.participants.includes(selected))payload.meetingId=data.meeting.id;mutate("ask",payload);};
  reportForm.onsubmit=e=>{e.preventDefault();const filters={from:reportFrom.value,to:reportTo.value,actor:reportActor.value||null,category:reportCategory.value||null};const payload={role:"reporting",message:"rapport",filters};if(data?.meeting)payload.meetingId=data.meeting.id;mutate("ask",payload);};
  const timer=setInterval(()=>{if(!alive()){dispose();return;}refresh();},2500);
- function hidden(){if(document.hidden){stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
+ function hidden(){if(document.hidden){clearReport();stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
  document.addEventListener("visibilitychange",hidden);
- function dispose(){disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",hidden);stopMedia();}
+ function dispose(){clearReport();disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",hidden);stopMedia();}
  refresh();return dispose;
 }

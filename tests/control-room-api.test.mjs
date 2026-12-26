@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import https from "node:https";
+import {validateWebReport} from "../public/room-ui.mjs";
 import {buildReportRequest,parseReport} from "../native-app/src/reporting.ts";
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
 test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeout:30000,skip:!openssl},async()=>{
@@ -30,6 +31,12 @@ test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeo
   const webReport=await admin("/api/room/ask",filteredPayload);
   assert.equal(webReport.status,200);assert.equal(webReport.data.report.actor,"connector");
   assert.equal(webReport.data.modelCalls,0);
+  assert.deepEqual(validateWebReport(webReport.data.report,filters),parseReport(webReport.data.report,filters));
+  const malformed=structuredClone(webReport.data.report);
+  malformed.metrics.offers={count:1,evidence:[{eventId:"fixture@example.invalid",at:malformed.asOf}],evidenceTruncated:false};
+  for(const bad of [{...webReport.data.report,actor:null},malformed,{...webReport.data.report,metrics:{}}]){
+   assert.throws(()=>validateWebReport(bad,filters),/hors périmètre/);
+  }
   const mobileReport=await mobile("/api/v1/room/ask",filteredPayload);
   assert.equal(mobileReport.status,200);assert.deepEqual(mobileReport.data.report.metrics,webReport.data.report.metrics);
   assert.deepEqual(parseReport(mobileReport.data.report,filters).metrics,webReport.data.report.metrics);

@@ -237,6 +237,8 @@ export function createWorkshopRoutes(deps) {
       requireText(b, "id");
       return response(res, 200, workspace.complete(profiles.active(), b));
     }
+    if (["/api/workshop/mail-thread", "/api/workshop/mail-link"].includes(p) && profiles.active().id !== "principal")
+      fail("Utilise un compte de messagerie associé au profil.", 403);
     if (p === "/api/workshop/mail-thread" && req.method === "GET") {
       const m = mailById(u.searchParams.get("id"));
       if (!m) fail("Message introuvable.", 404);

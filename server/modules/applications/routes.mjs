@@ -4,6 +4,10 @@ import { body, fail, response } from "../../http/respond.mjs";
 // Candidatures et estimation.
 export function createApplicationsRoutes(deps) {
   const { agents, applications, predictive, profiles, requiredJob } = deps;
+  const ownProfile = (profile) => {
+    if (profile.id !== profiles.active().id)
+      fail("Active le profil « " + profile.label + " » pour modifier ou envoyer ce dossier.", 403);
+  };
   return async function applicationsRoutes({ p, req, res, u }) {
     if (p === "/api/predictive" && req.method === "GET") {
       const q = profiles.requireProfile(u.searchParams.get("profileId"));
@@ -22,6 +26,7 @@ export function createApplicationsRoutes(deps) {
     if (p === "/api/applications" && req.method === "POST") {
       if (agents.busy()) fail("Attends la fin du cycle des agents.", 409);
       const b = await body(req);
+      ownProfile(profiles.requireProfile(b.profileId));
       const ctx = agentContext("application", { prepare: () => applications.create(b) });
       return response(res, 201, ctx.call("prepare"));
     }
@@ -29,6 +34,8 @@ export function createApplicationsRoutes(deps) {
       const parts = p.slice("/api/applications/".length).split("/");
       if (parts.length > 2) fail("Route introuvable.", 404);
       const [id, op] = parts;
+      // Consultation commune ; toute modification ou tout envoi exige le profil du dossier.
+      if (req.method !== "GET") ownProfile(profiles.requireProfile(applications.detail(id).profileId));
       if (req.method === "POST" && op === "outcome") {
         const b = await body(req);
         const q = profiles.requireProfile(b.profileId);

@@ -33,7 +33,8 @@ function dossierPicker(id,profileId=null){
  state.modal={type:"dossier-new",jobId:id,profileId:p?.id||""};
  openDialog(F.application.newDialog(j,profiles,p?.id||"",state.data.versions||[]));
 }
-async function openDossier(id){await need("application");const d=await api("/api/applications/"+encodeURIComponent(id));state.modal={type:"dossier",dossier:d};openDialog(F.application.dossierDialog(d));}
+async function openDossier(id){await need("application");const d=await api("/api/applications/"+encodeURIComponent(id));state.modal={type:"dossier",dossier:d};openDialog(F.application.dossierDialog(withOwner(d)));}
+const withOwner=d=>({...d,foreign:d.profileId!==state.data.profile.id});
 async function startDossier(id){await need("application");const d=dossierForJob(id);if(d)return openDossier(d.id);dossierPicker(id,state.analysis?.profileId);}
 const dossierPath=d=>"/api/applications/"+encodeURIComponent(d.id);
 const dossierExpected=d=>({expectedRevision:d.revision,digest:d.digest});
@@ -42,7 +43,7 @@ function dossierForm(d){
  return {cv:$("#dossier-cv").value.trim(),recipient:$("#dossier-recipient").value.trim(),subject:$("#dossier-subject").value.trim(),body:$("#dossier-letter").value.trim(),answers:Object.fromEntries(s.answers.map(q=>[q.id,$("#dossier-answer-"+q.id).value.trim()])),customQuestions:custom};
 }
 function dossierDirty(d){if(d.state!=="draft"||d.stale)return false;const b=dossierForm(d),s=d.snapshot;return ["cv","recipient","subject","body"].some(k=>b[k]!==s[k])||s.answers.some(q=>b.answers[q.id]!==q.answer)||JSON.stringify(b.customQuestions)!==JSON.stringify(s.customQuestions.map(q=>({question:q.question,answer:q.answer.replace(/\r?\n/g," ")})));}
-async function updateDossier(d){await refresh();render();state.modal={type:"dossier",dossier:d};openDialog(F.application.dossierDialog(d));}
+async function updateDossier(d){await refresh();render();state.modal={type:"dossier",dossier:d};openDialog(F.application.dossierDialog(withOwner(d)));}
 function dashboard(){
  const all=jobs(),sent=all.filter(j=>j.appliedAt||["Candidature envoyée","Réponse reçue","Entretien","Offre reçue"].includes(j.status)).length,interviews=all.filter(j=>j.status==="Entretien").length,priority=all.filter(j=>j.availability==="Consultable"&&j.index>=70&&["À étudier","À reprendre","À préparer"].includes(j.status)),due=all.filter(j=>j.nextAction&&j.nextAction<=today()&&!["Refus","Archivée","Offre reçue"].includes(j.status));
  const top=[...all].filter(j=>["À étudier","À reprendre","À préparer"].includes(j.status)).sort((a,b)=>(b.availability==="Consultable")-(a.availability==="Consultable")||b.index-a.index).slice(0,8);
@@ -366,7 +367,8 @@ async function handle(act,el){await need(...actionFeatures(act));const id=el.dat
  case "dossier-plan":{const q=await api("/api/applications/plan?profileId="+encodeURIComponent(state.data.profile.id));state.modal={type:"dossier-plan"};openDialog(F.application.planDialog(q.suggestions,state.data.profile.label));break;}
  case "dossier-start":await startDossier(id);break;
  case "dossier-open":await openDossier(id);break;
- case "dossier-create":{const profileId=$("#dossier-profile").value,p=state.data.profiles.find(x=>x.id===profileId),d=await api("/api/applications","POST",{jobId:state.modal.jobId,profileId,expectedProfileVersion:p.version,versionId:$("#dossier-version").value||null});await updateDossier(d);toast("Dossier préparé localement.");break;}
+ case "dossier-activate":{if(!profileDirty()||confirm("Perdre les modifications non enregistrées du CV ?")){const current=state.modal.dossier.id;await api("/api/profiles/activate","POST",{id});await refresh();render();await openDossier(current);}break;}
+ case "dossier-create":{const profileId=$("#dossier-profile").value,p=state.data.profiles.find(x=>x.id===profileId),d=await api("/api/applications","POST",{jobId:state.modal.jobId,profileId,expectedProfileVersion:p.version,versionId:$("#dossier-version").value||null}).catch(async e=>{if(!/^Active le profil/.test(e.message)||!confirm("Activer le profil « "+p.label+" » et préparer le dossier ?"))throw e;await api("/api/profiles/activate","POST",{id:profileId});return api("/api/applications","POST",{jobId:state.modal.jobId,profileId,expectedProfileVersion:p.version,versionId:$("#dossier-version").value||null});});await updateDossier(d);toast("Dossier préparé localement.");break;}
  case "dossier-save":{const d=state.modal.dossier;await updateDossier(await api(dossierPath(d),"PATCH",{...dossierExpected(d),...dossierForm(d)}));toast("Révision enregistrée.");break;}
  case "dossier-approve":{const d=state.modal.dossier;if(dossierDirty(d))throw Error("Enregistre d’abord les modifications.");if(!$("#dossier-reviewed").checked)throw Error("Confirme la vérification des faits.");if(confirm("Valider cette version du dossier ? Aucun envoi ne sera effectué.")){await updateDossier(await api(dossierPath(d)+"/approve","POST",{...dossierExpected(d),confirm:true,factsReviewed:true}));toast("Dossier validé.");}break;}
  case "dossier-regenerate":case "dossier-reopen":{const d=state.modal.dossier;if(confirm(act==="dossier-regenerate"?"Régénérer depuis les données actuelles ? Les anciennes révisions restent consultables ; les réponses sont à relire.":"Réouvrir le dossier ? L’autorisation précédente sera annulée.")){await updateDossier(await api(dossierPath(d)+(act==="dossier-regenerate"?"/regenerate":"/reopen"),"POST",{...dossierExpected(d),confirm:true}));}break;}

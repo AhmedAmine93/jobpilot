@@ -1,0 +1,67 @@
+name: Mobile natif - construction
+on:
+  pull_request:
+    branches: [dev, main, 'coop/**']
+    paths: [native-app/**, .github/workflows/mobile-natif.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+jobs:
+  android:
+    name: Android - paquet et permissions réelles
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix native-app --no-audit --no-fund
+      - name: Générer le projet natif
+        working-directory: native-app
+        run: npm run prebuild -- --platform android --no-install
+      - name: Construire (clé de débogage, non distribuable)
+        working-directory: native-app/android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon --console=plain -PreactNativeArchitectures=x86_64 :app:assembleRelease
+      - name: Contrôler le manifeste assemblé
+        run: |
+          manifest="$(find native-app/android/app/build/intermediates/merged_manifest -name AndroidManifest.xml | head -1)"
+          node native-app/scripts/check-android.mjs "$manifest"
+          ls -l native-app/android/app/build/outputs/apk/release
+  ios:
+    name: iOS - construction pour simulateur
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix native-app --no-audit --no-fund
+      - name: Générer le projet natif
+        working-directory: native-app
+        run: npm run prebuild -- --platform ios --no-install
+      - name: Contrôler les autorisations déclarées
+        working-directory: native-app/ios
+        run: |
+          plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw JobPilot/Info.plist | grep -qx false
+          plutil -extract NSLocalNetworkUsageDescription raw JobPilot/Info.plist
+          ! plutil -extract NSMicrophoneUsageDescription raw JobPilot/Info.plist
+          ! plutil -extract NSFaceIDUsageDescription raw JobPilot/Info.plist
+      - name: Construire
+        working-directory: native-app/ios
+        run: |
+          pod install
+          xcodebuild -workspace JobPilot.xcworkspace -scheme JobPilot -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build

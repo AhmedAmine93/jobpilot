@@ -1,7 +1,7 @@
 import {mountRoom} from "../public/room-ui.mjs";
 import {watcherScreen} from "./watcher.mjs";
 const $=id=>document.getElementById(id),main=$("main"),nav=$("nav"),connection=$("connection");
-const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],command:null,reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,lastSync:null,epoch:0};
+const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],command:null,reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,waiting:false,lastSync:null,epoch:0};
 let roomDispose=null;
 let pair=null,pairTimer=null,polling=false,messageTimer=null;
 const roles={hunter:"Recherche d’offres",availability:"Surveillance des annonces",analyst:"Analyse des offres",cv:"Adaptation des CV",mail:"Analyse des mails",skills:"Compétences & certifications",performance:"Analyse des résultats",daily:"Orchestrateur",candidate:"Candidat",connector:"Connecteur",system:"Système",calendar:"Agenda",reply:"Réponses",application:"Dossiers de candidature",interview:"Interview Coach",negotiation:"Négociation",quality:"Contrôle Qualité",antifraud:"Anti-arnaque",reporting:"Reporting",security:"Cybersécurité",watcher:"Guetteur"};
@@ -11,8 +11,10 @@ const date=v=>v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle
 function el(tag,props={},...children){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==="class")e.className=v;else if(k.startsWith("on")&&typeof v==="function")e.addEventListener(k.slice(2),v);else if(k==="hidden"||k==="disabled"||k==="checked")e[k]=!!v;else if(v!==null&&v!==undefined)e.setAttribute(k,String(v));}for(const c of children.flat(Infinity))if(c!==null&&c!==undefined)e.append(typeof c==="object"?c:document.createTextNode(String(c)));return e;}
 const card=(...c)=>el("section",{class:"card"},c),txt=(v,cls="")=>el("p",{class:cls},v),pill=(v,cls="")=>el("span",{class:"pill "+cls},v),actions=(...c)=>el("div",{class:"actions"},c),heading=(v,desc)=>el("div",{},el("h1",{},v),txt(desc,"muted"));
 function message(v){$("message").textContent=v;$("message").hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$("message").hidden=true,5000);}
-function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");}
-function clearPrivate(){roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
+function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");
+ // Des informations affichées sans le PC sont signalées comme telles, jamais présentées comme à jour.
+ const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC.";}}
+function clearPrivate(){if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
  let r;try{r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",headers:method==="GET"?{}:{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"},...(payload===undefined?{}:{body:JSON.stringify(payload)})});}catch{status(false);throw Error("PC inaccessible. Aucune action hors ligne n’est enregistrée.");}
  const v=await r.json();if(!r.ok){const e=Error(v.error||"Requête non aboutie.");e.status=r.status;if(r.status===401&&state.device){clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");}throw e;}status(true);return v;
@@ -234,9 +236,30 @@ async function navigate(view){
  if(view==="activity")await refreshActivity();if(view==="account")state.push=await api("push");if(view==="approvals")await refreshApprovals();if(view==="applications"){const packets=await api("applications");if(epoch!==state.epoch||!state.device)return;state.applications=packets.dossiers;state.application=null;}if(view==="career")state.career=await api("career");if(view==="control"){state.queue=await api("agents");state.command=await api("command").catch(()=>null);}if(view==="profile"&&!state.profile){state.profile=await api("profile");state.dirty=false;}
  if(epoch!==state.epoch||!state.device)return;state.view=view;render();window.scrollTo(0,0);
 }
-async function poll(){if(polling||!state.device||document.hidden)return;polling=true;const epoch=state.epoch;try{await api("session");if(epoch!==state.epoch)return;await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();}catch(e){if(!e.status)status(false);}finally{polling=false;}}
+// Au-delà, les données privées quittent l'écran et la mémoire ; la session reste, tout se relit au retour du PC.
+const OFFLINE_LIMIT=15*60_000;
+const unsaved=()=>state.dirty||!!state.draft;
+function offlinePage(note){state.waiting=true;nav.hidden=true;connection.textContent="Hors ligne";main.replaceChildren(heading("PC inaccessible",note),card(txt("Aucune donnée n’est gardée sur ce téléphone et aucune action n’est mise en attente. La connexion reprend seule dès que le PC répond."),actions(button("Réessayer",resume,"primary"))));}
+async function resume(){try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}}
+// Après une coupure, l'écran est relu : ce qui a changé sur le PC remplace ce qui était affiché.
+async function reread(){
+ if(unsaved()){state.prepared=null;render();return message("Connexion rétablie. Ton texte non enregistré est gardé ; le PC refusera un enregistrement sur une version dépassée.");}
+ state.profile=null;await navigate(state.view);message("Connexion rétablie, informations relues sur le PC.");
+}
+async function poll(){
+ if(polling||document.hidden)return;polling=true;const epoch=state.epoch;
+ try{
+  if(!state.device){if(state.waiting)await resume();return;}
+  const cut=!state.online;await api("session");if(epoch!==state.epoch)return;
+  if(cut)return await reread();
+  await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();
+ }catch(e){
+  if(e.status||!state.device)return;status(false);
+  if(state.lastSync&&Date.now()-Date.parse(state.lastSync)>OFFLINE_LIMIT&&!unsaved()){clearPrivate();offlinePage("Informations effacées de l’écran après quinze minutes sans contact.");}
+ }finally{polling=false;}
+}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
-startSession().catch(e=>{if(e.status===401)renderPair();else{status(false);renderPair("PC inaccessible. Vérifie la connexion HTTPS puis réessaie.");}});
+startSession().catch(e=>{if(e.status===401)renderPair();else offlinePage("Vérifie que le PC est allumé et que le téléphone est sur le même réseau privé.");});
 setInterval(poll,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});
 // Thème clair/sombre mémorisé sur l'appareil, sans donnée personnelle.
 const themeButton=$("theme");

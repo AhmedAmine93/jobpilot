@@ -1,12 +1,13 @@
 {
   "name": "jobpilot-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start --dev-client",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
+    "prebuild": "node --require ./scripts/tar-compat.cjs node_modules/expo/bin/cli prebuild",
+    "android": "node --require ./scripts/tar-compat.cjs node_modules/expo/bin/cli run:android",
+    "ios": "node --require ./scripts/tar-compat.cjs node_modules/expo/bin/cli run:ios",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,1 +1,41 @@
-{"expo":{"name":"JobPilot","slug":"jobpilot-mobile","version":"0.1.0","orientation":"portrait","scheme":"jobpilot","ios":{"bundleIdentifier":"local.jobpilot.companion","supportsTablet":true},"android":{"package":"local.jobpilot.companion"},"plugins":["expo-secure-store",["expo-camera",{"cameraPermission":"Autoriser la caméra uniquement pour lire le QR d’association JobPilot."}],"expo-notifications"]}}
+{
+  "expo": {
+    "name": "JobPilot",
+    "slug": "jobpilot-mobile",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "scheme": "jobpilot",
+    "ios": {
+      "bundleIdentifier": "local.jobpilot.companion",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Joindre JobPilot sur ton PC, dans ton réseau privé.",
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": false }
+      }
+    },
+    "android": {
+      "package": "local.jobpilot.companion",
+      "allowBackup": false,
+      "permissions": ["android.permission.INTERNET", "android.permission.CAMERA"],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": false }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Autoriser la caméra uniquement pour lire le QR d’association JobPilot.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-notifications",
+      "./plugins/private-network.js"
+    ]
+  }
+}

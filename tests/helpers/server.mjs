@@ -16,8 +16,9 @@ export const openData = (dir) =>
     ? new SealedDatabase(dir, useKey(loadMaster(dir), "base"), { readOnly: true })
     : new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
 
+/** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
 export async function startServer(env = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
+  const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
   const probe = net.createServer();
   probe.listen(0, "localhost");
   await once(probe, "listening");
@@ -91,7 +92,7 @@ export async function startServer(env = {}) {
       child.kill();
       await exited;
     }
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (!env.JOBPILOT_DATA) fs.rmSync(dir, { recursive: true, force: true });
   }
   return { call, port, origin, csrf, profile: boot.data.profile, dir, snapshot, stop, output: () => output };
 }

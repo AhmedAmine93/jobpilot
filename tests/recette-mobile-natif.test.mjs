@@ -1,0 +1,103 @@
+// Recette JP-150 : ce que l'application native garde, demande et refuse. Le vrai client, un coffre simulé.
+// Aucun téléphone ici : l'essai sur appareil réel reste ouvert.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { registerHooks } from "node:module";
+
+const vault = (globalThis.jobpilotVault = { kept: new Map(), options: [] });
+const stub = `const v=globalThis.jobpilotVault;
+export const WHEN_UNLOCKED_THIS_DEVICE_ONLY="this-device";
+export const getItemAsync=async(k,o)=>{v.options.push(o);return v.kept.get(k)??null;};
+export const setItemAsync=async(k,x,o)=>{v.options.push(o);v.kept.set(k,x);};
+export const deleteItemAsync=async(k,o)=>{v.options.push(o);v.kept.delete(k);};`;
+registerHooks({
+  resolve: (name, context, next) =>
+    name === "expo-secure-store"
+      ? { url: "data:text/javascript," + encodeURIComponent(stub), format: "module", shortCircuit: true }
+      : next(name, context),
+});
+const client = await import("../native-app/src/client.ts");
+const origin = "https://192.168.1.50:4376",
+  session = "jeton-fictif";
+const answer = (t, status, body = {}) =>
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(body), { status }));
+
+test("JP-150 : seuls l'adresse, le jeton et un curseur sont gardés, liés à ce téléphone déverrouillé", async () => {
+  vault.options.length = 0;
+  await client.remember({ origin, session });
+  await client.saveCursor(12);
+  assert.deepEqual(await client.restore(), { origin, session });
+  assert.equal(await client.cursor(), 12);
+  assert.deepEqual([...vault.kept.keys()], ["jobpilot.connection.v1", "jobpilot.cursor.v1"]);
+  assert.ok(vault.options.length >= 5 && vault.options.every((o) => o?.keychainAccessible === "this-device"));
+  await client.forget();
+  assert.equal(vault.kept.size, 0);
+});
+
+test("JP-150 : une valeur gardée illisible ou détournée est effacée, jamais utilisée", async () => {
+  for (const bad of ["{", JSON.stringify({ origin: "https://pirate.example", session }), JSON.stringify({ origin })]) {
+    vault.kept.set("jobpilot.connection.v1", bad);
+    assert.equal(await client.restore(), null, bad);
+    assert.equal(vault.kept.size, 0);
+  }
+});
+
+test("JP-150/151 : session révoquée, tout est effacé et l'écran prévenu ; une panne n'efface rien", async (t) => {
+  let ended = 0;
+  const off = client.onSessionEnded(() => ended++);
+  await client.remember({ origin, session });
+  answer(t, 500);
+  await assert.rejects(client.call(origin, "/api/v1/career", session), { status: 500 });
+  t.mock.method(globalThis, "fetch", async () => {
+    throw TypeError("Network request failed");
+  });
+  await assert.rejects(client.call(origin, "/api/v1/career", session), /Network/);
+  assert.deepEqual([ended, vault.kept.size], [0, 1]);
+  answer(t, 401);
+  await assert.rejects(client.call(origin, "/api/v1/career", session), /expirée ou révoquée/);
+  assert.deepEqual([ended, vault.kept.size], [1, 0]);
+  // Un code d'association refusé n'a pas de session à effacer.
+  await assert.rejects(client.call(origin, "/api/v1/pair/claim", undefined, "POST", {}), { status: 401 });
+  assert.equal(ended, 1);
+  off();
+});
+
+test("JP-150 : le jeton ne part que vers une adresse privée en HTTPS, sans suivre de redirection", async (t) => {
+  const fetched = answer(t, 200, { ok: true });
+  for (const bad of [
+    "http://192.168.1.50:4376",
+    "https://example.org",
+    "https://8.8.8.8",
+    "https://u:p@192.168.1.5",
+    "https://192.168.1.5/x",
+  ])
+    await assert.rejects(client.call(bad, "/api/v1/session", session), bad);
+  await assert.rejects(client.call(origin, "/api/v1/../session", session), /Route/);
+  assert.equal(fetched.mock.callCount(), 0);
+  await client.call(origin, "/api/v1/session", session);
+  const [url, options] = fetched.mock.calls[0].arguments;
+  assert.equal(url, origin + "/api/v1/session");
+  assert.deepEqual([options.redirect, options.headers.Authorization], ["error", "Bearer " + session]);
+});
+
+test("JP-150 : permissions minimales, sauvegarde du téléphone exclue, trafic en clair interdit", () => {
+  const { expo } = JSON.parse(fs.readFileSync("native-app/app.json", "utf8"));
+  assert.deepEqual(expo.android.permissions, ["android.permission.INTERNET", "android.permission.CAMERA"]);
+  assert.equal(expo.android.allowBackup, false);
+  for (const name of ["RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW"])
+    assert.ok(expo.android.blockedPermissions.includes("android.permission." + name), name);
+  const options = Object.fromEntries(expo.plugins.filter(Array.isArray));
+  assert.deepEqual(
+    [options["expo-camera"].microphonePermission, options["expo-camera"].recordAudioAndroid],
+    [false, false],
+  );
+  assert.equal(expo.ios.infoPlist.NSAppTransportSecurity.NSAllowsArbitraryLoads, false);
+  const network = fs.readFileSync("native-app/plugins/private-network.js", "utf8");
+  assert.match(network, /<base-config cleartextTrafficPermitted="false">/);
+  // Rien d'autre n'est écrit sur le téléphone.
+  const code = ["App.tsx", "src/client.ts", "src/RoomScreen.tsx", "src/WatcherScreen.tsx"]
+    .map((f) => fs.readFileSync("native-app/" + f, "utf8"))
+    .join("\n");
+  assert.doesNotMatch(code, /AsyncStorage|FileSystem|SQLite|console\.(?:log|warn|error)|MMKV/);
+});

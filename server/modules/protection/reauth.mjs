@@ -32,7 +32,7 @@ export const SENSITIVE = [
   at("GET", /^\/api\/backup$/, "exporter toutes tes données"),
   at("POST", /^\/api\/privacy\/profile\/export$/, "exporter ce profil"),
   at("DELETE", /^\/api\/privacy\/(?:profile|purge|mail)$/, "supprimer définitivement des données"),
-  at("POST", /^\/api\/mobile\/(?:invite|confirm)$/, "associer un appareil"),
+  at("POST", /^\/api\/mobile\/(?:invite|confirm|certificate)$/, "associer un appareil"),
   at("POST", /^\/api\/workers\/enroll$/, "associer un autre PC"),
   at("POST", /^\/api\/accounts(?:\/[^/]+\/connect)?$/, "relier une messagerie"),
   at("POST", /^\/api\/(?:ai|outlook|gmail|imap)\/config$/, "modifier une clé ou un compte"),

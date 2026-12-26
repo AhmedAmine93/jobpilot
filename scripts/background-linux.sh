@@ -11,7 +11,7 @@ install)
   root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
   case "$root$node" in *\"*|*%*|*\\*) echo "Chemin non pris en charge"; exit 1;; esac
   mkdir -p "$(dirname "$unit")"
-  printf '[Unit]\nDescription=JobPilot local\n[Service]\nWorkingDirectory="%s"\nExecStart="%s" "%s/server.mjs"\nRestart=no\n[Install]\nWantedBy=default.target\n' "$root" "$node" "$root" > "$unit"
+  printf '[Unit]\nDescription=JobPilot local\nStartLimitIntervalSec=600\nStartLimitBurst=5\n[Service]\nWorkingDirectory="%s"\nExecStart="%s" "%s/server.mjs"\nRestart=on-failure\nRestartSec=5\nTimeoutStopSec=125\n[Install]\nWantedBy=default.target\n' "$root" "$node" "$root" > "$unit"
   systemctl --user daemon-reload
   systemctl --user enable "$name"
   ;;

@@ -16,6 +16,7 @@ export const TRACKED = Object.freeze({
   componentApprovals: "Composants approuvés",
   databaseEncryption: "Chiffrement de la base",
   documentIsolation: "Isolation des documents",
+  serviceSettings: "Battement et arrêt du service",
 });
 const KEEP = 500;
 const strip = (value) =>

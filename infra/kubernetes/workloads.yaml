@@ -17,6 +17,8 @@ spec:
   template:
     metadata: {labels: {app: jobpilot}}
     spec:
+      # Plus long que l'attente maximale de la tâche en cours à l'arrêt.
+      terminationGracePeriodSeconds: 125
       automountServiceAccountToken: false
       securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -31,6 +33,7 @@ spec:
             - {name: JOBPILOT_METRICS_BIND, value: "0.0.0.0"}
             - {name: JOBPILOT_REDIS_URL, value: "redis://redis:6379"}
             - {name: JOBPILOT_REDIS_PASSWORD_FILE, value: /run/secrets/redis/password}
+            - {name: JOBPILOT_ALERT_TOKEN_FILE, value: /run/secrets/alerts/token}
           ports: [{name: http, containerPort: 4375}, {name: metrics, containerPort: 9464}]
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: "1", memory: 768Mi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
@@ -45,10 +48,12 @@ spec:
             - {name: data, mountPath: /data}
             - {name: tmp, mountPath: /tmp}
             - {name: redis-password, mountPath: /run/secrets/redis, readOnly: true}
+            - {name: alert-token, mountPath: /run/secrets/alerts, readOnly: true}
       volumes:
         - {name: data, persistentVolumeClaim: {claimName: jobpilot-data}}
         - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
         - {name: redis-password, secret: {secretName: jobpilot-redis}}
+        - {name: alert-token, secret: {secretName: jobpilot-alerts}}
 ---
 apiVersion: v1
 kind: Service

@@ -61,7 +61,11 @@ Rôles et permissions : une personne par installation. Les profils séparent les
 | OCR et outils PDF | délai fixe, 16 Mio de sortie, 1,5 Gio de mémoire et 30 s de processeur sous Linux |
 | Champs | type vérifié, longueur bornée, listes fermées pour les états ; refus en 400 sans effet |
 | Données combinées | offre, dossier, CV et profil doivent correspondre ; sinon 409 |
-| Envois | un accord par envoi, lié au contenu et à l'expiration ; cinq brouillons de candidature spontanée par jour |
+| Envois | un accord par envoi, lié au contenu et à l'expiration ; 20 par jour au plus tous canaux confondus (0 à 50), 10 par compte de messagerie ; cinq brouillons de candidature spontanée par jour |
+| Interface locale | 1 200 requêtes par minute, 48 à la fois |
+| Appels externes | 5 000 par jour et par service, 240 par minute, 8 à la fois ; aucune redirection, délai toujours imposé |
+| Tâches d'agents | 300 par jour et par profil, un tiers au plus pour un seul agent, 100 en file |
+| Disque | les agents attendent sous 512 Mio libres ou au-delà de 4 Gio de données |
 | Nom de fichier reçu | jamais utilisé comme chemin ; le nom sur le disque est généré |
 
 ## Documents non fiables

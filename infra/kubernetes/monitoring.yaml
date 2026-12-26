@@ -88,3 +88,45 @@ metadata: {name: grafana}
 spec:
   selector: {app: grafana}
   ports: [{name: http, port: 3000, targetPort: http}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: alertmanager-data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 100Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alertmanager}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: alertmanager}}
+  template:
+    metadata: {labels: {app: alertmanager}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.28.1
+          args: ["--config.file=/etc/alertmanager/alertmanager.yml","--storage.path=/alertmanager","--data.retention=120h","--cluster.listen-address="]
+          ports: [{name: http, containerPort: 9093}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 200m, memory: 128Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alertmanager, readOnly: true}
+            - {name: data, mountPath: /alertmanager}
+            - {name: token, mountPath: /run/secrets/alert_token, subPath: alert_token, readOnly: true}
+      volumes:
+        - {name: config, configMap: {name: jobpilot-alertmanager}}
+        - {name: data, persistentVolumeClaim: {claimName: alertmanager-data}}
+        - {name: token, secret: {secretName: jobpilot-alerts, items: [{key: token, path: alert_token}]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: alertmanager}
+spec:
+  selector: {app: alertmanager}
+  ports: [{name: http, port: 9093, targetPort: http}]

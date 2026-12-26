@@ -16,7 +16,7 @@ test(
   "JP-154 : origine, CSRF, hôte, méthode et taille refusés sur chaque route, sans aucune mutation",
   { timeout: 120000 },
   async () => {
-    const server = await startServer();
+    const server = await startServer({ JOBPILOT_API_PER_MINUTE: "600000" });
     try {
       const before = server.snapshot();
       for (const template of local) {
@@ -53,7 +53,7 @@ test(
   "JP-167 : JSON invalide, types inattendus, injections et pagination : refus sûr, sans erreur interne ni modification",
   { timeout: 180000 },
   async () => {
-    const server = await startServer();
+    const server = await startServer({ JOBPILOT_API_PER_MINUTE: "600000" });
     try {
       const before = server.snapshot();
       const hostile = [
@@ -129,7 +129,7 @@ test(
 );
 
 test("JP-167 : un texte hostile enregistré est servi comme donnée et échappé par l'interface", async (t) => {
-  const server = await startServer();
+  const server = await startServer({ JOBPILOT_API_PER_MINUTE: "600000" });
   t.after(server.stop);
   const title = "<img src=x onerror=alert(1)>";
   const created = await server.call("POST", "/api/jobs", {

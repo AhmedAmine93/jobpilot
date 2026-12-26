@@ -12,12 +12,36 @@ Chaque fiche suit le même ordre : constater, contenir, corriger, vérifier, cl�
 
 Objectif de service local : l'application répond sur `/healthz` et la file avance quand l'ordinateur est allumé. Il n'y a pas d'astreinte.
 
+## JobPilot ne répond plus
+
+1. Ouvre `http://localhost:4375/healthz`. `503` : le service répond mais son battement est perdu. Aucune réponse : le processus est arrêté ou figé.
+2. Arrête-le proprement (Support & exploitation → Arrêter JobPilot, `pm2 stop jobpilot`, `docker compose stop jobpilot`). S'il ne répond pas, termine le processus.
+3. Relance-le. Le verrou laissé par une coupure est repris tout seul si son processus a disparu.
+4. Support & exploitation → Battement et arrêts : l'arrêt brutal doit y figurer. Les tâches en attente reprennent ; celle qui tournait est marquée interrompue et n'est jamais rejouée seule.
+
+## JobPilot redémarre en boucle
+
+Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste suspendue. PM2 et Docker abandonnent après cinq relances.
+
+1. Lis la dernière ligne `process.crash` du journal : nom, emplacement, code.
+2. `npm run doctor` contrôle Node, la base, le port et les modules.
+3. Disque plein, droits du dossier ou configuration changée : corrige. Sinon reviens à la version précédente, puis à la sauvegarde si la base est en cause.
+4. Une fois stable plus d'une minute, reprends la file.
+
+## Le disque est presque plein
+
+1. Les agents attendent, rien n'est perdu. L'écran Support & exploitation indique la place libre et la taille des données.
+2. Libère de la place hors de JobPilot, ou déplace les anciennes sauvegardes sur un autre disque.
+3. Atelier → Confidentialité : purge prévisualisée de l'audit et des anciens messages.
+4. Ne baisse la réserve (Atelier → Budgets et ressources) qu'en dernier recours : une écriture coupée faute de place est annulée, pas réparée.
+
 ## La file des agents est bloquée
 
 1. Écran File des agents : lis l'état, la cause et le nombre de tâches.
 2. Si elle est suspendue, cherche qui l'a suspendue dans Activité, puis reprends-la.
-3. Si les tâches sont reportées, la mémoire ou le processeur est saturé : ferme des applications ou choisis un préréglage plus léger.
-4. Annule les tâches en attente devenues inutiles.
+3. Si les tâches sont reportées, la mémoire, le processeur ou le disque est saturé : la cause est écrite. Ferme des applications ou choisis un préréglage plus léger.
+4. Si une tâche dépasse la durée d'alerte, arrête JobPilot proprement puis relance-le : elle sera marquée interrompue.
+5. Annule les tâches en attente devenues inutiles.
 
 ## Un envoi est incertain
 

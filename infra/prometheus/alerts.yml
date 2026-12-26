@@ -1,3 +1,5 @@
+# Chaque règle porte le code d'incident ouvert dans JobPilot (`incident`) quand l'application peut encore le recevoir.
+# Les seuils sont vérifiés à la limite par alerts.test.yml : promtool test rules infra/prometheus/alerts.test.yml
 groups:
   - name: jobpilot
     rules:
@@ -7,15 +9,59 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: "JobPilot ne répond plus aux collectes"
+          action: "docs/RUNBOOKS.md, « JobPilot ne répond plus »"
+      - alert: JobPilotHeartbeatLost
+        expr: jobpilot_heartbeat_age_seconds > 120
+        for: 1m
+        labels: {severity: critical, incident: agent_issue}
+        annotations:
+          summary: "Le service répond mais n'avance plus"
+          action: "docs/RUNBOOKS.md, « JobPilot ne répond plus »"
+      - alert: JobPilotRestartLoop
+        expr: jobpilot_restart_loop == 1 or jobpilot_unclean_stops_24h >= 5
+        labels: {severity: critical, incident: restart_loop}
+        annotations:
+          summary: "Arrêts brutaux répétés"
+          action: "docs/RUNBOOKS.md, « JobPilot redémarre en boucle »"
       - alert: JobPilotRedisUnavailable
         expr: jobpilot_redis_enabled == 1 and jobpilot_redis_reachable == 0
         for: 2m
-        labels: {severity: warning}
+        labels: {severity: warning, incident: redis_unreachable}
         annotations:
-          summary: "Redis indisponible : télémétrie dégradée"
+          summary: "Redis indisponible : télémétrie dégradée, aucune donnée perdue"
       - alert: JobPilotQueueBacklog
-        expr: jobpilot_queue_tasks{state="queued"} > 20
+        expr: jobpilot_queue_tasks{state="queued"} > 20 and on() jobpilot_queue_paused == 0
         for: 10m
-        labels: {severity: warning}
+        labels: {severity: warning, incident: queue_backlog}
         annotations:
           summary: "File de tâches chargée"
+      - alert: JobPilotTaskStuck
+        expr: jobpilot_task_running_seconds > 900
+        labels: {severity: warning, incident: agent_issue}
+        annotations:
+          summary: "Une tâche dure depuis plus de quinze minutes"
+          action: "docs/RUNBOOKS.md, « La file des agents est bloquée »"
+      - alert: JobPilotDiskLow
+        expr: jobpilot_disk_free_bytes < jobpilot_disk_reserve_bytes
+        for: 1m
+        labels: {severity: critical, incident: disk_low}
+        annotations:
+          summary: "Espace disque sous la réserve choisie : les agents attendent"
+      - alert: JobPilotBackupLate
+        expr: jobpilot_backup_age_seconds > 7 * 86400
+        for: 1h
+        labels: {severity: warning, incident: backup_late}
+        annotations:
+          summary: "Dernière sauvegarde de plus de sept jours"
+      - alert: JobPilotOutboxStuck
+        expr: jobpilot_outbox_oldest_seconds > 300
+        for: 1m
+        labels: {severity: warning, incident: connector_issue}
+        annotations:
+          summary: "Des événements attendent depuis plus de cinq minutes"
+      - alert: JobPilotSlow
+        expr: jobpilot_event_loop_lag_seconds > 1 or rate(jobpilot_http_responses_total{class="5xx"}[5m]) > 0.05
+        for: 5m
+        labels: {severity: warning, incident: service_slow}
+        annotations:
+          summary: "Réponses lentes ou erreurs internes répétées"

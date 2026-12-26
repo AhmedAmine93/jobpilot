@@ -17,6 +17,10 @@ if (
   (BIND === "0.0.0.0" && process.env.JOBPILOT_CONTAINER !== "1")
 )
   throw Error("Écoute locale ou conteneur privé explicite requise.");
+// Requêtes de l'interface par minute. Au plus bas, l'interface reste utilisable ; les essais de charge montent plus haut.
+export const API_PER_MINUTE = Number(process.env.JOBPILOT_API_PER_MINUTE || 1200);
+if (!Number.isInteger(API_PER_MINUTE) || API_PER_MINUTE < 60 || API_PER_MINUTE > 600000)
+  throw Error("JOBPILOT_API_PER_MINUTE : entier de 60 à 600000 attendu.");
 export const demoHandle = { db: null };
 if (DEMO) {
   // Never inherit a mobile listener or push configuration from the normal instance.

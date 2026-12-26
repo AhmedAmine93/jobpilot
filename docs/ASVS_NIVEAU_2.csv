@@ -33,10 +33,10 @@ V2.2.1,1,Conforme,"Types, longueurs et listes fermées côté serveur",server/ht
 V2.2.2,1,Conforme,Toute validation est refaite par le serveur,server/modules/applications/service.mjs
 V2.2.3,2,Conforme,"Dossier refusé si CV, offre ou profil ne correspondent plus",lib/quality-gate.mjs
 V2.3.1,1,Conforme,"États et empreinte imposent l'ordre préparer, valider, envoyer",lib/applications.mjs lib/quality-gate.mjs
-V2.3.2,2,Partiel,"Un accord par envoi, cinq brouillons spontanés par jour ; pas de plafond général d'envois par jour",lib/quality-gate.mjs lib/workspace-tools.mjs
+V2.3.2,2,Conforme,"Un accord par envoi et un plafond d'envois par jour, tous canaux",lib/limits.mjs lib/quality-gate.mjs tests/recette-quotas.test.mjs
 V2.3.3,2,Conforme,Transactions SQLite autour de chaque opération composée,server/storage/sealed-database.mjs lib/applications.mjs
 V2.3.4,2,Conforme,"Clé unique par envoi, réservation avant exécution",lib/quality-gate.mjs
-V2.4.1,2,Partiel,Limite par adresse sur le canal mobile ; pas encore sur l'API locale (JP-136),lib/mobile-server.mjs
+V2.4.1,2,Conforme,Cadence limitée sur l'API locale et sur le canal mobile,lib/limits.mjs lib/mobile-server.mjs tests/recette-quotas.test.mjs
 V3.2.1,1,Conforme,"nosniff, CSP fermée et Sec-Fetch-Site sur les réponses API",server/http/respond.mjs server/http/app.mjs
 V3.2.2,1,Partiel,Interpolation Angular ; l'ancienne interface utilise innerHTML avec esc(),public/core.mjs
 V3.3.1,1,Conforme,Cookie Secure avec préfixe __Host-,lib/mobile-server.mjs
@@ -220,7 +220,7 @@ V15.1.1,1,Conforme,Délais de correction écrits,SECURITY.md
 V15.1.2,2,Conforme,SBOM CycloneDX et verrous,scripts/inventory.mjs docs/DEPENDANCES.md
 V15.1.3,2,Conforme,Traitements coûteux et limites écrits,docs/MOTEUR_LOCAL.md docs/PROTECTION_DES_DONNEES.md
 V15.2.1,1,Conforme,Audit des dépendances dans la CI,scripts/inventory.mjs
-V15.2.2,2,Partiel,"File, délais et budgets ; plafond réseau, disque et API à venir (JP-136)",lib/resource-policy.mjs
+V15.2.2,2,Conforme,"Plafonds de mémoire, processeur, disque, réseau, tâches et appels de modèle",lib/limits.mjs lib/resource-policy.mjs tests/recette-quotas.test.mjs
 V15.2.3,2,Partiel,Paquet limité à l'exécution ; l'ancienne interface est encore livrée,scripts/package-dev.mjs
 V15.3.1,1,Partiel,Le démarrage renvoie les offres entières à l'interface locale,server/modules/system/routes.mjs
 V15.3.2,2,Conforme,redirect: error sur chaque appel sortant,lib/sources.mjs lib/mail-accounts.mjs

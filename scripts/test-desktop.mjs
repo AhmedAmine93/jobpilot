@@ -3,7 +3,6 @@
 // Prérequis : npm run desktop:build puis npm run setup:browser
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -661,7 +660,7 @@ try {
       page.waitForEvent("download"),
       box.getByRole("link", { name: "Télécharger l’autorité" }).click(),
     ]);
-    const text = await readFile(await file.path(), "utf8");
+    const text = fs.readFileSync(await file.path(), "utf8");
     assert.match(text, /BEGIN CERTIFICATE/);
     assert.doesNotMatch(text, /PRIVATE/);
   });
@@ -718,11 +717,33 @@ try {
     await toast("Fonction externe désactivée en démonstration");
     errors.length = 0; // Le navigateur signale lui-même la réponse 403 attendue.
   });
+  await step("limites du jour : baisser les envois autorisés, puis les relire", async () => {
+    await open("workshop");
+    const box = panel("Budgets et ressources des agents");
+    await box.getByLabel(/^Envois par jour/).fill("7");
+    await box.getByRole("button", { name: "Enregistrer les limites" }).click();
+    await open("ops");
+    await panel("Limites du jour").getByText("envois : 0 / 7").waitFor();
+  });
+  await step("battement : changer la cadence, puis arrêter JobPilot depuis l'écran", async () => {
+    await open("ops");
+    const box = panel("Battement et arrêts");
+    await box.getByLabel(/^Battement/).fill("30");
+    await button("Enregistrer ces réglages").click();
+    await toast("Réglages du service enregistrés.");
+    await box.getByText("En cours", { exact: true }).waitFor();
+    const exited = new Promise((resolve) => server.once("exit", resolve));
+    await button("Arrêter JobPilot").click();
+    await toast("JobPilot s’arrête.");
+    assert.equal(await exited, 0);
+  });
 } finally {
   await browser?.close();
-  const stopped = new Promise((resolve) => server.once("exit", resolve));
-  server.kill();
-  await stopped;
+  if (server.exitCode === null) {
+    const stopped = new Promise((resolve) => server.once("exit", resolve));
+    server.kill();
+    await stopped;
+  }
 }
 console.log(failed ? failed + " parcours en échec." : "Tous les parcours réussissent.");
 process.exitCode = failed ? 1 : 0;

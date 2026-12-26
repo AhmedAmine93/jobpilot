@@ -1,3 +1,4 @@
+import { serviceSettings } from "../../../lib/service-health.mjs";
 import { fail } from "../../http/respond.mjs";
 import { DEFAULT_NOTIFICATIONS } from "../../../lib/notifications.mjs";
 import { TRACKED } from "../../storage/setting-history.mjs";
@@ -9,6 +10,7 @@ export function configurationCenter(deps) {
 
   // Revenir en arrière repasse par la validation normale de chaque réglage : rien n'est réécrit de force.
   const RESTORE = {
+    serviceSettings: (v) => deps.health.configure({ ...serviceSettings(v), confirm: true }),
     resourcePolicy: (v, b) =>
       resources.configure({ ...(v || defaultPolicy()), confirm: true, cloudConsent: b.paidConsent === true }),
     agentSettings: (v, b) => {
@@ -32,6 +34,11 @@ export function configurationCenter(deps) {
     cloudCalls: 3,
     cloudEstimatedTokens: 12000,
     localCalls: 10,
+    minFreeDiskMiB: 512,
+    maxDataMiB: 4096,
+    sendsPerDay: 20,
+    tasksPerDay: 300,
+    externalPerDay: 5000,
   });
   const defaultAgents = () => ({
     auto: false,
@@ -75,6 +82,11 @@ export function configurationCenter(deps) {
           ["Appels locaux par jour", policy.localCalls],
           ["Mémoire gardée libre", policy.minAvailableMiB + " Mio"],
           ["Charge maximale par cœur", policy.maxLoadPerCore],
+          ["Disque gardé libre", policy.minFreeDiskMiB + " Mio"],
+          ["Données au plus", policy.maxDataMiB + " Mio"],
+          ["Envois par jour", policy.sendsPerDay],
+          ["Tâches d'agents par jour", policy.tasksPerDay],
+          ["Appels externes par jour et par service", policy.externalPerDay],
         ],
       },
       {

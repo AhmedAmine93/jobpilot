@@ -139,6 +139,10 @@ export class WorkshopFollowup {
     <section jpPanel="Budgets et ressources des agents">
       <div jpNotice>{{ r['note'] }}</div>
       <p>RAM libre : {{ r['pressure'].freeMiB }} Mio · charge CPU/cœur : {{ r['pressure'].loadPerCore }}</p>
+      <p>
+        Disque libre : {{ r['pressure'].disk?.freeMiB ?? 'non mesuré' }} Mio · données :
+        {{ r['pressure'].disk?.dataMiB ?? 'non mesuré' }} Mio
+      </p>
       <p>{{ r['pressure'].reasons.join(' · ') || 'Pas de pression détectée.' }}</p>
       <div class="split">
         <label class="field"
@@ -153,6 +157,21 @@ export class WorkshopFollowup {
         /></label>
         <label class="field"
           >Réserve estimée quotidienne de jetons OpenAI<input type="number" [(ngModel)]="form().cloudEstimatedTokens"
+        /></label>
+        <label class="field"
+          >Disque libre minimal (Mio)<input type="number" [(ngModel)]="form().minFreeDiskMiB"
+        /></label>
+        <label class="field"
+          >Taille maximale des données (Mio)<input type="number" [(ngModel)]="form().maxDataMiB"
+        /></label>
+        <label class="field"
+          >Envois par jour, tous canaux (0 = bloqué)<input type="number" [(ngModel)]="form().sendsPerDay"
+        /></label>
+        <label class="field"
+          >Tâches d’agents par jour et par profil<input type="number" [(ngModel)]="form().tasksPerDay"
+        /></label>
+        <label class="field"
+          >Appels externes par jour et par service (0 = bloqué)<input type="number" [(ngModel)]="form().externalPerDay"
         /></label>
       </div>
       <label class="check"
@@ -184,6 +203,11 @@ export class WorkshopBudget {
       localCalls: s.localCalls as number,
       cloudCalls: s.cloudCalls as number,
       cloudEstimatedTokens: s.cloudEstimatedTokens as number,
+      minFreeDiskMiB: s.minFreeDiskMiB as number,
+      maxDataMiB: s.maxDataMiB as number,
+      sendsPerDay: s.sendsPerDay as number,
+      tasksPerDay: s.tasksPerDay as number,
+      externalPerDay: s.externalPerDay as number,
     };
   });
   protected readonly save = async (): Promise<void> => {

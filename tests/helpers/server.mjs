@@ -94,5 +94,24 @@ export async function startServer(env = {}) {
     }
     if (!env.JOBPILOT_DATA) fs.rmSync(dir, { recursive: true, force: true });
   }
-  return { call, port, origin, csrf, profile: boot.data.profile, dir, snapshot, stop, output: () => output };
+  const exited = () => once(child, "exit").then(([code]) => code);
+  /** Coupure brutale, comme une panne de courant du processus. */
+  const kill = () => {
+    const gone = exited();
+    child.kill("SIGKILL");
+    return gone;
+  };
+  return {
+    call,
+    port,
+    origin,
+    csrf,
+    profile: boot.data.profile,
+    dir,
+    snapshot,
+    stop,
+    kill,
+    exited,
+    output: () => output,
+  };
 }

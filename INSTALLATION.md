@@ -318,7 +318,7 @@ Une installation neuve peut être chiffrée dès le premier fichier : `JOBPILOT_
 **Isolation des documents.** Linux : installer `bubblewrap`. Ubuntu 24.04 et suivants bloquent les espaces de noms sans profil AppArmor : dans ce cas l'écran Sécurité affiche « Permissions Node seulement » et l'administrateur doit autoriser `bwrap` par un profil AppArmor. macOS : rien à installer. Windows : pas d'isolation système des outils externes ; choisir le mode strict pour les refuser. Coffre de clés sous Linux : `libsecret-tools` et une session avec trousseau.
 - `npm run prepare:update -- /chemin/prive/jobpilot.jpbak` : sauvegarde préalable avant installation manuelle d'une autre version.
 
-Le verrou .jobpilot.lock interdit deux processus sur le même runtime. Après arrêt brutal, vérifier impérativement qu'aucun processus n'est actif avant de retirer manuellement un verrou résiduel. Le démarrage automatique Windows/Linux est facultatif : scripts/background.ps1 ou scripts/background-linux.sh (install/start/stop/status/remove). Le coffre protégé nécessite le mot de passe dans la session de démarrage ; ne pas le stocker dans un service.
+Le verrou .jobpilot.lock interdit deux processus sur le même runtime. Après une coupure, il est repris tout seul si son processus a disparu. S'il vient d'une autre machine ou d'une ancienne version, JobPilot attend vingt minutes sans signe de vie avant de le reprendre. Le démarrage automatique Windows/Linux est facultatif : scripts/background.ps1 ou scripts/background-linux.sh (install/start/stop/status/remove). Le coffre protégé nécessite le mot de passe dans la session de démarrage ; ne pas le stocker dans un service.
 
 Le workflow de qualité est manuel uniquement et n'a pas été lancé dans ce lot.
 

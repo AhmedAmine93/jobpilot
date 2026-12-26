@@ -31,7 +31,6 @@ export function createMailRoutes(deps) {
     clearOutlookMails,
     clearProviderMails,
     db,
-    emergency,
     event,
     exchange,
     get,
@@ -52,6 +51,7 @@ export function createMailRoutes(deps) {
     requiredJob,
     scopes,
     secrets,
+    sendGuard,
     set,
     storeSecret,
     syncImap,
@@ -69,7 +69,7 @@ export function createMailRoutes(deps) {
         profileId: profiles.active().id,
         body,
         response,
-        beforeSend: () => emergency?.assertReleased(),
+        beforeSend: () => sendGuard(profiles.active().id),
         rememberReturn,
         returnLocation,
       })
@@ -97,7 +97,7 @@ export function createMailRoutes(deps) {
       if (req.method === "POST" && op === "approval") return response(res, 201, replies.approval(id, await body(req)));
       if (req.method === "POST" && op === "send") {
         const b = await body(req);
-        emergency?.assertReleased();
+        sendGuard(profiles.active().id);
         return response(res, 200, await replies.execute(id, b));
       }
     }

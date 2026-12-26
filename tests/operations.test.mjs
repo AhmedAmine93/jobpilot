@@ -105,7 +105,7 @@ test("réponses : source modifiée, copie Gmail, envoi incertain et redémarrage
 test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons privés",{timeout:30000},async()=>{
  const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path"),{spawn}=await import("node:child_process"),{once}=await import("node:events");
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-operations-")),port=4389,origin="http://localhost:"+port;
- let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");if(process.platform==="win32")fs.rmSync(path.join(dir,".jobpilot.lock"),{force:true});}};
+ let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const req=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);};
  try{

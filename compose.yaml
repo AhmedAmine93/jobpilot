@@ -4,7 +4,9 @@ services:
     init: true
     # Rétention des journaux : 5 fichiers de 10 Mo.
     logging: {driver: json-file, options: {max-size: "10m", max-file: "5"}}
-    restart: unless-stopped
+    # Arrêt demandé dans l'application : il reste arrêté. Panne : cinq relances au plus.
+    restart: on-failure:5
+    stop_grace_period: 125s
     ports:
       - "127.0.0.1:4375:4375"
     environment:
@@ -15,10 +17,12 @@ services:
       JOBPILOT_METRICS_BIND: 0.0.0.0
       JOBPILOT_REDIS_URL: redis://redis:6379
       JOBPILOT_REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      JOBPILOT_ALERT_TOKEN_FILE: /run/secrets/alert_token
     volumes:
       - jobpilot_data:/data
     secrets:
       - redis_password
+      - alert_token
     networks: [backend, egress]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -45,6 +49,19 @@ services:
     restart: unless-stopped
     mem_limit: 256m
     security_opt: ["no-new-privileges:true"]
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml","--storage.path=/alertmanager","--data.retention=120h","--cluster.listen-address="]
+    volumes:
+      - ./infra/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    secrets: [alert_token]
+    networks: [backend]
+    restart: unless-stopped
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
   grafana:
     image: grafana/grafana:12.0.0
     ports: ["127.0.0.1:3000:3000"]
@@ -66,10 +83,13 @@ secrets:
     file: ./infra/secrets/redis_password
   grafana_password:
     file: ./infra/secrets/grafana_password
+  alert_token:
+    file: ./infra/secrets/alert_token
 networks:
   backend: {internal: true}
   egress: {}
 volumes:
   jobpilot_data: {}
   prometheus_data: {}
+  alertmanager_data: {}
   grafana_data: {}

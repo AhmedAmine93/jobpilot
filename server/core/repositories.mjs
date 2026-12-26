@@ -12,6 +12,7 @@ import { mailAccountRepository } from "../../lib/mail-accounts.mjs";
 import { notificationRepository } from "../../lib/notifications.mjs";
 import { profileRepository } from "../../lib/profiles.mjs";
 import { randomBytes } from "node:crypto";
+import { diskMeter } from "../../lib/limits.mjs";
 import { resourceRepository } from "../../lib/resource-policy.mjs";
 import { watchRepository } from "../../lib/watch-presets.mjs";
 
@@ -51,7 +52,8 @@ export function createRepositories(deps) {
   }, 60000);
   accountTimer.unref();
   const pdfBusy = new Set();
-  const resources = resourceRepository(db, { get, set });
+  const disk = diskMeter(DATA);
+  const resources = resourceRepository(db, { get, set, disk });
   const components = componentRegistry({ get, set, models: () => inference.models() });
   const totalGiB = Math.min(os.totalmem(), process.constrainedMemory() || Infinity) / 1073741824;
   function inferencePlan({ model = null, context } = {}) {

@@ -135,14 +135,26 @@ export async function currentContracts() {
     await server.stop();
   }
 }
+const saved = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+/** Écrit à côté puis remplace : un arrêt au milieu laisse l'ancien contrat entier. */
+const replace = (file, text) => {
+  fs.writeFileSync(file + ".nouveau", text);
+  fs.renameSync(file + ".nouveau", file);
+};
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   const now = await currentContracts();
   fs.mkdirSync(folder, { recursive: true });
   for (const name of CONTRACTS) {
     const text = JSON.stringify(now[name], null, 1) + "\n",
       file = path.join(folder, name + ".json"),
-      same = fs.existsSync(file) && fs.readFileSync(file, "utf8") === text;
-    if (process.argv.includes("--write")) fs.writeFileSync(file, text);
+      same = saved(file) === text;
+    if (process.argv.includes("--write")) replace(file, text);
     else if (!same) process.exitCode = 1;
     console.log(name + " : " + (same ? "inchangé" : process.argv.includes("--write") ? "enregistré" : "différent"));
   }

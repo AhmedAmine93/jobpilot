@@ -2,10 +2,11 @@
 // Usage : node scripts/recette-ci.mjs [commit]   (lecture seule, avec `gh` connecté)
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { parseCsv } from "../docs/coop/check-assignments.mjs";
 
 const REPO = "repos/AhmedAmine93/jobpilot/";
-const FILE = new URL("../docs/RECETTES.csv", import.meta.url);
+const FILE = path.join(import.meta.dirname, "../docs/RECETTES.csv");
 const COLUMNS = ["date", "version", "commit", "controle", "systeme", "commande", "resultat", "preuve"];
 // Ce que lance chaque job. Un job absent d'ici fait échouer tests/recette-livraison.test.mjs.
 export const COMMANDS = {
@@ -62,9 +63,10 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename
   const { check_runs: checks } = JSON.parse(run("gh", "api", REPO + "commits/" + commit + "/check-runs?per_page=100"));
   const rows = rowsOf(checks, { commit, version });
   if (!rows.length) throw Error("Aucun contrôle terminé pour " + commit);
-  const others = fs.existsSync(FILE) ? parseCsv(fs.readFileSync(FILE, "utf8")).filter((r) => r.commit !== commit) : [];
+  const others = parseCsv(fs.readFileSync(FILE, "utf8")).filter((r) => r.commit !== commit);
   const all = [...others.map((r) => COLUMNS.map((c) => r[c])), ...rows];
-  fs.writeFileSync(FILE, [COLUMNS, ...all].map(line).join("\n") + "\n");
+  fs.writeFileSync(FILE + ".nouveau", [COLUMNS, ...all].map(line).join("\n") + "\n");
+  fs.renameSync(FILE + ".nouveau", FILE);
   for (const r of rows) console.log(r[6].padEnd(12) + r[3] + " · " + r[4]);
   const waiting = checks.filter((c) => c.status !== "completed").map((c) => c.name);
   if (waiting.length) console.log("Encore en attente, non reportés : " + waiting.join(", "));

@@ -1,10 +1,13 @@
+import { commandCenter } from "../../../lib/command-center.mjs";
+import { emergencyStop } from "../../../lib/emergency-stop.mjs";
 import { incidentRepository } from "../../../lib/incidents.mjs";
 import { assessOffer } from "../../../lib/offer-risk.mjs";
 import { qualityRepository } from "../../../lib/quality-review.mjs";
 
 // Contrôle Qualité, anti-arnaque et incidents : une seule garde pour tous les actes externes de candidature.
 export function createAssuranceService(deps) {
-  const { activity, allJobs, applications, calendar, db, jobById, profiles, room, transaction } = deps;
+  const { activity, allJobs, applications, calendar, db, get, jobById, profiles, queue, resources, room, set } = deps;
+  const { transaction } = deps;
   const transmitted = () => [
     ...applications.list().map((d) => ({ jobId: d.jobId, title: d.title, company: d.company, state: d.state })),
     ...allJobs()
@@ -43,17 +46,21 @@ export function createAssuranceService(deps) {
       }),
     activity,
   });
+  const emergency = emergencyStop(db, { queue, activity, get, set });
+  const command = commandCenter(db, { room, queue, resources, emergency, incidents });
   const externalGuard = (context) => {
+    emergency.assertReleased();
     incidents.assertClear(context.dossier.profileId, context.dossier.jobId);
     quality.assertClear(context);
   };
   // Envois sans dossier (Outlook direct, prise de contact) : incident ouvert ou annonce très risquée.
   const outreachGuard = (profileId, job = null) => {
+    emergency.assertReleased();
     incidents.assertClear(profileId, job?.id || "");
     if (job && assessOffer(job).level === "high")
       throw Object.assign(Error("Annonce signalée par l’anti-arnaque : passe par un dossier et lève l’anomalie."), {
         status: 409,
       });
   };
-  return { quality, incidents, externalGuard, outreachGuard };
+  return { quality, incidents, emergency, command, externalGuard, outreachGuard };
 }

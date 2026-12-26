@@ -281,6 +281,9 @@ export function createWorkshopRoutes(deps) {
         fail("Attends la fin des opérations.", 409);
       return response(res, 200, privacy.deleteProfile(await body(req)));
     }
+    if (p === "/api/privacy/purge" && req.method === "GET") return response(res, 200, privacy.purgePreview());
+    if (p === "/api/privacy/purge" && req.method === "DELETE")
+      return response(res, 200, privacy.purge(await body(req)));
     if (p === "/api/privacy/mail" && req.method === "GET") {
       const { ids, ...result } = privacy.oldMailPreview(u.searchParams.get("provider"));
       return response(res, 200, result);

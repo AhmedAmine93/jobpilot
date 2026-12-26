@@ -28,7 +28,7 @@ export const VIEW_FEATURES={
  notifications:["ops"],calendar:["ops"],replies:["ops"],queue:["ops"],
  agents:["career","foundation"],certifications:["career"],
  accounts:["accounts"],interviews:["interviews"],mobile:["mobile"],negotiation:["negotiation"],pilotage:["pilotage"],
- report:["assurance"],incidents:["assurance"],assist:["assurance"],messenger:["team"],contacts:["team"],security:["team"],plugins:["team"],workflow:["team"],
+ report:["assurance"],incidents:["assurance"],assist:["assurance"],command:["assurance"],prepare:["assurance"],messenger:["team"],contacts:["team"],security:["team"],plugins:["team"],workflow:["team"],
  room:["room"],watcher:["watcher"],ops:["watcher"],workers:["workers"],workshop:["workshop"],mail:[],
 };
 

@@ -1,5 +1,7 @@
 // Aide contextuelle, affichée sur tous les écrans.
 const guides={
+ command:"Vois ce que chaque agent a vraiment fait et arrête tout si besoin. Un tiret signifie : pas de mesure.",
+ prepare:"Choisis une offre. La fiche cite ton CV et liste ce qui manque ; elle n’invente aucune compétence.",
  incidents:"Signale une candidature inadaptée ou suspecte. Les envois concernés restent suspendus jusqu’à la simulation et ta clôture.",
  assist:"Pose une question sur JobPilot, lis les contrôles et suis les procédures. Aucune commande n’est lancée pour toi.",
  report:"Pose une question puis précise-la : « Et hier ? », « Lesquelles ? », « Pourquoi Novalys ? ». Chaque chiffre montre ses sources.",

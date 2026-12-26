@@ -1,13 +1,32 @@
-import { CATEGORIES } from "../../../public/core.mjs";
+import { CATEGORIES, normalize } from "../../../public/core.mjs";
 import { agentContext } from "../../../lib/agent-contracts.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { costEvidence, durationEvidence } from "../../../lib/learning.mjs";
+import { interviewPack } from "../../../lib/interview-pack.mjs";
 import { scoreCertifications } from "../../../lib/certifications.mjs";
 
 // Certifications, négociation, entretiens et formation.
 export function createCareerRoutes(deps) {
-  const { agents, allJobs, certifications, interviews, learning, negotiation, profiles } = deps;
+  const { agents, allJobs, applications, calendar, certifications, db, interviews, learning, negotiation, profiles } =
+    deps;
+  const { requiredJob } = deps;
+  // Dossier de préparation : CV réellement transmis et rendez-vous dont le libellé cite l'entreprise ou le poste.
+  const pack = (jobId, language) => {
+    const profile = profiles.active();
+    const job = requiredJob(jobId);
+    const dossier = applications.list(profile.id).find((d) => d.jobId === job.id) || null;
+    const version = dossier?.approvedVersionId
+      ? db.prepare("SELECT id,text FROM versions WHERE id=?").get(dossier.approvedVersionId)
+      : null;
+    const names = [job.company, job.title].map(normalize).filter(Boolean);
+    const appointments = calendar
+      .status()
+      .blocks.filter((b) => b.kind === "interview" && names.some((n) => normalize(b.label).includes(n)));
+    return interviewPack({ job, profile, dossier, version, appointments, language });
+  };
   return async function careerRoutes({ p, req, res, u }) {
+    if (p === "/api/interviews/pack" && req.method === "GET")
+      return response(res, 200, pack(u.searchParams.get("jobId"), u.searchParams.get("language") || "fr"));
     if (p === "/api/certifications" && req.method === "GET") {
       const family = u.searchParams.get("family") || "",
         q = profiles.requireProfile(u.searchParams.get("profileId"));

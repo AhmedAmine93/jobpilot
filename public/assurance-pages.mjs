@@ -176,6 +176,14 @@ function report(root, { api, state }) {
 }
 
 // --- Incidents ---
+const ROLE = {
+  reporting: "Reporting",
+  analyst: "Analyste",
+  application: "Candidatures",
+  quality: "Qualité",
+  predictive: "Prédiction",
+  candidate: "Toi",
+};
 const ACTION_STATES = { proposed: "À décider", approved: "Approuvée", done: "Terminée", rejected: "Refusée" };
 function incidents(root, { api, state }) {
   const view = page(
@@ -329,7 +337,7 @@ function incidents(root, { api, state }) {
             link("Parler dans la Salle des agents", "room"),
           ]
         : []),
-      ...Object.entries(facts?.statements || {}).map(([name, text]) => row(name, text)),
+      ...Object.entries(facts?.statements || {}).map(([name, text]) => row(ROLE[name] || name, text)),
       ...notes.map((n) => el("div", "bubble" + (n.author === "candidate" ? " mine" : ""), n.payload.text)),
       ...(open
         ? [
@@ -372,7 +380,11 @@ function incidents(root, { api, state }) {
               .map(([k, v]) => k + " → " + v)
               .join(", ")
           : "";
-        return row(a.title, a.owner + " · avant le " + a.due + " · réussite : " + a.criterion + change, buttons);
+        return row(
+          a.title,
+          (ROLE[a.owner] || a.owner) + " · avant le " + a.due + " · réussite : " + a.criterion + change,
+          buttons,
+        );
       }),
       ...(open
         ? [
@@ -596,5 +608,193 @@ function assist(root, { api }) {
   });
 }
 
-const screens = { report, incidents, assist };
+// --- Commandement ---
+const AGENT = {
+  working: ["En travail", "green"],
+  queued: ["En attente", "amber"],
+  paused: ["En pause", "amber"],
+  idle: ["Au repos", ""],
+};
+const seconds = (ms) => (ms === null ? "—" : ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s");
+function command(root, { api }) {
+  const view = page(
+    root,
+    "Commandement",
+    "L’état réel de chaque agent, avec sa dernière preuve. Tout peut être arrêté d’ici.",
+  );
+  async function refresh() {
+    const d = await api("/api/command");
+    if (!root.isConnected) return;
+    const stop = panel(
+      "Arrêt d’urgence",
+      el(
+        "p",
+        d.emergency.active ? "notice warn" : "small",
+        d.emergency.active
+          ? "Actif depuis le " + when(d.emergency.at) + " : aucun envoi n’est possible."
+          : "Bloque tous les envois, suspend la file et annule ce qui n’est pas encore parti. Un message déjà envoyé ne peut pas être rappelé.",
+      ),
+      d.emergency.active
+        ? action(view, "Lever l’arrêt", async () => {
+            if (!confirm("Autoriser de nouveau les envois ? Chaque dossier devra être autorisé à nouveau.")) return;
+            const r = await api("/api/emergency/release", "POST", { confirm: true });
+            await refresh();
+            view.feedback.textContent = r.notice;
+          })
+        : action(
+            view,
+            "Tout arrêter",
+            async () => {
+              if (!confirm("Bloquer tous les envois maintenant ?")) return;
+              const r = await api("/api/emergency/engage", "POST", { confirm: true });
+              await refresh();
+              view.feedback.textContent =
+                r.canceledTasks +
+                " tâche(s) annulée(s), " +
+                r.expiredAuthorizations +
+                " autorisation(s) retirée(s). " +
+                r.notice;
+            },
+            "danger",
+          ),
+    );
+    const queue = panel(
+      "File et ressources",
+      row(
+        "File",
+        d.queue.pending + " tâche(s) en cours ou en attente",
+        pill(d.queue.paused ? "Suspendue" : "Active", d.queue.paused ? "amber" : "green"),
+      ),
+      row("Incidents ouverts", "Suspendent les envois concernés", el("strong", "score", String(d.openIncidents))),
+      row(
+        "Machine",
+        d.pressure.freeMiB + " Mio libres · charge " + d.pressure.loadPerCore + " par cœur",
+        pill(d.pressure.blocked ? "Saturée" : "Disponible", d.pressure.blocked ? "rose" : "green"),
+      ),
+      ...d.ai.map((x) =>
+        row(
+          x.provider + (x.paid ? " (payant)" : " (local)"),
+          x.calls + " appel(s) aujourd’hui · jetons déclarés : " + (x.declaredTokens ?? "non communiqué"),
+        ),
+      ),
+      action(view, d.queue.paused ? "Reprendre la file" : "Suspendre la file", async () => {
+        if (!confirm("Modifier l’exécution des nouvelles tâches ?")) return;
+        await api("/api/queue/config", "PATCH", { paused: !d.queue.paused });
+        await refresh();
+      }),
+      action(view, "Actualiser", refresh),
+      el("p", "hint", d.notice),
+    );
+    const agents = panel(
+      "Agents",
+      ...d.agents.map((a) => {
+        const [label, tone] = AGENT[a.state];
+        const end = el("div", "actions");
+        end.append(pill(label, tone));
+        if (a.task && a.state !== "working")
+          end.append(
+            action(view, "Annuler", async () => {
+              if (!confirm("Annuler cette tâche en attente ?")) return;
+              await api("/api/queue/tasks/" + encodeURIComponent(a.task) + "/cancel", "POST", {});
+              await refresh();
+            }),
+          );
+        const proof = a.proof ? "dernière preuve il y a " + a.proof.ageMinutes + " min" : "aucune activité enregistrée";
+        return row(
+          a.label,
+          a.done24h +
+            " réussie(s), " +
+            a.failed24h +
+            " en échec sur 24 h · durée médiane " +
+            seconds(a.durationMs.p50) +
+            ", p95 " +
+            seconds(a.durationMs.p95) +
+            " · " +
+            proof,
+          end,
+        );
+      }),
+    );
+    const left = el("div", "stack");
+    left.append(stop, queue);
+    const grid = el("div", "split");
+    grid.append(left, agents);
+    view.content.replaceChildren(grid);
+  }
+  return load(root, view, refresh);
+}
+
+// --- Préparation d'un entretien réel ---
+function prepare(root, { api, state }) {
+  const view = page(
+    root,
+    "Préparer un entretien",
+    "Une fiche par offre : le CV envoyé, tes preuves, les écarts et les questions.",
+  );
+  const jobs = [...state.data.jobs].sort((a, b) => Number(b.status === "Entretien") - Number(a.status === "Entretien"));
+  const job = select(
+    jobs.slice(0, 500).map((j) => [j.id, (j.status === "Entretien" ? "★ " : "") + j.title + " — " + j.company]),
+    jobs[0]?.id,
+  );
+  const language = select(
+    [
+      ["fr", "Français"],
+      ["en", "Anglais"],
+    ],
+    "fr",
+  );
+  const sheet = el("div", "split");
+  const list = (title, items) => panel(title, ...(items.length ? items : [empty("Rien à signaler.")]));
+  async function show() {
+    const p = await api("/api/interviews/pack?" + query({ jobId: job.value, language: language.value }));
+    const line = (x) => el("p", "", "• " + x);
+    sheet.replaceChildren(
+      panel(
+        p.title,
+        ...p.warnings.map((w) => el("p", "notice warn", w)),
+        row(
+          p.cv.label,
+          p.cv.exact
+            ? "Version transmise, révision " + p.cv.revision
+            : "CV actuel du profil : aucune version transmise n’est connue",
+          pill(p.cv.exact ? "Exact" : "À vérifier", p.cv.exact ? "green" : "amber"),
+        ),
+        row(
+          "Rendez-vous",
+          p.interview
+            ? when(p.interview.start) + " · dans " + p.interview.daysLeft + " jour(s)"
+            : "Aucun créneau d’entretien citant cette entreprise dans l’agenda",
+        ),
+        ...(p.job.source ? [el("small", "", p.labels.source + " : " + p.job.source)] : []),
+      ),
+      list(
+        p.labels.strengths,
+        p.strengths.map((s) => row(s.skill, s.evidence, pill(s.importance))),
+      ),
+      list(
+        p.labels.gaps,
+        p.gaps.map((g) => row(g.skill, g.source, pill(g.importance, "amber"))),
+      ),
+      list(
+        p.labels.questions,
+        p.questions.map((q) => row(q.prompt, "Niveau " + q.level + " · " + q.why.join(" ; "))),
+      ),
+      list(p.labels.ask, p.ask.map(line)),
+      list(p.labels.unknown, p.unknown.map(line)),
+    );
+  }
+  const controls = el("div", "filter-row");
+  controls.append(
+    field("Offre", job),
+    field("Langue", language),
+    action(view, "Préparer la fiche", show, "primary"),
+    link("S’entraîner", "interviews"),
+  );
+  view.content.replaceChildren(
+    jobs.length ? panel("Choisir l’offre", controls) : empty("Ajoute d’abord une offre."),
+    sheet,
+  );
+}
+
+const screens = { report, incidents, assist, command, prepare };
 export const mountAssurance = (root, screen, context) => screens[screen](root, context);

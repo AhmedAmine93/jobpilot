@@ -30,6 +30,7 @@ export function createMailRoutes(deps) {
     clearOutlookMails,
     clearProviderMails,
     db,
+    emergency,
     event,
     exchange,
     get,
@@ -57,7 +58,20 @@ export function createMailRoutes(deps) {
     transaction,
   } = deps;
   return async function mailRoutes({ p, req, res, u }) {
-    if (await accountRoutes({ p, req, res, u, accounts, profileId: profiles.active().id, body, response })) return;
+    if (
+      await accountRoutes({
+        p,
+        req,
+        res,
+        u,
+        accounts,
+        profileId: profiles.active().id,
+        body,
+        response,
+        beforeSend: () => emergency?.assertReleased(),
+      })
+    )
+      return;
     // La boîte historique et ses brouillons appartiennent au seul profil principal.
     const principal = profiles.active().id === "principal";
     if (p === "/api/replies" && req.method === "GET")
@@ -78,7 +92,11 @@ export function createMailRoutes(deps) {
         return response(res, 200, replies.discard(id, b.confirm));
       }
       if (req.method === "POST" && op === "approval") return response(res, 201, replies.approval(id, await body(req)));
-      if (req.method === "POST" && op === "send") return response(res, 200, await replies.execute(id, await body(req)));
+      if (req.method === "POST" && op === "send") {
+        const b = await body(req);
+        emergency?.assertReleased();
+        return response(res, 200, await replies.execute(id, b));
+      }
     }
     if (p === "/api/gmail/config" && req.method === "POST") return response(res, 200, gmail.configure(await body(req)));
     if (p === "/api/gmail/connect" && req.method === "POST") return response(res, 200, gmail.connect());

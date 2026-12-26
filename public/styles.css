@@ -129,3 +129,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .flow-arrow{color:var(--accent);font-size:20px;font-weight:700}
 }
 @media screen and (max-width:850px){.chat-split{grid-template-columns:1fr}}
+@media screen{.split{align-items:start}.split>.stack{align-content:start}label input[type=checkbox]{width:auto;display:block;margin-top:6px}}

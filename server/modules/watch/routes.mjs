@@ -1,3 +1,4 @@
+import { agentMailView } from "../../../lib/mail-security.mjs";
 import { onlyKeys } from "../../http/validate.mjs";
 import { DEMO } from "../../config.mjs";
 import { alertDecision, alertQueue } from "../../../lib/pilotage.mjs";
@@ -44,6 +45,14 @@ export function createWatchRoutes(deps) {
         rows = alertQueue(mails, decisions);
       set("alertDecisions", alertDecision(rows, decisions, b));
       return response(res, 200, { ok: true });
+    }
+    if (p === "/api/watcher/replies" && req.method === "GET") {
+      const id = profiles.active().id;
+      const messages = accounts
+        .list(id)
+        .flatMap((a) => accounts.messages(id, a.id, null))
+        .map((m) => ({ ...agentMailView(m), address: m.address }));
+      return response(res, 200, { replies: watcher.replies(id, messages) });
     }
     if (p === "/api/watcher" && req.method === "GET") {
       const q = watcher.list(profiles.active().id);

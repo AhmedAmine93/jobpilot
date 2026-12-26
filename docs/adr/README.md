@@ -1,0 +1,10 @@
+# Décisions d'architecture
+
+Une fiche par décision durable : contexte, choix, conséquences. On n'efface pas une décision : on la remplace par une nouvelle.
+
+| N° | Décision | État |
+|---|---|---|
+| [0001](0001-monolithe-modulaire.md) | Monolithe modulaire plutôt que microservices | Acceptée |
+| [0002](0002-regles-avant-modele.md) | Règles déterministes avant tout modèle | Acceptée |
+| [0003](0003-garde-unique-des-envois.md) | Une seule garde avant chaque envoi | Acceptée |
+| [0004](0004-sqlite-puis-postgresql.md) | SQLite aujourd'hui, PostgreSQL ensuite | Acceptée, migration non faite |

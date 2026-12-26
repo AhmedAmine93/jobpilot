@@ -28,7 +28,7 @@ const VIEWS = [
   "dashboard", "jobs", "watch", "pipeline", "calendar", "tasks", "candidate", "cv", "mail", "replies",
   "activity", "notifications", "mobile", "queue", "watcher", "room", "agents", "negotiation", "interviews",
   "certifications", "ops", "settings", "pilotage", "workshop", "accounts", "workers",
-  "report", "messenger", "contacts", "security", "plugins", "workflow", "incidents", "assist",
+  "report", "messenger", "contacts", "security", "plugins", "workflow", "incidents", "assist", "command", "prepare",
 ];
 
 const server = await startDemo();

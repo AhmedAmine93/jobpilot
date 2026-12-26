@@ -1,6 +1,6 @@
 // Écrans repris de la maquette V5.1, alimentés uniquement par les API existantes.
 // Tout contenu venant du serveur entre dans le DOM sous forme de texte.
-import { el, empty, link, load, page, panel, pill, row, when } from "./dom-kit.mjs";
+import { action, el, empty, link, load, page, panel, pill, row, when } from "./dom-kit.mjs";
 
 const STATES = { working: "En travail", queued: "En attente", paused: "En pause", idle: "Au repos" };
 
@@ -92,10 +92,10 @@ const screens = {
     return conversation(root, view, api);
   },
 
-  contacts(root, { api }) {
+  contacts(root, { api, state }) {
     const view = page(root, "Carnet recruteurs", "Canaux professionnels enregistrés par le Guetteur pour ce profil.");
     return load(root, view, async () => {
-      const data = await api("/api/watcher");
+      const [data, { replies }] = await Promise.all([api("/api/watcher"), api("/api/watcher/replies")]);
       if (!root.isConnected) return;
       const rows = data.contacts.map((c) =>
         row(
@@ -110,6 +110,26 @@ const screens = {
           ...(rows.length ? rows : [empty("Aucun contact enregistré.")]),
           link("Ajouter ou contacter depuis le Guetteur", "watcher"),
         ),
+        panel(
+          "Réponses à mes prises de contact",
+          ...(replies.length
+            ? replies.map((r) => {
+                const end = el("div", "actions");
+                const labels = { replied: "Réponse", declined: "Refus", no_response: "Pas de réponse" };
+                if (r.outcome) end.append(pill(labels[r.outcome], r.outcome === "replied" ? "green" : ""));
+                if (r.suggestion && r.suggestion !== r.outcome)
+                  end.append(
+                    action(view, "Confirmer : " + labels[r.suggestion], async () => {
+                      if (!confirm("Enregistrer ce retour ? Tu pourras le corriger dans le Guetteur.")) return;
+                      const body = { profileId: state.data.profile.id, outcome: r.suggestion, confirm: true };
+                      await api("/api/watcher/outcome/" + encodeURIComponent(r.id), "POST", body);
+                      await screens.contacts(root, { api, state });
+                    }),
+                  );
+                return row(r.company + " · contacté le " + when(r.sentAt), r.reason, end);
+              })
+            : [empty("Aucune prise de contact enregistrée.")]),
+        ),
       );
     });
   },
@@ -121,10 +141,11 @@ const screens = {
       "État réel de l’installation locale et de tes consentements.",
     );
     return load(root, view, async () => {
-      const [workshop, diagnostics, mobile] = await Promise.all([
+      const [workshop, diagnostics, mobile, old] = await Promise.all([
         api("/api/workshop"),
         api("/api/diagnostics"),
         api("/api/mobile/status"),
+        api("/api/privacy/purge"),
       ]);
       if (!root.isConnected) return;
       const privacy = workshop.privacy;
@@ -155,6 +176,22 @@ const screens = {
           "Appareils associés",
           ...(devices.length ? devices : [empty("Aucun appareil associé.")]),
           link("Compagnon mobile", "mobile"),
+        ),
+        panel(
+          "Données anciennes",
+          el("p", "small", "Antérieures au " + when(old.cutoff) + "."),
+          ...Object.entries({
+            notifications: "Notifications lues",
+            tasks: "Tâches terminées",
+            roomMessages: "Messages de la Salle",
+            reporting: "Échanges avec Reporting",
+          }).map(([key, label]) => row(label, "Supprimables", el("strong", "score", String(old.counts[key])))),
+          el("p", "hint", old.kept),
+          action(view, "Supprimer ces données", async () => {
+            if (!confirm("Supprimer définitivement ces données anciennes ?")) return;
+            await api("/api/privacy/purge", "DELETE", { confirm: true, expected: old.counts });
+            await screens.security(root, { api });
+          }),
         ),
       );
       view.content.replaceChildren(grid);

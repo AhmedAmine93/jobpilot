@@ -133,14 +133,28 @@ test("JP-144/236 : alertes dédupliquées, pause seulement si le candidat l'a ch
   agent.close(same[0].id, { confirm: true });
   assert.equal(agent.scan().alerts.filter((a) => a.state === "open").length, 0);
 
+  for (let i = 0; i < 3; i++) {
+    activity.emit("mail.account.sync.failed", {
+      profileId: "p1",
+      actor: "mail",
+      entityKind: "mail",
+      entityId: "m" + i,
+    });
+    db.prepare("UPDATE career_activity SET occurred_at=? WHERE event_type='mail.account.sync.failed'").run(
+      clock().toISOString(),
+    );
+  }
+  const down = agent.scan().alerts.find((a) => a.state === "open");
+  assert.equal(down.code, "connector.down");
+  agent.close(down.id, { confirm: true });
   db.exec("DROP TRIGGER audit_log_no_update; UPDATE audit_log SET action='POST /api/autre' WHERE seq=2");
-  assert.equal(agent.scan().alerts[0].code, "audit.broken");
+  assert.equal(agent.scan().alerts.find((a) => a.state === "open").code, "audit.broken");
   assert.equal(paused, 0, "aucune pause sans politique activée");
   assert.throws(() => agent.configure({ pauseOnCritical: true }), { status: 400 });
-  agent.close(agent.status().alerts[0].id, { confirm: true });
+  agent.close(agent.status().alerts.find((a) => a.state === "open").id, { confirm: true });
   agent.configure({ pauseOnCritical: true, confirm: true });
   time += 11 * 60000;
-  assert.equal(agent.scan().alerts[0].contained, true);
+  assert.equal(agent.scan().alerts.find((a) => a.state === "open" && a.code === "audit.broken").contained, true);
   assert.equal(paused, 1);
 });
 

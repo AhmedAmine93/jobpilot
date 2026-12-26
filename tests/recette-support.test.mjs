@@ -83,6 +83,8 @@ test("JP-256 : réponses extraites de la documentation locale, secrets et hors s
   const found = docs.ask("Comment créer une sauvegarde chiffrée ?");
   assert.equal(found.accepted, true);
   assert.equal(found.version, "test");
+  const restore = docs.ask("Comment restaurer une sauvegarde ?").results[0];
+  assert.equal(restore.file, "docs/SAUVEGARDE_REPRISE.md", "le guide dédié arrive en premier");
   for (const r of found.results) {
     const text = fs.readFileSync(path.join(root, r.file), "utf8");
     assert.ok(text.replaceAll("\r\n", "\n").includes(r.excerpt.slice(0, 80)), "extrait exact");

@@ -19,6 +19,7 @@ documents/
 *.docx
 *.xlsx
 *.csv
+!docs/MATRICE_CONTROLES.csv
 *.zip
 *.log
 node_modules/

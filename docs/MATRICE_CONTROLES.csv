@@ -1,0 +1,35 @@
+controle,frontiere,menace,ticket,fichier_test,test
+Écoute locale uniquement par défaut,PC,Accès depuis le réseau local,JP-154,tests/recette-jp154-reseau.test.mjs,par défaut le serveur n'est joignable que par la boucle locale
+"Hôte, origine, CSRF et méthode vérifiés",Navigateur,Requête intersite,JP-128,tests/http-hardening.test.mjs,"JP-128 : hôte, origine, CSRF"
+Entrées invalides refusées sans erreur interne,Navigateur,Injection et déni de service,JP-167,tests/recette-jp154-jp167.test.mjs,JP-167 : JSON invalide
+Affichage échappé des textes enregistrés,Navigateur,Script stocké (XSS),JP-167,tests/recette-jp154-jp167.test.mjs,JP-167 : un texte hostile enregistré
+Permission exigée par chaque route mobile,Téléphone,Élévation de privilège,JP-114,tests/recette-mobile-sessions.test.mjs,chaque route mobile exige sa permission
+Isolation par profil sur le compagnon,Téléphone,Lecture d'un autre profil,JP-115,tests/recette-mobile-sessions.test.mjs,un appareil lié au profil A
+Isolation par profil sur le PC,PC,Mélange de dossiers,JP-155,tests/recette-jp155.test.mjs,JP-155 : deux profils
+"Association à usage unique, rotation et révocation",Téléphone,Rejeu et vol de session,JP-156,tests/recette-mobile-sessions.test.mjs,"rotation, rejeu, révocation"
+Expiration fixe et secrets hachés,Téléphone,Session éternelle,JP-116,tests/recette-mobile-sessions.test.mjs,expiration à échéance fixe
+Outils figés par rôle,Modèle,Détournement d'agent,JP-119,tests/recette-jp097-jp200.test.mjs,chaque agent n'obtient que les outils de sa liste
+Aucun accès système depuis les contrats,Modèle,Exécution de commande,JP-157,tests/recette-jp157.test.mjs,aucun outil système exposé
+Contenu hostile sans effet sur les règles et les envois,Contenus,Injection de consignes,JP-159,tests/recette-securite.test.mjs,JP-159 : contenus hostiles
+Modèle limité au choix d'extraits existants,Modèle,Fait inventé ou fuite,JP-121,tests/recette-jp100.test.mjs,JP-100 modèle local
+Mode règles sans connexion externe,Fournisseurs,Appel cloud non voulu,JP-161,tests/recette-securite.test.mjs,JP-161 : un cycle complet
+Plafonds et consentement cloud,Fournisseurs,Dépense non voulue,JP-111,tests/recette-jp111.test.mjs,JP-111 hybride
+"Redirections refusées, délai et TLS vérifié",Fournisseurs,SSRF et interception,JP-129,tests/recette-securite.test.mjs,JP-129/168 : chaque appel réseau
+Adresses privées refusées pour les flux,Fournisseurs,SSRF,JP-168,tests/recette-jp316-jp320.test.mjs,JP-316/318 SSRF
+Archives et documents bornés,Contenus,Bombe ZIP et entité XML,JP-130,tests/recette-securite.test.mjs,JP-130/169 : bombe ZIP
+HTML et texte dissimulé en quarantaine,Contenus,Consigne cachée,JP-120,tests/mail-security.test.mjs,HTML et texte dissimulé
+"Accord lié au contenu, au compte et à l'expiration",Envois,Envoi non voulu,JP-162,tests/recette-jp162.test.mjs,"JP-162 dossier : révision, compte"
+Aucun renvoi après un résultat incertain,Envois,Double candidature,JP-163,tests/recette-jp163.test.mjs,"double clic, rejeu et panne"
+Contrôle Qualité avant chaque envoi,Envois,Dossier faux ou inadapté,JP-216,tests/recette-assurance.test.mjs,JP-216 : faits inventés
+Signaux d'arnaque expliqués,Contenus,Annonce frauduleuse,JP-261,tests/recette-assurance.test.mjs,JP-261 : chaque signal cite sa source
+Incident : suspension et reprise contrôlée,Envois,Erreur répétée,JP-192,tests/recette-assurance.test.mjs,JP-201 : candidature hors profil
+Arrêt d'urgence,Envois,Perte de contrôle,JP-122,tests/recette-securite.test.mjs,JP-122 : l'arrêt d'urgence
+"Worker : bail, empreinte et rejeu",Worker,Résultat falsifié,JP-134,tests/recette-jp176.test.mjs,"révocation, expiration du worker"
+Journal d'audit en ajout seul et chaîné,PC,Effacement de traces,JP-143,tests/audit.test.mjs,audit : ajout seul
+Envoi interrompu tracé au redémarrage,Envois,Trace manquante,JP-143,tests/recette-securite.test.mjs,JP-143 : un arrêt brutal
+Journaux sans donnée privée,PC,Fuite par les logs,JP-127,tests/logger.test.mjs,journaux : seuls les champs
+Export de diagnostic expurgé,PC,Fuite au support,JP-173,tests/recette-support.test.mjs,diagnostic exportable sans identifiant
+Anomalies détectées et dédupliquées,PC,Attaque lente,JP-144,tests/recette-support.test.mjs,alertes dédupliquées
+Sauvegarde chiffrée et reprise testée,PC,Perte de données,JP-341,tests/recette-reprise.test.mjs,JP-341 : sauvegarde d'un vrai runtime
+Purge limitée aux types prévus,PC,Suppression de preuves,JP-126,tests/recette-securite.test.mjs,JP-126 : purge prévisualisée
+Actions CI épinglées et en lecture seule,Dépôt,Chaîne d'approvisionnement,JP-140,tests/recette-documentation.test.mjs,JP-140 : chaque workflow

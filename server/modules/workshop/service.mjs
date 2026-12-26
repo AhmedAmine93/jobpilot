@@ -3,7 +3,7 @@ import { workspaceTools } from "../../../lib/workspace-tools.mjs";
 
 // Atelier carrière et confidentialité.
 export function createWorkshopService(deps) {
-  const { activity, allJobs, db, get, jobById, mailById, profiles, set } = deps;
+  const { activity, allJobs, db, get, jobById, mailById, profiles, set, unseal } = deps;
   const workspace = workspaceTools(db, { profiles, activity, allJobs, mailById, jobById });
   const privacy = privacyRepository(db, {
     profiles,
@@ -13,6 +13,7 @@ export function createWorkshopService(deps) {
     audit: deps.audit,
     log: deps.log,
     readFile: deps.files.read,
+    unseal,
     onRevoked: (kind) => deps.consentRevoked?.(kind),
   });
   const workspaceTimer = setInterval(() => {

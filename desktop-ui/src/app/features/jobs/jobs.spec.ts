@@ -1,6 +1,6 @@
 import { Job } from '../../core/models';
 import { utcSlot } from './calendar';
-import { parseCsv, toCsv } from './csv';
+import { parseCsv, toCsv } from '../../shared/csv';
 import { filterOffers, NO_FILTER } from './filters';
 
 const job = (patch: Partial<Job>): Job => ({

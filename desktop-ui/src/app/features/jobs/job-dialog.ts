@@ -8,6 +8,7 @@ import { chosen, Files, safeFilename } from '../../core/files';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { Changes } from '../../shared/changes';
 import { KIT } from '../../shared/kit';
 import { OfferHealth, OfferOrigin } from './offer-parts';
 
@@ -23,7 +24,7 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
 
 @Component({
   selector: 'jp-job-dialog',
-  imports: [KIT, OfferHealth, OfferOrigin],
+  imports: [KIT, Changes, OfferHealth, OfferOrigin],
   template: `
     @let j = job();
     @let a = analysis();
@@ -200,6 +201,9 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
               La version locale ajoute une synthèse ciblée au CV source. Elle ne modifie pas les dates ni les
               expériences. Relis et corrige avant envoi.
             </p>
+            @if (a['profileId'] === store.profile().id) {
+              <jp-changes [before]="store.profile().cv" [after]="draft()" />
+            }
             <div class="actions">
               <button class="btn primary" [jpAct]="saveVersion">Enregistrer cette version</button>
               <button class="btn" [jpAct]="() => files.save(cvName() + '.txt', draft())">Télécharger TXT</button>

@@ -7,7 +7,7 @@ import { Job, Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
-import { parseCsv } from './csv';
+import { parseCsv } from '../../shared/csv';
 import { checkAvailability } from './offer-parts';
 
 @Component({

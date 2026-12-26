@@ -311,7 +311,14 @@ test("JP-166 : disque plein, l'écriture est refusée et la mémoire revient à 
 
 test("JP-123/166 : tassement impossible après une écriture déjà sûre, aucun échec annoncé, rien de perdu", (t) => {
   // Chaque étape du tassement échoue à son tour, comme sur un disque presque plein ou un fichier tenu ailleurs.
-  for (const step of ["openSync", "renameSync", "second renameSync", "dossier openSync"]) {
+  // Windows n'a pas de synchronisation de dossier : cette étape n'y existe pas.
+  const steps = [
+    "openSync",
+    "renameSync",
+    "second renameSync",
+    ...(process.platform === "win32" ? [] : ["dossier openSync"]),
+  ];
+  for (const step of steps) {
     const dir = folder(t);
     seed(dir, 3);
     want(dir, true).db.close();

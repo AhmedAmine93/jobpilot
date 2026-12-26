@@ -18,6 +18,7 @@
     "setup:push": "npm install --no-save --package-lock=false web-push@3.6.7",
     "test:push": "node scripts/test-push.mjs",
     "maintenance": "node scripts/maintenance.mjs",
+    "audit:verify": "node scripts/audit.mjs verify",
     "inventory": "node scripts/inventory.mjs",
     "prepare:update": "node scripts/update-local.mjs",
     "setup:mail": "npm install --no-save --package-lock=false imapflow nodemailer",

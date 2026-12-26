@@ -1,8 +1,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
-import { errorFields, routeOf, withRequest } from "../../lib/logger.mjs";
+import { errorFields } from "../../lib/logger.mjs";
+import { observeRequest } from "../../lib/http-observe.mjs";
 import { demoForbidden } from "../../lib/demo.mjs";
 import { DEMO, ORIGIN, PORT, ROOT } from "../config.mjs";
 import { fail, redactError, response } from "./respond.mjs";
@@ -16,32 +16,12 @@ const mime = {
 };
 
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
-export function createHttpServer({ routes, csrf, log }) {
-  // Une ligne par appel API et par échec ; les fichiers statiques servis ne sont pas journalisés.
-  function observe(req, res, requestId) {
-    const started = process.hrtime.bigint();
-    res.setHeader("X-Request-Id", requestId);
-    res.once("close", () => {
-      const route = routeOf(String(req.url).split("?")[0]);
-      const status = res.writableFinished ? res.statusCode : 499;
-      if (status < 400 && route === "static") return;
-      const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info";
-      log[level]("http.request", {
-        requestId,
-        method: req.method,
-        route,
-        status,
-        durationMs: Number((process.hrtime.bigint() - started) / 1000000n),
-        ...res.failure,
-      });
-    });
-  }
+export function createHttpServer({ routes, csrf, log, audit, profiles }) {
   return http.createServer(
     { maxHeaderSize: 8192, requestTimeout: 30000, headersTimeout: 10000, keepAliveTimeout: 5000 },
     (req, res) => {
-      const requestId = randomUUID();
-      observe(req, res, requestId);
-      return withRequest(requestId, () => handle(req, res));
+      const context = { log, audit, actor: "local", profileId: audit && profiles.active().id };
+      return observeRequest(req, res, context, () => handle(req, res));
     },
   );
   async function handle(req, res) {

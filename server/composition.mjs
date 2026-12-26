@@ -22,13 +22,15 @@ import { createApplicationsRoutes } from "./modules/applications/routes.mjs";
 import { createCareerRoutes } from "./modules/career/routes.mjs";
 import { createJobsRoutes } from "./modules/jobs/routes.mjs";
 import { createLogger } from "../lib/logger.mjs";
+import { auditLog } from "../lib/audit.mjs";
 import { seedDemo } from "./demo-seed.mjs";
-import { DEMO } from "./config.mjs";
+import { DEMO, VERSION } from "./config.mjs";
 
 // Seul endroit qui connaît tous les modules : ils ne s’importent jamais entre eux.
 export async function compose({ isListening }) {
   const app = { isListening, log: createLogger() };
   Object.assign(app, createStore(app));
+  app.audit = auditLog(app.db, { version: VERSION });
   Object.assign(app, createRepositories(app));
   Object.assign(app, createCareerService(app));
   Object.assign(app, createJobsService(app));

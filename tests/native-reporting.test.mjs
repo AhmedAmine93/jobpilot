@@ -22,7 +22,7 @@ test("Native Reporting: réponse validée et données supplémentaires supprimé
  assert.equal(r.metrics.analyses.count,11);
  assert.equal(r.metrics.analyses.evidence.length,10);
  assert.equal(r.metrics.analyses.evidenceTruncated,true);
- assert.equal(Object.keys(r.metrics).length,26);
+ assert.equal(Object.keys(r.metrics).length,27);
  assert.ok(!JSON.stringify(r).includes("secret"));
  assert.ok(!JSON.stringify(r).includes("private"));
 });

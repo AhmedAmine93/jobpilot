@@ -164,3 +164,35 @@ test("Reporting : interruptions, reports, annulations et décisions CV sans faux
  assert.ok(r.unavailable.includes("approvedCv"));
  assert.equal(report({actor:"cv"}).metrics.interruptedRuns.count,0);
 });
+
+test("Reporting : rapprochement ancien/nouveau envoi par référence, global exclu",t=>{
+ const {emit,report}=setup(t);
+ emit("application.submission.accepted","j",{actor:"connector"});
+ emit("application.dossier.accepted","j",{actor:"connector"});
+ emit("application.submission.recorded","j",{actor:"candidate"});
+ emit("application.submission.recorded","j2",{actor:"candidate"});
+ emit("application.submission.accepted","global",{profile:null,actor:"connector"});
+ emit("application.submission.accepted","foreign",{profile:"other",actor:"connector"});
+ const m=report().metrics;
+ assert.equal(m.accepted.count,1);assert.equal(m.declared.count,2);assert.equal(m.submissions.count,2);
+ assert.equal(m.attemptedApplications.count,0);
+});
+test("Reporting : propositions déclarées distinctes des signaux mail, jointure métier profilée",t=>{
+ const {db,emit}=setup(t);
+ db.exec("CREATE TABLE jobs(id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE negotiation_offers(id TEXT,profile_id TEXT,revision INTEGER,payload TEXT)");
+ const j=db.prepare("INSERT INTO jobs VALUES(?,?)");j.run("j",JSON.stringify({category:"Data / BI"}));j.run("s",JSON.stringify({category:"Support / SI"}));
+ const p=db.prepare("INSERT INTO negotiation_offers VALUES(?,?,?,?)");
+ p.run("a","p",1,JSON.stringify({jobId:"j",terms:{private:"secret"}}));
+ p.run("a","p",2,JSON.stringify({jobId:"s"})); // use creation association, never later rewrite
+ p.run("other","other",1,JSON.stringify({jobId:"j"}));
+ emit("negotiation.proposal.recorded","a",{actor:"negotiation",kind:"proposal"});
+ emit("negotiation.proposal.recorded","a",{actor:"negotiation",kind:"proposal",at:"2026-12-24T11:00:00.000Z"});
+ emit("negotiation.proposal.recorded","other",{actor:"negotiation",kind:"proposal"});
+ emit("application.offer.received","j");
+ const opts={profileId:"p",asOf:new Date("2026-12-24T12:00:00.000Z"),category:"Data / BI"};
+ const r=periodReportingProjection(db,opts);
+ assert.equal(r.metrics.recordedProposals.count,1);assert.equal(r.metrics.potentialOffers.count,1);
+ assert.equal(r.unclassifiedEvents,1);assert.ok(r.unavailable.includes("confirmedRecruiterOffers"));
+ assert.doesNotMatch(JSON.stringify(r),/secret|other/);
+ assert.equal(periodReportingProjection(db,{...opts,category:"Support / SI"}).metrics.recordedProposals.count,0);
+});

@@ -8,7 +8,7 @@ export const metricLabels={
  offers:'Offres enregistrées',analyzedOffers:'Offres analysées',analyses:'CV analysés',prepared:'CV préparés',
  preparedApplications:'Références préparées',approvedApplications:'Références approuvées',attemptedApplications:'Tentatives',
  accepted:'Acceptations fournisseur',declared:'Déclarations candidat',submissions:'Références transmises ou déclarées',
- uncertainApplications:'Envois incertains',interviews:'Entretiens potentiels',potentialOffers:'Propositions potentielles',
+ uncertainApplications:'Envois incertains',interviews:'Entretiens potentiels',potentialOffers:'Propositions potentielles',recordedProposals:'Propositions déclarées (non vérifiées)',
  potentialRejections:'Refus potentiels',mails:'Contacts potentiels',completedRuns:'Cycles terminés',failedRuns:'Cycles en échec',
  queuedTasks:'Tâches mises en file',completedTasks:'Tâches terminées',failedTasks:'Tâches en échec',
  resolvedCvReviews:'Décisions CV enregistrées (sans verdict)',interruptedRuns:'Cycles interrompus',startedTasks:'Tâches prises en charge',interruptedTasks:'Tâches interrompues',canceledTasks:'Tâches annulées',deferredTasks:'Tâches reportées'

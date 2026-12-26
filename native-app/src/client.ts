@@ -7,7 +7,33 @@ const KEY='jobpilot.connection.v1',CURSOR='jobpilot.cursor.v1';
 const VAULT:SecureStore.SecureStoreOptions={keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY};
 // Une session refusée par le PC (expirée ou révoquée) efface aussitôt ce que le téléphone gardait.
 let ended:()=>void=()=>{};
-export function onSessionEnded(action:()=>void){ended=action;return()=>{ended=()=>{};};}
+export function onSessionEnded(action:()=>void){ended=action;return()=>{if(ended===action)ended=()=>{};};}
+// Le coffre est asynchrone : sérialiser vérification, révocation, association et curseur.
+let pendingVault:Promise<void>=Promise.resolve();
+function withVault<T>(action:()=>Promise<T>):Promise<T>{
+ const result=pendingVault.then(action);
+ pendingVault=result.then(()=>{},()=>{});
+ return result;
+}
+async function storedConnection():Promise<Connection|null>{
+ const s=await SecureStore.getItemAsync(KEY,VAULT);if(!s)return null;
+ try{const c=JSON.parse(s) as Connection;if(typeof c.session==='string'&&c.session)return {origin:privateOrigin(c.origin),session:c.session};}catch{}
+ return null;
+}
+async function erase(){
+ await SecureStore.deleteItemAsync(KEY,VAULT);
+ await SecureStore.deleteItemAsync(CURSOR,VAULT);
+}
+async function sameConnection(expected:Connection){
+ const current=await storedConnection();
+ return current?.origin===expected.origin&&current?.session===expected.session;
+}
+function revokeIfCurrent(expected:Connection){
+ return withVault(async()=>{
+  if(!await sameConnection(expected))return;
+  await erase();ended();
+ });
+}
 
 export function privateOrigin(value:string){
  const u=new URL(value.trim());const h=u.hostname;
@@ -16,22 +42,53 @@ export function privateOrigin(value:string){
  if(!allowed||u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.hash||u.search)throw Error('Adresse HTTPS privée ou VPN requise.');
  return u.origin;
 }
+// Vérifier l'URL complète avant de transmettre le code d'association.
+export function pairFromQR(value:string):{origin:string;secret:string}{
+ const u=new URL(value.trim());
+ const match=/^#pair=([A-Za-z0-9_-]{43})$/.exec(u.hash);
+ if(!match)throw Error('QR invalide.');
+ u.hash='';
+ return {origin:privateOrigin(u.href),secret:match[1]};
+}
 export async function call<T>(origin:string,path:string,session?:string,method='GET',data?:unknown):Promise<T>{
  const host=privateOrigin(origin);if(!path.startsWith('/api/v1/')||path.includes('..'))throw Error('Route invalide.');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
  const response=await fetch(host+path,{method,headers:{'Content-Type':'application/json','X-Jobpilot-Mobile':'1','X-Jobpilot-Native':'1',Origin:host,...(session?{Authorization:'Bearer '+session}:{})},body:data===undefined?undefined:JSON.stringify(data),signal:controller.signal,redirect:'error'});
- if(response.status===401&&session){await forget();ended();}
+ if(response.status===401&&session)await revokeIfCurrent({origin:host,session});
  if(!response.ok&&response.status!==202){const e=Object.assign(Error(response.status===401&&session?'Session expirée ou révoquée. Associe de nouveau ce téléphone.':'Requête refusée ('+response.status+').'),{status:response.status});throw e;}
  return await response.json() as T;
+ }catch(e){
+  if(method!=='GET'&&!(typeof e==='object'&&e!==null&&'status' in e))
+   throw Error('Résultat inconnu : le PC a peut-être reçu la demande. Vérifie son état avant de réessayer ; aucune action métier n’est rejouée automatiquement.');
+  throw e;
  }finally{clearTimeout(timer);}
 }
-export async function restore():Promise<Connection|null>{
- const s=await SecureStore.getItemAsync(KEY,VAULT);if(!s)return null;
- try{const c=JSON.parse(s) as Connection;if(typeof c.session==='string'&&c.session)return {origin:privateOrigin(c.origin),session:c.session};}catch{}
- await forget();return null;
+export function restore():Promise<Connection|null>{
+ return withVault(async()=>{const c=await storedConnection();if(!c)await erase();return c;});
 }
-export async function remember(c:Connection){await SecureStore.setItemAsync(KEY,JSON.stringify(c),VAULT);await SecureStore.deleteItemAsync(CURSOR,VAULT);}
-export async function forget(){await SecureStore.deleteItemAsync(KEY,VAULT);await SecureStore.deleteItemAsync(CURSOR,VAULT);}
-export async function cursor(){const c=await SecureStore.getItemAsync(CURSOR,VAULT);return c?Number(c):null;}
-export async function saveCursor(value:number){await SecureStore.setItemAsync(CURSOR,String(value),VAULT);}
+export function remember(c:Connection){
+ return withVault(async()=>{
+  const origin=privateOrigin(c.origin);
+  if(!c.session)throw Error('Session non fournie.');
+  await SecureStore.deleteItemAsync(CURSOR,VAULT);
+  await SecureStore.setItemAsync(KEY,JSON.stringify({origin,session:c.session}),VAULT);
+ });
+}
+export function forget(){return withVault(erase);}
+export function cursor(expected:Connection):Promise<number|null>{
+ return withVault(async()=>{
+  if(!await sameConnection(expected))return null;
+  const c=await SecureStore.getItemAsync(CURSOR,VAULT);
+  if(c===null||!/^\d+$/.test(c))return null;
+  const n=Number(c);
+  return Number.isSafeInteger(n)&&n>=0?n:null;
+ });
+}
+export function saveCursor(value:number,expected:Connection):Promise<boolean>{
+ return withVault(async()=>{
+  if(!Number.isSafeInteger(value)||value<0||!await sameConnection(expected))return false;
+  await SecureStore.setItemAsync(CURSOR,String(value),VAULT);
+  return true;
+ });
+}

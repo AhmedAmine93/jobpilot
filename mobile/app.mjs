@@ -4,6 +4,20 @@ const $=id=>document.getElementById(id),main=$("main"),nav=$("nav"),connection=$
 const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],command:null,reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,waiting:false,lastSync:null,epoch:0};
 let roomDispose=null;
 let pair=null,pairTimer=null,polling=false,messageTimer=null;
+// Le fragment n'est jamais envoyé au serveur ; effacer le code de l'URL avant tout appel réseau.
+function readPairFragment(){
+ const loc=globalThis.location,hist=globalThis.history;
+ if(!loc?.hash?.startsWith("#pair=")||!hist?.replaceState)return null;
+ const match=/^#pair=([A-Za-z0-9_-]{43})$/.exec(loc.hash);
+ try{hist.replaceState(hist.state,"",loc.pathname+loc.search);}catch{return null;}
+ return match?.[1]??null;
+}
+let scannedInvite=readPairFragment(),pairInput=null;
+globalThis.addEventListener?.("hashchange",()=>{
+ const code=readPairFragment();
+ if(!code||state.device||pair)return;
+ if(pairInput){pairInput.value=code;scannedInvite=null;}else scannedInvite=code;
+});
 const roles={hunter:"Recherche d’offres",availability:"Surveillance des annonces",analyst:"Analyse des offres",cv:"Adaptation des CV",mail:"Analyse des mails",skills:"Compétences & certifications",performance:"Analyse des résultats",daily:"Orchestrateur",candidate:"Candidat",connector:"Connecteur",system:"Système",calendar:"Agenda",reply:"Réponses",application:"Dossiers de candidature",interview:"Interview Coach",negotiation:"Négociation",quality:"Contrôle Qualité",antifraud:"Anti-arnaque",reporting:"Reporting",security:"Cybersécurité",watcher:"Guetteur"};
 const taskLabels={queued:"En attente",running:"En cours",succeeded:"Terminée",failed:"Échec",interrupted:"Interrompue",canceled:"Annulée"};
 const scopes={activity:"Activité",career:"Offres & suivi",profile:"Profil",control:"Agents",approvals:"Validation des CV",applications:"Validation locale des dossiers",learning:"Suivi de la formation",interview:"Entraînement aux entretiens",negotiation:"Propositions en lecture seule",watcher:"Guetteur : relire et envoyer"};
@@ -14,17 +28,39 @@ function message(v){$("message").textContent=v;$("message").hidden=false;clearTi
 function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");
  // Des informations affichées sans le PC sont signalées comme telles, jamais présentées comme à jour.
  const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC.";}}
-function clearPrivate(){if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
+function clearPrivate(){scannedInvite=null;pairInput=null;if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
- let r;try{r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",headers:method==="GET"?{}:{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"},...(payload===undefined?{}:{body:JSON.stringify(payload)})});}catch{status(false);throw Error("PC inaccessible. Aucune action hors ligne n’est enregistrée.");}
- const v=await r.json();if(!r.ok){const e=Error(v.error||"Requête non aboutie.");e.status=r.status;if(r.status===401&&state.device){clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");}throw e;}status(true);return v;
+ const writing=method!=="GET",epoch=state.epoch;
+ const changed=()=>Object.assign(Error("Session modifiée. Reviens à la connexion actuelle."),{status:409});
+ if(writing&&state.device&&!state.online)throw Error("PC inaccessible (hors ligne). Aucune action envoyée ; attends la synchronisation.");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",redirect:"error",signal:controller.signal,headers:writing?{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"}:{},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
+  if(epoch!==state.epoch)throw changed();
+  // Une révocation doit s'appliquer même si un proxy renvoie autre chose que du JSON.
+  if(r.status===401&&state.device){
+   clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");
+   throw Object.assign(Error("Session expirée ou révoquée."),{status:401});
+  }
+  let v;try{v=await r.json();}catch(e){if(r.ok||controller.signal.aborted)throw e;v={};}
+  if(epoch!==state.epoch)throw changed();
+  if(!r.ok)throw Object.assign(Error(v?.error||"Requête non aboutie ("+r.status+")."),{status:r.status});
+  status(true);return v;
+ }catch(e){
+  if(e?.status)throw e;
+  if(epoch!==state.epoch)throw changed();
+  status(false);
+  throw Error(writing?"PC inaccessible. Résultat inconnu : le PC a peut-être reçu la demande. Vérifie son état avant de réessayer ; aucune action métier n’est rejouée automatiquement.":"PC inaccessible. Aucune action hors ligne n’est enregistrée.");
+ }finally{clearTimeout(timer);}
 }
 function button(label,fn,cls=""){return el("button",{class:cls,type:"button",onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await fn();}catch(err){message(err.message);}finally{b.disabled=false;}}},label);}
 function field(label,input){return el("label",{class:"field"},label,input);}
 function renderPair(note=""){
  nav.hidden=true;connection.textContent="Non associé";const name=el("input",{maxlength:80,autocomplete:"off",placeholder:"Mon téléphone"}),secret=el("input",{maxlength:43,autocomplete:"off",autocapitalize:"none",spellcheck:"false",type:"password",placeholder:"Code temporaire transmis par le PC"});
- const start=button("Demander l’association",async()=>{if(!name.value.trim())throw Error("Renseigne un nom pour cet appareil.");const r=await api("pair/request","POST",{deviceLabel:name.value,secret:secret.value.trim()});secret.value="";pair={...r,localDeadline:Date.now()+5*60000};renderWaiting();scheduleClaim();},"primary");
- main.replaceChildren(heading("Ton espace carrière","Associe cet appareil à ton installation JobPilot."),card(el("h2",{},"Connexion sécurisée"),txt("Sur le PC, ouvre Compagnon mobile et crée une invitation. Saisis le code temporaire ici."),field("Nom de l’appareil",name),field("Code d’invitation",secret),start,note?txt(note,"warning"):null),card(txt("Le code expire après cinq minutes. Le PC doit confirmer le code de comparaison. Aucune clé IA ni aucun mot de passe de messagerie ne quitte le PC.","muted")));
+ pairInput=secret;
+ if(scannedInvite){secret.value=scannedInvite;scannedInvite=null;}
+ const start=button("Demander l’association",async()=>{if(!name.value.trim())throw Error("Renseigne un nom pour cet appareil.");const r=await api("pair/request","POST",{deviceLabel:name.value,secret:secret.value.trim()});secret.value="";pairInput=null;scannedInvite=null;pair={...r,localDeadline:Date.now()+5*60000};renderWaiting();scheduleClaim();},"primary");
+ main.replaceChildren(heading("Ton espace carrière","Associe cet appareil à ton installation JobPilot."),card(el("h2",{},"Connexion sécurisée"),txt("Sur le PC, ouvre Compagnon mobile et crée une invitation. Scanne le QR avec l’appareil photo ou saisis le code temporaire ici."),field("Nom de l’appareil",name),field("Code d’invitation",secret),start,note?txt(note,"warning"):null),card(txt("Le code expire après cinq minutes. Le PC doit confirmer le code de comparaison. Aucune clé IA ni aucun mot de passe de messagerie ne quitte le PC.","muted")));
 }
 function renderWaiting(){main.replaceChildren(heading("Confirme sur le PC","Vérifie que le même code est affiché sur les deux appareils."),card(el("h2",{},"Code de comparaison"),el("div",{class:"comparison"},pair.comparison),txt("Dans JobPilot sur le PC, saisis ce code pour autoriser l’appareil. L’association se terminera ici automatiquement."),txt("Valide jusqu’au "+date(pair.expiresAt),"muted"),button("Annuler",()=>{pair=null;clearTimeout(pairTimer);renderPair();},"danger")));}
 function scheduleClaim(){clearTimeout(pairTimer);pairTimer=setTimeout(async()=>{if(!pair)return;if(Date.now()>=pair.localDeadline){pair=null;return renderPair("Invitation expirée. Demande une nouvelle invitation sur le PC.");}
@@ -45,7 +81,7 @@ function renderNav(){
 }
 // Le secret de session est renouvelé une fois par jour ; l'ancien cesse aussitôt de fonctionner.
 async function rotateSession(){let last=0;try{last=Number(localStorage.getItem("jobpilot-rotated"))||0;}catch{return;}if(Date.now()-last<86400000)return;await api("session/rotate","POST",{});try{localStorage.setItem("jobpilot-rotated",String(Date.now()));}catch{}}
-async function startSession(){const r=await api("session");await rotateSession();state.device=r.device;state.profileLabel=r.profileLabel;state.view="activity";state.cursor=null;state.events=[];state.epoch++;renderNav();await refreshActivity(true);render();}
+async function startSession(){const r=await api("session");scannedInvite=null;pairInput=null;await rotateSession();state.device=r.device;state.profileLabel=r.profileLabel;state.view="activity";state.cursor=null;state.events=[];state.epoch++;renderNav();await refreshActivity(true);render();}
 async function refreshActivity(initial=false){
  const epoch=state.epoch;let cursor=state.cursor,feed=state.events.slice(),last;
  for(let page=0;page<4;page++){const q=(cursor===null?"limit=60":"after="+cursor+"&limit=100"),r=await api("events?"+q);if(epoch!==state.epoch)return;
@@ -249,7 +285,12 @@ async function navigate(view){
 const OFFLINE_LIMIT=15*60_000;
 const unsaved=()=>state.dirty||!!state.draft;
 function offlinePage(note){state.waiting=true;nav.hidden=true;connection.textContent="Hors ligne";main.replaceChildren(heading("PC inaccessible",note),card(txt("Aucune donnée n’est gardée sur ce téléphone et aucune action n’est mise en attente. La connexion reprend seule dès que le PC répond."),actions(button("Réessayer",resume,"primary"))));}
-async function resume(){try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}}
+let resumeFlight=null;
+function resume(){
+ if(resumeFlight)return resumeFlight;
+ resumeFlight=(async()=>{try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}})().finally(()=>{resumeFlight=null;});
+ return resumeFlight;
+}
 // Après une coupure, l'écran est relu : ce qui a changé sur le PC remplace ce qui était affiché.
 async function reread(){
  if(unsaved()){state.prepared=null;render();return message("Connexion rétablie. Ton texte non enregistré est gardé ; le PC refusera un enregistrement sur une version dépassée.");}
@@ -263,12 +304,13 @@ async function poll(){
   if(cut)return await reread();
   await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();
  }catch(e){
-  if(e.status||!state.device)return;status(false);
+  // HTTP 5xx/rejets de lecture et coupures réseau rendent tous la vue obsolète.
+  if(!state.device||epoch!==state.epoch)return;status(false);
   if(state.lastSync&&Date.now()-Date.parse(state.lastSync)>OFFLINE_LIMIT&&!unsaved()){clearPrivate();offlinePage("Informations effacées de l’écran après quinze minutes sans contact.");}
  }finally{polling=false;}
 }
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
-startSession().catch(e=>{if(e.status===401)renderPair();else offlinePage("Vérifie que le PC est allumé et que le téléphone est sur le même réseau privé.");});
+startSession().catch(e=>{if(e.status===401)renderPair();else offlinePage("Vérifie que le PC est allumé, que JobPilot est lancé et que le Wi-Fi local ou le VPN privé est connecté.");});
 setInterval(poll,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});
 // Thème clair/sombre mémorisé sur l'appareil, sans donnée personnelle.
 const themeButton=$("theme");

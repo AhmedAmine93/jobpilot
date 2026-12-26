@@ -29,12 +29,25 @@ Si le navigateur affiche encore un avertissement, arrête-toi : ne passe jamais 
 
 Pour revenir au PC seul : redémarrer sans `JOBPILOT_MOBILE`. Téléphone perdu : le révoquer aussitôt dans Compagnon mobile, et retirer l'autorité des autres appareils si elle ne sert plus.
 
+## 2 bis. Utiliser le compagnon depuis le travail (VPN privé)
+
+Le même accès HTTPS peut fonctionner en Wi-Fi et en 4G/5G si le VPN est actif sur les deux appareils. Exemple Tailscale, facultatif : [Windows](https://tailscale.com/docs/install/windows), [iOS](https://tailscale.com/docs/install/ios), [adresses du VPN](https://tailscale.com/docs/concepts/tailscale-ip-addresses). Le VPN est un prérequis extérieur, pas un service fourni par JobPilot.
+
+1. Installe Tailscale sur le PC et le téléphone, associe uniquement tes appareils à ton réseau privé et limite les règles d'accès du réseau au PC et au port HTTPS JobPilot. Ne configure ni Funnel, ni redirection de ports publique.
+2. Sur Windows, ouvre PowerShell dans le dossier JobPilot. Pour identifier l'adresse IPv4, utilise `tailscale ip -4` (si la CLI est dans le PATH) ou l'adresse du PC dans l'interface Tailscale. Compare avec les adresses du compagnon dans JobPilot ; une adresse 100.64.0.0/10 seule ne prouve pas qu'il s'agit de Tailscale.
+3. Depuis le PC, dans **Compagnon mobile**, sélectionne cette adresse, sans nom DNS pour le premier essai, puis crée le certificat. Arrête JobPilot avant de redémarrer dans le même terminal : `$env:JOBPILOT_MOBILE = "1"; npm start`. Installe exclusivement l'autorité publique et compare son empreinte sur le téléphone. Si un certificat d'une autre adresse était installé, l'association doit être revue.
+4. Si nécessaire, configure le pare-feu Windows pour autoriser uniquement TCP 4376 (ou le port explicitement choisi), l'adresse locale VPN du PC et l'adresse distante VPN de ton téléphone. Ne désactive pas le pare-feu ; un administrateur doit valider cette règle. L'adresse locale et distante ne sont jamais des plages Internet générales.
+5. Connecte le VPN du téléphone, ouvre l'origine HTTPS affichée, associe l'appareil en suivant la section suivante. Garde le VPN actif également à domicile : JobPilot écoute une seule interface. Il n'y a pas de bascule automatique LAN/VPN.
+6. Recette réelle : sur Wi-Fi, voir l'activité fictive, couper le Wi-Fi et garder la 4G/5G + VPN, vérifier le retour de connexion et la dernière synchronisation, arrêter puis relancer JobPilot, vérifier la révocation depuis le PC. Sans VPN hors domicile, la connexion doit échouer. Ne teste aucune transmission réelle de candidature. Ne contourne jamais un avertissement TLS.
+
+Le PC doit rester allumé et JobPilot actif. Le démarrage automatique, le réveil distant et l'accès réel via VPN ne sont pas validés par cette procédure. Avec WireGuard, le même principe s'applique si le tunnel permet de joindre l'adresse privée configurée.
+
 ## 3. Associer le téléphone
 
 1. Sur le PC, ouvrir `http://localhost:4375` (adapter si le port PC a changé), puis **Compagnon mobile**.
 2. Choisir le profil professionnel à associer et les permissions à accorder. L'activité est obligatoire ; le suivi global, la modification du profil choisi, la validation locale des brouillons CV, la validation locale des dossiers de candidature et le contrôle de certains agents sont des permissions distinctes, facultatives.
-3. Créer une invitation. Son code aléatoire n'est valide que cinq minutes et n'est pas réutilisable. Ne le mets pas dans une URL, un message public ou un journal.
-4. Sur le téléphone, ouvrir l'origine HTTPS affichée sur le PC. Saisir le nom de l'appareil et le code d'invitation. Vérifier le code à six chiffres affiché sur le téléphone. Dans le centre mobile du PC, cliquer sur Actualiser, saisir ce code et confirmer après avoir vérifié le nom et les droits. Le téléphone termine l'association automatiquement.
+3. Créer une invitation. Son code aléatoire n'est valide que cinq minutes et n'est pas réutilisable. Le QR généré par JobPilot, quand disponible, place le code dans un fragment d'URL local (jamais dans la requête HTTP). Ne le partage pas, ne le mets jamais dans une chaîne de requête, un message public ou un journal.
+4. Sur le téléphone, scanner le QR depuis JobPilot natif ou l'appareil photo (ou ouvrir l'origine HTTPS et saisir le code manuellement). Le compagnon web efface immédiatement le fragment de l'adresse et préremplit le code en mémoire sans envoyer automatiquement la demande. Saisir le nom de l'appareil et demander l'association. Vérifier le code à six chiffres affiché sur le téléphone. Dans le centre mobile du PC, cliquer sur Actualiser, saisir ce code et confirmer après avoir vérifié le nom et les droits. Le téléphone termine l'association automatiquement.
 5. Le navigateur reçoit une session révocable de sept jours, sans accès aux secrets de messagerie. Utiliser, si le navigateur le propose, l'action d'ajout à l'écran d'accueil ou d'installation. Voir [MDN — PWA installables](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable). Sur les vrais appareils Android/iOS, le parcours d'installation reste à tester.
 
 ## 4. Utiliser le compagnon
@@ -52,6 +65,14 @@ Pour revenir au PC seul : redémarrer sans `JOBPILOT_MOBILE`. Téléphone perdu 
 Le PC doit être allumé, accessible et le serveur actif. Les agents continuent leurs tâches localement indépendamment du téléphone. Le compagnon ne conserve aucun enregistrement métier dans le cache applicatif ni dans le stockage web ; seuls les fichiers statiques de l'interface sont mis en cache et le navigateur protège le cookie de session. Les données affichées existent en mémoire jusqu'à fermeture/déconnexion. 
 
 **Hors ligne.** Un bandeau signale que les informations affichées sont peut-être obsolètes. Aucune action n'est gardée pour plus tard : elle est refusée tout de suite. Après quinze minutes sans contact, les données quittent l'écran et la mémoire. Au retour du PC, l'écran ouvert est relu ; un texte non enregistré est conservé et le PC refuse un enregistrement sur une version dépassée. Une session révoquée ou expirée efface tout au premier contact. Une session se ferme après sept jours, ou trois jours sans contact.
+
+### Vérification de la reconnexion (web et application native)
+
+Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rendent la vue obsolète, comme une coupure réseau. La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
+
+Les requêtes du compagnon web utilisent un délai d'abandon de 15 secondes, lecture de la réponse comprise, comme le client natif. Une interruption d'écriture ne permet pas de savoir si le PC l'a reçue : vérifier son état avant de réessayer. Aucune action métier n'est rejouée automatiquement ; le web refuse les écritures quand une session est signalée hors ligne. Les redirections sont refusées. La reconnexion manuelle et automatique du web partagent une seule tentative ; une réponse d'une ancienne session ne modifie pas la nouvelle.
+
+Recettes ciblées, sans données réelles : `node --test tests/recette-mobile-natif.test.mjs tests/recette-mobile-qr-web.test.mjs tests/recette-mobile-vpn.test.mjs`. Le test TLS utilise loopback pour vérifier une identité VPN fictive et le refus d'une mauvaise identité ou d'une autorité inconnue ; il ne valide ni le routage VPN ni le pare-feu d'un vrai PC. Le DOM web et le coffre natif sont simulés pour les tests de régression.
 
 ## 5. Limites et contrôle de sécurité
 

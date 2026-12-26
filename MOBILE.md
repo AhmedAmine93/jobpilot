@@ -2,35 +2,32 @@
 
 Le PC reste le moteur autonome : aucun compte JobPilot, serveur tiers ou GPU n'est nécessaire au moteur PC. Le push web facultatif contacte les services des navigateurs, sans clé OpenAI. Le compagnon web adapte son interface aux téléphones et possède un manifeste d'installation. Il ne s'agit pas encore d'une application native distribuée dans l'App Store ou Google Play. Ne l'utilise pas pour des données réelles tant que tu n'as pas vérifié le canal TLS, les permissions et la révocation dans ton environnement.
 
-## 1. Préparer le réseau et le certificat
+## 1. Créer le certificat
 
-Le mode mobile est **désactivé par défaut**. Le serveur historique HTTP reste sur localhost (4375). Le compagnon utilise un second serveur HTTPS (4376 par défaut), lié à **une seule adresse IPv4 privée** du PC (réseau local ou interface VPN privée). Il ne relaie aucune route de l'API historique.
+Le canal mobile est **désactivé par défaut**. L'interface du PC reste en HTTP sur localhost (4375). Le compagnon utilise un second serveur HTTPS (4376), lié à **une seule adresse IPv4 privée** du PC : réseau local ou VPN privé. Il ne relaie aucune route de l'interface du PC.
 
-1. Connecter le PC et le téléphone au même réseau privé de confiance. Sur Windows, `ipconfig` ou `Get-NetIPAddress -AddressFamily IPv4` affiche les adresses. Repère celle de l'interface Wi-Fi/Ethernet utilisée. Évite les réseaux publics, les portails captifs et les réseaux invités.
-2. Préparer un certificat TLS valide et sa clé, avec un nom SAN correspondant **exactement** au nom DNS ou à l'adresse IP utilisée dans l'URL. Le navigateur du téléphone doit reconnaître comme fiable l'autorité qui signe ce certificat. Pour une adresse DNS, la résolution privée doit pointer vers le PC.
-3. Conserver les fichiers TLS dans un répertoire privé hors dépôt, par exemple `private/`, ignoré par Git. Ne transmets jamais un certificat de clé privée, ni une clé d'autorité racine. Ne désactive jamais la vérification TLS.
+1. Connecte le PC et le téléphone au même réseau privé. Évite les réseaux publics et invités.
+2. Dans JobPilot, ouvre **Compagnon mobile → Certificat et confiance du téléphone**, choisis l'adresse du PC et clique sur **Créer le certificat**. Réserve cette adresse au PC dans les réglages de ta box : si elle change, le certificat ne correspond plus et l'écran le signale.
+3. Démarre JobPilot avec `JOBPILOT_MOBILE=1` (PowerShell : `$env:JOBPILOT_MOBILE = "1"; npm start`).
 
-Pour un **laboratoire de développement uniquement**, [mkcert](https://github.com/FiloSottile/mkcert) peut générer un certificat signé par une CA locale que tu contrôles. Sur les appareils personnels de test, suis le [guide mkcert](https://github.com/FiloSottile/mkcert#mobile-devices) pour importer et retirer uniquement le **certificat public** racine de ta propre CA. Installer une CA racine modifie la confiance du téléphone : vérifie sa provenance et retire-la à la fin du test ; ne fais pas confiance à une CA fournie par un inconnu. Ne copie jamais la clé `rootCA-key.pem` ni la clé TLS du PC vers le téléphone. Si le navigateur présente un avertissement, arrête-toi. Pour un déploiement durable, préfère un certificat émis par une autorité de confiance adaptée à ton DNS privé ou à ton VPN. Aucune configuration de CA n'est réalisée automatiquement par JobPilot.
+Ce que JobPilot crée : une autorité qui **ne peut signer que pour cette adresse** (contrainte de nom critique) et un certificat serveur de 397 jours. Les deux clés privées restent chiffrées dans la base et ne sont jamais affichées. Le certificat serveur se renouvelle seul trente jours avant la fin, sans rien refaire sur le téléphone. L'autorité dure cinq ans.
 
-## 2. Activer le compagnon depuis PowerShell
+**Avec tes propres fichiers.** Un certificat émis par une autorité que tes appareils approuvent déjà (VPN, DNS privé) reste possible : `JOBPILOT_MOBILE_HOST`, `JOBPILOT_MOBILE_PORT`, `JOBPILOT_MOBILE_ORIGIN`, `JOBPILOT_MOBILE_CERT` et `JOBPILOT_MOBILE_KEY`. Ils priment sur le certificat créé par JobPilot, et leur renouvellement est à ta charge. `npm run doctor` contrôle le nom, la clé et le port.
 
-Exemple fictif avec IP privée `192.168.1.50`. Remplace-la par l'adresse de ton PC, et fournis les chemins de ton certificat valide et de sa clé. Ne versionne pas ces paramètres ni les fichiers TLS.
+## 2. Faire approuver le certificat par le téléphone
 
-```powershell
-cd C:\chemin\vers\jobpilot
-$env:JOBPILOT_MOBILE = "1"
-$env:JOBPILOT_MOBILE_HOST = "192.168.1.50"
-$env:JOBPILOT_MOBILE_PORT = "4376"
-$env:JOBPILOT_MOBILE_ORIGIN = "https://192.168.1.50:4376"
-$env:JOBPILOT_MOBILE_CERT = "$PWD\private\mobile-cert.pem"
-$env:JOBPILOT_MOBILE_KEY = "$PWD\private\mobile-key.pem"
-npm run doctor
-npm start
-```
+Télécharge `jobpilot-autorite.crt` depuis l'écran du PC et transmets-le au téléphone par un moyen à toi : câble, AirDrop, clé USB. Ce fichier est public. Compare l'empreinte affichée par le téléphone avec celle de l'écran avant d'accepter.
 
-Le diagnostic contrôle le fichier, le nom SAN, la clé et la disponibilité du port, sans afficher de clé. Il ne peut pas vérifier la confiance effective du navigateur du téléphone. Les variables sont propres à ce terminal. Sur macOS/Linux, utiliser les mêmes variables `export JOBPILOT_MOBILE=1`, etc. Si le pare-feu bloque la communication, n'autorise que le port HTTPS choisi, sur le profil réseau privé et à partir du sous-réseau de confiance. **Aucune ouverture de port Internet, NAT/UPnP, tunnel public, désactivation du pare-feu ou redirection du port 4375.** L'accès hors LAN via VPN privé reste une configuration à recetter, pas un relais fourni par JobPilot.
+| Téléphone | Installation |
+|---|---|
+| iPhone, iPad | Ouvrir le fichier, installer le profil dans Réglages, puis activer la confiance dans Général → Informations → Réglages des certificats |
+| Android | Paramètres → Sécurité → Chiffrement et identifiants → Installer un certificat → Certificat CA |
 
-Pour revenir au mode PC uniquement, arrêter le serveur, faire `Remove-Item Env:JOBPILOT_MOBILE -ErrorAction SilentlyContinue`, puis `npm start`. Les associations précédentes restent révoquables dans le PC. En cas de perte du téléphone, révoque immédiatement la session.
+Si le navigateur affiche encore un avertissement, arrête-toi : ne passe jamais outre. **Ces manipulations n'ont pas encore été essayées sur un vrai téléphone.** Elles ont été vérifiées dans Chromium et avec OpenSSL.
+
+**Aucune ouverture de port Internet, redirection de box, UPnP ou tunnel public.** Si le pare-feu bloque, n'autorise que ce port, sur le réseau privé. Hors de chez toi, passe par un VPN privé et crée le certificat pour l'adresse du VPN.
+
+Pour revenir au PC seul : redémarrer sans `JOBPILOT_MOBILE`. Téléphone perdu : le révoquer aussitôt dans Compagnon mobile, et retirer l'autorité des autres appareils si elle ne sert plus.
 
 ## 3. Associer le téléphone
 
@@ -52,12 +49,14 @@ Pour revenir au mode PC uniquement, arrêter le serveur, faire `Remove-Item Env:
 - **Agents** (permission) : pause/reprise de la file globale, déclenchement de l'analyse d'offres, mails déjà synchronisés, compétences et performances. Recherche externe, CV générés via IA, cycle complet, configuration des clés ou envois sont interdits sur le mobile.
 - **Compte** : droits, expiration, option push si configurée, et déconnexion avec révocation. Depuis le PC, révocation immédiate de tout appareil ; modifier les droits nécessite une nouvelle association.
 
-Le PC doit être allumé, accessible et le serveur actif. Les agents continuent leurs tâches localement indépendamment du téléphone. Le compagnon ne conserve aucun enregistrement métier dans le cache applicatif ni dans le stockage web ; seuls les fichiers statiques de l'interface sont mis en cache et le navigateur protège le cookie de session. Les données affichées existent en mémoire jusqu'à fermeture/déconnexion. Si le téléphone perd le réseau, l'heure de dernière synchronisation reste visible, aucune nouvelle action n'est mise en file hors ligne. Une reconnexion du PC permet de relire le journal.
+Le PC doit être allumé, accessible et le serveur actif. Les agents continuent leurs tâches localement indépendamment du téléphone. Le compagnon ne conserve aucun enregistrement métier dans le cache applicatif ni dans le stockage web ; seuls les fichiers statiques de l'interface sont mis en cache et le navigateur protège le cookie de session. Les données affichées existent en mémoire jusqu'à fermeture/déconnexion. 
+
+**Hors ligne.** Un bandeau signale que les informations affichées sont peut-être obsolètes. Aucune action n'est gardée pour plus tard : elle est refusée tout de suite. Après quinze minutes sans contact, les données quittent l'écran et la mémoire. Au retour du PC, l'écran ouvert est relu ; un texte non enregistré est conservé et le PC refuse un enregistrement sur une version dépassée. Une session révoquée ou expirée efface tout au premier contact. Une session se ferme après sept jours, ou trois jours sans contact.
 
 ## 5. Limites et contrôle de sécurité
 
 - HTTPS TLS 1.2+, origine/hôte vérifiés, routes dédiées, cookie `__Host-` Secure/HttpOnly/SameSite Strict, requêtes d'écriture avec origine exacte et en-tête spécifique, invitation et session hachées, limite de requêtes et confirmation PC. Les modèles et le compagnon ne peuvent pas augmenter leurs permissions. Références de conception : [OWASP Node.js Security](https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html) et [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
-- Pas de certificat fourni, pas de QR, pas d'authentification biométrique, pas de rotation automatique des sessions, pas de cache métier hors ligne protégé, ni de build push FCM/APNs natif. Le Web Push facultatif est implémenté mais les services réels ne sont pas testés. Le mode privé du navigateur peut empêcher la persistance du cookie. Une machine ou un téléphone compromis reste un risque.
+- Pas d'authentification biométrique, ni de push FCM/APNs natif : il demande un projet Expo et des identifiants du propriétaire. Le Web Push facultatif est implémenté mais les services réels ne sont pas testés. Le mode privé du navigateur peut empêcher la persistance du cookie. Une machine ou un téléphone compromis reste un risque.
 - La validation de CV est possible depuis le compagnon, tandis que les autorisations de dépôt de candidature, de réponse au recruteur et d'écriture calendrier restent PC seulement ; les routes mobiles ne peuvent ni envoyer un mail ni déposer une candidature.
 - Seuls des tests TLS avec certificat temporaire de confiance, des scénarios API et un DOM simulé ont été réalisés sur Linux. Ni accès distant, ni application native, ni test réel sur iPhone/Android ou service push. Pour lancer la recette TLS automatisée : `npm test` avec OpenSSL disponible (le test TLS est sinon ignoré).
 

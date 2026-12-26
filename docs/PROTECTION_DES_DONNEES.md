@@ -22,7 +22,8 @@ Ce que JobPilot protège, comment, et ce qui reste à la charge de l'utilisateur
 | Mot de passe maître, sauvegardes | protège la clé ou l'archive | scrypt N=2¹⁷, r=8 ; N=2¹⁵ encore lu pour les anciens fichiers | jamais conservé | `rotate` |
 | Mot de passe local | confirme les actions sensibles | scrypt N=2¹⁷, r=8, sel de 16 octets | base, haché | écran Sécurité |
 | Sessions mobile, agents, invitations | jetons de 256 bits | SHA-256 | base, hachés | échéance ou révocation |
-| Certificat HTTPS du compagnon | TLS 1.2 et 1.3 | selon le certificat | fichiers fournis par l'utilisateur | renouvellement |
+| Autorité et certificat du compagnon | canal HTTPS du téléphone | ECDSA P-256, TLS 1.2 et 1.3 ; autorité limitée à l'adresse du PC | base, chiffrés | serveur : 397 jours, renouvelé seul ; autorité : 5 ans |
+| Jeton gardé par l'application mobile | session du téléphone | trousseau iOS ou Keystore Android, téléphone déverrouillé, hors sauvegarde | téléphone | révocation, 7 jours, 3 jours sans contact |
 
 Changer d'algorithme : chaque format porte une version (`JOBPILOT-AES256-GCM-V2`, `v2.`, en-tête de la base). On ajoute une version, on lit les anciennes, on réécrit avec la nouvelle.
 

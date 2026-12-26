@@ -157,6 +157,10 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:parcours
+      - name: Compagnon mobile en HTTPS, hors ligne et révocation
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends libnss3-tools
+          npm run test:mobile
   desktop:
     name: Interface Angular
     # Playwright ne gère pas encore la dernière image Ubuntu.

@@ -3,12 +3,14 @@ import { DATA, DEMO, ROOT } from "../../config.mjs";
 import { HARDWARE_PRESETS, hardwareInfo } from "../../../lib/hardware.mjs";
 import { MOBILE_ICONS } from "../../../lib/mobile-icons.mjs";
 import { agentMailView } from "../../../lib/mail-security.mjs";
+import { errorFields } from "../../../lib/logger.mjs";
 import { clean, fail } from "../../http/respond.mjs";
 import { distributedWorkers } from "../../../lib/distributed-workers.mjs";
 import { makePushDriver, pushRepository } from "../../../lib/mobile-push.mjs";
 import { mobileApprovals } from "../../../lib/mobile-approvals.mjs";
 import { mobileConfig, mobileListener } from "../../../lib/mobile-server.mjs";
 import { mobilePairing } from "../../../lib/mobile-pairing.mjs";
+import { mobileCertificate } from "./certificate.mjs";
 import { phoneWatcher } from "./watcher.mjs";
 import { nativePushRepository } from "../../../lib/native-push.mjs";
 
@@ -164,8 +166,10 @@ export async function createMobileService(deps) {
   }
   let companion = null,
     companionConfigError = null;
+  const certificate = mobileCertificate({ secrets, storeSecret, audit: deps.audit });
   try {
-    const config = mobileConfig();
+    certificate.renew();
+    const config = mobileConfig(process.env, certificate.config());
     if (config) {
       companion = mobileListener({
         log: deps.log,
@@ -205,8 +209,19 @@ export async function createMobileService(deps) {
       companion.listen();
     }
   } catch {
-    companionConfigError = "Configuration HTTPS invalide : vérifie les paramètres, le certificat et son nom SAN.";
+    companionConfigError = "Configuration HTTPS invalide : crée le certificat ci-dessous ou vérifie les fichiers TLS.";
   }
+  const certificateTimer = setInterval(
+    () => {
+      try {
+        if (certificate.renew() && !process.env.JOBPILOT_MOBILE_CERT) companion?.renew(certificate.config());
+      } catch (e) {
+        deps.log?.error("mobile.certificate.failed", errorFields(e));
+      }
+    },
+    12 * 3600 * 1000,
+  );
+  certificateTimer.unref();
   const pushTimer = setInterval(() => {
     if (companion?.status().enabled) {
       mobilePush.tick().catch(() => {});
@@ -224,6 +239,9 @@ export async function createMobileService(deps) {
       origin: null,
       error: companionConfigError,
     }),
+    certificate: process.env.JOBPILOT_MOBILE_CERT ? null : certificate.view(),
+    ownFiles: !!process.env.JOBPILOT_MOBILE_CERT,
+    addresses: certificate.addresses(),
     push: companion?.status().enabled
       ? mobilePush.adminStatus()
       : { available: false, reason: "Canal HTTPS mobile indisponible." },
@@ -231,5 +249,14 @@ export async function createMobileService(deps) {
     pending: pairing.pending(),
     profiles: profiles.all().map((p) => ({ id: p.id, label: p.label })),
   });
-  return { applyHostPreset, workers, pairing, mobilePush, nativePush, companion, mobileAdminStatus };
+  return {
+    applyHostPreset,
+    workers,
+    pairing,
+    mobilePush,
+    nativePush,
+    companion,
+    mobileAdminStatus,
+    mobileTls: certificate,
+  };
 }

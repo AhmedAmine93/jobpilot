@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { DATA, DEMO } from "../config.mjs";
 import { openStorage } from "./open.mjs";
 import { settingHistory } from "./setting-history.mjs";
-import { runtimeLock } from "../../lib/vault.mjs";
+import { runtimeLock } from "../../lib/runtime-lock.mjs";
 import { demoHandle } from "../config.mjs";
 
 // Base SQLite, en clair ou chiffrée, réglages, offres et valeurs scellées.

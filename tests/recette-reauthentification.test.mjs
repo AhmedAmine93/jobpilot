@@ -135,5 +135,5 @@ test("JP-117 : mot de passe oublié, seul le compte du PC peut l'effacer", { tim
       env: { ...process.env, JOBPILOT_DATA: server.dir },
     });
   t.after(server.stop);
-  assert.match(reset().stderr, /encore ouvert/, "impossible pendant que JobPilot tourne");
+  assert.match(reset().stderr, /déjà ouvert/, "impossible pendant que JobPilot tourne");
 });

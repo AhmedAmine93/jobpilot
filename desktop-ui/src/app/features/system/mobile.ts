@@ -36,10 +36,53 @@ const SCOPES: Record<string, string> = {
         <div jpNotice="warn">
           {{
             m['error'] ||
-              'Canal mobile désactivé. Consulte INSTALLATION.md pour activer le serveur HTTPS séparé avec un certificat de confiance.'
+              'Canal mobile désactivé. Crée le certificat ci-dessous, puis démarre JobPilot avec JOBPILOT_MOBILE=1.'
           }}
         </div>
       }
+      <section jpPanel="Certificat et confiance du téléphone">
+        @if (m['ownFiles']) {
+          <p class="hint">Certificat fourni par tes propres fichiers TLS : son renouvellement est à ta charge.</p>
+        } @else {
+          @if (m['certificate']; as c) {
+            @if (c['moved']) {
+              <div jpNotice="warn">
+                L’adresse {{ c['host'] }} n’est plus celle de ce PC. Crée un nouveau certificat, ou réserve cette
+                adresse dans ta box.
+              </div>
+            }
+            <div
+              [jpRow]="c['origin']"
+              [detail]="
+                'Expire ' +
+                (c['expiresAt'] | moment) +
+                ' · renouvelé tout seul 30 jours avant · autorité valable jusqu’au ' +
+                (c['authorityExpiresAt'] | moment)
+              "
+            ></div>
+            <p class="hint">
+              Une seule fois par téléphone : envoie-toi ce fichier, installe-le comme autorité de confiance et compare
+              l’empreinte. Cette autorité ne vaut que pour l’adresse ci-dessus.
+            </p>
+            <p class="small">
+              <code>{{ c['fingerprint'] }}</code>
+            </p>
+            <a class="btn" href="/api/mobile/authority" download="jobpilot-autorite.crt">Télécharger l’autorité</a>
+          }
+          <label class="field"
+            >Adresse de ce PC<select [jpSelect]="m['addresses'] ?? []" [(value)]="host"></select
+          ></label>
+          <label class="field"
+            >Nom facultatif (.local, .home.arpa ou .ts.net)<input
+              autocomplete="off"
+              placeholder="mon-pc.local"
+              [(ngModel)]="hostname"
+          /></label>
+          <button class="btn" [disabled]="!(m['addresses'] ?? []).length" [jpAct]="certify">
+            {{ m['certificate'] ? 'Remplacer le certificat' : 'Créer le certificat' }}
+          </button>
+        }
+      </section>
       <section jpPanel="Nouvelle invitation">
         <label class="field">Profil associé<select [jpSelect]="profiles()" [(value)]="profile"></select></label>
         <p class="hint">
@@ -154,6 +197,8 @@ export class Mobile {
   protected readonly scopes = Object.entries(SCOPES);
   protected readonly granted: Record<string, boolean> = { activity: true };
   protected comparison = '';
+  protected host = '';
+  protected hostname = '';
   protected readonly page = live(() => this.api.get('/api/mobile/status'));
   protected readonly profile = signal(this.store.profile().id);
   protected readonly profiles = computed(() =>
@@ -179,6 +224,17 @@ export class Mobile {
     const scopes = Object.keys(SCOPES).filter((s) => this.granted[s]);
     this.created.set(await this.api.post('/api/mobile/invite', { confirm: true, profileId: this.profile(), scopes }));
     await this.page.reload();
+  };
+  protected readonly certify = async (): Promise<void> => {
+    const page = this.page.value();
+    const host = this.host || page?.['addresses'][0];
+    const question = page?.['certificate']
+      ? 'Remplacer le certificat ? Chaque téléphone devra installer la nouvelle autorité.'
+      : 'Créer un certificat pour ' + host + ' ? Aucun appareil n’est autorisé par cette seule étape.';
+    if (!this.ui.confirm(question)) return;
+    await this.api.post('/api/mobile/certificate', { confirm: true, host, name: this.hostname.trim() });
+    await this.page.reload();
+    this.ui.toast('Certificat créé. Il sert au prochain démarrage du canal mobile.');
   };
   protected readonly cancel = async (): Promise<void> => {
     if (!this.ui.confirm('Annuler toute invitation en attente ?')) return;

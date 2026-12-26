@@ -4,7 +4,7 @@ import { body, fail, response } from "../../http/respond.mjs";
 import { requireText } from "../../http/validate.mjs";
 // Mobile et workers.
 export function createMobileRoutes(deps) {
-  const { companion, mobileAdminStatus, mobilePush, nativePush, pairing, profiles, workers } = deps;
+  const { companion, mobileAdminStatus, mobilePush, mobileTls, nativePush, pairing, profiles, workers } = deps;
   return async function mobileRoutes({ p, req, res }) {
     if (p === "/api/workers" && req.method === "GET")
       return response(res, 200, {
@@ -36,6 +36,23 @@ export function createMobileRoutes(deps) {
       return response(res, 200, workers.cancel(profiles.active().id, b.id, b));
     }
     if (p === "/api/mobile/status" && req.method === "GET") return response(res, 200, mobileAdminStatus());
+    if (p === "/api/mobile/certificate" && req.method === "POST") {
+      const b = await body(req);
+      deps.privacy.assertAllowed("mobile");
+      return response(res, 201, mobileTls.create(b));
+    }
+    if (p === "/api/mobile/authority" && req.method === "GET") {
+      const cert = mobileTls.authority();
+      if (!cert) fail("Crée d’abord le certificat.", 404);
+      // Certificat public seulement : c'est lui que le téléphone doit approuver.
+      res.writeHead(200, {
+        "Content-Type": "application/x-x509-ca-cert",
+        "Content-Disposition": "attachment; filename=jobpilot-autorite.crt",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      return res.end(cert);
+    }
     if (p === "/api/mobile/invite" && req.method === "POST") {
       deps.privacy.assertAllowed("mobile");
       if (!companion?.status().enabled) fail("Active d’abord le canal HTTPS mobile.", 409);

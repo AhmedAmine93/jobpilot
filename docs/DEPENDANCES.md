@@ -18,6 +18,7 @@ Le serveur n'a aucune dépendance npm. Trois dossiers ont chacun un verrou `pack
 | Constat | Traitement |
 |---|---|
 | Mobile natif : 9 alertes, dont 3 hautes (`tar`, `postcss`, `image-size`), dans les outils de construction | Versions corrigées imposées par `overrides`. 0 alerte ensuite. TypeScript et les paquets Android et iOS se construisent toujours |
+| La version sûre de `tar` a une autre interface : `expo prebuild` ne marchait plus | Appel traduit par `native-app/scripts/tar-compat.cjs` ; projets Android et iOS générés et construits en CI |
 | `npm run setup:mail` n'installait pas `mailparser`, pourtant obligatoire pour IMAP | Corrigé |
 | Modules optionnels sans version figée | Versions fixées, scripts d'installation désactivés |
 | 2 paquets sans licence dans le verrou | Licence lue dans le paquet : `scripts/licences-verifiees.json` |

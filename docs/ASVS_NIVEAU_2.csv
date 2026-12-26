@@ -184,16 +184,16 @@ V11.4.2,2,Conforme,"scrypt N=131072, r=8, p=1",server/modules/protection/reauth.
 V11.4.3,2,Conforme,SHA-256 ; SHA-1 et MD5 absents,lib/audit.mjs
 V11.4.4,2,Conforme,"scrypt N=131072, r=8, p=1",server/modules/protection/reauth.mjs lib/vault.mjs
 V11.5.1,2,Conforme,randomBytes et randomUUID,lib/mobile-pairing.mjs
-V11.6.1,2,Sans objet,Aucune signature numérique produite à ce stade,
+V11.6.1,2,Conforme,ECDSA P-256 avec SHA-256 pour les certificats du compagnon,lib/private-ca.mjs tests/recette-certificat-mobile.test.mjs
 V12.1.1,1,Conforme,"TLS 1.2 au moins, 1.3 préféré",lib/mobile-server.mjs
 V12.1.2,2,Conforme,"Suites par défaut d'OpenSSL dans Node, sans ajout",lib/mobile-server.mjs
 V12.1.3,2,Sans objet,Pas de certificat client,
 V12.2.1,1,Conforme,Le seul canal ouvert au réseau est en HTTPS,lib/mobile-server.mjs
-V12.2.2,1,Partiel,Certificat privé fourni par l'utilisateur : pas de nom public sur un réseau domestique,MOBILE.md
+V12.2.2,1,Partiel,Certificat privé limité à l'adresse du PC : pas de nom public sur un réseau domestique,MOBILE.md
 V12.3.1,2,Partiel,Sorties en TLS ; la boucle locale et la supervision locale restent en HTTP,lib/ops-runtime.mjs
 V12.3.2,2,Conforme,Vérification des certificats jamais désactivée,lib/mail-accounts.mjs lib/mail-providers.mjs
 V12.3.3,2,Partiel,"HTTP sur la boucle locale seulement (interface, Ollama)",server/config.mjs
-V12.3.4,2,Partiel,Le téléphone doit approuver l'autorité privée,MOBILE.md
+V12.3.4,2,Partiel,Le téléphone doit approuver l'autorité privée ; pas encore essayé sur un vrai appareil,MOBILE.md lib/private-ca.mjs
 V13.1.1,2,Conforme,Destinations écrites,PRIVACY.md docs/PROTECTION_DES_DONNEES.md
 V13.2.1,2,Conforme,"Jetons propres à chaque agent, Redis avec mot de passe",lib/distributed-workers.mjs lib/ops-runtime.mjs
 V13.2.2,2,Partiel,Tout s'exécute avec le compte de l'utilisateur ; conteneurs sans privilège,compose.yaml

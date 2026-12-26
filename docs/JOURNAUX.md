@@ -40,7 +40,7 @@ pm2 set pm2-logrotate:retain 5
 Assistance → Journal technique : les 2 000 dernières lignes depuis le démarrage, gardées en mémoire (`lib/log-buffer.mjs`), avec filtre par niveau, événement et numéro de demande. Journal d'audit au même endroit, sans identifiant de dossier ni de profil. Une lecture faite en mode support est elle-même tracée (`support.logs.read`, `support.audit.read`).
 
 ## Hors de JP-173
-Lecture centralisée dans Loki : elle relève de la partie infrastructure (L5).
+Lecture centralisée dans Loki : reportée en V2 ([ADR 0009](adr/0009-perimetre-gele-v1.md)). Aujourd'hui, les journaux restent sur le PC : fichiers tournants et lecture dans Assistance.
 
 ## Routes et erreurs fatales
 

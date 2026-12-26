@@ -1,49 +1,87 @@
-# Registre de coordination L0 — JP-298
+# Référentiel de coopération
 
-Ce registre complète [la baseline du rôle IA locale](L0_BASELINE.md) et [BACKLOG_V5.csv](../../BACKLOG_V5.csv). Les 348 JP officiels conservent leurs statuts historiques ; les 17 JPC ne sont pas des tickets officiels. [ASSIGNMENTS.csv](ASSIGNMENTS.csv) apporte une affectation unique par ID (132 JP ChatGPT, 216 JP IA locale). Les champs d’origine sont copiés à l’identique dans la matrice et vérifiés contre le CSV officiel. Les preuves historiques et les absences de preuve sont explicites.
+Qui fait quoi, dans quel ordre, et ce qui compte comme une preuve. Tickets JPC-001 et JP-298.
 
-## Baseline commune
+## Sources de vérité
 
-- Point de départ commun : 4cf9bd2c85761072c06f89115bc55f8c856d74f2.
-- Synchronisation constatée : 26f07aceb2a73984a3832582196c87bf6229096b (nouveaux tests navigateur et baseline IA locale).
-- Décisions rapportées par l'IA locale : PostgreSQL seul en cible, BullMQ/outbox, monolithe modulaire JavaScript, V1 avec Guetteur minimal, Reporting texte et salle agents.
-- Une migration progressive de SQLite est nécessaire ; aucun double support permanent n'est imposé. L'adaptateur SQLite actuel n'est pas la cible finale.
-- Les fichiers du delta dev depuis le point de départ ne chevauchent pas ceux du premier lot ChatGPT.
+| Question | Document |
+|---|---|
+| Que demande chaque ticket ? | [BACKLOG_V5.csv](../../BACKLOG_V5.csv) : 348 tickets, texte officiel, jamais modifié |
+| Où en est-il, avec quelle preuve ? | [ASSIGNMENTS.csv](ASSIGNMENTS.csv) : les mêmes 348 tickets et 17 lots conjoints (JPC), avec version, statut et preuve |
+| Pourquoi ce choix ? | [Décisions d'architecture](../adr/README.md) |
+| Qu'est-ce qui est dans la V1 ? | [ADR 0009](../adr/0009-perimetre-gele-v1.md) |
+| Quelles interfaces ne bougent plus ? | [Contrats](../contrats/README.md) |
 
-## Revendications actives
+En cas de contradiction, l'ordre est : décision d'Ahmed, ADR, registre, cahier des charges, archives.
 
-| ID | Pilote | Zone | Branche / état | Relecteur |
-|---|---|---|---|---|
-| JPC-001, JP-298 | ChatGPT | docs/coop/ASSIGNMENTS.csv, CLAIMS.md, CLAIMS_ACTIVE.json, vérificateur et tests | chatgpt/l0-reporting-jp183-184 ; recette locale réussie, revue attendue | IA locale |
-| JP-299 | ChatGPT | docs/coop/CONTRACTS_V1.md | même branche ; contrat proposé, non signé | IA locale DEV-01/02 |
-| JP-183, JP-184 | ChatGPT | lib/reporting-projection.mjs, lib/control-room.mjs, tests/reporting-projection.test.mjs, tests/control-room.test.mjs | même branche ; code partiel, tests ciblés réussis | IA locale |
-| JP-173 | IA locale | journalisation / tests de qualification | coop/local/JP-173-journaux ; PR #14, revue ChatGPT envoyée | ChatGPT |
-| JP-143 | IA locale | audit des opérations sensibles | coop/local/JP-143-audit ; PR #16 empilée sur C-004, revue partielle | ChatGPT |
-| JP-138 | IA locale | dépendances, lockfiles, CI | annoncé / dépendance accès registre npm | ChatGPT |
+## Rôles depuis le 26 décembre 2026
 
-Pas de modification de fichiers réservés à l'autre rôle sans accord. IA locale : server.mjs, server/**, stockage/migrations, queues, orchestrateur, dépendances, CI, infra. ChatGPT : écrans et modules métier attribués, hors fichiers communs sans revue DEV-01. Toute nouvelle revendication indique ID, SHA de base, fichiers, branche, responsable, état et revue attendue. Un conflit non résolu bloque l'intégration.
+| Rôle | Tenu par | Peut | Ne peut pas |
+|---|---|---|---|
+| Propriétaire | Ahmed | décider, réceptionner, fusionner, publier, garder la clé | — |
+| Exécutant | Claude (« IA locale » dans le registre) | développer, tester, documenter, ouvrir une PR | recevoir son travail, fusionner sans accord, publier |
+| Relecteur | ChatGPT | relire, contester, demander une preuve | fusionner, déclarer reçu à la place d'Ahmed |
 
-## Validation
+Au départ, les tickets étaient partagés entre deux IA : 132 pour ChatGPT, 216 pour Claude. Ahmed a ensuite confié toute l'exécution à Claude. Les colonnes `pilote` et `relecteur` du registre gardent la répartition d'origine ; elles ne disent plus qui a écrit le code.
 
-1. Vérifier SHA dev, revendications concurrentes et changements locaux non poussés.
-2. Préparer code et preuves sur branche séparée ; aucun test externe, aucun appel de modèle payant implicite.
-3. Demander revue, autoriser les tests ciblés/CI, puis transmettre les résultats sur SHA exact.
-4. Mettre à jour la preuve et l'état seulement après réception ; ne pas fermer de JP sans résultat complet.
-5. Intégration par le responsable désigné et décision propriétaire pour release.
+## Statuts
 
-Contrôle automatique : `node docs/coop/check-assignments.mjs`, puis `node docs/coop/check-assignments.mjs --branch NOM chemin1 chemin2` pour contrôler un diff. Le registre machine [CLAIMS_ACTIVE.json](CLAIMS_ACTIVE.json) est obligatoire pour les nouvelles revendications. En cas de conflit, le contrôle échoue ; ne pas intégrer tant que la coordination n’est pas résolue. Voir [recette JP-298](RECETTE_JP298.md).
+| Statut | Sens |
+|---|---|
+| réalisé et testé — réception attendue | Code écrit, essai automatique exécuté avec succès. Ahmed n'a pas encore reçu. |
+| clos — … réception Ahmed attendue | Même sens, pour des lots plus anciens déjà fusionnés dans `dev`. |
+| partiel — critères manquants explicités | Une partie du critère manque et peut être faite sans aide extérieure. |
+| bloqué — intervention extérieure nécessaire | Ce qui reste demande un appareil, un compte, une clé, un juriste ou un relecteur. |
+| reporté en V2 — …, non réalisé | Sorti du périmètre par une décision écrite. |
+| a qualifier, historique | V2 ou V3, pas encore examiné. |
 
-État : recette locale JP-298 réussie, revue indépendante attendue. Pas de clôture intégrée présumée.
+« Code écrit », « essai écrit » et « essai exécuté avec succès » sont trois choses différentes. Une simulation n'est jamais présentée comme un essai réel.
 
-### Correction de revue IA locale
-C-005 dépend explicitement de C-004 : le recouvrement est admis uniquement pour un même pilote et une chaîne de dépendances acyclique déclarée. Les branches sœurs non ordonnées et les pilotes distincts restent incompatibles, même avec une dépendance. Le contrôle de diff reste limité aux fichiers propres à la revendication ; vérifier l'ascendance réelle et intégrer la base avant l'enfant. Le test vérifie les invariants et non le nombre de claims figé. Les nouveaux fichiers de #14 et tous les fichiers différentiels de #16 sont inscrits. La comparaison stricte du backlog historique reste volontaire à ce stade ; une évolution légitime doit faire l'objet d'une synchronisation versionnée, pas d'un contournement silencieux. Aucun ticket déclaré reçu.
+## Portes
 
-## Lot 01 — accord de répartition du 26/12/2026
+Définies dans le [plan de travail](../../PLAN_AGENTS_LOCAUX_V5.md). La colonne `prerequis` du registre cite la porte à passer avant d'ouvrir un ticket.
 
-- ChatGPT : JP-092, JP-003, JP-018, JP-022, JP-023, JP-025, JP-026, JP-027, JP-028, JP-029.
-- IA locale (accord reçu) : JP-007, JP-010, JP-011, JP-012, JP-013, JP-014, JP-015, JP-016, JP-037, JP-057.
-- Ordre IA locale : 013/014, 012/037, 010/011/007, 015/016, 057. JP-013 mutualisé avec JP-143 ; JP-014 avec JP-173. JP-012/013/014/037 attendent l'intégration autorisée des PR #14 et #16 pour les fichiers en conflit.
-- Réservation annoncée IA locale : server.mjs, server/**, lib/{logger,crash-guard,route-templates,audit,http-observe,privacy,vault,mobile-server,applications,replies,recruiter-watch,mail-accounts}.mjs, scripts/**, package.json, lockfiles, .github/**. JP-003/025/028 : demander intégration avant toute modification de ces chemins.
-- Limites annoncées : pas de revue juridique JP-016 ; pas de recette machine réelle ou Windows vierge JP-010/011. Critères correspondants ouverts.
-- CI #16 verte sur trois OS selon le compte rendu IA locale ; preuve SHA/jobs à vérifier indépendamment.
-- Ce lot est une réservation de travail annoncée, pas une réception ni une nouvelle revendication machine : les branches, SHA de base et chemins exacts de chaque nouveau lot doivent être inscrits dans CLAIMS_ACTIVE.json avant modification. Aucune fusion sans Ahmed.
+| Porte | Condition | Où elle en est |
+|---|---|---|
+| G0 | Référentiel, périmètre et interfaces convenus | Passée |
+| G1 | Contrats, migrations, isolation des profils et des secrets | Essais verts, revue attendue |
+| G2 | Parcours complet fictif, envois gardés, reprise durable | Essais verts, revue attendue |
+| G3 | PC et mobile réels, quotas, IA locale mesurée | Ouverte : appareils et PC d'Ahmed |
+| G4 | Extensions et simulation | Hors V1 |
+| G5 | Tous les P0 applicables, audit, licence, accord de publication | Ouverte : audit, clé, licence, décision d'Ahmed |
+
+## Dépendances entre lots conjoints
+
+| Lot | Attend |
+|---|---|
+| JPC-002 | décision V2 |
+| JPC-003, JPC-006 | JPC-002 |
+| JPC-004, JPC-008 | JPC-003 |
+| JPC-005 | JPC-003 et JPC-006 |
+| JPC-009 | JPC-003 et assez de résultats réels |
+| JPC-013 | JP-147 et JP-179 : revue indépendante |
+| JPC-014 | JP-150 et JP-174 : essais sur téléphones |
+| JPC-016 | JP-141 et JP-301 : clé de signature |
+| JPC-017 | réception de tous les tickets V1 |
+
+Aucun ticket V1 n'attend un ticket V2.
+
+## Conventions Git
+
+1. Une branche par lot : `coop/local/v1-lotNN-sujet`, tirée de `dev` ou du lot précédent.
+2. Un commit dit ce qui change et cite ses tickets : `JP-333 : vrai Redis coupé et revenu`.
+3. Une PR décrit le résultat, les essais lancés, ce qui n'a pas été vérifié, et l'ordre de fusion.
+4. L'auteur affiché est le vrai auteur. Ni co-auteur inventé, ni PR ou ticket artificiel.
+5. Fusion par `gh pr merge N --merge`, une à une, CI verte, après accord écrit d'Ahmed. Jamais de push forcé.
+6. `main` ne bouge qu'après la revue finale et l'accord d'Ahmed.
+
+## Contrôles automatiques
+
+- `node docs/coop/check-assignments.mjs` : 348 + 17 tickets uniques, texte officiel inchangé, preuve présente.
+- `node --test tests/recette-referentiel.test.mjs` : preuves citées présentes, tickets reportés jamais dits réalisés, ADR toutes indexées, bilan du rapport égal au registre.
+
+## Réservations de fichiers
+
+Le registre machine [CLAIMS_ACTIVE.json](CLAIMS_ACTIVE.json) servait à deux IA qui écrivaient en même temps. Les cinq réservations sont intégrées dans `dev` par les PR #14, #15 et #16. Le mécanisme reste testé ; il resservira si deux personnes travaillent en parallèle. Voir la [recette JP-298](RECETTE_JP298.md).
+
+Point de départ commun : `4cf9bd2c85761072c06f89115bc55f8c856d74f2`. Relevé initial : [baseline L0](L0_BASELINE.md).

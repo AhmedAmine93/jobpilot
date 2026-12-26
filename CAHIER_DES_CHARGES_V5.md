@@ -2,6 +2,8 @@
 
 **23 décembre 2026 · Branche dev · Référentiel cible V5.1 (pas une version logicielle livrée)**
 
+> **Périmètre de la V1, 26 décembre 2026.** Il est gelé par l'[ADR 0009](docs/adr/0009-perimetre-gele-v1.md). PostgreSQL, PL/pgSQL, BullMQ, la file critique Redis, la sauvegarde PostgreSQL, Loki et les zones de données sont en V2. L'état de chaque ticket est dans le [registre](docs/coop/ASSIGNMENTS.csv), pas ici.
+
 Ce document remplace le [cahier des charges V4 à 252 tickets](CAHIER_DES_CHARGES_V4.md) comme référence du backlog, sans supprimer les preuves historiques. Voir [plan de répartition local](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv) et [intégrations Freefall/ECC](SPEC_PLATEFORME_V5.md). Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées ; V5 ajoute 50 travaux Studio, workflows, simulation, services, Freefall, ECC et 10 campagnes de qualification. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
 
 V5.1 conserve JP-001 à JP-312 et ajoute 36 tickets JP-313 à JP-348 (30 travaux et 6 campagnes), en annexe ci-dessous. Les nouveaux incréments ne sont pas déclarés reçus.

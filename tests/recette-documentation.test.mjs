@@ -17,7 +17,7 @@ test("JP-153 : chaque contrôle de la matrice cite un test qui existe, chaque fr
       names.some((name) => name.replaceAll("\\", "").includes(row.test)),
       row.fichier_test + " ne contient pas « " + row.test + " »",
     );
-    assert.match(row.ticket, /^JP-\d{3}$/);
+    assert.match(row.ticket, /^JPC?-\d{3}$/);
   }
   const boundaries = new Set(rows.map((r) => r.frontiere));
   for (const name of ["PC", "Navigateur", "Téléphone", "Worker", "Fournisseurs", "Contenus", "Modèle", "Envois"])

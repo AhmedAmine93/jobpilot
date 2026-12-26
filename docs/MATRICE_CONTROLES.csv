@@ -59,3 +59,8 @@ Profil contrôlé au moment d'agir et nommé dans l'audit,PC,Changement de profi
 "Installation refusée si elle ne peut pas être chiffrée",PC,Base écrite en clair sans que personne le sache,JP-123,tests/recette-carnet.test.mjs,"JP-123 : version de Node trop ancienne"
 "Suppression d'un profil contrôlée sur toutes ses tables",PC,Donnée oubliée après suppression,JP-096,tests/recette-carnet.test.mjs,"JP-012/096/331 : supprimer un profil"
 "Opposition gardée après effacement du contact",Contenus,Personne recontactée malgré son refus,JP-320,tests/recette-carnet.test.mjs,"JP-319/320 : une personne opposée"
+Document contrôlé par l'antivirus du système avant lecture,Contenus,Fichier infecté transmis plus tard,JP-147,tests/recette-antivirus.test.mjs,"JP-147 : document infecté refusé"
+Appel sortant refusé vers toute adresse hors liste,Réseau,Fuite de données vers un hôte inconnu,JP-147,tests/recette-quotas.test.mjs,"JP-147 : une adresse hors de la liste"
+Site qui interdit la lecture automatisée jamais ouvert,Sources,Non-respect des conditions d'un site,JP-018,tests/recette-collecte.test.mjs,"JP-018 : le registre et le code disent la même chose"
+Source suspendue jamais relue même si elle était enregistrée,Sources,Ancien réglage qui survit à une interdiction,JP-018,tests/recette-guetteur-sources.test.mjs,"JP-018 : une source suspendue ne s'ajoute plus"
+Mesures sans donnée personnelle,Supervision,Donnée privée dans Prometheus,JPC-007,tests/recette-observabilite.test.mjs,"JPC-007 : les mesures ne contiennent que des nombres"

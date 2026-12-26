@@ -18,7 +18,9 @@
         "docs/coop/check-assignments.mjs",
         "docs/coop/RECETTE_JP298.md",
         "tests/coop-assignments.test.mjs"
-      ]
+      ],
+      "state": "intégrée",
+      "integratedBy": "PR #15"
     },
     {
       "id": "C-002",
@@ -30,7 +32,9 @@
       "reviewer": "IA locale",
       "paths": [
         "docs/coop/CONTRACTS_V1.md"
-      ]
+      ],
+      "state": "intégrée",
+      "integratedBy": "PR #15"
     },
     {
       "id": "C-003",
@@ -47,7 +51,9 @@
         "tests/reporting-projection.test.mjs",
         "tests/control-room.test.mjs",
         "docs/COOPERATION_L0_REPORTING.md"
-      ]
+      ],
+      "state": "intégrée",
+      "integratedBy": "PR #15"
     },
     {
       "id": "C-004",
@@ -69,7 +75,9 @@
         "tests/logger.test.mjs",
         "lib/crash-guard.mjs",
         "lib/route-templates.mjs"
-      ]
+      ],
+      "state": "intégrée",
+      "integratedBy": "PR #14"
     },
     {
       "id": "C-005",
@@ -103,7 +111,9 @@
         "tests/audit.test.mjs",
         "lib/mail-accounts.mjs",
         "lib/recruiter-watch.mjs"
-      ]
+      ],
+      "state": "intégrée",
+      "integratedBy": "PR #16"
     }
   ]
 }

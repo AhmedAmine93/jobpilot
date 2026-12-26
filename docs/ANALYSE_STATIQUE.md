@@ -33,7 +33,7 @@ Remplacer `javascript` par `actions` pour les workflows. Version utilisée le 26
 | URL incomplètement vérifiée (`js/incomplete-url-substring-sanitization`) | préremplissage | Oui, sans effet constaté | comparaison de l'hôte exact |
 | Commande construite (`js/shell-command-injection-from-environment`) | test d'isolation | Non en production | chemins passés en arguments |
 | Échappement partiel (`js/incomplete-sanitization`) | `scripts/inventory.mjs` | Non : nom de paquet | remplacement complet |
-| Empreinte rapide d'un mot de passe (`js/insufficient-password-hash`) | liste des mots de passe courants | Non : aucun stockage | repère non cryptographique, distinct de scrypt |
+| Empreinte rapide d'un mot de passe (`js/insufficient-password-hash`) | liste des mots de passe divulgués | Non : aucun stockage | repère non cryptographique (filtre de Bloom), distinct de scrypt |
 
 ## Limites
 

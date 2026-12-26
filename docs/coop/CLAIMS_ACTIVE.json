@@ -48,7 +48,11 @@
         "public/room-ui.mjs",
         "tests/control-room-api.test.mjs",
         "docs/coop/CLAIMS_ACTIVE.json",
-        "tests/coop-assignments.test.mjs"
+        "tests/coop-assignments.test.mjs",
+        "native-app/src/reporting.ts",
+        "native-app/src/ReportPanel.tsx",
+        "native-app/src/RoomScreen.tsx",
+        "tests/native-reporting.test.mjs"
       ]
     },
     {

@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { auditLog } from "../lib/audit.mjs";
+import { observeRequest } from "../lib/http-observe.mjs";
+import { taskQueue } from "../lib/task-queue.mjs";
+
+const entry = { actor: "local", profileId: "principal", action: "POST /api/jobs", state: "accepted" };
+
+test("audit : ajout seul, chaîne vérifiable, aucun texte privé", () => {
+  const db = new DatabaseSync(":memory:");
+  const audit = auditLog(db, { version: "1.0" });
+  audit.record({ ...entry, actorId: "Camille Exemple", target: "camille@exemple.test" });
+  audit.record(entry);
+  audit.record(entry);
+  assert.equal(audit.rows()[0].actor_id, null);
+  assert.equal(audit.rows()[0].target, null);
+  assert.throws(() => audit.record({ ...entry, state: "envoyé" }), /invalide/);
+  assert.throws(() => db.exec("UPDATE audit_log SET state='refused'"), /ajout seul/);
+  assert.throws(() => db.exec("DELETE FROM audit_log"), /ajout seul/);
+  assert.equal(audit.verify().ok, true);
+  db.exec("DROP TRIGGER audit_log_no_delete; DELETE FROM audit_log WHERE seq=2");
+  assert.deepEqual(audit.verify(), { ok: false, count: 1, brokenAt: 3 });
+  db.close();
+});
+
+test("audit : écritures HTTP tracées avec leur résultat, lectures ordinaires ignorées", async () => {
+  const db = new DatabaseSync(":memory:");
+  const audit = auditLog(db);
+  const server = http.createServer((req, res) =>
+    observeRequest(req, res, { audit, actor: "local", profileId: "principal" }, () => {
+      res.statusCode = req.url.startsWith("/api/refus") ? 403 : 200;
+      res.end("{}");
+    }),
+  );
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const ids = [];
+  for (const [method, url] of [
+    ["POST", "/api/dossiers/0f9a1b2c-aaaa/approve?secret=abc"],
+    ["GET", "/api/jobs"],
+    ["DELETE", "/api/refus"],
+    ["GET", "/api/backup"],
+  ]) {
+    const res = await fetch(base + url, { method });
+    ids.push(res.headers.get("x-request-id"));
+    await res.text();
+  }
+  await new Promise((r) => server.close(r));
+  const rows = audit.rows();
+  assert.deepEqual(
+    rows.map((r) => [r.action, r.state]),
+    [
+      ["POST /api/dossiers/:id/approve", "accepted"],
+      ["DELETE /api/refus", "refused"],
+      ["GET /api/backup", "accepted"],
+    ],
+  );
+  assert.equal(rows[0].target, "0f9a1b2c-aaaa");
+  assert.equal(rows[0].request_id, ids[0]);
+  assert.ok(!JSON.stringify(rows).includes("secret"));
+  db.close();
+});
+
+test("audit : le cycle d'une tâche d'agent est attribué à l'agent", async () => {
+  const db = new DatabaseSync(":memory:");
+  const audit = auditLog(db);
+  const queue = taskQueue(db, {
+    audit,
+    run: async () => {
+      throw Error("échec");
+    },
+  });
+  await queue.execute(queue.enqueue("cv").task.id);
+  assert.deepEqual(
+    audit.rows().map((r) => [r.actor, r.actor_id, r.action, r.state]),
+    [
+      ["agent", "cv", "task.queued", "queued"],
+      ["agent", "cv", "task.started", "started"],
+      ["agent", "cv", "task.failed", "failed"],
+    ],
+  );
+  db.close();
+});

@@ -69,6 +69,7 @@ export function createAgentsService(deps) {
   const taskScope = () => ({ profileId: profiles.active().id, profileVersion: profiles.active().version });
   const queue = taskQueue(db, {
     log: deps.log,
+    audit: deps.audit,
     snapshot: taskScope,
     current: taskScope,
     resource: resources.pressure,

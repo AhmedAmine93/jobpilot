@@ -165,6 +165,8 @@ export async function createMobileService(deps) {
     const config = mobileConfig();
     if (config) {
       companion = mobileListener({
+        log: deps.log,
+        audit: deps.audit,
         config,
         db,
         pairing,

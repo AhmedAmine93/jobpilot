@@ -49,7 +49,7 @@ Rotation conseillée : une fois par an, et tout de suite après un doute.
 | Téléphone | association confirmée sur le PC avec un code à 6 chiffres | 7 jours au plus, 3 jours sans contact, 10 appareils | invitation de 5 minutes à usage unique, limite par adresse |
 | Agent distant | jeton propre à l'agent | 24 heures | limite par adresse |
 
-Règles du mot de passe local : 10 caractères au moins, 200 au plus, tous les caractères acceptés, aucun renouvellement forcé. Sont refusés les mots de passe très courants, ceux de moins de cinq caractères différents et ceux qui se réduisent à « jobpilot » ou au nom d'un profil. Un mot de passe oublié s'efface depuis le compte du PC (`reset-password`), pas depuis l'interface.
+Règles du mot de passe local : 10 caractères au moins, 200 au plus, tous les caractères acceptés, aucun renouvellement forcé. Sont refusés les mots de passe trouvés dans des fuites publiques (122 153, comparés sur le PC, sans appel réseau), ceux de moins de cinq caractères différents et ceux qui se réduisent à « jobpilot » ou au nom d'un profil. Un mot de passe oublié s'efface depuis le compte du PC (`reset-password`), pas depuis l'interface.
 
 Rôles et permissions : deux rôles sur le PC. Le **candidat** voit tout. Le **support** (Assistance → Mode support) ne voit que la santé du service, les incidents techniques, les journaux expurgés et la documentation : la liste fermée est dans `server/modules/support/session.mjs`, toute autre route est refusée par le serveur dans tous les onglets. Il s'ouvre pour 15 minutes à 2 heures avec le mot de passe local et ne se referme qu'avec lui ; à la fin du temps, ou après un redémarrage, l'espace du candidat reste fermé. Ce mode ne protège pas contre une personne qui utilise la même session du PC pour lire les fichiers : pour cela, il faut le chiffrement et sa propre session. Les profils séparent les dossiers, pas des personnes. Côté téléphone, chaque route exige une permission nommée et un appareil ne voit qu'un profil.
 
@@ -83,11 +83,13 @@ Un document reçu est lu dans un processus séparé, qui ne reçoit que ses octe
 | Tous, lecture DOCX, XLSX et PDF par nos lecteurs | permissions de Node : ni fichier, ni processus | refusés | non coupé par Node seul ; le code du processus n'en utilise pas |
 | Windows, Poppler et Tesseract | **refusés par défaut** ; si l'utilisateur les autorise : délai, taille et environnement vidé seulement | lisibles | non coupé |
 
-Le réglage « documents : strict » refuse les outils externes quand le système ne peut pas les isoler. Il est actif par défaut sous Windows. Un PDF est alors lu par le lecteur intégré (`lib/pdf-reader.mjs`) : 30 pages, 48 Mio décompressés, ni image, ni script, ni lien. L'écran Sécurité affiche le niveau réel du PC. Aucun antivirus n'est appelé : celui du système voit les fichiers enregistrés.
+Le réglage « documents : strict » refuse les outils externes quand le système ne peut pas les isoler. Il est actif par défaut sous Windows. Un PDF est alors lu par le lecteur intégré (`lib/pdf-reader.mjs`) : 30 pages, 48 Mio décompressés, ni image, ni script, ni lien. L'écran Sécurité affiche le niveau réel du PC.
+
+Avant toute lecture, l'antivirus du système contrôle le document s'il existe : Microsoft Defender sous Windows, ClamAV (`clamdscan`) sous Linux et macOS. Un document infecté est refusé. Si le contrôle échoue, l'import s'arrête avec un message clair. Sans antivirus, le document reste lu à part et l'écran Sécurité le signale. `JOBPILOT_ANTIVIRUS=0` coupe ce contrôle ; un chemin complet en choisit un autre.
 
 ## Destinations réseau
 
-Les adresses fixes sont dans [PRIVACY.md](../PRIVACY.md). Les serveurs de messagerie viennent d'une liste fermée. Deux destinations sont choisies par l'utilisateur : les pages carrières, contrôlées par une vérification d'adresse publique, et les services de supervision de son réseau. Aucune redirection n'est suivie par les connecteurs.
+Les adresses fixes sont dans [PRIVACY.md](../PRIVACY.md). Une adresse absente de cette liste est refusée avant tout appel. Les serveurs de messagerie viennent d'une liste fermée. Deux destinations sont choisies par l'utilisateur : les pages carrières, contrôlées par une vérification d'adresse publique, et les services de supervision de son réseau. Aucune redirection n'est suivie par les connecteurs.
 
 ## Ce que JobPilot ne protège pas
 

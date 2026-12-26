@@ -1,4 +1,4 @@
-# Candidatures assistées — JobPilot 2.0.0
+# Candidatures assistées
 
 ## Démarrer
 
@@ -19,7 +19,7 @@ Sur le téléphone, ouvrir **Dossiers**, choisir un dossier du profil associé e
 ## Enregistrer le résultat du dépôt
 
 - **Portail, courriel externe ou autre canal** : seulement après un dépôt réel constaté, sélectionner le canal, la date et une référence ou description de la confirmation. Le statut du dossier devient **Dépôt déclaré**, preuve personnelle non vérifiée. Le suivi de l'offre reçoit la version CV et la date, sans remettre en arrière une candidature déjà avancée.
-- **Outlook** : configurer au préalable le connecteur Microsoft avec autorisation Mail.Send (voir INSTALLATION). Renseigner un destinataire valide, relire et valider la révision, puis cliquer « Vérifier et autoriser l'envoi ». Approbation temporaire de cinq minutes, liée à la révision, contenu, empreinte du PDF, compte Outlook et identifiant d'autorisation. Le PC présente le compte, destinataire et objet ; confirmer une seconde fois. Seuls le texte et le PDF exacts du dossier sont utilisés. L'envoi n'est pas automatique et l'autorisation est à usage unique.
+- **Outlook** : configurer au préalable le connecteur Microsoft avec autorisation Mail.Send (voir [CONNEXIONS.md](docs/CONNEXIONS.md)). Renseigner un destinataire valide, relire et valider la révision, puis cliquer « Vérifier et autoriser l'envoi ». Approbation temporaire de cinq minutes, liée à la révision, contenu, empreinte du PDF, compte Outlook et identifiant d'autorisation. Le PC présente le compte, destinataire et objet ; confirmer une seconde fois. Seuls le texte et le PDF exacts du dossier sont utilisés. L'envoi n'est pas automatique et l'autorisation est à usage unique.
 - **Accepté par Outlook** signifie que la demande d'envoi a été acceptée par le fournisseur, pas que le recruteur a reçu le mail ou qu'un portail l'a enregistré. Aucun reçu de livraison externe n'est inventé.
 - **Incertain** signifie qu'une tentative a été interrompue ou n'a pas reçu de confirmation fiable. Aucun rejeu automatique ou nouvelle tentative via le dossier. Vérifier les éléments envoyés et déclarer un envoi effectivement constaté ; sinon conserver l'état incertain et contrôler manuellement avant toute autre action.
 

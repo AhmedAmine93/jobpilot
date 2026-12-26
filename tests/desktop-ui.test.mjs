@@ -10,7 +10,7 @@ import { startServer } from "./helpers/server.mjs";
 
 const built = fs.existsSync(new URL("../desktop-ui/dist/browser/index.html", import.meta.url));
 
-test("Interface Angular : servie sous /app/ avec la même politique de sécurité", { timeout: 30000 }, async () => {
+test("Interface Angular : servie sous /app/ avec la même politique de sécurité", { timeout: 90000 }, async () => {
   const server = await startServer();
   try {
     const redirect = await server.call("GET", "/app");

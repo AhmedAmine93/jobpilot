@@ -157,4 +157,11 @@ test("JP-167 : un texte hostile enregistré est servi comme donnée et échappé
   const source = fs.readFileSync(new URL("../public/app.mjs", import.meta.url), "utf8");
   const escape = Function("return " + source.match(/^const esc=(.*);\r?$/m)[1])();
   assert.equal(escape(title), "&lt;img src=x onerror=alert(1)&gt;");
+  // Un seul point d'écriture de HTML, qui nettoie l'arbre avant de l'afficher ; le navigateur refuse tout autre chemin.
+  assert.match(page.headers["content-security-policy"], /require-trusted-types-for 'script'/);
+  for (const name of fs.readdirSync(new URL("../public", import.meta.url)).filter((f) => f.endsWith(".mjs"))) {
+    const text = fs.readFileSync(new URL("../public/" + name, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /\.(?:inner|outer)HTML\s*=|insertAdjacentHTML|document\.write|\bon[a-z]+=['"\\]/, name);
+    if (name !== "mount.mjs") assert.doesNotMatch(text, /DOMParser|createPolicy/, name);
+  }
 });

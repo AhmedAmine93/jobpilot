@@ -10,7 +10,7 @@
 
 ## Recette et limites
 
-115 tests automatisés (109 historiques + 6 nouveaux). Réseau fournisseur simulé, aucun téléphone physique ni compte réel utilisé. Le PC doit rester allumé, le prochain cycle est une échéance minimale et dépend de la file et de la disponibilité des références. Les quotas externes restent applicables. Aucune garantie de coût du service de développement ChatGPT. Voir [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md).
+115 tests automatisés (109 historiques + 6 nouveaux). Réseau fournisseur simulé, aucun téléphone physique ni compte réel utilisé. Le PC doit rester allumé, le prochain cycle est une échéance minimale et dépend de la file et de la disponibilité des références. Les quotas externes restent applicables. Aucune garantie de coût du service de développement ChatGPT. Voir [SOURCES_EMPLOI.md](../../SOURCES_EMPLOI.md).
 
 ## Backlog
 

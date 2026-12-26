@@ -29,12 +29,14 @@ groups:
         labels: {severity: warning, incident: redis_unreachable}
         annotations:
           summary: "Redis indisponible : télémétrie dégradée, aucune donnée perdue"
+          action: "docs/RUNBOOKS.md, « Redis ne répond plus »"
       - alert: JobPilotQueueBacklog
         expr: jobpilot_queue_tasks{state="queued"} > 20 and on() jobpilot_queue_paused == 0
         for: 10m
         labels: {severity: warning, incident: queue_backlog}
         annotations:
           summary: "File de tâches chargée"
+          action: "docs/RUNBOOKS.md, « La file des agents est bloquée »"
       - alert: JobPilotTaskStuck
         expr: jobpilot_task_running_seconds > 900
         labels: {severity: warning, incident: agent_issue}
@@ -47,21 +49,25 @@ groups:
         labels: {severity: critical, incident: disk_low}
         annotations:
           summary: "Espace disque sous la réserve choisie : les agents attendent"
+          action: "docs/RUNBOOKS.md, « Le disque est presque plein »"
       - alert: JobPilotBackupLate
         expr: jobpilot_backup_age_seconds > 7 * 86400
         for: 1h
         labels: {severity: warning, incident: backup_late}
         annotations:
           summary: "Dernière sauvegarde de plus de sept jours"
+          action: "docs/RUNBOOKS.md, « La sauvegarde est en retard »"
       - alert: JobPilotOutboxStuck
         expr: jobpilot_outbox_oldest_seconds > 300
         for: 1m
         labels: {severity: warning, incident: connector_issue}
         annotations:
           summary: "Des événements attendent depuis plus de cinq minutes"
+          action: "docs/RUNBOOKS.md, « Les événements n’avancent plus »"
       - alert: JobPilotSlow
         expr: jobpilot_event_loop_lag_seconds > 1 or rate(jobpilot_http_responses_total{class="5xx"}[5m]) > 0.05
         for: 5m
         labels: {severity: warning, incident: service_slow}
         annotations:
           summary: "Réponses lentes ou erreurs internes répétées"
+          action: "docs/RUNBOOKS.md, « JobPilot est lent »"

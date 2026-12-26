@@ -243,7 +243,17 @@ export class WorkshopBudget {
       <section jpPanel="Sources emploi">
         @for (s of w['sourceRegistry']; track s.name) {
           <div [jpRow]="s.name" [detail]="s.methods.join(' · ')">
-            <p more class="hint">{{ s.status }}</p>
+            <p more class="hint">
+              {{ s.status }}
+              @if (s.clause) {
+                <br />{{ s.clause }}
+              }
+              @if (s.terms) {
+                <br /><a target="_blank" rel="noopener noreferrer" [href]="s.terms | safe"
+                  >Conditions de {{ s.name }}, lues le {{ s.checked | day }}</a
+                >
+              }
+            </p>
             @if (s.url) {
               <a class="btn small-btn" target="_blank" rel="noopener noreferrer" [href]="s.url | safe">Ouvrir</a>
             }

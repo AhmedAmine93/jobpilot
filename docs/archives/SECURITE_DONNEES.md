@@ -1,6 +1,6 @@
 # JobPilot — Inventaire des données, flux et risques (2.8.0)
 
-> **Photographie de la version 2.8.0, conservée pour l'historique.** L'état actuel est dans [PRIVACY.md](PRIVACY.md) (flux) et [docs/PROTECTION_DES_DONNEES.md](docs/PROTECTION_DES_DONNEES.md) (chiffrement, clés, mots de passe, limites).
+> **Photographie de la version 2.8.0, conservée pour l'historique.** L'état actuel est dans [PRIVACY.md](../../PRIVACY.md) (flux) et [docs/PROTECTION_DES_DONNEES.md](../PROTECTION_DES_DONNEES.md) (chiffrement, clés, mots de passe, limites).
 
 Date de référence : 22 décembre 2026. Périmètre : application PC locale, compagnon HTTPS privé optionnel et connecteurs facultatifs actuels. Ce document est un inventaire technique (JP-009), pas un audit de sécurité, une garantie de conformité réglementaire ou une autorisation de publication.
 

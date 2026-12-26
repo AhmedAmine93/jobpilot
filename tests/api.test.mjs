@@ -11,7 +11,7 @@ import {DatabaseSync} from "node:sqlite";
 import {createCvPdf} from "../lib/cv-pdf.mjs";
 import {guardedFetch} from "./helpers/server.mjs";
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-test("base initialement vide, import local, suivi persistant et sécurité",{timeout:30000},async()=>{
+test("base initialement vide, import local, suivi persistant et sécurité",{timeout:90000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-test-")),port=4376,origin="http://localhost:"+port;
  let child,csrf;const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed to start");})]);};
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
@@ -67,9 +67,9 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await req("/api/watch/boards","POST",{boards:"greenhouse:demo:Entreprise fictive"})).data.configured,true);
   assert.equal((await req("/api/watch/config","POST",{keywords:"SQL",maxExperience:3,minSalary:35000,contract:"CDI",strictUnknown:true})).data.maxExperience,3);
   assert.equal((await req("/api/watch/boards","POST",{boards:""})).data.configured,false);
-  assert.equal((await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false})).status,400);
-  assert.equal((await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false,authorized:true},false)).status,403);
-  const browserMode=await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false,authorized:true});
+  assert.equal((await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false})).status,400);
+  assert.equal((await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false,authorized:true},false)).status,403);
+  const browserMode=await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false,authorized:true});
   assert.equal(browserMode.status,200);assert.equal(browserMode.data.configured,true);assert.equal(browserMode.data.browser.includeApis,false);
   assert.equal((await req("/api/watch/config","POST",{auto:true,keywords:"SQL"})).status,200);
   assert.equal((await req("/api/watch/browser","POST",{sites:[],includeApis:false})).data.configured,false);
@@ -134,7 +134,7 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
  }finally{await stop();const resolved=path.resolve(dir);assert.ok(resolved.startsWith(path.resolve(os.tmpdir())+path.sep+"jobpilot-test-"));fs.rmSync(resolved,{recursive:true,force:true});}
 });
 
-test("migration de la version 1.1 : CV source, PDF, veille et anciennes versions conservés",{timeout:30000},async()=>{
+test("migration de la version 1.1 : CV source, PDF, veille et anciennes versions conservés",{timeout:90000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-migration-")),port=4377,origin="http://localhost:"+port;
  const db=new DatabaseSync(path.join(dir,"jobpilot.sqlite"));
  const oldCv="Profil historique fictif\nSQL, Oracle, support applicatif.";

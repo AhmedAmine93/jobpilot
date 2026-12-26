@@ -124,6 +124,29 @@ try {
     await open("cv");
     assert.equal(await page.locator("#cv-headline").inputValue(), "Intitulé modifié par le parcours");
   });
+  await step("un oubli d'échappement reste inerte", async () => {
+    const result = await page.evaluate(async () => {
+      const { mount } = await import("/mount.mjs"),
+        box = document.body.appendChild(document.createElement("div"));
+      window.piege = 0;
+      mount(
+        box,
+        `<p title="ok">Texte</p><img src="/x.png" onerror="window.piege=1"><script>window.piege=2</script>
+         <svg><script>window.piege=3</script></svg><a href=" java\tscript:alert(1)">a</a><a href="https://exemple-fictif.fr">b</a>
+         <iframe srcdoc="<script>parent.piege=4</script>"></iframe><form action="javascript:alert(2)"><button formaction="data:x">c</button></form>`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const html = box.innerHTML;
+      box.remove();
+      return { html, piege: window.piege };
+    });
+    errors.length = 0; // L'image fictive absente s'écrit dans la console.
+    assert.equal(result.piege, 0);
+    assert.doesNotMatch(result.html, /script|onerror|iframe|svg|data:/i);
+    assert.match(result.html, /<p title="ok">Texte<\/p>/);
+    assert.match(result.html, /href="https:\/\/exemple-fictif\.fr"/);
+  });
+
   // Hors démonstration, sur une installation neuve : le mot de passe est choisi ici, puis l'action reprend.
   await stop(server);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-parcours-"));

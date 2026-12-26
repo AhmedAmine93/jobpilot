@@ -8,7 +8,7 @@
 - Normalisation des champs connus (intitulé, entreprise, publication, contrat, expérience, compétences et rémunération explicitement annoncée), lien France Travail et lien d'origine quand présent. Région IDF et codes départementaux, recherche textuelle de ville partielle.
 - Filtres : preuve de sélection par critère (valeur, seuil, état), durée en mois, salaire mensuel annualisé, date de publication distincte d'actualisation, gestion stricte ou permissive des données inconnues ; avertissements par source même sans résultat.
 - Dédoublonnage après filtrage par identifiant de source/lien canonique. Deux offres de même intitulé restent distinctes sans preuve d'identité ; doublons rapprochés à l'import sans écraser le suivi. Liens de provenance visibles.
-- Guide [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md) : installation, autorisations, quotas, matrice des modes d'accès et limites des sources.
+- Guide [SOURCES_EMPLOI.md](../../SOURCES_EMPLOI.md) : installation, autorisations, quotas, matrice des modes d'accès et limites des sources.
 
 ## Backlog (112 tickets)
 

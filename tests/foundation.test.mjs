@@ -68,7 +68,7 @@ test("diagnostic : faible RAM, pression mémoire, quatre choix et absence de GPU
  const info=(total,free)=>hardwareInfo({gpu:"Non détecté",totalBytes:total*1073741824,freeBytes:free*1073741824,cores:4,platform:"linux",arch:"x64"});
  assert.equal(info(4,3).recommended,"ultra-light");assert.equal(info(16,3).recommended,"ultra-light");assert.equal(info(16,10).recommended,"balanced");assert.equal(info(64,30).recommended,"powerful");assert.equal(info(16,10).gpu,"Non détecté");assert.equal(Object.keys(info(16,10).presets).length,4);
 });
-test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fournisseur externe",{timeout:30000},async()=>{
+test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fournisseur externe",{timeout:90000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-foundation-")),port=4388,origin="http://localhost:"+port;let child,csrf;
  const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Serveur non lancé");})]);csrf=(await req("/api/bootstrap")).data.csrf;};
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};

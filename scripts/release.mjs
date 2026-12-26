@@ -14,7 +14,7 @@ const root = path.dirname(import.meta.dirname);
 // Ce qu'il faut pour fonctionner : ni tests, ni infrastructure, ni sources des interfaces.
 export const FOLDERS = ["lib", "server", "public", "mobile", "scripts", "docs", "extension", "desktop-ui/dist/browser"];
 export const FILES = ["server.mjs", "package.json", "ecosystem.config.cjs", "Lancer-JobPilot.bat"];
-const TYPES = /\.(?:mjs|cjs|js|css|html|json|csv|md|txt|svg|png|ico|webmanifest|woff2|sh|ps1|bat|py)$/;
+const TYPES = /\.(?:mjs|cjs|js|css|html|json|csv|md|txt|svg|png|ico|webmanifest|woff2|sh|ps1|bat|py|bin)$/;
 
 export function collect(from = root) {
   const files = new Map();
@@ -59,6 +59,8 @@ const COMMANDS = {
       version: JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version,
       commit: git("rev-parse", "HEAD"),
       schemaVersion: SCHEMA_VERSION,
+      // Date du commit, pas de l'horloge : même commit et même clé donnent la même archive, à l'octet près.
+      now: new Date(git("log", "-1", "--format=%cI")),
       privateKey: fs.readFileSync(outside(key), "utf8"),
     });
     fs.writeFileSync(path.resolve(file), zip, { flag: "wx", mode: 0o600 });

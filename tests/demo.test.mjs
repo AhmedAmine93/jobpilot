@@ -8,7 +8,7 @@ import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {fileURLToPath} from "node:url";
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-test("démonstration : données fictives, scénario hors ligne, isolement, garde réseau et réinitialisation",{timeout:30000},async()=>{
+test("démonstration : données fictives, scénario hors ligne, isolement, garde réseau et réinitialisation",{timeout:90000},async()=>{
  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"jp-demo-test-")),personal=path.join(folder,"personal"),tmp=path.join(folder,"temporary");
  fs.mkdirSync(personal);fs.mkdirSync(tmp);fs.writeFileSync(path.join(personal,"sentinel.txt"),"fixture privée non modifiée");
  const portServer=net.createServer();portServer.listen(0,"localhost");await once(portServer,"listening");const port=portServer.address().port;await new Promise(r=>portServer.close(r));

@@ -658,6 +658,46 @@ try {
       }
       assert.deepEqual(wide, []);
     });
+  await step("barre du haut et menu : rien ne se coupe, l'entrée ouverte est visible", async () => {
+    const wrong = [];
+    for (const screen of screens) {
+      await page.evaluate((id) => (location.hash = "/" + id), screen);
+      await page.waitForTimeout(process.env.JOBPILOT_E2E_BROWSER === "firefox" ? 150 : 0);
+      const active = page.locator('nav [data-nav="' + screen + '"][aria-current="page"]');
+      await active.waitFor();
+      const seen = await active.evaluate((e) => {
+        const [item, nav] = [e.getBoundingClientRect(), e.closest("nav").getBoundingClientRect()];
+        return item.top >= nav.top - 1 && item.bottom <= nav.bottom + 1;
+      });
+      if (!seen) wrong.push(screen + " : entrée du menu cachée");
+      if ((await page.locator(".top-search").boundingBox()).height > 46)
+        wrong.push(screen + " : recherche sur deux lignes");
+    }
+    assert.deepEqual(wrong, []);
+  });
+  await step("thème sombre : la salle des agents et les pastilles suivent", async () => {
+    await page.getByRole("button", { name: "Changer le thème" }).click();
+    try {
+      const light = (locator) =>
+        locator.evaluateAll(
+          (all) =>
+            all
+              .map((e) =>
+                getComputedStyle(e)
+                  .backgroundColor.match(/[\d.]+/g)
+                  .map(Number),
+              )
+              .filter(([r, g, b, a = 1]) => a > 0.5 && (r + g + b) / 3 > 160).length,
+        );
+      await open("room");
+      await main.locator(".jr-agent").first().waitFor();
+      assert.equal(await light(main.locator(".jr-overview-item,.jr-panel,.jr-agent,.jr-message,.jr-room input")), 0);
+      await open("queue");
+      assert.equal(await light(main.locator(".metric-icon")), 0);
+    } finally {
+      await page.getByRole("button", { name: "Changer le thème" }).click();
+    }
+  });
   await step("tout faire au clavier : menu, écran, action", async () => {
     const reach = async (target) => {
       for (let i = 0; i < 120; i++) {
@@ -786,7 +826,7 @@ try {
         await fill("phrase locale fictive", "une autre");
         await box.getByRole("alert").filter({ hasText: "différents" }).waitFor();
         await fill("qwertyuiop", "qwertyuiop");
-        await box.getByRole("alert").filter({ hasText: "trop courant" }).waitFor();
+        await box.getByRole("alert").filter({ hasText: "fuites publiques" }).waitFor();
         const download = tab.waitForEvent("download");
         await fill("phrase locale fictive", "phrase locale fictive");
         assert.match((await download).suggestedFilename(), /sauvegarde/);

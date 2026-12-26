@@ -1,6 +1,8 @@
 // Recette JP-299 : le schéma, l'API et les événements ne changent pas sans que le contrat le dise.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { apiPage } from "../scripts/api-doc.mjs";
 import { breaking, currentContracts, readContract, shape } from "../scripts/contracts.mjs";
 
 const HELP =
@@ -59,4 +61,10 @@ test("JP-299 : la comparaison voit les ruptures et accepte les ajouts", () => {
     ".d : liste devenu objet",
     ".h : liste devenue number",
   ]);
+});
+
+test("documentation de l'API : à jour, chaque route a sa méthode", () => {
+  const page = apiPage();
+  assert.equal(page, fs.readFileSync("docs/API.md", "utf8").replaceAll("\r\n", "\n"), "npm run contracts -- --write");
+  assert.doesNotMatch(page, /\| — \|/);
 });

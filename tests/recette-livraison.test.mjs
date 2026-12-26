@@ -52,7 +52,7 @@ test("JP-302 : tout document est rangé dans l'index et chaque lien aboutit", ()
   const links = [...index.matchAll(/\]\((?!https?:|#)([^)#]+)/g)].map((m) => path.posix.join("docs", m[1]));
   for (const link of links) assert.ok(fs.existsSync(path.join(root, link)), link);
   const documents = [
-    ...fs.readdirSync(root).filter((f) => f.endsWith(".md") && !/^(AVANCEMENT_|README)/.test(f)),
+    ...fs.readdirSync(root).filter((f) => f.endsWith(".md") && f !== "README.md"),
     ...fs
       .readdirSync(path.join(root, "docs"))
       .filter((f) => /\.(md|csv)$/.test(f) && f !== "README.md")
@@ -111,4 +111,20 @@ test("JP-337 : la livraison vérifie ses outils, refuse une autre clé et ne pub
   const staging = read("scripts/ci-staging.sh");
   for (const proof of [/rollout restart/, /rollout undo/, /La version cassée ne devrait pas démarrer/])
     assert.match(staging, proof);
+});
+
+test("JP-302 : dans toute la documentation, chaque lien interne mène à un fichier", () => {
+  const broken = [];
+  const visit = (folder) => {
+    for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
+      const file = path.posix.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (!["node_modules", ".git", "runtime", "dist"].includes(entry.name)) visit(file);
+      } else if (entry.name.endsWith(".md"))
+        for (const [, target] of read(file).matchAll(/\]\((?!https?:|#|mailto:)([^)\s#]+)/g))
+          if (!fs.existsSync(path.join(root, path.posix.dirname(file), target))) broken.push(file + " → " + target);
+    }
+  };
+  visit(".");
+  assert.deepEqual(broken, []);
 });

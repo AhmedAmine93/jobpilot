@@ -18,4 +18,4 @@ Node 24.24.0, fixtures fictives et réseau externe bloqué via ci-network-guard.
 
 App mobile native, exploration sociale autonome conforme site par site, contact automatique hors mail, collecte de recruteurs assistée, rapprochement mail, calibration modèle, IAM multi-tenant, broker durable et cloud HA restent à développer/recetter. Le mode privé local garde SQLite et une seule instance. Ne pas exposer sur Internet.
 
-Voir [cahier V5.1](CAHIER_DES_CHARGES_V5.md), [plan](PLAN_AGENTS_LOCAUX_V5.md), [guetteur](docs/GUETTEUR.md), [exploitation/cloud](docs/EXPLOITATION_CLOUD.md).
+Voir [cahier V5.1](../../CAHIER_DES_CHARGES_V5.md), [plan](../../PLAN_AGENTS_LOCAUX_V5.md), [guetteur](../GUETTEUR.md), [exploitation/cloud](../EXPLOITATION_CLOUD.md).

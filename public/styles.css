@@ -140,10 +140,20 @@ body.dark .pill:not(.green,.blue,.amber,.rose,.violet){color:#d3deed;background:
 body.dark :is(.pill.blue,.mode-tag,.score.mid){color:#d5e2ff;background:#344a76}
 body.dark .preset-card.selected{background:#22385a}
 body.dark .jr-select{background:#1c2b42;color:var(--ink)}
-/* Barre du haut sur petit écran : le titre se raccourcit, les boutons restent accessibles. */
+/* Barre du haut : le titre se raccourcit avec « … », les boutons gardent leur place et leur texte sur une ligne. */
+.topbar > .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .top-actions { flex-shrink: 0; }
+.top-search { white-space: nowrap; }
 @media (max-width: 850px) {
-  .topbar > .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topbar .top-actions { flex-shrink: 0; }
+  .topbar > .breadcrumb { flex: 1; margin-inline: 10px; }
 }
+@media (max-width: 580px) {
+  .breadcrumb strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Pastilles d'icône lisibles en thème sombre. */
+body.dark .metric-icon { background: #34487a; color: #d5e2ff; }
+body.dark .metric:nth-child(3) .metric-icon { background: #453a6d; color: #dccfff; }
+body.dark .metric:nth-child(2) .metric-icon { background: var(--green-pale); color: var(--green); }
+body.dark .metric:nth-child(4) .metric-icon { background: var(--amber-pale); color: var(--amber); }
 .password-box{max-width:min(420px,92vw);padding:22px;border:1px solid var(--line);color:var(--ink)}
 .password-box::backdrop{background:#10213d80}

@@ -33,4 +33,4 @@
 3. Étendre le garde d'approbation aux candidatures et aux actions agenda ; ajout de preuves et adaptation aux formulaires ATS.
 4. Recette réelle des connecteurs avec des comptes de test autorisés, nouvelles sources d'offres, isolation, benchmarks et budget global.
 
-Consulter [INSTALLATION.md](INSTALLATION.md) pour les étapes d'installation et les permissions facultatives des calendriers.
+Consulter [INSTALLATION.md](../../INSTALLATION.md) pour les étapes d'installation et les permissions facultatives des calendriers.

@@ -36,7 +36,7 @@ test("JP-117 : obligatoire avant toute action sensible, jamais gardé en clair ;
   assert.equal(x.reauth.missing("GET", "/api/bootstrap"), null);
   assert.throws(() => x.reauth.setPassword({ password: "court" }), /10 caractères/);
   for (const password of ["qwertyuiop", "JobPilot2026", "aaaaaaaaaaaa", "Personnefictive1"])
-    assert.throws(() => x.reauth.setPassword({ password }), /trop courant/, password);
+    assert.throws(() => x.reauth.setPassword({ password }), /trop courant|fuites publiques/, password);
   x.reauth.setPassword({ password: PASSWORD });
   assert.ok(!JSON.stringify([...x.values]).includes(PASSWORD));
   assert.match(x.reauth.missing("GET", "/api/backup"), /exporter/);

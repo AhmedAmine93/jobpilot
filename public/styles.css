@@ -145,3 +145,5 @@ body.dark .jr-select{background:#1c2b42;color:var(--ink)}
   .topbar > .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .top-actions { flex-shrink: 0; }
 }
+.password-box{max-width:min(420px,92vw);padding:22px;border:1px solid var(--line);color:var(--ink)}
+.password-box::backdrop{background:#10213d80}

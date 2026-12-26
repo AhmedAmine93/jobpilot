@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {watchRepository} from "../lib/watch-presets.mjs";
-import {extractPdfText,readJobPilotPdf} from "../lib/pdf-text.mjs";
+import {extractPdfText} from "../lib/documents.mjs";
+import {readJobPilotPdf} from "../lib/pdf-text.mjs";
 import {createCvPdf} from "../lib/cv-pdf.mjs";
 import {versionAttachment} from "../lib/application-docs.mjs";
 import fs from "node:fs/promises";
@@ -30,11 +31,11 @@ test("extraction PDF JobPilot : accents, œ, parenthèses et absence de pied de 
 test("PDF externe : moteur substitué pour le test, résultat à valider et erreurs sans destruction",async()=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),"jobpilot-pdf-")),file=path.join(dir,"fixture.pdf");
  try{
-  await fs.writeFile(file,Buffer.from("%PDF-1.4\nExternal fixture"));
-  const r=await extractPdfText(file,{runner:async f=>{assert.equal(f,file);return "  Profil fictif\r\nSQL\f";}});
+  const bytes=Buffer.from("%PDF-1.4\nExternal fixture");await fs.writeFile(file,bytes);
+  const r=await extractPdfText(bytes,{runner:async b=>{assert.equal(b,bytes);return "  Profil fictif\r\nSQL\f";}});
   assert.equal(r.ok,true);assert.equal(r.engine,"Poppler");assert.match(r.text,/Profil fictif\nSQL/);
-  assert.equal((await extractPdfText(file,{runner:async()=>""})).ok,false);
-  assert.equal((await extractPdfText(file,{runner:async()=>{throw Error("Extracteur indisponible");}})).error,"Extracteur indisponible");
+  assert.equal((await extractPdfText(bytes,{runner:async()=>""})).ok,false);
+  assert.equal((await extractPdfText(bytes,{runner:async()=>{throw Error("Extracteur indisponible");}})).error,"Extracteur indisponible");
   assert.equal((await fs.readFile(file)).toString(),"%PDF-1.4\nExternal fixture");
  }finally{const resolved=path.resolve(dir);assert.ok(resolved.startsWith(path.resolve(os.tmpdir())+path.sep+"jobpilot-pdf-"));await fs.rm(resolved,{recursive:true,force:true});}
 });

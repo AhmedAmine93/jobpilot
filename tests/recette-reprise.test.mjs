@@ -5,8 +5,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import { startServer } from "./helpers/server.mjs";
+import { isSealed, PLAIN, SEALED } from "../server/storage/sealed-database.mjs";
+import { openData, startServer } from "./helpers/server.mjs";
 
 const root = path.dirname(import.meta.dirname);
 const password = "phrase-fictive-de-test";
@@ -51,12 +51,13 @@ test("JP-341 : sauvegarde d'un vrai runtime, exercice chronométré, restauratio
     assert.match(drill.text, /Exercice réussi en \d+ ms : 1 offre/);
 
     const target = path.join(base, "restauration");
-    const before = fs.readFileSync(path.join(data, "jobpilot.sqlite"));
+    const original = path.join(data, isSealed(data) ? SEALED : PLAIN);
+    const before = fs.readFileSync(original);
     assert.equal(run("restore", file, { JOBPILOT_DATA: target }).status, 0);
-    const db = new DatabaseSync(path.join(target, "jobpilot.sqlite"), { readOnly: true });
+    const db = openData(target);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs").get().n, 1);
     db.close();
-    assert.deepEqual(fs.readFileSync(path.join(data, "jobpilot.sqlite")), before, "l'original reste le retour arrière");
+    assert.deepEqual(fs.readFileSync(original), before, "l'original reste le retour arrière");
     assert.notEqual(run("restore", file, { JOBPILOT_DATA: target }).status, 0, "jamais d'écrasement");
 
     const wrong = run("drill", file, { JOBPILOT_BACKUP_PASSWORD: "mauvaise-phrase-fictive" });

@@ -8,7 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { activityRepository } from "../lib/activity.mjs";
 import { auditLog } from "../lib/audit.mjs";
 import { agentContext, agentResult } from "../lib/agent-contracts.mjs";
-import { docxText, previewDocument, readZip, xlsxRows, zipStored } from "../lib/office-docs.mjs";
+import { docxText, readZip, xlsxRows, zipStored } from "../lib/office-docs.mjs";
+import { previewDocument } from "../lib/documents.mjs";
 import { inspectMailText } from "../lib/mail-security.mjs";
 import { inspectDossier } from "../lib/quality-gate.mjs";
 import { emptyCandidate } from "../lib/candidate-profile.mjs";
@@ -273,7 +274,9 @@ test("JP-143 : un arrêt brutal en plein envoi laisse un état incertain tracé 
   assert.ok(audit.verify().ok);
 });
 
-test("JP-126 : purge prévisualisée, limitée aux types prévus, preuves conservées", async (t) => {
+// Vieillit des lignes par une seconde connexion : impossible, et c'est voulu, quand la base est chiffrée.
+const sealed = process.env.JOBPILOT_ENCRYPT === "1" && "base chiffrée : aucune autre connexion possible";
+test("JP-126 : purge prévisualisée, limitée aux types prévus, preuves conservées", { skip: sealed }, async (t) => {
   const server = await startServer();
   t.after(server.stop);
   const call = (method, url, body) => server.call(method, url, { body });

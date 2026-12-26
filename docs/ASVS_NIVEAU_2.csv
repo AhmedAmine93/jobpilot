@@ -1,0 +1,254 @@
+exigence,niveau,statut,note,preuve
+V1.1.1,2,Conforme,"Décodage HTML en une seule passe, avant tout traitement",lib/plain-text.mjs
+V1.1.2,2,Conforme,"Échappement au dernier moment, par le moteur de gabarits",desktop-ui/src/app/shared/kit.ts public/core.mjs
+V1.2.1,1,Partiel,Angular échappe tout ; l'ancienne interface échappe à la main avec esc(),public/core.mjs desktop-ui/src/app/app.ts
+V1.2.2,1,Conforme,URL et URLSearchParams partout ; seules http et https sont rendues cliquables,lib/recruiter-watch.mjs lib/criteria.mjs
+V1.2.3,1,Conforme,"JSON.stringify seulement, aucun JavaScript généré",server/http/respond.mjs
+V1.2.4,1,Conforme,Requêtes préparées ; noms de tables issus de listes fermées,server/storage lib/privacy.mjs
+V1.2.5,1,Conforme,"spawn et execFile sans interpréteur, arguments séparés",lib/sandbox.mjs lib/os-vault.mjs
+V1.2.6,2,Sans objet,Aucun annuaire LDAP,
+V1.2.7,2,Sans objet,Aucune requête XPath,
+V1.2.8,2,Sans objet,Aucun moteur LaTeX,
+V1.2.9,2,Conforme,Motifs dynamiques échappés ou issus de constantes,lib/browser-search.mjs
+V1.3.1,1,Conforme,Aucun HTML reçu n'est rendu : il est réduit à du texte,lib/plain-text.mjs
+V1.3.2,1,Conforme,Ni eval ni Function ; la politique CSP les interdit,server/http/app.mjs
+V1.3.3,2,Conforme,"Bornes, types et caractères de contrôle vérifiés avant usage",server/http/respond.mjs lib/audit.mjs
+V1.3.4,2,Conforme,Aucun SVG reçu accepté ni servi,server/http/app.mjs
+V1.3.5,2,Conforme,Markdown et CSS reçus ne sont jamais interprétés,lib/plain-text.mjs
+V1.3.6,2,Partiel,Adresses fixes ou publiques vérifiées ; un changement DNS entre la vérification et la visite d'une page carrière reste possible,lib/browser-search.mjs
+V1.3.7,2,Conforme,Aucun gabarit construit depuis une entrée,desktop-ui/src/app/app.ts
+V1.3.8,2,Sans objet,Pas de Java,
+V1.3.9,2,Sans objet,Pas de memcache,
+V1.3.10,2,Conforme,Aucune chaîne de format fournie par une entrée,lib/logger.mjs
+V1.3.11,2,Conforme,"Adresses et en-têtes validés, bibliothèques pour IMAP et SMTP",lib/mail-accounts.mjs lib/mail-providers.mjs
+V1.4.1,2,Conforme,"Langage à mémoire gérée, aucun code natif du projet",package.json
+V1.4.2,2,Conforme,Entiers vérifiés avec Number.isSafeInteger et bornes,lib/mobile-pairing.mjs
+V1.4.3,2,Conforme,"Langage à mémoire gérée, aucun code natif du projet",package.json
+V1.5.1,1,Conforme,"DOCTYPE et ENTITY refusés, aucun analyseur à entités",lib/office-docs.mjs lib/public-feeds.mjs
+V1.5.2,2,Conforme,"JSON.parse seul, puis liste de champs admis",server/http/respond.mjs lib/data-import.mjs
+V2.1.1,1,Conforme,Règles de saisie écrites,docs/PROTECTION_DES_DONNEES.md
+V2.1.2,2,Conforme,"Cohérence offre, dossier, CV et profil écrite",docs/PROTECTION_DES_DONNEES.md
+V2.1.3,2,Conforme,Limites de volume et règle d'un envoi par accord écrites,docs/PROTECTION_DES_DONNEES.md docs/MODELE_MENACES.md
+V2.2.1,1,Conforme,"Types, longueurs et listes fermées côté serveur",server/http/respond.mjs
+V2.2.2,1,Conforme,Toute validation est refaite par le serveur,server/modules/applications/service.mjs
+V2.2.3,2,Conforme,"Dossier refusé si CV, offre ou profil ne correspondent plus",lib/quality-gate.mjs
+V2.3.1,1,Conforme,"États et empreinte imposent l'ordre préparer, valider, envoyer",lib/applications.mjs lib/quality-gate.mjs
+V2.3.2,2,Partiel,"Un accord par envoi, cinq brouillons spontanés par jour ; pas de plafond général d'envois par jour",lib/quality-gate.mjs lib/workspace-tools.mjs
+V2.3.3,2,Conforme,Transactions SQLite autour de chaque opération composée,server/storage/sealed-database.mjs lib/applications.mjs
+V2.3.4,2,Conforme,"Clé unique par envoi, réservation avant exécution",lib/quality-gate.mjs
+V2.4.1,2,Partiel,Limite par adresse sur le canal mobile ; pas encore sur l'API locale (JP-136),lib/mobile-server.mjs
+V3.2.1,1,Conforme,"nosniff, CSP fermée et Sec-Fetch-Site sur les réponses API",server/http/respond.mjs server/http/app.mjs
+V3.2.2,1,Partiel,Interpolation Angular ; l'ancienne interface utilise innerHTML avec esc(),public/core.mjs
+V3.3.1,1,Conforme,Cookie Secure avec préfixe __Host-,lib/mobile-server.mjs
+V3.3.2,2,Conforme,SameSite=Strict,lib/mobile-server.mjs
+V3.3.3,2,Conforme,Préfixe __Host-,lib/mobile-server.mjs
+V3.3.4,2,Conforme,"HttpOnly, valeur dans Set-Cookie seulement",lib/mobile-server.mjs
+V3.4.1,1,Conforme,HSTS un an sur le canal HTTPS ; sans effet sur la boucle locale,lib/mobile-server.mjs tests/recette-mobile-sessions.test.mjs
+V3.4.2,1,Conforme,Aucun partage CORS ; origine comparée à une liste fixe,server/http/app.mjs
+V3.4.3,2,Conforme,"CSP sur les pages et l'API, object-src none",server/http/app.mjs server/http/respond.mjs
+V3.4.4,2,Conforme,nosniff partout,server/http/respond.mjs lib/mobile-server.mjs
+V3.4.5,2,Conforme,Referrer-Policy: no-referrer,server/http/respond.mjs lib/mobile-server.mjs
+V3.4.6,2,Conforme,frame-ancestors none partout,server/http/respond.mjs lib/mobile-server.mjs
+V3.5.1,1,Conforme,"En-tête CSRF propre à chaque démarrage, origine et JSON exigés",server/http/app.mjs
+V3.5.2,1,Conforme,"En-tête CSRF propre à chaque démarrage, origine et JSON exigés",server/http/app.mjs
+V3.5.3,1,Conforme,"Lecture en GET, effets en POST, PATCH ou DELETE",lib/route-templates.mjs
+V3.5.4,2,Conforme,Une seule application par origine ; le mobile a son propre port,lib/mobile-server.mjs
+V3.5.5,2,Sans objet,postMessage non utilisé,
+V3.7.1,2,Conforme,"HTML, CSS et modules JavaScript standards",desktop-ui/package.json
+V3.7.2,2,Conforme,Redirections vers les seules pages d'autorisation Google et Microsoft,lib/mail-accounts.mjs
+V4.1.1,1,Conforme,Type et charset sur chaque réponse,server/http/respond.mjs server/http/app.mjs
+V4.1.2,2,Conforme,Le canal HTTPS n'a pas de jumeau HTTP,lib/mobile-server.mjs
+V4.1.3,2,Conforme,Aucun en-tête de mandataire n'est lu,server/http/app.mjs
+V4.2.1,2,Conforme,"Analyse HTTP de Node, bornes d'en-têtes et de délais",server/http/app.mjs
+V4.3.1,2,Sans objet,Pas de GraphQL,
+V4.3.2,2,Sans objet,Pas de GraphQL,
+V4.4.1,1,Sans objet,Pas de WebSocket,
+V4.4.2,2,Sans objet,Pas de WebSocket,
+V4.4.3,2,Sans objet,Pas de WebSocket,
+V4.4.4,2,Sans objet,Pas de WebSocket,
+V5.1.1,2,Conforme,"Types, tailles et tailles décompressées écrits",docs/PROTECTION_DES_DONNEES.md
+V5.2.1,1,Conforme,"6 Mo par requête, 3 Mo par document",server/http/respond.mjs lib/office-docs.mjs
+V5.2.2,1,Conforme,"Signature du contenu vérifiée, membres ZIP attendus seulement",lib/documents.mjs lib/office-docs.mjs
+V5.2.3,2,Conforme,"300 entrées et 12 Mio décompressés, avant décompression",lib/office-docs.mjs tests/recette-isolation.test.mjs
+V5.3.1,1,Conforme,Aucun document reçu dans un dossier servi,server/http/app.mjs
+V5.3.2,1,Conforme,Noms sur disque générés,server/storage/private-files.mjs
+V5.4.1,2,Conforme,"Nom reçu jamais utilisé comme chemin, nom de téléchargement fixé",server/storage/private-files.mjs
+V5.4.2,2,Conforme,Noms d'annexes assainis,lib/application-docs.mjs
+V5.4.3,2,Non conforme,Aucun antivirus appelé ; documents lus en processus isolé,lib/sandbox.mjs
+V6.1.1,1,Conforme,Essais limités et attente croissante écrits,docs/PROTECTION_DES_DONNEES.md
+V6.1.2,2,Conforme,Mots interdits écrits,docs/PROTECTION_DES_DONNEES.md
+V6.1.3,2,Conforme,Quatre accès décrits ensemble,docs/PROTECTION_DES_DONNEES.md
+V6.2.1,1,Conforme,10 caractères au moins,server/modules/protection/reauth.mjs
+V6.2.2,1,Conforme,"Changement possible, mot de passe actuel exigé",server/modules/protection/reauth.mjs tests/recette-reauthentification.test.mjs
+V6.2.3,1,Conforme,"Changement possible, mot de passe actuel exigé",server/modules/protection/reauth.mjs tests/recette-reauthentification.test.mjs
+V6.2.4,1,Conforme,2 958 mots de passe courants de cette longueur refusés,server/modules/protection/reauth.mjs
+V6.2.5,1,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/modules/protection/reauth.mjs
+V6.2.6,1,Conforme,"Champ masqué, collage et gestionnaire de mots de passe permis",desktop-ui/src/app/shared/password-dialog.ts
+V6.2.7,1,Conforme,"Champ masqué, collage et gestionnaire de mots de passe permis",desktop-ui/src/app/shared/password-dialog.ts
+V6.2.8,1,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/modules/protection/reauth.mjs
+V6.2.9,2,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/modules/protection/reauth.mjs
+V6.2.10,2,Conforme,Aucun renouvellement imposé,docs/PROTECTION_DES_DONNEES.md
+V6.2.11,2,Conforme,Nom de l'application et des profils refusés,server/modules/protection/service.mjs
+V6.2.12,2,Partiel,Liste locale des plus courants ; aucune base de fuites n'est interrogée pour ne rien envoyer dehors,server/modules/protection/reauth.mjs
+V6.3.1,1,Conforme,Cinq essais puis attente qui double,tests/recette-reauthentification.test.mjs
+V6.3.2,1,Conforme,Aucun compte par défaut,server/modules/protection/reauth.mjs
+V6.3.3,2,Non conforme,Pas de second facteur ; accès réservé à la boucle locale et au compte du PC,docs/PROTECTION_DES_DONNEES.md
+V6.3.4,2,Conforme,Accès tous documentés,docs/PROTECTION_DES_DONNEES.md
+V6.4.1,1,Conforme,"Invitation aléatoire de 256 bits, 5 minutes, usage unique",lib/mobile-pairing.mjs
+V6.4.2,1,Conforme,Ni indice ni question secrète,desktop-ui/src/app/shared/password-dialog.ts
+V6.4.3,2,Conforme,"Effacement réservé au compte du PC, application arrêtée",scripts/maintenance.mjs
+V6.4.4,2,Sans objet,Pas de second facteur,
+V6.5.1,2,Conforme,"Code d'association aléatoire à 6 chiffres, 5 minutes, une seule fois, secret haché",lib/mobile-pairing.mjs
+V6.5.2,2,Conforme,"Code d'association aléatoire à 6 chiffres, 5 minutes, une seule fois, secret haché",lib/mobile-pairing.mjs
+V6.5.3,2,Conforme,"Code d'association aléatoire à 6 chiffres, 5 minutes, une seule fois, secret haché",lib/mobile-pairing.mjs
+V6.5.4,2,Conforme,"Code d'association aléatoire à 6 chiffres, 5 minutes, une seule fois, secret haché",lib/mobile-pairing.mjs
+V6.5.5,2,Conforme,"Code d'association aléatoire à 6 chiffres, 5 minutes, une seule fois, secret haché",lib/mobile-pairing.mjs
+V6.6.1,2,Sans objet,Aucun SMS,
+V6.6.2,2,Conforme,Code lié à la demande affichée des deux côtés,lib/mobile-pairing.mjs
+V6.6.3,2,Conforme,"Limite par adresse, et la demande de 256 bits est exigée",lib/mobile-server.mjs
+V6.8.1,2,Sans objet,Aucun fournisseur d'identité : Google et Microsoft ne servent qu'à la messagerie,
+V6.8.2,2,Sans objet,Aucun fournisseur d'identité : Google et Microsoft ne servent qu'à la messagerie,
+V6.8.3,2,Sans objet,Aucun fournisseur d'identité : Google et Microsoft ne servent qu'à la messagerie,
+V6.8.4,2,Sans objet,Aucun fournisseur d'identité : Google et Microsoft ne servent qu'à la messagerie,
+V7.1.1,2,Conforme,Durées et nombre de sessions écrits,docs/PROTECTION_DES_DONNEES.md
+V7.1.2,2,Conforme,Durées et nombre de sessions écrits,docs/PROTECTION_DES_DONNEES.md
+V7.1.3,2,Sans objet,Aucune identité fédérée,
+V7.2.1,1,Conforme,Vérification par le serveur,lib/mobile-pairing.mjs
+V7.2.2,1,Conforme,Jetons aléatoires de 256 bits,lib/mobile-pairing.mjs
+V7.2.3,1,Conforme,Jetons aléatoires de 256 bits,lib/mobile-pairing.mjs
+V7.2.4,1,Conforme,Nouveau jeton à chaque association et à chaque renouvellement,lib/mobile-pairing.mjs
+V7.3.1,2,Conforme,Trois jours sans contact,lib/mobile-pairing.mjs tests/recette-mobile-sessions.test.mjs
+V7.3.2,2,Conforme,Sept jours au plus,lib/mobile-pairing.mjs
+V7.4.1,1,Conforme,Révocation immédiate en base,tests/recette-mobile-sessions.test.mjs
+V7.4.2,1,Conforme,Profil retiré : ses appareils sont refusés,lib/mobile-pairing.mjs
+V7.4.3,2,Partiel,Changer le mot de passe ferme les accès du PC ; les téléphones se révoquent à part,server/modules/protection/reauth.mjs
+V7.4.4,2,Conforme,Déconnexion visible sur le mobile,mobile/index.html
+V7.4.5,2,Conforme,Liste et révocation des appareils sur le PC,lib/mobile-pairing.mjs
+V7.5.1,2,Partiel,"Mot de passe demandé pour comptes, clés et appareils quand il est activé",server/modules/protection/reauth.mjs
+V7.5.2,2,Conforme,Liste et révocation des appareils sur le PC,lib/mobile-pairing.mjs
+V7.6.1,2,Sans objet,Aucune session fédérée,
+V7.6.2,2,Conforme,Association confirmée sur le PC,lib/mobile-pairing.mjs
+V8.1.1,1,Conforme,Permissions et champs par rôle écrits,docs/PROTECTION_DES_DONNEES.md docs/MODELE_MENACES.md
+V8.1.2,2,Conforme,Permissions et champs par rôle écrits,docs/PROTECTION_DES_DONNEES.md docs/MODELE_MENACES.md
+V8.2.1,1,Conforme,"Permission par route mobile, refus par défaut",tests/recette-mobile-sessions.test.mjs
+V8.2.2,1,Conforme,Un appareil ne voit que son profil,tests/recette-mobile-sessions.test.mjs
+V8.2.3,2,Conforme,Champs modifiables et visibles listés,lib/mobile-approvals.mjs lib/agent-scope.mjs
+V8.3.1,1,Conforme,Décision prise par le serveur,lib/mobile-server.mjs server/http/app.mjs
+V8.4.1,2,Conforme,"Profils séparés, testés entre eux",tests/recette-mobile-sessions.test.mjs
+V9.1.1,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.1.2,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.1.3,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.2.1,1,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.2.2,2,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.2.3,2,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V9.2.4,2,Sans objet,"Jetons opaques seulement, aucun jeton autoporteur",
+V10.1.1,2,Conforme,"Jetons gardés par le serveur, jamais donnés à l'interface",lib/mail-accounts.mjs
+V10.1.2,2,Conforme,state à usage unique et PKCE,lib/mail-accounts.mjs
+V10.2.1,2,Conforme,state à usage unique et PKCE,lib/mail-accounts.mjs
+V10.2.2,2,Conforme,Fournisseur lié au state,lib/mail-accounts.mjs
+V10.3.1,2,Sans objet,Pas de serveur de ressources OAuth,
+V10.3.2,2,Sans objet,Pas de serveur de ressources OAuth,
+V10.3.3,2,Sans objet,Pas de serveur de ressources OAuth,
+V10.3.4,2,Sans objet,Pas de serveur de ressources OAuth,
+V10.4.1,1,Sans objet,Pas de serveur d'autorisation,
+V10.4.2,1,Sans objet,Pas de serveur d'autorisation,
+V10.4.3,1,Sans objet,Pas de serveur d'autorisation,
+V10.4.4,1,Sans objet,Pas de serveur d'autorisation,
+V10.4.5,1,Sans objet,Pas de serveur d'autorisation,
+V10.4.6,2,Sans objet,Pas de serveur d'autorisation,
+V10.4.7,2,Sans objet,Pas de serveur d'autorisation,
+V10.4.8,2,Sans objet,Pas de serveur d'autorisation,
+V10.4.9,2,Sans objet,Pas de serveur d'autorisation,
+V10.4.10,2,Sans objet,Pas de serveur d'autorisation,
+V10.4.11,2,Sans objet,Pas de serveur d'autorisation,
+V10.5.1,2,Sans objet,Pas de connexion OpenID : l'identité n'est pas déléguée,
+V10.5.2,2,Sans objet,Pas de connexion OpenID : l'identité n'est pas déléguée,
+V10.5.3,2,Sans objet,Pas de connexion OpenID : l'identité n'est pas déléguée,
+V10.5.4,2,Sans objet,Pas de connexion OpenID : l'identité n'est pas déléguée,
+V10.5.5,2,Sans objet,Pas de connexion OpenID : l'identité n'est pas déléguée,
+V10.6.1,2,Sans objet,Pas de fournisseur OpenID,
+V10.6.2,2,Sans objet,Pas de fournisseur OpenID,
+V10.7.1,2,Sans objet,Pas de fournisseur OpenID,
+V10.7.2,2,Sans objet,Pas de fournisseur OpenID,
+V10.7.3,2,Sans objet,Pas de fournisseur OpenID,
+V11.1.1,2,Conforme,"Clés, algorithmes, lieux et rotation inventoriés",docs/PROTECTION_DES_DONNEES.md
+V11.1.2,2,Conforme,"Clés, algorithmes, lieux et rotation inventoriés",docs/PROTECTION_DES_DONNEES.md
+V11.2.1,2,Conforme,node:crypto (OpenSSL) seulement,lib/keys.mjs lib/vault.mjs
+V11.2.2,2,Conforme,"Version dans chaque format, anciennes versions lisibles",lib/vault.mjs lib/keys.mjs
+V11.2.3,2,Conforme,"AES-256, SHA-256, jetons de 256 bits",lib/keys.mjs
+V11.3.1,1,Conforme,AES-256-GCM seulement,server/storage/sealed-file.mjs lib/keys.mjs
+V11.3.2,1,Conforme,AES-256-GCM seulement,server/storage/sealed-file.mjs lib/keys.mjs
+V11.3.3,2,Conforme,AES-256-GCM seulement,server/storage/sealed-file.mjs lib/keys.mjs
+V11.4.1,1,Conforme,SHA-256 ; SHA-1 et MD5 absents,lib/audit.mjs
+V11.4.2,2,Conforme,"scrypt N=131072, r=8, p=1",server/modules/protection/reauth.mjs lib/vault.mjs
+V11.4.3,2,Conforme,SHA-256 ; SHA-1 et MD5 absents,lib/audit.mjs
+V11.4.4,2,Conforme,"scrypt N=131072, r=8, p=1",server/modules/protection/reauth.mjs lib/vault.mjs
+V11.5.1,2,Conforme,randomBytes et randomUUID,lib/mobile-pairing.mjs
+V11.6.1,2,Sans objet,Aucune signature numérique produite à ce stade,
+V12.1.1,1,Conforme,"TLS 1.2 au moins, 1.3 préféré",lib/mobile-server.mjs
+V12.1.2,2,Conforme,"Suites par défaut d'OpenSSL dans Node, sans ajout",lib/mobile-server.mjs
+V12.1.3,2,Sans objet,Pas de certificat client,
+V12.2.1,1,Conforme,Le seul canal ouvert au réseau est en HTTPS,lib/mobile-server.mjs
+V12.2.2,1,Partiel,Certificat privé fourni par l'utilisateur : pas de nom public sur un réseau domestique,MOBILE.md
+V12.3.1,2,Partiel,Sorties en TLS ; la boucle locale et la supervision locale restent en HTTP,lib/ops-runtime.mjs
+V12.3.2,2,Conforme,Vérification des certificats jamais désactivée,lib/mail-accounts.mjs lib/mail-providers.mjs
+V12.3.3,2,Partiel,"HTTP sur la boucle locale seulement (interface, Ollama)",server/config.mjs
+V12.3.4,2,Partiel,Le téléphone doit approuver l'autorité privée,MOBILE.md
+V13.1.1,2,Conforme,Destinations écrites,PRIVACY.md docs/PROTECTION_DES_DONNEES.md
+V13.2.1,2,Conforme,"Jetons propres à chaque agent, Redis avec mot de passe",lib/distributed-workers.mjs lib/ops-runtime.mjs
+V13.2.2,2,Partiel,Tout s'exécute avec le compte de l'utilisateur ; conteneurs sans privilège,compose.yaml
+V13.2.3,2,Conforme,Aucun identifiant par défaut,compose.yaml
+V13.2.4,2,Partiel,Hôtes fixes pour les connecteurs ; pages carrières choisies par l'utilisateur,lib/browser-search.mjs tests/recette-consentements.test.mjs
+V13.2.5,2,Partiel,Hôtes fixes pour les connecteurs ; pages carrières choisies par l'utilisateur,lib/browser-search.mjs tests/recette-consentements.test.mjs
+V13.3.1,2,Partiel,Coffre du système disponible ; fichier local par défaut,lib/os-vault.mjs
+V13.3.2,2,Partiel,"Clé par usage, mais un seul processus les détient toutes",lib/keys.mjs
+V13.4.1,1,Conforme,Seuls public/ et desktop-ui/dist sont servis,server/http/app.mjs scripts/package-dev.mjs
+V13.4.2,2,Conforme,Aucun mode de débogage,server.mjs
+V13.4.3,2,Conforme,Aucune liste de dossier,server/http/app.mjs
+V13.4.4,2,Conforme,TRACE refusé en 405,server/http/app.mjs
+V13.4.5,2,Conforme,Métriques désactivées au départ et hors du port public,lib/ops-runtime.mjs
+V14.1.1,2,Conforme,Quatre niveaux et leurs exigences,docs/PROTECTION_DES_DONNEES.md
+V14.1.2,2,Conforme,Quatre niveaux et leurs exigences,docs/PROTECTION_DES_DONNEES.md
+V14.2.1,1,Partiel,"Secrets jamais dans l'URL ; des identifiants d'offres et une recherche de mots peuvent y figurer, sur la boucle locale",lib/route-templates.mjs
+V14.2.2,2,Conforme,Aucun cache serveur ; Redis reçoit des agrégats,lib/ops-runtime.mjs
+V14.2.3,2,Conforme,Ni traceur ni télémétrie,PRIVACY.md
+V14.2.4,2,Partiel,Contrôles en place ; le chiffrement de la base est une option,server/storage/sealed-database.mjs
+V14.3.1,1,Conforme,Clear-Site-Data à la déconnexion,lib/mobile-server.mjs tests/recette-mobile-sessions.test.mjs
+V14.3.2,2,Conforme,no-store,server/http/respond.mjs lib/mobile-server.mjs
+V14.3.3,2,Conforme,Seul le thème est gardé dans le navigateur,desktop-ui/src/app/app.ts mobile/sw.js
+V15.1.1,1,Conforme,Délais de correction écrits,SECURITY.md
+V15.1.2,2,Conforme,SBOM CycloneDX et verrous,scripts/inventory.mjs docs/DEPENDANCES.md
+V15.1.3,2,Conforme,Traitements coûteux et limites écrits,docs/MOTEUR_LOCAL.md docs/PROTECTION_DES_DONNEES.md
+V15.2.1,1,Conforme,Audit des dépendances dans la CI,scripts/inventory.mjs
+V15.2.2,2,Partiel,"File, délais et budgets ; plafond réseau, disque et API à venir (JP-136)",lib/resource-policy.mjs
+V15.2.3,2,Partiel,Paquet limité à l'exécution ; l'ancienne interface est encore livrée,scripts/package-dev.mjs
+V15.3.1,1,Partiel,Le démarrage renvoie les offres entières à l'interface locale,server/modules/system/routes.mjs
+V15.3.2,2,Conforme,redirect: error sur chaque appel sortant,lib/sources.mjs lib/mail-accounts.mjs
+V15.3.3,2,Conforme,Champs lus un par un,server/modules/jobs/routes.mjs
+V15.3.4,2,Sans objet,Aucun mandataire ; limite fondée sur la connexion,
+V15.3.5,2,Conforme,Comparaisons strictes et types vérifiés,server/http/respond.mjs
+V15.3.6,2,Conforme,"Object.hasOwn, Map et Set pour les clés reçues",server/modules/protection/reauth.mjs lib/privacy.mjs
+V15.3.7,2,Conforme,"Paramètres lus par nom, corps et URL jamais mélangés",server/http/app.mjs
+V16.1.1,2,Conforme,Inventaire des journaux,docs/JOURNAUX.md
+V16.2.1,2,Conforme,"Heure, identifiant de requête, acteur, action, résultat",lib/logger.mjs lib/audit.mjs
+V16.2.2,2,Conforme,Heure UTC du système,lib/logger.mjs
+V16.2.3,2,Conforme,Sortie standard et audit local,docs/JOURNAUX.md
+V16.2.4,2,Conforme,Une ligne JSON par événement,lib/logger.mjs
+V16.2.5,2,Conforme,Champs en liste fermée,lib/logger.mjs tests/logger.test.mjs
+V16.3.1,2,Conforme,"Accès ouvert, refusé, mot de passe changé, appareil associé",lib/audit.mjs lib/http-observe.mjs
+V16.3.2,2,Conforme,Refus 401 et 403 tracés,lib/http-observe.mjs
+V16.3.3,2,Partiel,"Garde, urgence, protection et accords tracés ; les refus de validation n'ont que leur code HTTP",lib/audit.mjs
+V16.3.4,2,Conforme,Erreurs inattendues décrites sans message,lib/logger.mjs lib/crash-guard.mjs
+V16.4.1,2,Conforme,JSON et formats imposés,lib/logger.mjs
+V16.4.2,2,Partiel,Audit chaîné et ajout seul ; recalculable par qui contrôle le fichier,lib/audit.mjs
+V16.4.3,2,Non conforme,Rien n'est envoyé hors du PC par choix ; Loki reste local,docs/JOURNAUX.md
+V16.5.1,2,Conforme,"Message générique, ni pile ni chemin",server/http/respond.mjs
+V16.5.2,2,Conforme,"Délais, reprise et mode sans réseau",lib/task-queue.mjs
+V16.5.3,2,Conforme,"Refus par défaut, envoi incertain jamais rejoué",lib/quality-gate.mjs
+V17.1.1,2,Sans objet,Pas de WebRTC,
+V17.2.1,2,Sans objet,Pas de WebRTC,
+V17.2.2,2,Sans objet,Pas de WebRTC,
+V17.2.3,2,Sans objet,Pas de WebRTC,
+V17.2.4,2,Sans objet,Pas de WebRTC,
+V17.3.1,2,Sans objet,Pas de WebRTC,
+V17.3.2,2,Sans objet,Pas de WebRTC,

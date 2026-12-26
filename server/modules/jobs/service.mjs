@@ -191,6 +191,7 @@ export function createJobsService(deps) {
   }
   async function aiText(job, mode, profile) {
     if (DEMO) fail("Appels IA externes désactivés en démonstration.", 403);
+    deps.privacy.assertAllowed("cloud");
     const ai = secrets("ai");
     if (!ai?.key) fail("Configure une clé API OpenAI dans Paramètres.", 400);
     if (!profile.cv.trim()) fail("Le profil CV sélectionné est vide.");

@@ -36,8 +36,21 @@ La restauration refuse d'écraser un dossier existant. Un fichier modifié ou un
 ## Perte de la clé ou du mot de passe
 
 - **Mot de passe de sauvegarde perdu** : la sauvegarde est irrécupérable. Il n'existe pas de porte dérobée.
-- **`local.key` perdue** : la base s'ouvre toujours, mais les jetons Gmail, Outlook, IMAP et les comptes chiffrés ne sont plus lisibles. Restaure une sauvegarde ou reconnecte chaque compte.
-- **Mot de passe maître perdu** : même conséquence que la perte de `local.key`.
+- **Clé perdue, base non chiffrée** : la base s'ouvre toujours, mais les jetons Gmail, Outlook, IMAP et les comptes chiffrés ne sont plus lisibles. Restaure une sauvegarde ou reconnecte chaque compte.
+- **Clé perdue, base chiffrée** : tout est illisible. JobPilot refuse de démarrer et ne crée pas de clé neuve à côté. Seule une sauvegarde permet de repartir.
+- **Mot de passe maître perdu** : même conséquence que la perte de la clé.
+- **Mot de passe local oublié** (celui demandé avant un export) : arrête JobPilot puis `node scripts/maintenance.mjs reset-password`. Aucune donnée n'est perdue.
+
+## Chiffrement et clés
+
+| Commande, JobPilot arrêté | Effet |
+|---|---|
+| `encrypt` / `decrypt` | chiffre ou déchiffre la base et les PDF |
+| `protect` / `rotate` | place la clé sous un mot de passe maître / change ce mot de passe |
+| `key-system` / `key-file` | place la clé dans le coffre du système / dans un fichier local |
+| `rotate-key` | crée une nouvelle clé et rechiffre tout avec elle |
+
+Une sauvegarde contient la clé, protégée par le mot de passe de sauvegarde : elle se restaure sur un autre PC. Une coupure pendant une conversion ou une rotation est reprise au démarrage suivant. Détails : [PROTECTION_DES_DONNEES.md](PROTECTION_DES_DONNEES.md).
 
 ## Droits sur les fichiers
 

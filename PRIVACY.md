@@ -1,10 +1,57 @@
-# Notice technique de confidentialité — brouillon 3.1.0-dev
-JobPilot est conçu comme un assistant personnel local. Le runtime, les PDF, les clés, les bases et les offres personnelles ne doivent jamais être publiés. Cette notice n'est pas une validation juridique ni une affirmation de conformité.
-- Le PC conserve profils, offres, versions CV, dossiers, messages et traces. Les identifiants des nouveaux comptes, messages, intentions d'envoi et jetons push/worker sont chiffrés ou hachés selon leur usage. La base entière n'est pas chiffrée par ce seul mécanisme : utiliser aussi le chiffrement du disque et protéger la clé locale. Les anciens connecteurs restent distincts.
-- Les accès Google/Microsoft/IMAP sont facultatifs. Le fournisseur reçoit les demandes d'autorisation, lecture ou envoi. Le candidat doit autoriser séparément l'envoi et la lecture automatique. Les métadonnées et aperçus, pas l'intégralité des pièces, sont conservés dans le nouveau module. Aucun credential n'est transmis à un modèle.
-- Dans Comptes mail, révoquer chaque compte efface ses messages locaux et invalide ses intentions. Révoquer également l'application depuis les paramètres de sécurité Google/Microsoft, ou supprimer le mot de passe d'application chez le fournisseur IMAP. Une révocation locale n'annule pas un message déjà accepté. Les anciennes sauvegardes doivent être traitées séparément.
-- Dans Compagnon, associer et révoquer les appareils sur le PC. Le relais Expo facultatif reçoit un jeton et un message générique sans CV, sujet mail ou annonce. Les appareils peuvent refuser/désactiver les notifications. Les workers accèdent uniquement à des catégories de compétences et à une tâche autorisée. Leur jeton expire après 24 h.
-- L'IA OpenAI ou Ollama est optionnelle, les règles locales permettent de fonctionner sans clé. Examiner les réglages et consentements avant tout traitement cloud.
-- Ne pas exposer l'API sur Internet. Pour utiliser le téléphone hors domicile, privilégier un VPN privé et certificat TLS approuvé.
-- Export/suppression : consulter l'atelier carrière et la sauvegarde chiffrée, révoquer les appareils/comptes/workers avant suppression. L'export profil historique ne comprend pas les nouveaux messages ni les jetons ; les sauvegardes locales doivent rester sous le contrôle du candidat.
-Avant toute publication : revue de cette notice, des flux externes, des conditions d'utilisation, de la licence, des délais de rétention et du support. Aucun audit juridique ni flux réel validé sur cette branche.
+# Notice de confidentialité
+
+Notice technique, version `2026-12-26-v2`. Elle décrit ce que le code fait réellement. **Elle n'a pas été relue par un juriste** : cette validation reste ouverte (JP-145) et doit précéder toute publication.
+
+JobPilot fonctionne sur ton PC. Il n'existe aucun serveur JobPilot : ni compte, ni télémétrie, ni collecte par l'auteur. Rien ne sort du PC tant que tu n'actives pas un des flux ci-dessous.
+
+## Ce qui reste sur le PC
+
+| Donnée | Où | Protection | Durée |
+| --- | --- | --- | --- |
+| Profils, offres, dossiers, entretiens, préparation | base locale `data/` | chiffrement AES-256-GCM en option (Sécurité → Protection) | jusqu'à suppression par toi |
+| PDF des CV | `data/cv/` | chiffrés avec la base quand l'option est active | jusqu'à suppression par toi |
+| Messages lus | base locale : métadonnées, aperçu et classement, jamais les pièces jointes entières | contenu chiffré, sauf ceux de l'ancien connecteur Outlook, protégés seulement par le chiffrement de la base | durée choisie dans l'Atelier ; suppression toujours confirmée |
+| Jetons et mots de passe d'application | base locale | toujours chiffrés | jusqu'au retrait du compte |
+| Clé de chiffrement | coffre du système, mot de passe maître ou fichier local, au choix | voir `docs/PROTECTION_DES_DONNEES.md` | jusqu'à la rotation |
+| Journaux et audit | `logs/` et base locale | expurgés : ni contenu, ni adresse, ni jeton | rotation automatique, audit purgé avec prévisualisation |
+| Sauvegardes | dossier de ton choix | toujours chiffrées par le mot de passe que tu donnes | gérées par toi, y compris leur suppression |
+
+Sans l'option de chiffrement, une personne qui lit le disque du PC peut lire la base. Active-la ou chiffre le disque.
+
+## Ce qui peut sortir du PC
+
+Chaque ligne est désactivée au départ. « Accord » renvoie aux décisions de l'Atelier, onglet Confidentialité.
+
+| Flux | Destinataire et adresses contactées | Données transmises | Accord | Comment l'arrêter |
+| --- | --- | --- | --- | --- |
+| IA cloud | OpenAI — `api.openai.com` | l'offre choisie et le CV du profil, à chaque demande confirmée | cloud | retirer l'accord : tout appel est refusé ; retirer la clé |
+| Gmail | Google — `accounts.google.com`, `oauth2.googleapis.com`, `gmail.googleapis.com`, `www.googleapis.com` | autorisation, lecture ; envoi seulement après ta validation de chaque message | mail | retirer l'accord ou le compte ; retirer aussi l'application dans la sécurité du compte Google |
+| Outlook | Microsoft — `login.microsoftonline.com`, `graph.microsoft.com` | idem Gmail ; agenda en lecture si tu l'actives | mail | retirer l'accord ou le compte ; retirer aussi l'application dans le compte Microsoft |
+| Autre messagerie | le serveur IMAP choisi dans la liste proposée (`lib/mail-providers.mjs`) | identifiant et mot de passe d'application, lecture ; envoi SMTP seulement après ta validation de chaque message | mail | retirer l'accord ou le compte ; supprimer le mot de passe d'application |
+| Offres d'emploi | France Travail — `entreprise.francetravail.fr`, `api.francetravail.io` ; Adzuna — `api.adzuna.com` ; Greenhouse — `boards-api.greenhouse.io` ; Lever — `api.lever.co`, `api.eu.lever.co` | mots-clés, lieu et identifiants d'API ; jamais le CV | recruitment | retirer l'accord ; désactiver la source |
+| Publications publiques | Mastodon — `mastodon.social`, `piaille.fr` | le mot-clé cherché | recruitment | retirer l'accord ; désactiver la source |
+| Cabinets de recrutement | annuaire public — `recherche-entreprises.api.gouv.fr` ; page carrière du cabinet que tu choisis | le nom ou le secteur cherché | recruitment | ne pas lancer la recherche |
+| Notifications du téléphone | Expo — `exp.host`, ou le service de notification du navigateur | un jeton d'appareil et un message générique : ni offre, ni nom, ni sujet de mail | mobile | révoquer l'appareil ; retirer l'accord révoque tous les appareils |
+| Compagnon mobile | ton téléphone, par HTTPS, sur ton réseau | les éléments autorisés pour cet appareil | mobile | révoquer l'appareil sur le PC |
+| Agents sur une autre machine | la machine que tu associes | une tâche autorisée et des catégories de compétences ; jeton de 24 h | — | révoquer l'agent |
+
+L'IA locale (Ollama) et la supervision locale (Prometheus, Grafana, Redis) restent sur ta machine ou ton réseau. Les métriques n'ont ni contenu ni identifiant de personne.
+
+Le préremplissage d'un formulaire de recrutement se fait dans une fenêtre visible, réseau coupé pendant le remplissage. L'envoi du formulaire est toujours fait par toi.
+
+## Retirer un accord
+
+- L'effet est immédiat et vaut aussi pour les tâches automatiques : lecture, recherche et génération sont refusées avant tout appel réseau.
+- Redonner un accord ne lance rien : chaque action garde sa propre confirmation.
+- Un retrait n'annule pas un message déjà accepté par un fournisseur, et n'efface pas ce que ce fournisseur a déjà reçu : il faut l'exercer auprès de lui.
+- Les décisions sont conservées avec leur date et la version de la notice.
+
+## Tes données
+
+- Tout emporter : Atelier → Confidentialité → exporter le profil (sans jeton ni clé), ou sauvegarde chiffrée complète.
+- Tout effacer : prévisualisation puis confirmation. Les sauvegardes déjà faites ne sont pas modifiées.
+- Les données d'autres personnes (recruteurs, contacts) restent sous ta responsabilité : garde seulement celles qui servent à ta recherche.
+
+## Reste à valider avant publication
+
+Relecture juridique de cette notice, conditions d'utilisation de chaque source et de chaque portail, durées de conservation recommandées, licence et support. Aucun flux réel n'a été qualifié avec un compte réel.

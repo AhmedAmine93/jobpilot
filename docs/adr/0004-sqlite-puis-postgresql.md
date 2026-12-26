@@ -4,4 +4,4 @@
 
 **Décision.** SQLite reste la source de vérité tant que la migration n'est pas développée et testée. Redis ne stocke aucune donnée métier.
 
-**Conséquences.** Une seule instance peut écrire. Le chiffrement complet de la base (JP-123) doit être décidé en même temps que cette migration, pour ne pas le faire deux fois.
+**Conséquences.** Une seule instance peut écrire. Le chiffrement complet de la base (JP-123) doit être décidé en même temps que cette migration, pour ne pas le faire deux fois. *Précisé par l'[ADR 0006](0006-chiffrement-au-repos.md) : chiffrement optionnel et réversible sur SQLite, sans attendre PostgreSQL.*

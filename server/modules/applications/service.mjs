@@ -1,6 +1,8 @@
+import { applicationPrefill } from "./prefill.mjs";
 import { applicationRepository } from "../../../lib/applications.mjs";
 import { clean, fail } from "../../http/respond.mjs";
 import { now } from "../../shared/dates.mjs";
+import { launchChromium } from "../../../lib/browser-search.mjs";
 import { predictiveRepository } from "../../../lib/predictive.mjs";
 import { randomUUID } from "node:crypto";
 
@@ -78,5 +80,6 @@ export function createApplicationsService(deps) {
       return graph("/me/sendMail", { method: "POST", body: JSON.stringify({ message, saveToSentItems: true }) });
     },
   });
-  return { predictive, applications };
+  const prefill = applicationPrefill({ applications, profiles, guard, audit: deps.audit, launch: launchChromium });
+  return { prefill, predictive, applications };
 }

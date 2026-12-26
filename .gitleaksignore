@@ -1,0 +1,3 @@
+# Faux positifs vérifiés à la main. Une ligne par constat, avec sa raison ; jamais un vrai secret.
+# Texte fictif d'un essai d'expurgation des journaux (« jeton-fictif-… »), remplacé depuis.
+25390e9f9975baeb6e4d6734bde28cd2e9095140:tests/recette-journaux.test.mjs:generic-api-key:71

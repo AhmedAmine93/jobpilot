@@ -1,4 +1,5 @@
 import test from "node:test";
+import {openData} from "./helpers/server.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -79,7 +80,7 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.ok(!JSON.stringify(ft).includes("fake-ft-secret"));
   assert.ok(!JSON.stringify((await req("/api/bootstrap")).data).includes("fake-ft-id"));
   assert.ok(!JSON.stringify((await req("/api/backup")).data).includes("fake-ft-secret"));
-  const secretRow=new DatabaseSync(path.join(dir,"jobpilot.sqlite"),{readOnly:true});
+  const secretRow=openData(dir);
   assert.ok(!secretRow.prepare("SELECT value FROM settings WHERE key='franceTravailCredentials'").get().value.includes("fake-ft-secret"));secretRow.close();
   assert.equal((await req("/api/watch/config","POST",{auto:true,keywords:"SQL"})).status,200);
   assert.equal((await req("/api/watch/config","POST",{remove:true})).data.configured,true);

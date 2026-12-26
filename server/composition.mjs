@@ -8,11 +8,13 @@ import { createWatchService } from "./modules/watch/service.mjs";
 import { createApplicationsService } from "./modules/applications/service.mjs";
 import { createAgentsService } from "./modules/agents/service.mjs";
 import { createAssuranceService } from "./modules/assurance/service.mjs";
+import { createProtectionService } from "./modules/protection/service.mjs";
 import { createReportingService } from "./modules/reporting/service.mjs";
 import { createSupportService } from "./modules/support/service.mjs";
 import { createMobileService } from "./modules/mobile/service.mjs";
 import { createSystemService } from "./modules/system/service.mjs";
 import { createAssuranceRoutes } from "./modules/assurance/routes.mjs";
+import { createProtectionRoutes } from "./modules/protection/routes.mjs";
 import { createReportingRoutes } from "./modules/reporting/routes.mjs";
 import { createSupportRoutes } from "./modules/support/routes.mjs";
 import { createMailRoutes } from "./modules/mail/routes.mjs";
@@ -37,6 +39,7 @@ export async function compose({ isListening }) {
   const app = { isListening, log: createLogger() };
   Object.assign(app, createStore(app));
   app.audit = auditLog(app.db, { version: VERSION });
+  Object.assign(app, createProtectionService(app));
   Object.assign(app, createRepositories(app));
   Object.assign(app, createCareerService(app));
   Object.assign(app, createJobsService(app));
@@ -44,6 +47,15 @@ export async function compose({ isListening }) {
   Object.assign(app, createWorkshopService(app));
   // La file est créée plus tard par le module agents.
   Object.assign(app, createWatchService({ ...app, queue: { paused: () => app.queue.paused() } }));
+  // Un accord retiré coupe les automatismes et les accès déjà ouverts, tout de suite.
+  app.consentRevoked = (kind) => {
+    if (kind === "cloud") {
+      app.agents.configure({ cloudReview: false });
+      if (!app.inference.status().busy) app.inference.configure({ strategy: false });
+    }
+    if (kind === "mobile")
+      for (const device of app.pairing.devices()) if (!device.revoked) app.pairing.revoke(device.id);
+  };
   // La garde (Qualité, incidents) dépend des dossiers : elle est branchée juste après.
   app.guard = { assertExternal: (context) => app.externalGuard(context) };
   Object.assign(app, createApplicationsService(app));
@@ -71,6 +83,7 @@ export async function compose({ isListening }) {
     createAssuranceRoutes,
     createReportingRoutes,
     createSupportRoutes,
+    createProtectionRoutes,
   ].map((create) => create(app));
   return app;
 }

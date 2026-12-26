@@ -2,14 +2,14 @@ import fs from "node:fs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { candidateSearch } from "../../../lib/candidate-profile.mjs";
 import { createCvPdf } from "../../../lib/cv-pdf.mjs";
-import { extractPdfText } from "../../../lib/pdf-text.mjs";
+import { extractPdfText } from "../../../lib/documents.mjs";
 import { normalize } from "../../../public/core.mjs";
 import { onboardingInput } from "../../../lib/pilotage.mjs";
-import { randomUUID } from "node:crypto";
 
 // Profils, candidat et CV.
 export function createProfilesRoutes(deps) {
-  const { activity, agents, inference, pdfBusy, profiles, set, transaction, watchState, watches } = deps;
+  const { activity, agents, files, get, inference, pdfBusy, profiles, set, transaction, watchState, watches } = deps;
+  const strictDocuments = () => get("documentIsolation", {}).strict === true;
   return async function profilesRoutes({ p, req, res, u }) {
     if (p === "/api/onboarding" && req.method === "POST") {
       const b = await body(req),
@@ -104,14 +104,15 @@ export function createProfilesRoutes(deps) {
     if (p === "/api/cv/original" && req.method === "GET") {
       const f = profiles.pdfPath(u.searchParams.get("profileId"));
       if (!fs.existsSync(f)) fail("PDF source indisponible", 404);
+      const pdf = files.read(f);
       res.writeHead(200, {
         "Content-Type": "application/pdf",
+        "Content-Length": pdf.length,
         "Cache-Control": "no-store",
         "Content-Disposition": "inline; filename=CV-original.pdf",
         "X-Content-Type-Options": "nosniff",
       });
-      fs.createReadStream(f).pipe(res);
-      return;
+      return res.end(pdf);
     }
     if (p === "/api/cv/original" && req.method === "POST") {
       const b = await body(req),
@@ -121,18 +122,14 @@ export function createProfilesRoutes(deps) {
       const bytes = Buffer.from(b.base64, "base64");
       if (bytes.length > 3 * 1024 * 1024 || bytes.subarray(0, 5).toString() !== "%PDF-")
         fail("Sélectionne un PDF valide");
-      const file = profiles.pdfPath(profile.id),
-        tmp = file + "." + randomUUID() + ".tmp";
       if (pdfBusy.has(profile.id)) fail("Une extraction est déjà en cours pour ce profil.", 409);
       pdfBusy.add(profile.id);
       try {
-        fs.writeFileSync(tmp, bytes, { mode: 0o600 });
-        const extraction = await extractPdfText(tmp);
-        fs.renameSync(tmp, file);
+        const extraction = await extractPdfText(bytes, { strict: strictDocuments() });
+        files.write(profiles.pdfPath(profile.id), bytes);
         return response(res, 201, { ok: true, profileId: profile.id, extraction });
       } finally {
         pdfBusy.delete(profile.id);
-        if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
       }
     }
     if (p === "/api/cv/extract" && req.method === "POST") {
@@ -143,7 +140,10 @@ export function createProfilesRoutes(deps) {
       if (pdfBusy.has(profile.id)) fail("Une extraction est déjà en cours pour ce profil.", 409);
       pdfBusy.add(profile.id);
       try {
-        return response(res, 200, { profileId: profile.id, extraction: await extractPdfText(file) });
+        return response(res, 200, {
+          profileId: profile.id,
+          extraction: await extractPdfText(files.read(file), { strict: strictDocuments() }),
+        });
       } finally {
         pdfBusy.delete(profile.id);
       }

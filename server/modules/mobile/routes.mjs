@@ -37,6 +37,7 @@ export function createMobileRoutes(deps) {
     }
     if (p === "/api/mobile/status" && req.method === "GET") return response(res, 200, mobileAdminStatus());
     if (p === "/api/mobile/invite" && req.method === "POST") {
+      deps.privacy.assertAllowed("mobile");
       if (!companion?.status().enabled) fail("Active d’abord le canal HTTPS mobile.", 409);
       const b = await body(req);
       const invite = pairing.invite(b);

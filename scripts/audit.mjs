@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { loadMaster, useKey } from "../lib/keys.mjs";
+import { isSealed, SealedDatabase } from "../server/storage/sealed-database.mjs";
 import { auditLog } from "../lib/audit.mjs";
 
 const [command, target] = process.argv.slice(2);
@@ -9,7 +11,9 @@ const root = path.resolve(process.env.JOBPILOT_DATA || "runtime");
 try {
   if (!["verify", "export"].includes(command) || (command === "export" && !target))
     throw Error("Commandes : verify / export <fichier>.");
-  const db = new DatabaseSync(path.join(root, "jobpilot.sqlite"), { readOnly: true });
+  const db = isSealed(root)
+    ? new SealedDatabase(root, useKey(loadMaster(root), "base"), { readOnly: true })
+    : new DatabaseSync(path.join(root, "jobpilot.sqlite"), { readOnly: true });
   const audit = auditLog(db, { readOnly: true });
   // Une seule lecture : l’intégrité annoncée est celle des lignes exportées.
   const entries = audit.rows();

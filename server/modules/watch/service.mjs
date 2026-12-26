@@ -63,6 +63,7 @@ export function createWatchService(deps) {
   const publications = publicationCollector(db, { watcher, activity, external: !DEMO });
   // Flux autorisés, puis pages publiques : même passage, mêmes règles de tri ensuite.
   async function collectPublications(profileId, scheduled = false) {
+    deps.privacy?.assertAllowed("recruitment");
     const feeds = await watcher.collect(profileId, scheduled),
       pages = await publications.collect(profileId, scheduled);
     return { collected: feeds.collected + pages.collected, sources: feeds.sources + pages.sources };
@@ -103,6 +104,7 @@ export function createWatchService(deps) {
     };
   }
   async function runWatch(input, autoImport = false) {
+    deps.privacy?.assertAllowed("recruitment");
     if (watchState.watchBusy || watchState.healthBusy) fail("Une recherche ou vérification est déjà en cours.", 409);
     const credentials = secrets("watchCredentials"),
       preset = watches.requirePreset(input.id),

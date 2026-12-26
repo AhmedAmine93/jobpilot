@@ -21,6 +21,7 @@ documents/
 *.csv
 !docs/MATRICE_CONTROLES.csv
 !docs/MATRICE_ECRANS.csv
+!docs/ASVS_NIVEAU_2.csv
 *.zip
 *.log
 node_modules/

@@ -27,7 +27,7 @@ const WITH_AHMED = {
   watcher: "Envoi réel à un recruteur, lecture de vrais sites, annuaire public réel",
   agents: "Ollama et OpenAI réels",
   "fenêtre job-dialog": "Envoi Outlook réel, génération IA réelle",
-  "fenêtre dossier-dialog": "Envoi Outlook réel",
+  "fenêtre dossier-dialog": "Envoi Outlook réel, préremplissage sur un vrai portail",
   "fenêtre reply-dialog": "Envoi Outlook réel",
   "fenêtre agent-draft": "Reformulation IA réelle",
 };

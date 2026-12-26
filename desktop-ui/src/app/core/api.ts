@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpInterceptorFn, HttpParams } from '@a
 import { inject, Injectable } from '@angular/core';
 import { catchError, firstValueFrom, Observable, retry, throwError, timeout, TimeoutError, timer } from 'rxjs';
 import { Payload } from './models';
+import { Reauth } from './reauth';
 import { Session } from './session';
 
 /** Erreur renvoyée par le serveur, avec son message français. */
@@ -9,6 +10,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Action pour laquelle le serveur demande le mot de passe local. */
+    readonly passwordFor: string | null = null,
   ) {
     super(message);
   }
@@ -21,6 +24,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const headers: Record<string, string> = {};
   if (request.method !== 'GET') headers['X-Jobpilot-CSRF'] = session.csrf();
   if (session.profileId()) headers['X-Jobpilot-Profile'] = session.profileId();
+  if (session.unlock()) headers['X-Jobpilot-Unlock'] = session.unlock();
   // Une connexion OAuth lancée d'ici doit revenir ici.
   if (request.url.endsWith('/connect')) headers['X-Jobpilot-Interface'] = 'app';
   return next(request.clone({ setHeaders: headers })).pipe(
@@ -39,6 +43,7 @@ const WRITE_LIMIT = 180_000;
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
+  private readonly reauth = inject(Reauth);
 
   /** Lecture : un nouvel essai si le serveur était injoignable. */
   get<T = Payload>(url: string, query: Query = {}): Promise<T> {
@@ -47,10 +52,10 @@ export class Api {
       if (value !== null && value !== undefined && value !== '') params = params.set(key, value);
     const unreachable = (error: HttpErrorResponse): Observable<unknown> =>
       error.status === 0 ? timer(400) : throwError(() => error);
-    return settle(
-      this.http.get<T>(url, { params }).pipe(timeout(READ_LIMIT), retry({ count: 1, delay: unreachable })),
-      'Lecture trop longue. Réessaie.',
-    );
+    const request = this.http
+      .get<T>(url, { params })
+      .pipe(timeout(READ_LIMIT), retry({ count: 1, delay: unreachable }));
+    return this.withPassword(() => settle(request, 'Lecture trop longue. Réessaie.'));
   }
   post<T = Payload>(url: string, body: unknown = {}): Promise<T> {
     return this.write(this.http.post<T>(url, body));
@@ -67,10 +72,18 @@ export class Api {
   }
   /** Écriture : jamais rejouée. Sans réponse, le résultat est inconnu et l'utilisateur doit vérifier. */
   private write<T>(request: Observable<T>): Promise<T> {
-    return settle(
-      request.pipe(timeout(WRITE_LIMIT)),
-      'Pas de réponse : l’action a peut-être abouti. Vérifie avant de recommencer.',
-    );
+    const late = 'Pas de réponse : l’action a peut-être abouti. Vérifie avant de recommencer.';
+    return this.withPassword(() => settle(request.pipe(timeout(WRITE_LIMIT)), late));
+  }
+  /** Le serveur refuse avant d'agir : après le mot de passe, la même demande part donc pour la première fois. */
+  private async withPassword<T>(send: () => Promise<T>): Promise<T> {
+    try {
+      return await send();
+    } catch (error) {
+      if (!(error instanceof ApiError) || !error.passwordFor) throw error;
+      if (await this.reauth.ask(error.passwordFor)) return send();
+      throw new ApiError('Action annulée : mot de passe non confirmé.', 403);
+    }
   }
 }
 
@@ -79,13 +92,17 @@ async function settle<T>(request: Observable<T>, late: string): Promise<T> {
     return await firstValueFrom(request);
   } catch (error) {
     if (error instanceof TimeoutError) throw new ApiError(late, 0);
-    if (error instanceof HttpErrorResponse) throw new ApiError(await messageOf(error), error.status);
+    if (error instanceof HttpErrorResponse) {
+      const { text, passwordFor } = await detailsOf(error);
+      throw new ApiError(text, error.status, passwordFor);
+    }
     throw error;
   }
 }
 
-async function messageOf(error: HttpErrorResponse): Promise<string> {
-  if (error.status === 0) return 'JobPilot ne répond pas : vérifie que le serveur tourne sur ce PC.';
+async function detailsOf(error: HttpErrorResponse): Promise<{ text: string; passwordFor: string | null }> {
+  if (error.status === 0)
+    return { text: 'JobPilot ne répond pas : vérifie que le serveur tourne sur ce PC.', passwordFor: null };
   let body = error.error;
   if (body instanceof Blob)
     try {
@@ -93,5 +110,8 @@ async function messageOf(error: HttpErrorResponse): Promise<string> {
     } catch {
       body = null;
     }
-  return body?.error || 'Erreur ' + error.status;
+  return {
+    text: body?.error || 'Erreur ' + error.status,
+    passwordFor: body?.code === 'password-required' ? body.action : null,
+  };
 }

@@ -5,7 +5,16 @@ import { workspaceTools } from "../../../lib/workspace-tools.mjs";
 export function createWorkshopService(deps) {
   const { activity, allJobs, db, get, jobById, mailById, profiles, set } = deps;
   const workspace = workspaceTools(db, { profiles, activity, allJobs, mailById, jobById });
-  const privacy = privacyRepository(db, { profiles, get, set, activity, audit: deps.audit, log: deps.log });
+  const privacy = privacyRepository(db, {
+    profiles,
+    get,
+    set,
+    activity,
+    audit: deps.audit,
+    log: deps.log,
+    readFile: deps.files.read,
+    onRevoked: (kind) => deps.consentRevoked?.(kind),
+  });
   const workspaceTimer = setInterval(() => {
     try {
       workspace.reminders();

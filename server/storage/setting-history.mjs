@@ -14,6 +14,8 @@ export const TRACKED = Object.freeze({
   privacyRetentionDays: "Durée de conservation",
   securityPolicy: "Réaction aux alertes de sécurité",
   componentApprovals: "Composants approuvés",
+  databaseEncryption: "Chiffrement de la base",
+  documentIsolation: "Isolation des documents",
 });
 const KEEP = 500;
 const strip = (value) =>

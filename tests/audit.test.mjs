@@ -171,3 +171,56 @@ test("audit : panne d'audit après un envoi accepté : aucun état accepté sans
   assert.equal(db.prepare("SELECT state FROM intent").get().state, "sending");
   db.close();
 });
+
+test("suppression de profil : au redémarrage, PDF restauré, détruit ou signalé, jamais perdu en silence", () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), "jobpilot-reprise-"));
+  const script = `
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { compose } = await import("./server/composition.mjs");
+    const { privacyRepository } = await import("./lib/privacy.mjs");
+    const app = await compose({ isListening: () => false });
+    const events = [];
+    const restart = () =>
+      privacyRepository(app.db, { profiles: app.profiles, get: app.get, set: app.set, log: { error: (e) => events.push(e) } });
+    const pdf = app.profiles.pdfPath(app.profiles.create({ label: "Profil fictif" }).id);
+    const gone = path.join(path.dirname(pdf), "cv-profil-supprime.pdf");
+    fs.writeFileSync(pdf + ".suppression", "pdf-fictif");
+    fs.writeFileSync(gone + ".suppression", "pdf-fictif");
+    restart();
+    const restored = fs.readFileSync(pdf, "utf8") === "pdf-fictif" && !fs.existsSync(pdf + ".suppression");
+    const destroyed = !fs.existsSync(gone) && !fs.existsSync(gone + ".suppression");
+    // Échecs : deux versions pour un profil existant ; nettoyage impossible (dossier non vide).
+    fs.writeFileSync(pdf + ".suppression", "ancienne-version");
+    fs.mkdirSync(gone + ".suppression");
+    fs.writeFileSync(path.join(gone + ".suppression", "x"), "x");
+    restart();
+    const kept =
+      fs.readFileSync(pdf, "utf8") === "pdf-fictif" &&
+      fs.readFileSync(pdf + ".suppression", "utf8") === "ancienne-version" &&
+      fs.existsSync(gone + ".suppression");
+    fs.rmSync(pdf);
+    fs.rmSync(gone + ".suppression", { recursive: true });
+    restart();
+    const recovered = fs.readFileSync(pdf, "utf8") === "ancienne-version";
+    console.log(JSON.stringify({ restored, destroyed, kept, recovered, events }));
+    process.exit(0);
+  `;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    env: { ...process.env, JOBPILOT_DATA: data, JOBPILOT_LOG: "off" },
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  assert.deepEqual(
+    JSON.parse(result.stdout.trim().split("\n").at(-1) || "null"),
+    {
+      restored: true,
+      destroyed: true,
+      kept: true,
+      recovered: true,
+      events: ["privacy.file_pending", "privacy.file_pending"],
+    },
+    result.stderr,
+  );
+  fs.rmSync(data, { recursive: true, force: true });
+});

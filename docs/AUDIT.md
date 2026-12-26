@@ -39,3 +39,11 @@ lignes : elles ne contiennent que des identifiants opaques.
 - Pour les lignes d'observation HTTP et de tâches, un échec d'écriture n'annule pas l'opération.
 - La version n'est renseignée que pour les dossiers et la suppression de profil.
 - Aucune purge automatique.
+- Au redémarrage, un envoi resté `sending` passe à `uncertain`. Pour les mails de compte et les contacts
+  recruteur, ce passage n'est **pas** audité (dette JP-143).
+
+## Suppression du PDF d'un profil
+
+Le PDF est mis de côté (`.suppression`) puis détruit après la validation en base. Au démarrage, il est restauré
+si le profil existe encore, détruit sinon. En cas d'échec, le fichier reste en place, l'événement
+`privacy.file_pending` est journalisé et la reprise a lieu au démarrage suivant.

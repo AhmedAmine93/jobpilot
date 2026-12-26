@@ -6,12 +6,13 @@ import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { opsRuntime } from "../lib/ops-runtime.mjs";
 import { runtimeLock } from "../lib/runtime-lock.mjs";
 import { serviceHealth, serviceSettings } from "../lib/service-health.mjs";
 import { taskQueue } from "../lib/task-queue.mjs";
-import { openData, startServer } from "./helpers/server.mjs";
+import { openData, workspace } from "./helpers/server.mjs";
 
 const T0 = Date.parse("2026-12-26T10:00:00Z");
 function bench(db = new DatabaseSync(":memory:")) {
@@ -102,19 +103,17 @@ test("JP-137 : l'arrêt laisse finir la tâche en cours, n'en lance plus, puis a
   assert.equal(await slow.drain(() => true), false, "le délai est respecté");
 });
 
-const free = async (env, dir) => startServer({ JOBPILOT_DATA: dir, ...env });
 test(
   "JP-137 : vrai serveur coupé net puis relancé, tâches conservées, arrêt brutal noté",
   { timeout: 60000 },
   async (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-service-"));
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    let server = await free({}, dir);
+    const { dir, start } = workspace(t, "jp-service-");
+    let server = await start();
     await server.call("PATCH", "/api/queue/config", { body: { paused: true } });
     const queued = await server.call("POST", "/api/queue/tasks", { body: { agent: "skills" } });
     assert.equal(queued.status, 202, queued.text);
     await server.kill();
-    server = await free({}, dir);
+    server = await start();
     const { health, queue, paused } = (await server.call("GET", "/api/ops")).data;
     assert.deepEqual([health.unclean24h, health.runs[1].reason, paused, queue.queued], [1, "unclean", true, 1]);
     // Arrêt demandé depuis l'écran : identique sur les trois systèmes.
@@ -175,19 +174,16 @@ test("JP-137 : verrou d'un processus disparu repris, d'un processus vivant ou d'
 });
 
 test("JP-137 : boucle de démarrages réelle, l'interface s'ouvre mais la file attend", { timeout: 90000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-boucle-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (let i = 0; i < 5; i++) await (await free({}, dir)).kill();
-  const server = await free({}, dir);
-  t.after(server.stop);
+  const { start } = workspace(t, "jp-boucle-");
+  for (let i = 0; i < 5; i++) await (await start()).kill();
+  const server = await start();
   const { health, paused, incidents } = (await server.call("GET", "/api/ops")).data;
   assert.deepEqual([health.looping, paused, incidents.map((i) => i.code)], [true, true, ["restart_loop"]]);
   assert.equal((await server.call("GET", "/healthz")).status, 200, "le superviseur ne relance pas en boucle");
 });
 
 test("JP-137 : une boucle bloquée est vue par la sonde", { timeout: 40000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-fige-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { dir, start } = workspace(t, "jp-fige-");
   // Le même serveur, dont les battements échouent après le démarrage : base devenue impossible à écrire.
   const preload = path.join(dir, "panne.mjs");
   fs.writeFileSync(
@@ -201,11 +197,11 @@ test("JP-137 : une boucle bloquée est vue par la sonde", { timeout: 40000 }, as
   );
   const data = path.join(dir, "donnees");
   fs.mkdirSync(data);
-  const server = await free(
-    { NODE_OPTIONS: "--import=" + new URL("file://" + preload).href, JOBPILOT_ENCRYPT: "0" },
-    data,
-  );
-  t.after(server.stop);
+  const server = await start({
+    NODE_OPTIONS: "--import=" + pathToFileURL(preload).href,
+    JOBPILOT_ENCRYPT: "0",
+    JOBPILOT_DATA: data,
+  });
   await server.call("PATCH", "/api/ops/service", { body: { confirm: true, heartbeatSeconds: 5 } });
   assert.equal((await server.call("GET", "/healthz")).status, 200);
   await new Promise((resolve) => setTimeout(resolve, 17000));

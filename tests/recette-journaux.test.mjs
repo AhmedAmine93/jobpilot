@@ -1,11 +1,9 @@
 // Recette JP-173 : panne de l'outbox, corrélation et expurgation sur un vrai serveur. Données fictives.
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { openData, startServer } from "./helpers/server.mjs";
+import { openData, startServer, workspace } from "./helpers/server.mjs";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const events = (output, name) =>
@@ -19,10 +17,9 @@ test(
   "JP-173 : panne de l'outbox, rien n'est perdu ni répété, la cause reste sans texte privé",
   { timeout: 60000 },
   async (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-outbox-"));
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const { dir, start } = workspace(t, "jp-outbox-");
     // La panne est posée dans la base elle-même : elle doit rester lisible par l'essai.
-    const env = { JOBPILOT_DATA: dir, JOBPILOT_ENCRYPT: "0", JOBPILOT_METRICS: "1", JOBPILOT_METRICS_PORT: "19465" };
+    const env = { JOBPILOT_ENCRYPT: "0", JOBPILOT_METRICS: "1", JOBPILOT_METRICS_PORT: "19465" };
     const sql = (text) => {
       const db = new DatabaseSync(path.join(dir, "jobpilot.sqlite"));
       try {
@@ -31,10 +28,10 @@ test(
         db.close();
       }
     };
-    await (await startServer(env)).stop();
+    await (await start(env)).stop();
     sql(`CREATE TRIGGER panne_fictive BEFORE INSERT ON career_notifications
     BEGIN SELECT RAISE(ABORT,'contenu prive fictif'); END`);
-    let server = await startServer(env);
+    let server = await start(env);
     for (const title of ["DBA", "Support"])
       await server.call("POST", "/api/jobs", {
         body: { title, company: "Fictif", category: "Bases de données", description: "SQL" },
@@ -52,8 +49,7 @@ test(
     const waiting = sql("SELECT event_id FROM career_activity_outbox WHERE state='pending'").map((r) => r.event_id);
     assert.ok(waiting.length >= 1);
     sql("DROP TRIGGER panne_fictive");
-    server = await startServer(env);
-    t.after(server.stop);
+    server = await start(env);
     await pause(6500);
     await server.stop();
     assert.deepEqual(sql("SELECT 1 FROM career_activity_outbox WHERE state='pending'"), []);
@@ -85,9 +81,10 @@ test(
     }
     assert.doesNotMatch(server.output(), new RegExp(secret + "|Titre prive"));
     const db = openData(server.dir);
-  const trace = db
-    .prepare("SELECT action,state FROM audit_log WHERE request_id=? ORDER BY seq")
-    .all(ok.headers["x-request-id"]);
-  db.close();
-  assert.deepEqual({ ...trace.at(-1) }, { action: "PATCH /api/queue/config", state: "accepted" });
-});
+    const trace = db
+      .prepare("SELECT action,state FROM audit_log WHERE request_id=? ORDER BY seq")
+      .all(ok.headers["x-request-id"]);
+    db.close();
+    assert.deepEqual({ ...trace.at(-1) }, { action: "PATCH /api/queue/config", state: "accepted" });
+  },
+);

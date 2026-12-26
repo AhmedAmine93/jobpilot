@@ -120,3 +120,22 @@ export async function startServer(env = {}) {
     output: () => output,
   };
 }
+
+/**
+ * Dossier temporaire gardé entre plusieurs démarrages. À la fin, les serveurs sont arrêtés puis le dossier effacé :
+ * dans l'autre ordre, Windows refuse d'effacer une base ouverte et le serveur oublié bloque toute la suite.
+ */
+export function workspace(t, prefix) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix)),
+    started = [];
+  t.after(async () => {
+    for (const server of started) await server.stop();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+  const start = async (env = {}) => {
+    const server = await startServer({ JOBPILOT_DATA: dir, ...env });
+    started.push(server);
+    return server;
+  };
+  return { dir, start };
+}

@@ -48,3 +48,5 @@ Verrou repris seulement si son propriétaire a disparu,PC,Deux processus sur une
 Boucle de démarrages contenue,PC,Relances sans fin,JP-137,tests/recette-service.test.mjs,JP-137 : boucle de démarrages réelle
 Alertes reçues avec un jeton,PC,Fausse alerte,JP-336,tests/recette-service.test.mjs,JP-336 : alertes reçues avec le bon jeton
 Panne d'acheminement sans perte ni répétition,PC,Alerte perdue,JP-173,tests/recette-journaux.test.mjs,JP-173 : panne de l'outbox
+Rôle support limité à une liste fermée de routes,PC,Dépanneur qui lit la recherche d'emploi,JP-339,tests/recette-mode-support.test.mjs,"JP-339 : sur le vrai serveur, tout est fermé au support"
+"Base trop récente ou migration interrompue refusée, copie préalable gardée",PC,Perte de données à la mise à jour,JP-299,tests/recette-migrations.test.mjs,JP-166

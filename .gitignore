@@ -20,6 +20,7 @@ documents/
 *.xlsx
 *.csv
 !docs/MATRICE_CONTROLES.csv
+!docs/RECETTES.csv
 !docs/MATRICE_ECRANS.csv
 !docs/ASVS_NIVEAU_2.csv
 *.zip

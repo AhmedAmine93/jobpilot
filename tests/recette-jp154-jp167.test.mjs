@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { ROUTE_TEMPLATES } from "../lib/route-templates.mjs";
-import { startServer } from "./helpers/server.mjs";
+import { openData, startServer } from "./helpers/server.mjs";
 
 const local = ROUTE_TEMPLATES.filter((t) => t.startsWith("/api") && !t.startsWith("/api/v1"));
 const concrete = (template, id = "inconnu-1") => template.replaceAll(":id", id);
@@ -43,6 +43,11 @@ test(
         .catch((e) => e);
       assert.ok(large.status === 413 || ["ECONNRESET", "EPIPE"].includes(large.code));
       assert.deepEqual(server.snapshot(), before);
+      // Des milliers de refus ne remplissent pas un journal qui ne s'efface jamais.
+      const db = openData(server.dir);
+      const { n } = db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE state='refused'").get();
+      db.close();
+      assert.ok(n >= 200 && n < 600, n + " refus tracés");
     } finally {
       await server.stop();
     }

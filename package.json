@@ -34,6 +34,9 @@
     "package:dev": "node scripts/package-dev.mjs",
     "sbom": "node scripts/inventory.mjs --cyclonedx",
     "recette": "node scripts/recette.mjs",
-    "audit:deps": "node scripts/inventory.mjs --audit"
+    "audit:deps": "node scripts/inventory.mjs --audit",
+    "contracts": "node scripts/contracts.mjs",
+    "release": "node scripts/release.mjs",
+    "update": "node scripts/update-local.mjs"
   }
 }

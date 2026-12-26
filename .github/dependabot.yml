@@ -21,3 +21,9 @@ updates:
     groups:
       angular:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    target-branch: dev
+    open-pull-requests-limit: 1

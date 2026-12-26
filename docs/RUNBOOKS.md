@@ -16,7 +16,7 @@ Objectif de service local : l'application répond sur `/healthz` et la file avan
 
 1. Ouvre `http://localhost:4375/healthz`. `503` : le service répond mais son battement est perdu. Aucune réponse : le processus est arrêté ou figé.
 2. Arrête-le proprement (Support & exploitation → Arrêter JobPilot, `pm2 stop jobpilot`, `docker compose stop jobpilot`). S'il ne répond pas, termine le processus.
-3. Relance-le. Le verrou laissé par une coupure est repris tout seul si son processus a disparu.
+3. Relance-le. Le verrou laissé par une coupure est repris tout seul si son processus a disparu ou si le PC a redémarré. S'il cite un processus qui n'est pas JobPilot (numéro réattribué, possible sous Windows), vérifie-le dans le gestionnaire des tâches, puis supprime le fichier indiqué.
 4. Support & exploitation → Battement et arrêts : l'arrêt brutal doit y figurer. Les tâches en attente reprennent ; celle qui tournait est marquée interrompue et n'est jamais rejouée seule.
 
 ## JobPilot redémarre en boucle
@@ -76,6 +76,15 @@ Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste 
 1. Arrête JobPilot et copie le dossier de données tel quel.
 2. `npm run audit:verify` indique la première ligne en cause.
 3. Compare avec la dernière sauvegarde. Restaure si les données métier diffèrent.
+
+## Se faire dépanner sur ce PC
+
+1. Un mot de passe local doit exister (Confidentialité). Assistance → Mode support : choisis la durée.
+2. L'espace du candidat se ferme dans tous les onglets. La personne voit la santé, les incidents, le diagnostic et les journaux, et peut suspendre ou reprendre la file.
+3. « Rendre JobPilot au candidat » avec ton mot de passe. Mot de passe oublié : arrête JobPilot, puis `node scripts/maintenance.mjs reset-password`.
+4. Assistance → Journal d'audit, action `support` : ce qui a été consulté et fait.
+
+Le téléphone associé et la file continuent de fonctionner pendant ce temps. Suspends la file d'abord si le doute porte sur un envoi.
 
 ## Transmettre un diagnostic
 

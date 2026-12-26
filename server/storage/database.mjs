@@ -1,6 +1,7 @@
 import fs from "node:fs";
-import { DATA, DEMO } from "../config.mjs";
+import { DATA, DEMO, VERSION } from "../config.mjs";
 import { openStorage } from "./open.mjs";
+import { beginMigration, finishMigration } from "./schema.mjs";
 import { settingHistory } from "./setting-history.mjs";
 import { runtimeLock } from "../../lib/runtime-lock.mjs";
 import { demoHandle } from "../config.mjs";
@@ -13,6 +14,7 @@ export function createStore({ log } = {}) {
   if (failure) log?.error("storage.encryption_failed", { code: failure.code });
   if (db.recovery?.discarded) log?.warn("storage.incomplete_write_ignored");
   if (DEMO) demoHandle.db = db;
+  const migration = beginMigration(db, DATA);
   db.exec(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -90,6 +92,8 @@ export function createStore({ log } = {}) {
     db,
     files,
     storage: { sealed, failed: !!failure },
+    // À appeler quand tous les modules ont créé leurs tables.
+    finishSchema: () => finishMigration(db, migration, { appVersion: VERSION }),
     get,
     set,
     settingChanges,

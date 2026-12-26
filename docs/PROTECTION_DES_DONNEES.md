@@ -24,6 +24,9 @@ Ce que JobPilot protège, comment, et ce qui reste à la charge de l'utilisateur
 | Sessions mobile, agents, invitations | jetons de 256 bits | SHA-256 | base, hachés | échéance ou révocation |
 | Autorité et certificat du compagnon | canal HTTPS du téléphone | ECDSA P-256, TLS 1.2 et 1.3 ; autorité limitée à l'adresse du PC | base, chiffrés | serveur : 397 jours, renouvelé seul ; autorité : 5 ans |
 | Jeton gardé par l'application mobile | session du téléphone | trousseau iOS ou Keystore Android, téléphone déverrouillé, hors sauvegarde | téléphone | révocation, 7 jours, 3 jours sans contact |
+| Publication | signe une version | Ed25519 | chez Ahmed, hors ligne ; seule la clé publique est dans le programme | [remplacement](MISES_A_JOUR.md) |
+
+Les copies `avant-migration/` contiennent la base entière. Elles sont dans le même format qu'elle (chiffrées si elle l'est), effacées après trente jours, ou tout de suite après un chiffrement ou un changement de clé.
 
 Changer d'algorithme : chaque format porte une version (`JOBPILOT-AES256-GCM-V2`, `v2.`, en-tête de la base). On ajoute une version, on lit les anciennes, on réécrit avec la nouvelle.
 
@@ -48,7 +51,7 @@ Rotation conseillée : une fois par an, et tout de suite après un doute.
 
 Règles du mot de passe local : 10 caractères au moins, 200 au plus, tous les caractères acceptés, aucun renouvellement forcé. Sont refusés les mots de passe très courants, ceux de moins de cinq caractères différents et ceux qui se réduisent à « jobpilot » ou au nom d'un profil. Un mot de passe oublié s'efface depuis le compte du PC (`reset-password`), pas depuis l'interface.
 
-Rôles et permissions : une personne par installation. Les profils séparent les dossiers, pas des personnes. Côté téléphone, chaque route exige une permission nommée et un appareil ne voit qu'un profil.
+Rôles et permissions : deux rôles sur le PC. Le **candidat** voit tout. Le **support** (Assistance → Mode support) ne voit que la santé du service, les incidents techniques, les journaux expurgés et la documentation : la liste fermée est dans `server/modules/support/session.mjs`, toute autre route est refusée par le serveur dans tous les onglets. Il s'ouvre pour 15 minutes à 2 heures avec le mot de passe local et ne se referme qu'avec lui ; à la fin du temps, ou après un redémarrage, l'espace du candidat reste fermé. Ce mode ne protège pas contre une personne qui utilise la même session du PC pour lire les fichiers : pour cela, il faut le chiffrement et sa propre session. Les profils séparent les dossiers, pas des personnes. Côté téléphone, chaque route exige une permission nommée et un appareil ne voit qu'un profil.
 
 ## Règles de saisie et limites
 

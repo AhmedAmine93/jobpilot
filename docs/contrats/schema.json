@@ -1,0 +1,785 @@
+{
+ "version": 2,
+ "migrations": [
+  {
+   "version": 1,
+   "name": "Schéma antérieur au registre, versions 1.0 à 3.1.0-dev",
+   "owner": "storage"
+  },
+  {
+   "version": 2,
+   "name": "Démarrages du service, compteurs réseau, origine des incidents, registre des migrations",
+   "owner": "system"
+  }
+ ],
+ "owners": {
+  "agent_cloud_calls": "lib/agents.mjs",
+  "agent_drafts": "lib/agents.mjs",
+  "agent_runs": "lib/agents.mjs",
+  "audit_log": "lib/audit.mjs",
+  "career_activity": "lib/activity.mjs",
+  "career_activity_outbox": "lib/activity.mjs",
+  "career_activity_reads": "lib/activity.mjs",
+  "career_application_authorizations": "lib/applications.mjs",
+  "career_application_revisions": "lib/applications.mjs",
+  "career_applications": "lib/applications.mjs",
+  "career_calendar_blocks": "lib/calendar.mjs",
+  "career_calendar_snapshots": "lib/calendar.mjs",
+  "career_incident_actions": "lib/incidents.mjs",
+  "career_incident_entries": "lib/incidents.mjs",
+  "career_incidents": "lib/incidents.mjs",
+  "career_interviews": "lib/interview.mjs",
+  "career_learning_plans": "lib/learning.mjs",
+  "career_notifications": "lib/notifications.mjs",
+  "career_queue_config": "lib/task-queue.mjs",
+  "career_reply_approvals": "lib/replies.mjs",
+  "career_reply_drafts": "lib/replies.mjs",
+  "career_tasks": "lib/task-queue.mjs",
+  "certification_link_reviews": "lib/certifications.mjs",
+  "certification_migrations": "lib/certifications.mjs",
+  "certification_profile_progress": "lib/certifications.mjs",
+  "certifications": "lib/certifications.mjs",
+  "cv_profiles": "lib/profiles.mjs",
+  "distributed_events": "lib/distributed-workers.mjs",
+  "distributed_tasks": "lib/distributed-workers.mjs",
+  "distributed_workers": "lib/distributed-workers.mjs",
+  "events": "server/storage/database.mjs",
+  "inference_calls": "lib/inference.mjs",
+  "jobs": "server/storage/database.mjs",
+  "mailbox_accounts": "lib/mail-accounts.mjs",
+  "mailbox_messages": "lib/mail-accounts.mjs",
+  "mailbox_send_intents": "lib/mail-accounts.mjs",
+  "mails": "server/storage/database.mjs",
+  "mobile_alert_reads": "lib/mobile-pairing.mjs",
+  "mobile_cv_approvals": "lib/mobile-approvals.mjs",
+  "mobile_devices": "lib/mobile-pairing.mjs",
+  "mobile_invites": "lib/mobile-pairing.mjs",
+  "mobile_push_deliveries": "lib/mobile-push.mjs",
+  "mobile_push_subscriptions": "lib/mobile-push.mjs",
+  "native_push_deliveries": "lib/native-push.mjs",
+  "native_push_tokens": "lib/native-push.mjs",
+  "negotiation_drafts": "lib/negotiation.mjs",
+  "negotiation_offers": "lib/negotiation.mjs",
+  "negotiation_preferences": "lib/negotiation.mjs",
+  "ops_incidents": "lib/ops-runtime.mjs",
+  "predictive_outcomes": "lib/predictive.mjs",
+  "privacy_consents": "lib/privacy.mjs",
+  "quality_resolutions": "lib/quality-review.mjs",
+  "recruiter_contacts": "lib/recruiter-watch.mjs",
+  "recruiter_feeds": "lib/recruiter-watch.mjs",
+  "recruiter_outreach": "lib/recruiter-watch.mjs",
+  "recruiter_publications": "lib/recruiter-watch.mjs",
+  "recruiter_watch_settings": "lib/recruiter-watch.mjs",
+  "reporting_turns": "lib/reporting.mjs",
+  "resource_ai_calls": "lib/resource-policy.mjs",
+  "resource_egress": "lib/limits.mjs",
+  "room_meetings": "lib/control-room.mjs",
+  "room_messages": "lib/control-room.mjs",
+  "room_settings": "lib/control-room.mjs",
+  "schema_migrations": "server/storage/schema.mjs",
+  "security_alerts": "lib/support-agents.mjs",
+  "sends": "server/storage/database.mjs",
+  "service_runs": "lib/service-health.mjs",
+  "setting_changes": "server/storage/setting-history.mjs",
+  "settings": "server/storage/database.mjs",
+  "versions": "server/storage/database.mjs",
+  "watch_firms": "server/modules/watch/firms.mjs",
+  "watch_publication_sources": "server/modules/watch/publications.mjs",
+  "workspace_deadlines": "lib/workspace-tools.mjs",
+  "workspace_followups": "lib/workspace-tools.mjs",
+  "workspace_mail_links": "lib/workspace-tools.mjs",
+  "workspace_notes": "lib/workspace-tools.mjs",
+  "workspace_spontaneous": "lib/workspace-tools.mjs"
+ },
+ "tables": {
+  "agent_cloud_calls": {
+   "created": "TEXT NOT NULL",
+   "day": "TEXT NOT NULL",
+   "draft_id": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "status": "TEXT NOT NULL"
+  },
+  "agent_drafts": {
+   "created": "TEXT NOT NULL",
+   "fingerprint": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "job_id": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "status": "TEXT NOT NULL"
+  },
+  "agent_runs": {
+   "error": "TEXT",
+   "finished": "TEXT",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "result": "TEXT",
+   "started": "TEXT NOT NULL",
+   "status": "TEXT NOT NULL",
+   "trigger": "TEXT NOT NULL"
+  },
+  "audit_log": {
+   "action": "TEXT NOT NULL",
+   "actor": "TEXT NOT NULL",
+   "actor_id": "TEXT",
+   "app_version": "TEXT",
+   "hash": "TEXT NOT NULL",
+   "prev_hash": "TEXT NOT NULL",
+   "profile_id": "TEXT",
+   "request_id": "TEXT",
+   "seq": "INTEGER PK",
+   "state": "TEXT NOT NULL",
+   "target": "TEXT",
+   "target_version": "TEXT",
+   "ts": "TEXT NOT NULL"
+  },
+  "career_activity": {
+   "actor": "TEXT NOT NULL",
+   "dedup_key": "TEXT",
+   "entity_id": "TEXT",
+   "entity_kind": "TEXT",
+   "event_id": "TEXT NOT NULL",
+   "event_type": "TEXT NOT NULL",
+   "occurred_at": "TEXT NOT NULL",
+   "profile_id": "TEXT",
+   "run_id": "TEXT",
+   "schema_version": "INTEGER NOT NULL",
+   "sequence": "INTEGER PK"
+  },
+  "career_activity_outbox": {
+   "created_at": "TEXT NOT NULL",
+   "event_id": "TEXT PK",
+   "state": "TEXT NOT NULL"
+  },
+  "career_activity_reads": {
+   "scope": "TEXT PK",
+   "sequence": "INTEGER NOT NULL"
+  },
+  "career_application_authorizations": {
+   "account_ref": "TEXT NOT NULL",
+   "digest": "TEXT NOT NULL",
+   "dossier_id": "TEXT NOT NULL",
+   "expires": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "revision": "INTEGER NOT NULL",
+   "state": "TEXT NOT NULL"
+  },
+  "career_application_revisions": {
+   "created_at": "TEXT NOT NULL",
+   "dossier_id": "TEXT NOT NULL PK",
+   "payload": "TEXT NOT NULL",
+   "revision": "INTEGER NOT NULL PK"
+  },
+  "career_applications": {
+   "approved_at": "TEXT",
+   "approved_version_id": "TEXT",
+   "created_at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "job_id": "TEXT NOT NULL",
+   "pdf_hash": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "proof": "TEXT",
+   "revision": "INTEGER NOT NULL",
+   "state": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL"
+  },
+  "career_calendar_blocks": {
+   "end": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "label": "TEXT NOT NULL",
+   "start": "TEXT NOT NULL"
+  },
+  "career_calendar_snapshots": {
+   "end": "TEXT NOT NULL",
+   "intervals": "TEXT NOT NULL",
+   "provider": "TEXT PK",
+   "snapshot_id": "TEXT NOT NULL",
+   "start": "TEXT NOT NULL",
+   "synced_at": "TEXT NOT NULL"
+  },
+  "career_incident_actions": {
+   "change": "TEXT",
+   "created_at": "TEXT NOT NULL",
+   "criterion": "TEXT NOT NULL",
+   "due": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "incident_id": "TEXT NOT NULL",
+   "owner": "TEXT NOT NULL",
+   "previous": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "proof": "TEXT",
+   "state": "TEXT NOT NULL",
+   "title": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL"
+  },
+  "career_incident_entries": {
+   "at": "TEXT NOT NULL",
+   "author": "TEXT NOT NULL",
+   "incident_id": "TEXT NOT NULL",
+   "kind": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "seq": "INTEGER PK"
+  },
+  "career_incidents": {
+   "closed_at": "TEXT",
+   "dossier_id": "TEXT",
+   "evidence": "TEXT NOT NULL",
+   "hold": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "job_id": "TEXT NOT NULL",
+   "kind": "TEXT NOT NULL",
+   "opened_at": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "reason": "TEXT NOT NULL",
+   "resolution": "TEXT",
+   "state": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL",
+   "version": "INTEGER NOT NULL"
+  },
+  "career_interviews": {
+   "created_at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "career_learning_plans": {
+   "created_at": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK",
+   "revision": "INTEGER NOT NULL PK"
+  },
+  "career_notifications": {
+   "event_id": "TEXT PK",
+   "mode": "TEXT NOT NULL",
+   "read_at": "TEXT",
+   "ready_at": "TEXT NOT NULL"
+  },
+  "career_queue_config": {
+   "id": "INTEGER PK",
+   "paused": "INTEGER NOT NULL"
+  },
+  "career_reply_approvals": {
+   "digest": "TEXT NOT NULL",
+   "draft_id": "TEXT NOT NULL",
+   "expires_at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "state": "TEXT NOT NULL"
+  },
+  "career_reply_drafts": {
+   "account_ref": "TEXT",
+   "body": "TEXT NOT NULL",
+   "created_at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "mail_id": "TEXT NOT NULL",
+   "provider": "TEXT NOT NULL",
+   "revision": "INTEGER NOT NULL",
+   "source_hash": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "subject": "TEXT NOT NULL",
+   "to_address": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL"
+  },
+  "career_tasks": {
+   "attempt": "INTEGER NOT NULL",
+   "created_at": "TEXT NOT NULL",
+   "dedup": "TEXT NOT NULL",
+   "defer_reason": "TEXT",
+   "error_code": "TEXT",
+   "finished_at": "TEXT",
+   "id": "TEXT PK",
+   "input": "TEXT NOT NULL",
+   "not_before": "TEXT",
+   "parent_id": "TEXT",
+   "priority": "INTEGER NOT NULL",
+   "result": "TEXT",
+   "role": "TEXT NOT NULL",
+   "scope": "TEXT",
+   "started_at": "TEXT",
+   "state": "TEXT NOT NULL",
+   "trigger": "TEXT NOT NULL"
+  },
+  "certification_link_reviews": {
+   "cert_id": "TEXT NOT NULL PK",
+   "checked_on": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK",
+   "status": "TEXT NOT NULL",
+   "url": "TEXT NOT NULL"
+  },
+  "certification_migrations": {
+   "name": "TEXT PK"
+  },
+  "certification_profile_progress": {
+   "cert_id": "TEXT NOT NULL PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK"
+  },
+  "certifications": {
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL"
+  },
+  "cv_profiles": {
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL"
+  },
+  "distributed_events": {
+   "at": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "task_id": "TEXT",
+   "worker_id": "TEXT"
+  },
+  "distributed_tasks": {
+   "attempt": "INTEGER NOT NULL",
+   "created": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "input": "TEXT NOT NULL",
+   "job_hash": "TEXT NOT NULL",
+   "job_id": "TEXT NOT NULL",
+   "lease_hash": "TEXT",
+   "lease_until": "INTEGER",
+   "profile_id": "TEXT NOT NULL",
+   "profile_version": "INTEGER NOT NULL",
+   "result": "TEXT",
+   "role": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "updated": "INTEGER NOT NULL",
+   "worker_id": "TEXT"
+  },
+  "distributed_workers": {
+   "expires": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "label": "TEXT NOT NULL",
+   "last_seen": "INTEGER NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "revoked": "INTEGER",
+   "token_hash": "TEXT NOT NULL"
+  },
+  "events": {
+   "created": "TEXT",
+   "detail": "TEXT",
+   "id": "INTEGER PK",
+   "job_id": "TEXT",
+   "kind": "TEXT"
+  },
+  "inference_calls": {
+   "context": "INTEGER",
+   "created": "TEXT NOT NULL",
+   "day": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "input_tokens": "INTEGER",
+   "kind": "TEXT NOT NULL",
+   "model": "TEXT NOT NULL",
+   "output_tokens": "INTEGER",
+   "provider": "TEXT NOT NULL",
+   "role": "TEXT",
+   "seconds": "REAL",
+   "status": "TEXT NOT NULL",
+   "tokens_per_second": "REAL",
+   "used_mib": "INTEGER"
+  },
+  "jobs": {
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL"
+  },
+  "mailbox_accounts": {
+   "cursor": "TEXT",
+   "encrypted": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "identity": "TEXT NOT NULL",
+   "label": "TEXT NOT NULL",
+   "last_sync": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "provider": "TEXT NOT NULL",
+   "revision": "INTEGER NOT NULL",
+   "token": "TEXT"
+  },
+  "mailbox_messages": {
+   "account_id": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "received": "TEXT NOT NULL"
+  },
+  "mailbox_send_intents": {
+   "account_id": "TEXT NOT NULL",
+   "account_revision": "INTEGER NOT NULL",
+   "created": "TEXT NOT NULL",
+   "digest": "TEXT NOT NULL",
+   "expires": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "profile_version": "INTEGER NOT NULL",
+   "reference": "TEXT",
+   "state": "TEXT NOT NULL",
+   "updated": "TEXT NOT NULL"
+  },
+  "mails": {
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL"
+  },
+  "mobile_alert_reads": {
+   "device_id": "TEXT NOT NULL PK",
+   "event_id": "TEXT NOT NULL PK"
+  },
+  "mobile_cv_approvals": {
+   "created": "INTEGER NOT NULL",
+   "decision": "TEXT NOT NULL",
+   "decision_digest": "TEXT NOT NULL",
+   "device_id": "TEXT NOT NULL",
+   "draft_digest": "TEXT NOT NULL",
+   "draft_id": "TEXT NOT NULL",
+   "expires": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "profile_id": "TEXT NOT NULL",
+   "result_id": "TEXT",
+   "state": "TEXT NOT NULL"
+  },
+  "mobile_devices": {
+   "created": "INTEGER NOT NULL",
+   "expires": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "label": "TEXT NOT NULL",
+   "last_seen": "INTEGER NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "read_through": "INTEGER NOT NULL",
+   "revoked": "INTEGER",
+   "scopes": "TEXT NOT NULL",
+   "session_hash": "TEXT NOT NULL"
+  },
+  "mobile_invites": {
+   "claim_hash": "TEXT",
+   "comparison": "TEXT",
+   "device_label": "TEXT",
+   "expires": "INTEGER NOT NULL",
+   "hash": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "profile_id": "TEXT NOT NULL",
+   "scopes": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL"
+  },
+  "mobile_push_deliveries": {
+   "attempt": "INTEGER NOT NULL",
+   "device_id": "TEXT NOT NULL PK",
+   "event_id": "TEXT NOT NULL PK",
+   "generation": "TEXT NOT NULL PK",
+   "next_at": "INTEGER NOT NULL",
+   "state": "TEXT NOT NULL",
+   "updated": "INTEGER NOT NULL"
+  },
+  "mobile_push_subscriptions": {
+   "created": "INTEGER NOT NULL",
+   "device_id": "TEXT PK",
+   "encrypted": "TEXT NOT NULL",
+   "endpoint_hash": "TEXT NOT NULL",
+   "expires": "INTEGER",
+   "generation": "TEXT NOT NULL",
+   "last_attempt": "INTEGER NOT NULL",
+   "start_sequence": "INTEGER NOT NULL",
+   "subscription_hash": "TEXT NOT NULL"
+  },
+  "native_push_deliveries": {
+   "at": "INTEGER NOT NULL",
+   "device_id": "TEXT NOT NULL PK",
+   "event_id": "TEXT NOT NULL PK",
+   "state": "TEXT NOT NULL"
+  },
+  "native_push_tokens": {
+   "created": "INTEGER NOT NULL",
+   "device_id": "TEXT PK",
+   "hash": "TEXT NOT NULL",
+   "token": "TEXT NOT NULL"
+  },
+  "negotiation_drafts": {
+   "created_at": "TEXT NOT NULL",
+   "fingerprint": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "offer_id": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "negotiation_offers": {
+   "created_at": "TEXT NOT NULL",
+   "id": "TEXT NOT NULL PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "revision": "INTEGER NOT NULL PK"
+  },
+  "negotiation_preferences": {
+   "created_at": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK",
+   "revision": "INTEGER NOT NULL PK"
+  },
+  "ops_incidents": {
+   "code": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "opened": "TEXT NOT NULL",
+   "source": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "updated": "TEXT NOT NULL"
+  },
+  "predictive_outcomes": {
+   "company_key": "TEXT NOT NULL",
+   "dossier_id": "TEXT PK",
+   "feature_version": "INTEGER NOT NULL",
+   "job_id": "TEXT NOT NULL",
+   "label": "INTEGER NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "recorded_at": "TEXT NOT NULL",
+   "vector": "TEXT NOT NULL"
+  },
+  "privacy_consents": {
+   "at": "TEXT NOT NULL",
+   "decision": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "version": "TEXT NOT NULL"
+  },
+  "quality_resolutions": {
+   "at": "TEXT NOT NULL",
+   "dossier_id": "TEXT NOT NULL PK",
+   "finding": "TEXT NOT NULL PK",
+   "profile_id": "TEXT NOT NULL",
+   "reason": "TEXT NOT NULL",
+   "revision": "INTEGER NOT NULL PK"
+  },
+  "recruiter_contacts": {
+   "blocked": "INTEGER NOT NULL",
+   "channel_key": "TEXT NOT NULL",
+   "company_key": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "verified": "TEXT NOT NULL"
+  },
+  "recruiter_feeds": {
+   "auto": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "last_attempt": "TEXT",
+   "last_state": "TEXT",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "source_hash": "TEXT NOT NULL"
+  },
+  "recruiter_outreach": {
+   "account_id": "TEXT",
+   "contact_id": "TEXT NOT NULL",
+   "created": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "intent_id": "TEXT",
+   "outcome": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "updated": "TEXT NOT NULL"
+  },
+  "recruiter_publications": {
+   "created": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "source_hash": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL"
+  },
+  "recruiter_watch_settings": {
+   "keywords": "TEXT NOT NULL",
+   "location": "TEXT NOT NULL",
+   "profile_id": "TEXT PK"
+  },
+  "reporting_turns": {
+   "answer": "TEXT NOT NULL",
+   "at": "TEXT NOT NULL",
+   "message": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "seq": "INTEGER PK"
+  },
+  "resource_ai_calls": {
+   "actual": "INTEGER",
+   "created": "TEXT NOT NULL",
+   "day": "TEXT NOT NULL",
+   "fingerprint": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "provider": "TEXT NOT NULL",
+   "reserved": "INTEGER NOT NULL",
+   "state": "TEXT NOT NULL"
+  },
+  "resource_egress": {
+   "calls": "INTEGER NOT NULL",
+   "day": "TEXT NOT NULL PK",
+   "destination": "TEXT NOT NULL PK",
+   "received": "INTEGER NOT NULL",
+   "refused": "INTEGER NOT NULL"
+  },
+  "room_meetings": {
+   "closed_at": "TEXT",
+   "id": "TEXT PK",
+   "opened_at": "TEXT NOT NULL",
+   "participants": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "room_messages": {
+   "kind": "TEXT NOT NULL",
+   "local_day": "TEXT NOT NULL",
+   "meeting_id": "TEXT",
+   "occurred_at": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "received_at": "TEXT",
+   "recipient": "TEXT NOT NULL",
+   "sender": "TEXT NOT NULL",
+   "seq": "INTEGER PK",
+   "source_event": "TEXT",
+   "text": "TEXT NOT NULL"
+  },
+  "room_settings": {
+   "cursor": "INTEGER NOT NULL",
+   "goals": "TEXT NOT NULL",
+   "profile_id": "TEXT PK"
+  },
+  "schema_migrations": {
+   "app_version": "TEXT NOT NULL",
+   "applied": "TEXT NOT NULL",
+   "checksum": "TEXT NOT NULL",
+   "name": "TEXT NOT NULL",
+   "version": "INTEGER PK"
+  },
+  "security_alerts": {
+   "code": "TEXT NOT NULL",
+   "contained": "INTEGER NOT NULL",
+   "count": "INTEGER NOT NULL",
+   "id": "TEXT PK",
+   "opened_at": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "subject": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL"
+  },
+  "sends": {
+   "created": "TEXT",
+   "id": "TEXT PK",
+   "job_id": "TEXT",
+   "kind": "TEXT",
+   "status": "TEXT"
+  },
+  "service_runs": {
+   "beat": "INTEGER NOT NULL",
+   "id": "INTEGER PK",
+   "reason": "TEXT",
+   "started": "INTEGER NOT NULL",
+   "stopped": "INTEGER",
+   "version": "TEXT NOT NULL"
+  },
+  "setting_changes": {
+   "after": "TEXT NOT NULL",
+   "at": "TEXT NOT NULL",
+   "before": "TEXT NOT NULL",
+   "id": "INTEGER PK",
+   "key": "TEXT NOT NULL"
+  },
+  "settings": {
+   "key": "TEXT PK",
+   "value": "TEXT NOT NULL"
+  },
+  "versions": {
+   "created": "TEXT",
+   "id": "TEXT PK",
+   "job_id": "TEXT",
+   "label": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "profile_label": "TEXT NOT NULL",
+   "text": "TEXT"
+  },
+  "watch_firms": {
+   "created": "TEXT NOT NULL",
+   "opposed": "INTEGER NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK",
+   "siren": "TEXT NOT NULL PK"
+  },
+  "watch_publication_sources": {
+   "auto": "INTEGER NOT NULL",
+   "company": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "last_attempt": "INTEGER",
+   "last_state": "TEXT",
+   "paused_until": "INTEGER",
+   "platform": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "url": "TEXT NOT NULL"
+  },
+  "workspace_deadlines": {
+   "done": "INTEGER NOT NULL",
+   "due": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "label": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "workspace_followups": {
+   "created_at": "TEXT NOT NULL",
+   "due": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "job_id": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "workspace_mail_links": {
+   "at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "mail_id": "TEXT NOT NULL",
+   "new_job": "TEXT",
+   "previous_job": "TEXT"
+  },
+  "workspace_notes": {
+   "created_at": "TEXT NOT NULL",
+   "entity_id": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kind": "TEXT NOT NULL",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  },
+  "workspace_spontaneous": {
+   "created_at": "TEXT NOT NULL",
+   "fingerprint": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "payload": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL"
+  }
+ },
+ "indexes": {
+  "agent_drafts_status": "agent_drafts : CREATE INDEX agent_drafts_status ON agent_drafts(status,created)",
+  "career_activity_profile": "career_activity : CREATE INDEX career_activity_profile ON career_activity(profile_id,sequence)",
+  "career_applications_profile": "career_applications : CREATE INDEX career_applications_profile ON career_applications(profile_id,updated_at)",
+  "career_incidents_open": "career_incidents : CREATE UNIQUE INDEX career_incidents_open ON career_incidents(profile_id, job_id, kind) WHERE state='open'",
+  "career_interviews_profile": "career_interviews : CREATE INDEX career_interviews_profile ON career_interviews(profile_id,created_at DESC)",
+  "career_notifications_due": "career_notifications : CREATE INDEX career_notifications_due ON career_notifications(ready_at,read_at)",
+  "career_reply_open_mail": "career_reply_drafts : CREATE UNIQUE INDEX career_reply_open_mail ON career_reply_drafts(mail_id) WHERE state<>'discarded'",
+  "career_tasks_active": "career_tasks : CREATE UNIQUE INDEX career_tasks_active ON career_tasks(dedup) WHERE state IN ('queued','running')",
+  "career_tasks_queue": "career_tasks : CREATE INDEX career_tasks_queue ON career_tasks(state,priority DESC,created_at)",
+  "distributed_event_scope": "distributed_events : CREATE INDEX distributed_event_scope ON distributed_events(profile_id,at)",
+  "distributed_tasks_scope": "distributed_tasks : CREATE INDEX distributed_tasks_scope ON distributed_tasks(profile_id,state,created)",
+  "mailbox_account_profile": "mailbox_accounts : CREATE INDEX mailbox_account_profile ON mailbox_accounts(profile_id)",
+  "mailbox_messages_account": "mailbox_messages : CREATE INDEX mailbox_messages_account ON mailbox_messages(account_id,received)",
+  "mobile_push_delivery_state": "mobile_push_deliveries : CREATE INDEX mobile_push_delivery_state ON mobile_push_deliveries(device_id,generation,state,next_at)",
+  "negotiation_drafts_unique": "negotiation_drafts : CREATE UNIQUE INDEX negotiation_drafts_unique ON negotiation_drafts(profile_id,offer_id,fingerprint)",
+  "negotiation_offers_profile": "negotiation_offers : CREATE INDEX negotiation_offers_profile ON negotiation_offers(profile_id,id,revision DESC)",
+  "ops_incident_active": "ops_incidents : CREATE UNIQUE INDEX ops_incident_active ON ops_incidents(code) WHERE state IN ('open','acknowledged')",
+  "predictive_outcomes_profile": "predictive_outcomes : CREATE INDEX predictive_outcomes_profile ON predictive_outcomes(profile_id,recorded_at)",
+  "recruiter_company": "recruiter_contacts : CREATE INDEX recruiter_company ON recruiter_contacts(profile_id,company_key)",
+  "recruiter_outreach_contact": "recruiter_outreach : CREATE INDEX recruiter_outreach_contact ON recruiter_outreach(profile_id,contact_id,created)",
+  "recruiter_outreach_profile": "recruiter_outreach : CREATE INDEX recruiter_outreach_profile ON recruiter_outreach(profile_id,created)",
+  "reporting_turns_profile": "reporting_turns : CREATE INDEX reporting_turns_profile ON reporting_turns(profile_id, seq)",
+  "room_activity_actor": "career_activity : CREATE INDEX room_activity_actor ON career_activity(profile_id,actor,sequence DESC)",
+  "room_activity_date": "career_activity : CREATE INDEX room_activity_date ON career_activity(profile_id,occurred_at)",
+  "room_handoff_unique": "room_messages : CREATE UNIQUE INDEX room_handoff_unique ON room_messages(profile_id,source_event) WHERE source_event IS NOT NULL",
+  "room_messages_profile": "room_messages : CREATE INDEX room_messages_profile ON room_messages(profile_id,seq)",
+  "room_open_meeting": "room_meetings : CREATE UNIQUE INDEX room_open_meeting ON room_meetings(profile_id) WHERE closed_at IS NULL",
+  "security_alerts_open": "security_alerts : CREATE UNIQUE INDEX security_alerts_open ON security_alerts(code, subject) WHERE state='open'",
+  "sends_job_id": "sends : CREATE INDEX sends_job_id ON sends(job_id,kind)"
+ },
+ "triggers": {
+  "audit_log_no_delete": "audit_log : CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log en ajout seul'); END",
+  "audit_log_no_update": "audit_log : CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log en ajout seul'); END"
+ }
+}

@@ -3,6 +3,7 @@ import { Api } from '../../core/api';
 import { editable } from '../../core/editable';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
+import { Session } from '../../core/session';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
 
@@ -50,7 +51,9 @@ const REASONS: Record<string, string> = {
         <div class="actions">
           <button class="btn" [jpAct]="page.reload">Actualiser</button>
           <button class="btn" [jpAct]="toggleQueue">{{ d['paused'] ? 'Reprendre' : 'Suspendre la file' }}</button>
-          <button class="btn danger" [jpAct]="stop">Arrêter JobPilot</button>
+          @if (!support()) {
+            <button class="btn danger" [jpAct]="stop">Arrêter JobPilot</button>
+          }
         </div>
       </section>
       <section jpPanel="Battement et arrêts">
@@ -64,21 +67,23 @@ const REASONS: Record<string, string> = {
           Dernier battement il y a {{ h['ageSeconds'] }} s · retard de la boucle {{ h['lagMs'] }} ms · arrêts brutaux
           sur 24 h : {{ h['unclean24h'] }}
         </p>
-        <div class="split">
-          <label class="field"
-            >Battement (5 à 300 s)<input type="number" [(ngModel)]="service().heartbeatSeconds"
-          /></label>
-          <label class="field"
-            >Attente de la tâche en cours à l’arrêt (0 à 120 s)<input
-              type="number"
-              [(ngModel)]="service().drainSeconds"
-          /></label>
-          <label class="field"
-            >Alerte si une tâche dure plus de (1 à 120 min)<input type="number" [(ngModel)]="service().taskMinutes"
-          /></label>
-        </div>
-        <jp-conflict [form]="service" />
-        <button class="btn" [jpAct]="saveService">Enregistrer ces réglages</button>
+        @if (!support()) {
+          <div class="split">
+            <label class="field"
+              >Battement (5 à 300 s)<input type="number" [(ngModel)]="service().heartbeatSeconds"
+            /></label>
+            <label class="field"
+              >Attente de la tâche en cours à l’arrêt (0 à 120 s)<input
+                type="number"
+                [(ngModel)]="service().drainSeconds"
+            /></label>
+            <label class="field"
+              >Alerte si une tâche dure plus de (1 à 120 min)<input type="number" [(ngModel)]="service().taskMinutes"
+            /></label>
+          </div>
+          <jp-conflict [form]="service" />
+          <button class="btn" [jpAct]="saveService">Enregistrer ces réglages</button>
+        }
         @for (r of h['runs']; track r.startedAt) {
           <div
             [jpRow]="reasons[r.reason] ?? r.reason"
@@ -104,7 +109,9 @@ const REASONS: Record<string, string> = {
         } @empty {
           <p class="hint">Aucun appel externe aujourd’hui.</p>
         }
-        <button class="btn small-btn" jpNav="workshop">Changer les limites</button>
+        @if (!support()) {
+          <button class="btn small-btn" jpNav="workshop">Changer les limites</button>
+        }
       </section>
       <section jpPanel="Incidents techniques">
         <div class="filter-row">
@@ -127,20 +134,22 @@ const REASONS: Record<string, string> = {
           <p class="hint">Aucun incident.</p>
         }
       </section>
-      <section jpPanel="Administration">
-        <div class="actions">
-          @for (l of links; track l[0]) {
-            <button class="btn" [jpNav]="l[0]">{{ l[1] }}</button>
-          }
-          <a
-            class="btn"
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://github.com/AhmedAmine93/jobpilot/blob/dev/docs/EXPLOITATION_CLOUD.md"
-            >Runbook exploitation</a
-          >
-        </div>
-      </section>
+      @if (!support()) {
+        <section jpPanel="Administration">
+          <div class="actions">
+            @for (l of links; track l[0]) {
+              <button class="btn" [jpNav]="l[0]">{{ l[1] }}</button>
+            }
+            <a
+              class="btn"
+              target="_blank"
+              rel="noopener noreferrer"
+              href="https://github.com/AhmedAmine93/jobpilot/blob/dev/docs/EXPLOITATION_CLOUD.md"
+              >Runbook exploitation</a
+            >
+          </div>
+        </section>
+      }
     } @else {
       <jp-wait [source]="page" />
     }
@@ -149,6 +158,8 @@ const REASONS: Record<string, string> = {
 export class Ops {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
+  /** Le support voit et répare ; il ne règle pas le service et n'ouvre pas les autres écrans. */
+  protected readonly support = inject(Session).support;
   protected readonly round = Math.round;
   protected readonly codes = CODES;
   protected readonly labels = LABELS;
@@ -209,7 +220,7 @@ export class Ops {
   };
   protected readonly toggleQueue = async (): Promise<void> => {
     if (!this.ui.confirm('Modifier l’exécution des nouvelles tâches ?')) return;
-    await this.api.patch('/api/queue/config', { paused: !this.page.value()!['paused'] });
+    await this.api.post('/api/support/queue', { paused: !this.page.value()!['paused'] });
     await this.page.reload();
   };
 }

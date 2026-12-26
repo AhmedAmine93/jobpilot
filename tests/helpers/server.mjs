@@ -70,8 +70,13 @@ export async function startServer(env = {}) {
       request.on("error", reject);
       request.end(payload);
     });
-  const boot = await call("GET", "/api/bootstrap");
-  csrf = boot.data.csrf;
+  // Un arrêt au démarrage écrit aussi une ligne : c'est elle qui explique l'échec.
+  const boot = await call("GET", "/api/bootstrap").catch(async (e) => {
+    if (child.exitCode === null) await Promise.race([once(child, "exit"), new Promise((r) => setTimeout(r, 2000))]);
+    throw Error(output || e.message);
+  });
+  // Refusé quand le serveur redémarre en mode support.
+  csrf = boot.data.csrf ?? "";
   // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié. Battement et compteurs réseau à part.
   const snapshot = () => {
     const db = openData(dir);

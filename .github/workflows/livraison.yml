@@ -1,0 +1,122 @@
+name: Livraison - image, signature et préproduction
+on:
+  pull_request:
+    branches: [dev, main, 'coop/**']
+    paths: [Dockerfile, .dockerignore, compose.yaml, infra/**, deploiement/**, scripts/ci-staging.sh, .github/workflows/livraison.yml]
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  OUTILS: /tmp/outils
+jobs:
+  image:
+    name: Image - construction, scan, SBOM et signature
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Registre éphémère, sur ce runner seulement : rien n'est publié.
+      registre:
+        image: registry:2
+        ports: ['127.0.0.1:5000:5000']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Outils vérifiés
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUTILS"
+          cd "$OUTILS"
+          # 0.69.4 à 0.69.6 ont été compromises (CVE-2026-33634) : ne pas changer de version sans vérifier.
+          curl -fsSL --retry 2 --max-time 180 -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.69.3/trivy_0.69.3_Linux-64bit.tar.gz
+          curl -fsSL --retry 2 --max-time 180 -o cosign https://github.com/sigstore/cosign/releases/download/v2.6.1/cosign-linux-amd64
+          printf '%s\n' \
+            '1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75  trivy.tar.gz' \
+            '064954c5d8c7e3b28188eee5b1727b31c411550bc5fefd41aa672d3c761d103a  cosign' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          chmod +x cosign
+      - name: Configuration sans défaut grave
+        run: |
+          "$OUTILS/trivy" config --severity HIGH,CRITICAL --exit-code 1 --skip-version-check Dockerfile
+          "$OUTILS/trivy" config --severity HIGH,CRITICAL --exit-code 1 --skip-version-check infra
+      - name: Construire
+        run: docker build -t jobpilot-local:ci .
+      - name: Vulnérabilités corrigeables, hautes ou critiques
+        run: |
+          mkdir -p .ci-reports
+          "$OUTILS/trivy" image --skip-version-check --format table --output .ci-reports/vulnerabilites.txt jobpilot-local:ci
+          "$OUTILS/trivy" image --skip-version-check --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 jobpilot-local:ci
+      - name: Inventaire de l'image
+        run: |
+          "$OUTILS/trivy" image --skip-version-check --format cyclonedx --output .ci-reports/image.cdx.json jobpilot-local:ci
+          jq -e '.components | length > 50' .ci-reports/image.cdx.json
+      - name: Signature et vérification, clé éphémère
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          image=127.0.0.1:5000/jobpilot
+          docker tag jobpilot-local:ci "$image:ci"
+          docker push -q "$image:ci"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image:ci" | sed 's/.*@//')"
+          export COSIGN_PASSWORD=essai-ephemere COSIGN_YES=true
+          options=(--allow-insecure-registry --insecure-ignore-tlog)
+          "$OUTILS/cosign" generate-key-pair
+          "$OUTILS/cosign" sign --key cosign.key --tlog-upload=false --allow-insecure-registry "$image@$digest"
+          "$OUTILS/cosign" attest --key cosign.key --tlog-upload=false --allow-insecure-registry --type cyclonedx --predicate "$GITHUB_WORKSPACE/.ci-reports/image.cdx.json" "$image@$digest"
+          "$OUTILS/cosign" verify --key cosign.pub "${options[@]}" "$image@$digest" > /dev/null
+          "$OUTILS/cosign" verify-attestation --key cosign.pub "${options[@]}" --type cyclonedx "$image@$digest" > /dev/null
+          mv cosign.pub vraie.pub
+          rm cosign.key
+          "$OUTILS/cosign" generate-key-pair
+          if "$OUTILS/cosign" verify --key cosign.pub "${options[@]}" "$image@$digest"; then echo "Une autre clé a été acceptée"; exit 1; fi
+          echo "Signature acceptée avec la bonne clé, refusée avec une autre : $digest"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: image-rapports
+          path: .ci-reports/
+          include-hidden-files: true
+          retention-days: 14
+  preproduction:
+    name: Préproduction - déploiement, panne et retour arrière
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Cluster éphémère
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUTILS"
+          curl -fsSL --retry 2 --max-time 180 -o "$OUTILS/kind" https://github.com/kubernetes-sigs/kind/releases/download/v0.30.0/kind-linux-amd64
+          echo "517ab7fc89ddeed5fa65abf71530d90648d9638ef0c4cde22c2c11f8097b8889  $OUTILS/kind" | sha256sum --check
+          chmod +x "$OUTILS/kind"
+          docker build -t jobpilot-local:staging .
+          "$OUTILS/kind" create cluster --wait 120s
+          "$OUTILS/kind" load docker-image jobpilot-local:staging
+      - name: Déployer la préproduction
+        run: |
+          set -euo pipefail
+          node scripts/init-ops-secrets.mjs
+          kubectl create namespace jobpilot-staging
+          kubectl -n jobpilot-staging create secret generic jobpilot-redis --from-file=password=infra/secrets/redis_password
+          kubectl -n jobpilot-staging create secret generic jobpilot-grafana --from-file=password=infra/secrets/grafana_password
+          kubectl -n jobpilot-staging create secret generic jobpilot-alerts --from-file=token=infra/secrets/alert_token
+          kubectl apply -k deploiement/staging
+          for name in redis jobpilot prometheus alertmanager grafana; do kubectl -n jobpilot-staging rollout status "deployment/$name" --timeout=240s; done
+      - name: Contrôler le service, les données et la collecte
+        run: scripts/ci-staging.sh
+      - name: État en cas d'échec
+        if: failure()
+        run: |
+          kubectl -n jobpilot-staging get pods,events || true
+          kubectl -n jobpilot-staging logs deployment/jobpilot --tail 40 || true

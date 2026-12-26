@@ -10,3 +10,4 @@ Une fiche par décision durable : contexte, choix, conséquences. On n'efface pa
 | [0004](0004-sqlite-puis-postgresql.md) | SQLite aujourd'hui, PostgreSQL ensuite | Acceptée, migration non faite |
 | [0005](0005-interface-angular.md) | Interface PC en Angular | Acceptée, ancienne interface encore présente |
 | [0006](0006-chiffrement-au-repos.md) | Chiffrement au repos sur SQLite, option réversible | Développée, activation par défaut à décider |
+| [0007](0007-versions-signees-et-migrations.md) | Versions signées hors ligne et migrations enregistrées | Développée, clé de publication à créer par Ahmed |

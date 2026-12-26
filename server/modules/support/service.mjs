@@ -5,10 +5,12 @@ import {
   securityAgent,
 } from "../../../lib/support-agents.mjs";
 import { DATA, ROOT, VERSION } from "../../config.mjs";
+import { supportSession } from "./session.mjs";
 
 // Agents de support : constats et propositions, jamais d'exécution système.
 export function createSupportService(deps) {
   const { activity, audit, db, diagnostics, get, profiles, queue, set } = deps;
+  const session = supportSession(deps);
   const documentation = documentationAgent({ root: ROOT, version: VERSION });
   const security = securityAgent(db, {
     audit,
@@ -45,6 +47,28 @@ export function createSupportService(deps) {
       alerts: security.status().alerts.map(({ code, state, count }) => ({ code, state, count })),
     };
   };
+  // Sans référence de dossier ni de profil : ce qui s'est passé et avec quel résultat, pas sur quoi.
+  const auditTrail = ({ state = "", action = "" }) => {
+    const entries = audit
+      .rows()
+      .filter((row) => (!state || row.state === state) && row.action.toLowerCase().includes(action.toLowerCase()))
+      .slice(-200)
+      .reverse();
+    const { ok, count } = audit.verify();
+    return {
+      ok,
+      count,
+      entries: entries.map((row) => ({
+        at: row.ts,
+        actor: row.actor,
+        action: row.action,
+        state: row.state,
+        requestId: row.request_id,
+      })),
+    };
+  };
+  // Seulement l'état : le détail des tâches cite des offres.
+  const pause = (paused) => ({ paused: queue.setPaused(paused).paused });
   const timer = setInterval(() => {
     try {
       security.scan();
@@ -53,5 +77,5 @@ export function createSupportService(deps) {
     }
   }, 5 * 60000);
   timer.unref();
-  return { support: { maintenance, diagnostic, documentation, security, bundle } };
+  return { support: { maintenance, diagnostic, documentation, security, bundle, session, auditTrail, pause } };
 }

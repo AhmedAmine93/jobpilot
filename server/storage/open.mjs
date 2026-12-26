@@ -14,6 +14,7 @@ import {
   sealer,
   useKey,
 } from "../../lib/keys.mjs";
+import { assertKnownSchema, forgetCopies } from "./schema.mjs";
 import { isSealed, openDatabase, sealFolder, SEALED, unsealFolder } from "./sealed-database.mjs";
 import { privateFiles } from "./private-files.mjs";
 import { readBase } from "./sealed-file.mjs";
@@ -84,11 +85,18 @@ export function openStorage(folder, options = {}) {
       );
     }
   }
+  try {
+    assertKnownSchema(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   const wanted = setting(db, "databaseEncryption")?.wanted;
   if (typeof wanted === "boolean" && wanted !== isSealed(folder)) {
     db.close();
     try {
       (wanted ? sealFolder : unsealFolder)(folder, baseKey);
+      forgetCopies(folder);
     } catch (error) {
       failure = error;
     }
@@ -140,6 +148,7 @@ export function rotateKeys(folder, options = {}) {
   }
   db.close();
   adoptNextKey(folder, options);
+  forgetCopies(folder);
   from.fill(0);
   to.fill(0);
   return count;

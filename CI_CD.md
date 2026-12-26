@@ -2,32 +2,33 @@
 
 ## Carte des workflows
 
-| Workflow | Déclenchement | Jobs et preuves |
+| Workflow | Déclenchement | Ce qui est vérifié |
 |---|---|---|
-| CI - qualité et tests | Push et PR vers dev/main ; manuel | Syntaxe JS, actionlint, inventaire et SBOM ; tests Node 24 sur Linux, Windows et macOS (3 jobs) ; diagnostic d'installation ; Quality gate |
-| Sécurité - secrets Git | Push et PR vers dev/main ; manuel ; lundi 04:23 UTC ; réutilisable | Gitleaks sur les références récupérées et HEAD, sortie expurgée, aucun rapport contenant des secrets |
-| Qualification | Manuel | Chromium avec fixtures hors ligne, Web Push simulé, benchmark CPU synthétique, TypeScript Expo sur demande |
-| Distribution | Manuel sur dev/main | Gitleaks réutilisé ; syntaxe, inventaire, tests et diagnostic obligatoires ; ZIP source vérifié et SHA-256, artefact non signé |
+| CI - qualité et tests | PR vers dev, main ou un lot ; push sur dev et main ; manuel | Syntaxe, format, actionlint, dépendances ; tests sur Linux, Windows et macOS ; chiffrement, coffre du système et isolation des documents sur les trois ; parcours dans Chromium et Firefox ; compagnon mobile en HTTPS ; Quality gate |
+| Sécurité - secrets Git | idem, plus chaque lundi | Gitleaks sur tout l'historique |
+| Infrastructure - validation privée | PR qui touche l'infrastructure | Compose, manifestes Kubernetes, démarrage de l'image, alertes de bout en bout avec Prometheus et Alertmanager, PM2 réel |
+| Livraison - image, signature et préproduction | PR qui touche l'image ou l'infrastructure ; chaque lundi ; manuel | Vulnérabilités de l'image, inventaire, signature et refus d'une autre clé ; préproduction sur un cluster éphémère, version cassée puis retour arrière |
+| Mobile natif - construction | PR qui touche `native-app` ; manuel | Paquet Android et permissions réelles, construction iOS pour simulateur |
+| Qualification | Manuel | Web Push, mesures CPU |
+| Distribution | Manuel, sur dev ou main | Archive source vérifiée, non signée |
 
 ```mermaid
 flowchart TD
-    A[Push / Pull request] --> Q[Syntaxe + inventaire]
-    A --> L[Tests Linux]
-    A --> W[Tests Windows]
-    A --> M[Tests macOS]
+    A[Pull request] --> Q[Syntaxe et dépendances]
+    A --> T[Tests Linux, Windows, macOS]
+    A --> C[Chiffrement et isolation, 3 systèmes]
+    A --> P[Parcours et mobile web]
+    A --> D[Interface Angular]
     A --> S[Gitleaks]
-    Q --> G[Quality gate]
-    L --> G
-    W --> G
-    M --> G
-    L --> R[JUnit + LCOV]
-    W --> R
-    M --> R
-    U[Qualification manuelle] --> B[Chromium + Web Push]
-    U --> N[TypeScript Expo optionnel + Benchmark]
-    P[Distribution manuelle] --> V[Secrets + tests + diagnostic]
-    V --> Z[ZIP source + manifeste SHA-256]
+    A --> X[CodeQL]
+    Q & T & C & P & D --> G[Quality gate]
+    G & S & X --> F[Fusion par Ahmed]
+    F --> R[Version signée avec la clé d'Ahmed]
 ```
+
+Rien n'est publié : l'image, le registre, les clés de signature d'essai et le cluster disparaissent avec le runner. L'approbation d'une version est la [signature hors ligne](docs/MISES_A_JOUR.md) avec la clé d'Ahmed.
+
+Résultats par version et par système : [docs/RECETTES.csv](docs/RECETTES.csv). Portes de fusion : [docs/PROTECTION_BRANCHES.md](docs/PROTECTION_BRANCHES.md).
 
 CodeQL, Dependabot, Secret Protection, Push Protection et signalement privé sont configurés côté GitHub. CodeQL dispose de son propre workflow géré automatiquement par GitHub ; ne pas créer un workflow CodeQL concurrent.
 
@@ -52,21 +53,13 @@ NODE_OPTIONS=--import=./scripts/ci-network-guard.mjs node --test --experimental-
 
 La garde CI interdit les appels `fetch` hors boucle locale et les redirections suivies. Ce n'est pas un pare-feu système ; clients réseau directs et processus tiers ne sont pas isolés. Les tests injectent des fixtures et ne reçoivent aucun secret utilisateur. Les téléchargements de dépendances et d'outils ne sont pas des appels IA.
 
-## Résultat de référence (Node 24.24.0, Linux, 23 décembre 2026)
-
-- Avant ce lot : 131 tests réussis, 6 en échec.
-- Après mise à jour du test de version de démonstration et ajout du test de garde réseau : **133 réussis, 5 en échec, 138 au total**.
-- Échecs à diagnostiquer : `api.test.mjs` (contrat API), `hybrid.test.mjs` (plafond orchestrateur), `mobile-v18.test.mjs` (regroupement push), `mobile.test.mjs` (visibilité mail), `operations.test.mjs` (résultat file durable).
-- Rapports JUnit et LCOV produits ; la couverture ne constitue pas un seuil de validation tant que la référence n'est pas stabilisée. Les tests en échec ne sont ni ignorés ni marqués comme réussis.
-- Syntaxe JS, actionlint, diagnostic et contrôle du ZIP local vérifiés. Les autres OS, l'exécution hébergée et les jobs facultatifs doivent encore être vérifiés. L'archive locale a été construite pour tester son vérificateur uniquement, et non pour publier une release.
-
 ## Sécurité, coût et gouvernance
 
 - Runners GitHub hébergés, permissions `contents: read`, aucun token personnel, aucune utilisation de `pull_request_target`, aucune installation sur le PC du mainteneur.
 - Actions épinglées à des SHA complets et binaires Gitleaks/actionlint à des SHA-256 publiés dans les releases officielles. Dependabot propose des mises à jour mensuelles des actions et des dépendances natives ; revue nécessaire avant fusion.
 - Les rapports synthétiques sont des artefacts conservés 7 jours. Aucun dossier personnel ni log applicatif réel n'est collecté. La CI est publique : ne jamais introduire de vraies données dans les fixtures.
 - La CI annule les runs obsolètes. Les qualifications lourdes, l'installation Expo et le packaging restent manuels. Les scans de sécurité n'utilisent ni OpenAI ni Copilot Agentic Autofix.
-- Le SBOM est déclaratif en l'absence de lockfiles complets ; le typecheck Expo résout des versions à l'installation et n'est pas reproductible à l'identique. Verrouillage des dépendances, tests E2E mobiles, couverture minimale, signatures et publication des releases restent à terminer.
-- Protection GitHub active contre le force-push et la suppression de main et dev. Ne rendre le Quality gate et Gitleaks obligatoires dans les rulesets qu'après une première qualification verte, pour ne pas bloquer les corrections. Pas de déploiement automatique, publication npm ni signature fictive.
+- Trivy est figé en 0.69.3 : les versions 0.69.4 à 0.69.6 ont été compromises. Ne pas monter de version sans lire l'avis et vérifier l'empreinte.
+- Protection GitHub active contre le force-push et la suppression de main et dev ; les contrôles obligatoires restent à activer par Ahmed.
 
 Consulter les [exécutions GitHub Actions](https://github.com/AhmedAmine93/jobpilot/actions), télécharger les artefacts du run concerné et ouvrir les tickets de correction sans y coller de données personnelles.

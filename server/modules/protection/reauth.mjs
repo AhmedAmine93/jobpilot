@@ -106,5 +106,5 @@ export function reauthentication({ get, set, audit = null, words = () => [], clo
     const what = enabled() && sensitiveAction(method, path);
     return what && !unlocked(token) ? what : null;
   }
-  return { enabled, setPassword, removePassword, unlock, lock: () => open.clear(), missing };
+  return { enabled, verify: check, setPassword, removePassword, unlock, lock: () => open.clear(), missing };
 }

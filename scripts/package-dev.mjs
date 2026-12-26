@@ -8,11 +8,11 @@ const root=path.dirname(path.dirname(fileURLToPath(import.meta.url))),pkg=JSON.p
 function visit(dir){
  for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){
   if(e.name.startsWith(".")||["node_modules","runtime","private","data","dist","android","ios","build"].includes(e.name))continue;
-  const rel=path.join(dir,e.name);if(e.isDirectory())visit(rel);else if(e.isFile()&&/\.(mjs|js|ts|tsx|css|html|json|md|sh|ps1|webmanifest|svg|bat)$/.test(e.name))files.push(rel.replaceAll(path.sep,"/"));
+  const rel=path.join(dir,e.name);if(e.isDirectory())visit(rel);else if(e.isFile()&&/\.(mjs|cjs|js|ts|tsx|css|html|json|csv|txt|md|sh|ps1|webmanifest|svg|bat)$/.test(e.name))files.push(rel.replaceAll(path.sep,"/"));
  }
 }
-for(const dir of ["lib","server","public","mobile","scripts","native-app","desktop-ui","optional-deps"])visit(dir);
-for(const e of fs.readdirSync(root,{withFileTypes:true}))if(e.isFile()&&/^(server\.mjs|package(-lock)?\.json|Lancer-JobPilot\.bat|[A-Z_0-9.]+\.md)$/.test(e.name))files.push(e.name);
+for(const dir of ["lib","server","public","mobile","scripts","native-app","desktop-ui","optional-deps","docs"])visit(dir);
+for(const e of fs.readdirSync(root,{withFileTypes:true}))if(e.isFile()&&/^(server\.mjs|ecosystem\.config\.cjs|package(-lock)?\.json|Lancer-JobPilot\.bat|[A-Z_0-9.]+\.md)$/.test(e.name))files.push(e.name);
 const entries=[],manifest=[];
 for(const name of [...new Set(files)].sort()){
  const b=fs.readFileSync(path.join(root,name));if(b.length>5_000_000)throw Error("Fichier source trop volumineux : "+name);

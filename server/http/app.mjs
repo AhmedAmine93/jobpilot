@@ -31,14 +31,17 @@ function staticFile(p) {
 
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
 const MAX_ACTIVE = 48;
-export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, counters, health }) {
+export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, counters, health, support }) {
   // Bien au-dessus de l'usage de l'interface : arrête une page ou un script qui s'emballe.
   const limited = rateLimiter({ perMinute: API_PER_MINUTE, burst: API_PER_MINUTE / 2 });
+  // Le journal d'audit ne s'efface pas : il garde une rafale de refus, puis un par seconde.
+  const refusals = rateLimiter({ perMinute: 60, burst: 200 });
   let active = 0;
   return http.createServer(
     { maxHeaderSize: 8192, requestTimeout: 30000, headersTimeout: 10000, keepAliveTimeout: 5000 },
     (req, res) => {
-      const context = { log, audit, counters, actor: "local", profileId: audit && profiles.active().id };
+      const actor = support?.session.role() ?? "local";
+      const context = { log, audit, counters, refusals, actor, profileId: audit && profiles.active().id };
       return observeRequest(req, res, context, async () => {
         active++;
         try {
@@ -85,6 +88,8 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
         if (health?.stopping() && req.method !== "GET")
           return response(res, 503, { error: "JobPilot s’arrête : rien de nouveau n’est accepté." });
       }
+      const closed = /^\/(?:api|oauth)(?:\/|$)/.test(p) && support?.session.refusal(req.method, p);
+      if (closed) return response(res, 403, { code: "support-mode", error: closed });
       if (DEMO && demoForbidden(p, req.method))
         fail("Fonction externe désactivée en démonstration. Utilise uniquement les exemples fictifs.", 403);
       // Un corps invalide est refusé avant toute route, même si celle-ci ne le lit pas.

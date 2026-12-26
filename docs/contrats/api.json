@@ -1,0 +1,1824 @@
+{
+ "version": 1,
+ "routes": [
+  "/api",
+  "/api/accounts",
+  "/api/accounts/:id",
+  "/api/accounts/:id/auto",
+  "/api/accounts/:id/connect",
+  "/api/accounts/:id/download",
+  "/api/accounts/:id/execute",
+  "/api/accounts/:id/files",
+  "/api/accounts/:id/intents",
+  "/api/accounts/:id/messages",
+  "/api/accounts/:id/prepare",
+  "/api/accounts/:id/reset",
+  "/api/accounts/:id/sync",
+  "/api/activity",
+  "/api/activity/health",
+  "/api/activity/read",
+  "/api/agents/config",
+  "/api/agents/drafts",
+  "/api/agents/drafts/:id",
+  "/api/agents/drafts/:id/approve",
+  "/api/agents/drafts/:id/dismiss",
+  "/api/agents/drafts/:id/rewrite",
+  "/api/agents/message",
+  "/api/agents/run",
+  "/api/agents/status",
+  "/api/ai/config",
+  "/api/ai/generate",
+  "/api/analysis",
+  "/api/analysis/:id",
+  "/api/applications",
+  "/api/applications/:id",
+  "/api/applications/:id/approve",
+  "/api/applications/:id/authorize",
+  "/api/applications/:id/history",
+  "/api/applications/:id/outcome",
+  "/api/applications/:id/pdf",
+  "/api/applications/:id/prefill",
+  "/api/applications/:id/prefill-close",
+  "/api/applications/:id/prefill-fill",
+  "/api/applications/:id/prefill-release",
+  "/api/applications/:id/record",
+  "/api/applications/:id/regenerate",
+  "/api/applications/:id/reopen",
+  "/api/applications/:id/send",
+  "/api/applications/plan",
+  "/api/backup",
+  "/api/bootstrap",
+  "/api/calendar",
+  "/api/calendar/blocks",
+  "/api/calendar/blocks/:id",
+  "/api/calendar/check",
+  "/api/calendar/sync",
+  "/api/candidate",
+  "/api/candidate/search",
+  "/api/certifications",
+  "/api/certifications/:id",
+  "/api/certifications/:id/declare",
+  "/api/certifications/:id/review-link",
+  "/api/chat",
+  "/api/command",
+  "/api/components/approve",
+  "/api/components/revoke",
+  "/api/configuration",
+  "/api/configuration/restore",
+  "/api/cv/extract",
+  "/api/cv/original",
+  "/api/cv/pdf",
+  "/api/diagnostics",
+  "/api/emergency",
+  "/api/emergency/engage",
+  "/api/emergency/release",
+  "/api/generate",
+  "/api/gmail/config",
+  "/api/gmail/connect",
+  "/api/gmail/disconnect",
+  "/api/gmail/sync",
+  "/api/hardware",
+  "/api/hardware/benchmark",
+  "/api/hardware/preset",
+  "/api/imap/config",
+  "/api/imap/sync",
+  "/api/incidents",
+  "/api/incidents/:id",
+  "/api/incidents/:id/decide",
+  "/api/incidents/:id/meeting",
+  "/api/incidents/:id/plan",
+  "/api/incidents/:id/reserve",
+  "/api/incidents/:id/resolve",
+  "/api/incidents/:id/say",
+  "/api/incidents/:id/simulate",
+  "/api/incidents/:id/slots",
+  "/api/inference/config",
+  "/api/inference/engine",
+  "/api/inference/measure",
+  "/api/inference/models",
+  "/api/interviews",
+  "/api/interviews/:id",
+  "/api/interviews/:id/answer",
+  "/api/interviews/pack",
+  "/api/jobs",
+  "/api/jobs/:id",
+  "/api/jobs/:id/status",
+  "/api/jobs/availability/check",
+  "/api/jobs/import",
+  "/api/learning",
+  "/api/learning/history",
+  "/api/learning/preview",
+  "/api/mail",
+  "/api/mail/content",
+  "/api/mail/import",
+  "/api/mail/link",
+  "/api/mobile/authority",
+  "/api/mobile/cancel",
+  "/api/mobile/certificate",
+  "/api/mobile/confirm",
+  "/api/mobile/devices",
+  "/api/mobile/devices/:id",
+  "/api/mobile/invite",
+  "/api/mobile/push",
+  "/api/mobile/push/:id",
+  "/api/mobile/status",
+  "/api/negotiation",
+  "/api/negotiation/offers",
+  "/api/negotiation/offers/:id",
+  "/api/negotiation/offers/:id/draft",
+  "/api/negotiation/offers/:id/history",
+  "/api/negotiation/preferences",
+  "/api/notifications",
+  "/api/notifications/preferences",
+  "/api/notifications/read",
+  "/api/onboarding",
+  "/api/ops",
+  "/api/ops/incidents",
+  "/api/ops/service",
+  "/api/ops/service/stop",
+  "/api/outlook/config",
+  "/api/outlook/connect",
+  "/api/outlook/disconnect",
+  "/api/outlook/send",
+  "/api/outlook/sync",
+  "/api/outlook/test",
+  "/api/pilotage",
+  "/api/predictive",
+  "/api/privacy/consent",
+  "/api/privacy/mail",
+  "/api/privacy/profile",
+  "/api/privacy/profile/export",
+  "/api/privacy/purge",
+  "/api/privacy/retention",
+  "/api/profile",
+  "/api/profiles",
+  "/api/profiles/activate",
+  "/api/protection",
+  "/api/protection/documents",
+  "/api/protection/encryption",
+  "/api/protection/key",
+  "/api/protection/lock",
+  "/api/protection/password",
+  "/api/protection/unlock",
+  "/api/quality",
+  "/api/quality/resolve",
+  "/api/quality/risk",
+  "/api/queue",
+  "/api/queue/config",
+  "/api/queue/tasks",
+  "/api/queue/tasks/:id/cancel",
+  "/api/queue/tasks/:id/retry",
+  "/api/replies",
+  "/api/replies/:id",
+  "/api/replies/:id/approval",
+  "/api/replies/:id/discard",
+  "/api/replies/:id/send",
+  "/api/reporting",
+  "/api/reporting/ask",
+  "/api/reporting/clear",
+  "/api/reporting/explain",
+  "/api/reporting/metrics",
+  "/api/reporting/report",
+  "/api/reporting/settings",
+  "/api/room",
+  "/api/room/ask",
+  "/api/room/close",
+  "/api/room/convene",
+  "/api/room/goals",
+  "/api/room/note",
+  "/api/show",
+  "/api/support/ask",
+  "/api/support/audit",
+  "/api/support/bundle",
+  "/api/support/diagnostic",
+  "/api/support/logs",
+  "/api/support/maintenance",
+  "/api/support/queue",
+  "/api/support/security",
+  "/api/support/security/close",
+  "/api/support/security/policy",
+  "/api/support/security/scan",
+  "/api/support/session",
+  "/api/tags",
+  "/api/v1",
+  "/api/v1/agents",
+  "/api/v1/agents/hardware",
+  "/api/v1/agents/pause",
+  "/api/v1/agents/run",
+  "/api/v1/alerts",
+  "/api/v1/alerts/read",
+  "/api/v1/applications",
+  "/api/v1/applications/:id",
+  "/api/v1/applications/:id/approve",
+  "/api/v1/approvals",
+  "/api/v1/approvals/:id",
+  "/api/v1/approvals/:id/execute",
+  "/api/v1/approvals/:id/prepare",
+  "/api/v1/career",
+  "/api/v1/command",
+  "/api/v1/emergency",
+  "/api/v1/events",
+  "/api/v1/events/read",
+  "/api/v1/incidents",
+  "/api/v1/incidents/:id",
+  "/api/v1/incidents/:id/say",
+  "/api/v1/interviews",
+  "/api/v1/interviews/:id",
+  "/api/v1/interviews/:id/answer",
+  "/api/v1/learning",
+  "/api/v1/learning/:id/progress",
+  "/api/v1/logout",
+  "/api/v1/native-push",
+  "/api/v1/negotiation",
+  "/api/v1/negotiation/:id",
+  "/api/v1/pair/claim",
+  "/api/v1/pair/request",
+  "/api/v1/profile",
+  "/api/v1/push",
+  "/api/v1/push/subscribe",
+  "/api/v1/reporting",
+  "/api/v1/reporting/ask",
+  "/api/v1/room",
+  "/api/v1/room/ask",
+  "/api/v1/room/close",
+  "/api/v1/room/convene",
+  "/api/v1/room/goals",
+  "/api/v1/room/note",
+  "/api/v1/session",
+  "/api/v1/session/rotate",
+  "/api/v1/watcher",
+  "/api/v1/watcher/block/:id",
+  "/api/v1/watcher/dismiss/:id",
+  "/api/v1/watcher/draft/:id",
+  "/api/v1/watcher/execute/:id",
+  "/api/v1/watcher/outcome/:id",
+  "/api/v1/watcher/prepare/:id",
+  "/api/v1/worker",
+  "/api/v1/worker/claim",
+  "/api/v1/worker/complete",
+  "/api/versions",
+  "/api/versions/:id",
+  "/api/watch/alerts",
+  "/api/watch/availability",
+  "/api/watch/boards",
+  "/api/watch/browser",
+  "/api/watch/config",
+  "/api/watch/delete",
+  "/api/watch/france-travail",
+  "/api/watch/search",
+  "/api/watch/select",
+  "/api/watcher",
+  "/api/watcher/block",
+  "/api/watcher/block/:id",
+  "/api/watcher/capture",
+  "/api/watcher/capture/:id",
+  "/api/watcher/config",
+  "/api/watcher/config/:id",
+  "/api/watcher/contact",
+  "/api/watcher/contact/:id",
+  "/api/watcher/delete-feed",
+  "/api/watcher/delete-feed/:id",
+  "/api/watcher/delete-publication",
+  "/api/watcher/delete-publication/:id",
+  "/api/watcher/delete-source/:id",
+  "/api/watcher/draft",
+  "/api/watcher/draft/:id",
+  "/api/watcher/execute",
+  "/api/watcher/execute/:id",
+  "/api/watcher/feed",
+  "/api/watcher/feed/:id",
+  "/api/watcher/firms",
+  "/api/watcher/follow-firm/:id",
+  "/api/watcher/forget-firm/:id",
+  "/api/watcher/oppose-firm/:id",
+  "/api/watcher/outcome",
+  "/api/watcher/outcome/:id",
+  "/api/watcher/prepare",
+  "/api/watcher/prepare/:id",
+  "/api/watcher/promote",
+  "/api/watcher/promote/:id",
+  "/api/watcher/record",
+  "/api/watcher/record/:id",
+  "/api/watcher/replies",
+  "/api/watcher/reverify",
+  "/api/watcher/reverify/:id",
+  "/api/watcher/source",
+  "/api/workers",
+  "/api/workers/cancel",
+  "/api/workers/enroll",
+  "/api/workers/revoke",
+  "/api/workers/tasks",
+  "/api/workshop",
+  "/api/workshop/analysis",
+  "/api/workshop/criteria",
+  "/api/workshop/deadline",
+  "/api/workshop/document-confirm",
+  "/api/workshop/document-preview",
+  "/api/workshop/docx",
+  "/api/workshop/dossier-zip",
+  "/api/workshop/evidence",
+  "/api/workshop/followup",
+  "/api/workshop/import-preview",
+  "/api/workshop/mail-link",
+  "/api/workshop/mail-thread",
+  "/api/workshop/note",
+  "/api/workshop/resources",
+  "/api/workshop/runtime",
+  "/api/workshop/spontaneous",
+  "/oauth",
+  "/oauth/accounts/callback",
+  "/oauth/callback",
+  "/oauth/gmail/callback"
+ ],
+ "responses": {
+  "GET /api/accounts": {
+   "accounts": []
+  },
+  "GET /api/activity": {
+   "cursor": "number",
+   "events": [
+    {
+     "actor": "string",
+     "entity_id": "string",
+     "entity_kind": "string",
+     "event_id": "string",
+     "event_type": "string",
+     "occurred_at": "string",
+     "profile_id": "null",
+     "read": "boolean",
+     "run_id": "null",
+     "schemaVersion": "number",
+     "schema_version": "number",
+     "sequence": "number",
+     "severity": "string",
+     "summary": "string"
+    }
+   ],
+   "hasMore": "boolean",
+   "latest": "number",
+   "readThrough": "number",
+   "unread": "number"
+  },
+  "GET /api/activity/health": {
+   "orphaned": "number",
+   "pending": "number",
+   "schemaVersion": "number",
+   "unknownVersions": "number"
+  },
+  "GET /api/agents/status": {
+   "agents": [
+    {
+     "capabilities": [
+      "string"
+     ],
+     "description": "string",
+     "external": "boolean",
+     "id": "string",
+     "name": "string"
+    }
+   ],
+   "cloud": {
+    "available": "boolean",
+    "day": "string",
+    "enabled": "boolean",
+    "limit": "number",
+    "used": "number"
+   },
+   "drafts": [],
+   "inference": {
+    "busy": "boolean",
+    "cloudConfigured": "boolean",
+    "lastStrategy": "null",
+    "pool": {
+     "loaded": [],
+     "running": [],
+     "sessions": "number",
+     "waiting": "number"
+    },
+    "settings": {
+     "context": "number",
+     "localLimit": "number",
+     "mode": "string",
+     "model": "string",
+     "strategy": "boolean"
+    },
+    "stats": []
+   },
+   "lastDaily": "null",
+   "logs": [],
+   "mail": "null",
+   "pending": "number",
+   "performance": "null",
+   "ranking": "null",
+   "running": "null",
+   "settings": {
+    "auto": "boolean",
+    "cloudDailyLimit": "number",
+    "cloudReview": "boolean",
+    "intervalHours": "number",
+    "maxDrafts": "number",
+    "minScore": "number",
+    "targetCoverage": "number"
+   },
+   "skills": "null"
+  },
+  "GET /api/applications": {
+   "dossiers": []
+  },
+  "GET /api/bootstrap": {
+   "ai": {
+    "configured": "boolean",
+    "model": "string"
+   },
+   "applications": [],
+   "categories": [
+    "string"
+   ],
+   "csrf": "string",
+   "demo": "boolean",
+   "events": [
+    {
+     "created": "string",
+     "detail": "string",
+     "id": "number",
+     "job_id": "string",
+     "kind": "string"
+    }
+   ],
+   "gmail": {
+    "account": "null",
+    "auto": "boolean",
+    "calendar": "boolean",
+    "calendarGranted": "boolean",
+    "clientId": "string",
+    "configured": "boolean",
+    "connected": "boolean",
+    "error": "string",
+    "lastSync": "null",
+    "redirect": "string"
+   },
+   "imap": {
+    "auto": "boolean",
+    "configured": "boolean",
+    "error": "string",
+    "lastSync": "null",
+    "provider": "string",
+    "user": "string"
+   },
+   "imapProviders": [
+    "string"
+   ],
+   "inference": {
+    "busy": "boolean",
+    "cloudConfigured": "boolean",
+    "lastStrategy": "null",
+    "pool": {
+     "loaded": [],
+     "running": [],
+     "sessions": "number",
+     "waiting": "number"
+    },
+    "settings": {
+     "context": "number",
+     "localLimit": "number",
+     "mode": "string",
+     "model": "string",
+     "strategy": "boolean"
+    },
+    "stats": []
+   },
+   "jobs": [
+    {
+     "availability": "string",
+     "category": "string",
+     "company": "string",
+     "contract": "string",
+     "description": "string",
+     "experience": "string",
+     "id": "string",
+     "imported": "string",
+     "index": "number",
+     "linkType": "string",
+     "location": "string",
+     "salary": "string",
+     "skills": "string",
+     "source": "string",
+     "status": "string",
+     "title": "string",
+     "url": "string"
+    }
+   ],
+   "metadata": {
+    "duplicates": "number",
+    "importedRows": "number"
+   },
+   "onboarded": "boolean",
+   "outlook": {
+    "account": "null",
+    "accountType": "string",
+    "auto": "boolean",
+    "calendar": "boolean",
+    "clientId": "string",
+    "connected": "boolean",
+    "lastSync": "null",
+    "send": "boolean",
+    "syncDetails": "null",
+    "syncError": "null"
+   },
+   "profile": {
+    "candidate": {
+     "certifications": [],
+     "degrees": [],
+     "experiences": [],
+     "languages": [],
+     "skills": [],
+     "target": {
+      "contract": "string",
+      "coverageGoal": "number",
+      "days": "number",
+      "keywords": "string",
+      "location": "string",
+      "maxExperience": "null",
+      "minSalary": "null",
+      "remote": "boolean",
+      "strictUnknown": "boolean"
+     }
+    },
+    "createdAt": "string",
+    "cv": "string",
+    "family": "string",
+    "hasOriginalPDF": "boolean",
+    "headline": "string",
+    "id": "string",
+    "label": "string",
+    "location": "string",
+    "name": "string",
+    "source": "string",
+    "updatedAt": "string",
+    "version": "number"
+   },
+   "profiles": [
+    {
+     "createdAt": "string",
+     "family": "string",
+     "hasOriginalPDF": "boolean",
+     "hasText": "boolean",
+     "headline": "string",
+     "id": "string",
+     "label": "string",
+     "location": "string",
+     "name": "string",
+     "source": "string",
+     "updatedAt": "string",
+     "version": "number"
+    }
+   ],
+   "statuses": [
+    "string"
+   ],
+   "version": "string",
+   "versions": [],
+   "watch": {
+    "adzunaConfigured": "boolean",
+    "auto": "boolean",
+    "availabilitySchedule": {
+     "batchSize": "number",
+     "enabled": "boolean",
+     "intervalHours": "number",
+     "lastAttemptAt": "null",
+     "lastResult": "null",
+     "nextAttemptAfter": "null",
+     "version": "number"
+    },
+    "boards": [],
+    "browser": {
+     "catalog": [
+      {
+       "id": "string",
+       "name": "string"
+      }
+     ],
+     "includeApis": "boolean",
+     "installed": "boolean",
+     "modeSaved": "boolean",
+     "sites": []
+    },
+    "configured": "boolean",
+    "contract": "string",
+    "days": "number",
+    "franceTravailConfigured": "boolean",
+    "id": "string",
+    "intervalHours": "number",
+    "keywords": "string",
+    "label": "string",
+    "lastError": "string",
+    "lastResult": "null",
+    "lastRun": "null",
+    "location": "string",
+    "maxDistance": "null",
+    "maxExperience": "null",
+    "maxHours": "null",
+    "minSalary": "null",
+    "pages": "number",
+    "pausedUntil": "null",
+    "presets": [
+     {
+      "auto": "boolean",
+      "contract": "string",
+      "days": "number",
+      "id": "string",
+      "intervalHours": "number",
+      "keywords": "string",
+      "label": "string",
+      "lastError": "string",
+      "lastResult": "null",
+      "lastRun": "null",
+      "location": "string",
+      "maxDistance": "null",
+      "maxExperience": "null",
+      "maxHours": "null",
+      "minSalary": "null",
+      "pages": "number",
+      "remote": "boolean",
+      "seniority": "string",
+      "strictUnknown": "boolean"
+     }
+    ],
+    "remote": "boolean",
+    "seniority": "string",
+    "strictUnknown": "boolean"
+   }
+  },
+  "GET /api/calendar": {
+   "blocks": [],
+   "freshMinutes": "number",
+   "snapshots": [],
+   "sources": [
+    {
+     "connected": "boolean",
+     "enabled": "boolean",
+     "id": "string"
+    }
+   ]
+  },
+  "GET /api/candidate": {
+   "candidate": {
+    "certifications": [],
+    "degrees": [],
+    "experiences": [],
+    "languages": [],
+    "skills": [],
+    "target": {
+     "contract": "string",
+     "coverageGoal": "number",
+     "days": "number",
+     "keywords": "string",
+     "location": "string",
+     "maxExperience": "null",
+     "minSalary": "null",
+     "remote": "boolean",
+     "strictUnknown": "boolean"
+    }
+   },
+   "profileId": "string",
+   "version": "number"
+  },
+  "GET /api/certifications": {
+   "certifications": [
+    {
+     "access": "string",
+     "aliases": [
+      "string"
+     ],
+     "budgetDuration": {
+      "hours": "number",
+      "source": "string"
+     },
+     "budgetPrice": {
+      "amount": "number",
+      "checkedOn": "string",
+      "source": "string",
+      "state": "string"
+     },
+     "checkedOn": "string",
+     "costEur": "null",
+     "custom": "boolean",
+     "developmentSkills": [],
+     "directCount": "number",
+     "estimatedHours": "null",
+     "examples": [],
+     "expiryDate": "string",
+     "family": "string",
+     "gapCount": "null",
+     "id": "string",
+     "issuer": "string",
+     "kind": "string",
+     "linkReview": "null",
+     "missingSkills": [],
+     "name": "string",
+     "notes": "string",
+     "obtainedDate": "string",
+     "officialHours": "number",
+     "ownership": {
+      "source": "null",
+      "state": "string"
+     },
+     "plannedDate": "string",
+     "priceCheckedOn": "string",
+     "priority": "number",
+     "progress": "number",
+     "progressRevision": "number",
+     "publicPrice": {
+      "amount": "number",
+      "coversTotal": "boolean",
+      "currency": "string",
+      "scope": "string"
+     },
+     "relatedCount": "number",
+     "relatedExamples": [
+      {
+       "company": "string",
+       "id": "string",
+       "title": "string"
+      }
+     ],
+     "requirementsConfirmed": "boolean",
+     "requiresCheck": "boolean",
+     "skills": [
+      "string"
+     ],
+     "status": "string",
+     "url": "string"
+    }
+   ],
+   "described": "number",
+   "family": "string",
+   "hasCv": "boolean",
+   "hasProfileData": "boolean",
+   "profileId": "string",
+   "profileLabel": "string",
+   "profileVersion": "number",
+   "skills": [
+    {
+     "count": "number",
+     "level": "null",
+     "present": "null",
+     "skill": "string",
+     "source": "null"
+    }
+   ],
+   "total": "number"
+  },
+  "GET /api/command": {
+   "agents": [
+    {
+     "done24h": "number",
+     "durationMs": {
+      "p50": "null",
+      "p95": "null",
+      "samples": "number"
+     },
+     "failed24h": "number",
+     "label": "string",
+     "proof": "null",
+     "role": "string",
+     "state": "string",
+     "task": "null"
+    }
+   ],
+   "ai": [
+    {
+     "calls": "number",
+     "declaredTokens": "null",
+     "paid": "boolean",
+     "provider": "string",
+     "reservedTokens": "null"
+    }
+   ],
+   "asOf": "string",
+   "emergency": {
+    "active": "boolean",
+    "at": "null"
+   },
+   "notice": "string",
+   "openIncidents": "number",
+   "pressure": {
+    "blocked": "boolean",
+    "disk": {
+     "dataMiB": "number",
+     "freeMiB": "number"
+    },
+    "diskBlocked": "boolean",
+    "freeMiB": "number",
+    "loadPerCore": "number",
+    "reasons": []
+   },
+   "queue": {
+    "counts": {},
+    "paused": "boolean",
+    "pending": "number"
+   }
+  },
+  "GET /api/configuration": {
+   "checks": [],
+   "history": [
+    {
+     "after": [
+      {
+       "auto": "boolean",
+       "contract": "string",
+       "days": "number",
+       "id": "string",
+       "intervalHours": "number",
+       "keywords": "string",
+       "label": "string",
+       "location": "string",
+       "maxDistance": "null",
+       "maxExperience": "null",
+       "maxHours": "null",
+       "minSalary": "null",
+       "pages": "number",
+       "remote": "boolean",
+       "seniority": "string",
+       "strictUnknown": "boolean"
+      }
+     ],
+     "at": "string",
+     "before": "null",
+     "id": "number",
+     "key": "string",
+     "label": "string",
+     "opensSpending": "boolean",
+     "restorable": "boolean"
+    }
+   ],
+   "sections": [
+    {
+     "label": "string",
+     "screen": "string",
+     "values": [
+      [
+       "number|string|number|string|number|string|number|string|number|string|string|string|string|number|string|number|string|string|string|string|number|string|string|string|number|string|number|string|string|number|string|string|number|string|string|string"
+      ]
+     ]
+    }
+   ]
+  },
+  "GET /api/diagnostics": {
+   "checkedAt": "string",
+   "checks": [
+    {
+     "action": "string",
+     "detail": "string",
+     "id": "string",
+     "ok": "boolean",
+     "required": "boolean"
+    }
+   ],
+   "ready": "boolean"
+  },
+  "GET /api/emergency": {
+   "active": "boolean",
+   "at": "null"
+  },
+  "GET /api/hardware": {
+   "arch": "string",
+   "availableGiB": "number",
+   "cores": "number",
+   "diskFreeGiB": "number",
+   "gpu": "string",
+   "node": "string",
+   "note": "string",
+   "platform": "string",
+   "presets": {
+    "balanced": {
+     "context": "number",
+     "label": "string",
+     "localLimit": "number",
+     "maxDrafts": "number",
+     "modelHint": "string"
+    },
+    "light": {
+     "context": "number",
+     "label": "string",
+     "localLimit": "number",
+     "maxDrafts": "number",
+     "modelHint": "string"
+    },
+    "powerful": {
+     "context": "number",
+     "label": "string",
+     "localLimit": "number",
+     "maxDrafts": "number",
+     "modelHint": "string"
+    },
+    "ultra-light": {
+     "context": "number",
+     "label": "string",
+     "localLimit": "number",
+     "maxDrafts": "number",
+     "modelHint": "string"
+    }
+   },
+   "recommended": "string",
+   "runtimeCandidates": {
+    "nvidia-smi": "boolean",
+    "ollama": "boolean",
+    "pdftotext": "boolean",
+    "tesseract": "boolean"
+   },
+   "selected": "string",
+   "totalGiB": "number"
+  },
+  "GET /api/incidents": {
+   "incidents": [],
+   "kinds": {
+    "duplicate": "string",
+    "fraud": "string",
+    "mismatch": "string",
+    "other": "string"
+   },
+   "suspects": []
+  },
+  "GET /api/inference/engine": {
+   "components": [
+    {
+     "approvedAt": "null",
+     "digest": "string",
+     "file": "string",
+     "id": "string",
+     "installed": "boolean",
+     "kind": "string",
+     "licence": "string",
+     "name": "string",
+     "source": "string",
+     "state": "string",
+     "use": "string"
+    }
+   ],
+   "measures": [],
+   "placement": [
+    {
+     "place": "string",
+     "tasks": [
+      "string"
+     ]
+    }
+   ],
+   "plan": {
+    "basis": "string",
+    "context": "number",
+    "engine": "string",
+    "freeMiB": "number",
+    "maxSeconds": "number",
+    "measured": "null",
+    "neededMiB": "number",
+    "parallel": "number",
+    "reasons": [
+     "string"
+    ],
+    "threads": "number",
+    "tier": "string"
+   },
+   "pool": {
+    "loaded": [],
+    "running": [],
+    "sessions": "number",
+    "waiting": "number"
+   },
+   "reachable": "boolean",
+   "settings": {
+    "context": "number",
+    "localLimit": "number",
+    "mode": "string",
+    "model": "string",
+    "strategy": "boolean"
+   },
+   "tiers": [
+    {
+     "basis": "string",
+     "context": "number",
+     "current": "boolean",
+     "id": "string",
+     "label": "string",
+     "measured": "null",
+     "model": "null",
+     "modelMiB": "number",
+     "parallel": "number",
+     "seconds": "number"
+    }
+   ]
+  },
+  "GET /api/interviews": {
+   "profileId": "string",
+   "profileVersion": "number",
+   "sessions": []
+  },
+  "GET /api/learning": {
+   "history": [],
+   "plan": "null",
+   "profileId": "string",
+   "profileVersion": "number",
+   "progress": [],
+   "revision": "number",
+   "stale": "boolean"
+  },
+  "GET /api/mobile/status": {
+   "addresses": [
+    "string"
+   ],
+   "certificate": "null",
+   "configured": "boolean",
+   "devices": [],
+   "enabled": "boolean",
+   "error": "null",
+   "origin": "null",
+   "ownFiles": "boolean",
+   "pending": [],
+   "profiles": [
+    {
+     "id": "string",
+     "label": "string"
+    }
+   ],
+   "push": {
+    "available": "boolean",
+    "reason": "string"
+   }
+  },
+  "GET /api/negotiation": {
+   "offers": [],
+   "preferences": {
+    "criteria": {
+     "contract": "string",
+     "dayMin": "null",
+     "maxCommute": "null",
+     "maxHours": "null",
+     "minRemote": "null",
+     "noWeekends": "boolean",
+     "salaryMin": "null",
+     "targetDay": "null",
+     "targetSalary": "null",
+     "weights": {
+      "contract": "number",
+      "dayMin": "number",
+      "maxCommute": "number",
+      "maxHours": "number",
+      "minRemote": "number",
+      "noWeekends": "number",
+      "salaryMin": "number"
+     }
+    },
+    "revision": "number"
+   },
+   "profileId": "string",
+   "profileLabel": "string",
+   "profileVersion": "number"
+  },
+  "GET /api/notifications": {
+   "deferred": "number",
+   "items": [
+    {
+     "actor": "string",
+     "entity_id": "string",
+     "entity_kind": "string",
+     "event_id": "string",
+     "event_type": "string",
+     "mode": "string",
+     "occurred_at": "string",
+     "read_at": "null",
+     "ready_at": "string",
+     "severity": "string",
+     "summary": "string"
+    }
+   ],
+   "preferences": {
+    "digestMinutes": "number",
+    "mode": "string",
+    "mutedTypes": [],
+    "quiet": "boolean",
+    "quietFrom": "string",
+    "quietTo": "string",
+    "timezone": "string"
+   },
+   "types": [
+    {
+     "id": "string",
+     "important": "boolean",
+     "label": "string",
+     "severity": "string"
+    }
+   ],
+   "unread": "number"
+  },
+  "GET /api/ops": {
+   "databaseBytes": "number",
+   "health": {
+    "ageSeconds": "number",
+    "alive": "boolean",
+    "beatAt": "string",
+    "lagMs": "number",
+    "looping": "boolean",
+    "runs": [
+     {
+      "reason": "string",
+      "seconds": "number",
+      "startedAt": "string",
+      "version": "string"
+     }
+    ],
+    "settings": {
+     "drainSeconds": "number",
+     "heartbeatSeconds": "number",
+     "taskMinutes": "number"
+    },
+    "startedAt": "string",
+    "starts24h": "number",
+    "stopping": "boolean",
+    "unclean24h": "number"
+   },
+   "incidents": [],
+   "limits": {
+    "ai": [],
+    "connections": {
+     "active": "number",
+     "waiting": "number"
+    },
+    "disk": {
+     "dataMiB": "number",
+     "freeMiB": "number"
+    },
+    "egress": [
+     {
+      "calls": "number",
+      "destination": "string",
+      "received": "number",
+      "refused": "number"
+     }
+    ],
+    "reasons": [],
+    "runningSeconds": "number",
+    "sendsToday": "number",
+    "settings": {
+     "cloudCalls": "number",
+     "cloudEstimatedTokens": "number",
+     "externalPerDay": "number",
+     "localCalls": "number",
+     "maxDataMiB": "number",
+     "maxLoadPerCore": "number",
+     "minAvailableMiB": "number",
+     "minFreeDiskMiB": "number",
+     "sendsPerDay": "number",
+     "tasksPerDay": "number"
+    }
+   },
+   "memoryBytes": "number",
+   "metricsEnabled": "boolean",
+   "paused": "boolean",
+   "queue": {},
+   "redis": {
+    "enabled": "boolean",
+    "lastCheck": "null",
+    "reachable": "boolean"
+   },
+   "uptimeSeconds": "number"
+  },
+  "GET /api/pilotage": {
+   "alerts": [],
+   "benchmark": {
+    "state": "string"
+   },
+   "hardware": {
+    "arch": "string",
+    "availableGiB": "number",
+    "cores": "number",
+    "diskFreeGiB": "number",
+    "gpu": "string",
+    "node": "string",
+    "note": "string",
+    "platform": "string",
+    "presets": {
+     "balanced": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "light": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "powerful": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "ultra-light": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     }
+    },
+    "recommended": "string",
+    "runtime": {
+     "browser": "boolean",
+     "node": "string",
+     "sqlite": "boolean"
+    },
+    "runtimeCandidates": {
+     "nvidia-smi": "boolean",
+     "ollama": "boolean",
+     "pdftotext": "boolean",
+     "tesseract": "boolean"
+    },
+    "suggested": "string",
+    "totalGiB": "number"
+   },
+   "onboarded": "boolean",
+   "tracking": {
+    "byChannel": [
+     {
+      "delaySample": "number",
+      "interviewRate": "null",
+      "interviews": "number",
+      "label": "string",
+      "medianDays": "null",
+      "offerRate": "null",
+      "offers": "number",
+      "smallSample": "boolean",
+      "submitted": "number",
+      "total": "number"
+     }
+    ],
+    "byMonth": [],
+    "byProfile": [
+     {
+      "delaySample": "number",
+      "interviewRate": "null",
+      "interviews": "number",
+      "label": "string",
+      "medianDays": "null",
+      "offerRate": "null",
+      "offers": "number",
+      "smallSample": "boolean",
+      "submitted": "number",
+      "total": "number"
+     }
+    ],
+    "notes": "string",
+    "options": {
+     "category": [
+      "string"
+     ],
+     "channel": [
+      "string"
+     ],
+     "company": [
+      "string"
+     ],
+     "profile": [
+      "string"
+     ],
+     "status": [
+      "string"
+     ],
+     "version": [
+      "string"
+     ]
+    },
+    "reasons": [],
+    "rows": [
+     {
+      "category": "string",
+      "channel": "string",
+      "company": "string",
+      "date": "string",
+      "id": "string",
+      "interview": "string",
+      "interviewReached": "boolean",
+      "offer": "boolean",
+      "profile": "string",
+      "reason": "string",
+      "status": "string",
+      "submitted": "boolean",
+      "title": "string",
+      "version": "string"
+     }
+    ],
+    "totals": {
+     "delaySample": "number",
+     "interviewRate": "null",
+     "interviews": "number",
+     "medianDays": "null",
+     "offerRate": "null",
+     "offers": "number",
+     "smallSample": "boolean",
+     "submitted": "number",
+     "total": "number"
+    }
+   }
+  },
+  "GET /api/privacy/purge": {
+   "counts": {
+    "notifications": "number",
+    "reporting": "number",
+    "roomMessages": "number",
+    "tasks": "number"
+   },
+   "cutoff": "string",
+   "kept": "string"
+  },
+  "GET /api/protection": {
+   "documents": {
+    "files": "boolean",
+    "id": "string",
+    "label": "string",
+    "network": "boolean",
+    "strict": "boolean"
+   },
+   "encryption": {
+    "active": "boolean",
+    "failed": "boolean",
+    "pending": "boolean"
+   },
+   "key": {
+    "mode": "string",
+    "system": "string",
+    "systemReady": "boolean"
+   },
+   "password": "boolean"
+  },
+  "GET /api/queue": {
+   "counts": {},
+   "paused": "boolean",
+   "resource": {
+    "blocked": "boolean",
+    "disk": {
+     "dataMiB": "number",
+     "freeMiB": "number"
+    },
+    "diskBlocked": "boolean",
+    "freeMiB": "number",
+    "loadPerCore": "number",
+    "reasons": []
+   },
+   "running": "boolean",
+   "tasks": []
+  },
+  "GET /api/replies": {
+   "drafts": []
+  },
+  "GET /api/reporting": {
+   "settings": {
+    "digest": "string",
+    "retentionDays": "number"
+   },
+   "turns": []
+  },
+  "GET /api/reporting/metrics": {
+   "asOf": "string",
+   "filters": {
+    "agent": "null",
+    "category": "null",
+    "from": "string",
+    "to": "string"
+   },
+   "lastEventAt": "null",
+   "metrics": {
+    "analyzed": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "compatible": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "errors": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "excluded": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "interviews": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "mails": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "offers": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "prepared": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "proposals": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "refusals": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "submissions": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "tasks": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    },
+    "uncertain": {
+     "count": "number",
+     "label": "string",
+     "sources": []
+    }
+   },
+   "omittedEvents": "number",
+   "reconciliation": {
+    "checked": "boolean",
+    "missingDossiers": [],
+    "missingEvents": []
+   },
+   "unknownCompatibility": "number"
+  },
+  "GET /api/room": {
+   "agents": [
+    {
+     "label": "string",
+     "last": "null",
+     "role": "string",
+     "state": "string"
+    }
+   ],
+   "commands": {
+    "analyst": [
+     "string"
+    ],
+    "antifraud": [
+     "string"
+    ],
+    "application": [
+     "string"
+    ],
+    "availability": [
+     "string"
+    ],
+    "calendar": [
+     "string"
+    ],
+    "cv": [
+     "string"
+    ],
+    "daily": [
+     "string"
+    ],
+    "diagnostic": [
+     "string"
+    ],
+    "documentation": [
+     "string"
+    ],
+    "hunter": [
+     "string"
+    ],
+    "interview": [
+     "string"
+    ],
+    "mail": [
+     "string"
+    ],
+    "maintenance": [
+     "string"
+    ],
+    "negotiation": [
+     "string"
+    ],
+    "performance": [
+     "string"
+    ],
+    "predictive": [
+     "string"
+    ],
+    "quality": [
+     "string"
+    ],
+    "reply": [
+     "string"
+    ],
+    "reporting": [
+     "string"
+    ],
+    "security": [
+     "string"
+    ],
+    "skills": [
+     "string"
+    ],
+    "watcher": [
+     "string"
+    ]
+   },
+   "day": "string",
+   "distributed": {},
+   "goals": {
+    "analyses": "number",
+    "handoffs": "number",
+    "prepared": "number",
+    "submissions": "number"
+   },
+   "meeting": "null",
+   "messages": [],
+   "paused": "boolean",
+   "pending": "number",
+   "progress": {
+    "accepted": "number",
+    "analyses": "number",
+    "declared": "number",
+    "handoffs": "number",
+    "interviews": "number",
+    "mails": "number",
+    "offers": "number",
+    "prepared": "number",
+    "submissions": "number"
+   },
+   "timezone": "string"
+  },
+  "GET /api/support/bundle": {
+   "alerts": [],
+   "audit": {
+    "count": "number",
+    "ok": "boolean"
+   },
+   "createdAt": "string",
+   "failures": [],
+   "format": "string",
+   "node": "string",
+   "platform": "string",
+   "queue": {},
+   "services": [
+    {
+     "id": "string",
+     "state": "string"
+    }
+   ],
+   "version": "string"
+  },
+  "GET /api/support/diagnostic": {
+   "causes": {
+    "interruption": {
+     "escalate": "string",
+     "fixture": "string",
+     "label": "string",
+     "procedure": [
+      "string"
+     ]
+    },
+    "local": {
+     "escalate": "string",
+     "fixture": "string",
+     "label": "string",
+     "procedure": [
+      "string"
+     ]
+    },
+    "provider": {
+     "escalate": "string",
+     "fixture": "string",
+     "label": "string",
+     "procedure": [
+      "string"
+     ]
+    },
+    "refusal": {
+     "escalate": "string",
+     "fixture": "string",
+     "label": "string",
+     "procedure": [
+      "string"
+     ]
+    },
+    "uncertain": {
+     "escalate": "string",
+     "fixture": "string",
+     "label": "string",
+     "procedure": [
+      "string"
+     ]
+    }
+   },
+   "groups": [],
+   "notice": "string",
+   "since": "string"
+  },
+  "GET /api/support/maintenance": {
+   "checkedAt": "string",
+   "ready": "boolean",
+   "services": [
+    {
+     "detail": "string",
+     "id": "string",
+     "proposal": {
+      "automatic": "boolean",
+      "doc": "string",
+      "rollback": "string",
+      "steps": [
+       "string"
+      ],
+      "title": "string"
+     },
+     "state": "string"
+    }
+   ]
+  },
+  "GET /api/support/security": {
+   "alerts": [],
+   "notice": "string",
+   "policy": {
+    "pauseOnCritical": "boolean"
+   }
+  },
+  "GET /api/watcher": {
+   "accounts": [],
+   "contacts": [],
+   "feeds": [],
+   "firmKinds": {
+    "78.10Z": "string",
+    "78.20Z": "string",
+    "78.30Z": "string"
+   },
+   "firms": [],
+   "links": [],
+   "manualPlatforms": [
+    "string"
+   ],
+   "outreach": [],
+   "platforms": [
+    {
+     "id": "string",
+     "name": "string",
+     "needsUrl": "boolean"
+    }
+   ],
+   "publications": [],
+   "roles": [
+    "string"
+   ],
+   "settings": {
+    "keywords": "string",
+    "location": "string"
+   },
+   "sources": [],
+   "versions": []
+  },
+  "GET /api/workers": {
+   "events": [],
+   "origin": "null",
+   "profileId": "string",
+   "tasks": [],
+   "workers": []
+  },
+  "GET /api/workshop": {
+   "privacy": {
+    "history": [],
+    "notices": {
+     "cloud": "string",
+     "mail": "string",
+     "mobile": "string",
+     "privacy": "string",
+     "recruitment": "string"
+    },
+    "retentionDays": "number",
+    "version": "string"
+   },
+   "profileId": "string",
+   "profileVersion": "number",
+   "resource": {
+    "note": "string",
+    "pressure": {
+     "blocked": "boolean",
+     "disk": {
+      "dataMiB": "number",
+      "freeMiB": "number"
+     },
+     "diskBlocked": "boolean",
+     "freeMiB": "number",
+     "loadPerCore": "number",
+     "reasons": []
+    },
+    "settings": {
+     "cloudCalls": "number",
+     "cloudEstimatedTokens": "number",
+     "externalPerDay": "number",
+     "localCalls": "number",
+     "maxDataMiB": "number",
+     "maxLoadPerCore": "number",
+     "minAvailableMiB": "number",
+     "minFreeDiskMiB": "number",
+     "sendsPerDay": "number",
+     "tasksPerDay": "number"
+    },
+    "stats": []
+   },
+   "runtime": {
+    "arch": "string",
+    "availableGiB": "number",
+    "cores": "number",
+    "diskFreeGiB": "number",
+    "gpu": "string",
+    "node": "string",
+    "note": "string",
+    "platform": "string",
+    "presets": {
+     "balanced": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "light": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "powerful": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     },
+     "ultra-light": {
+      "context": "number",
+      "label": "string",
+      "localLimit": "number",
+      "maxDrafts": "number",
+      "modelHint": "string"
+     }
+    },
+    "recommended": "string",
+    "runtimeCandidates": {
+     "nvidia-smi": "boolean",
+     "ollama": "boolean",
+     "pdftotext": "boolean",
+     "tesseract": "boolean"
+    },
+    "totalGiB": "number"
+   },
+   "skillReference": [
+    {
+     "aliases": [
+      "string"
+     ],
+     "family": "string",
+     "name": "string"
+    }
+   ],
+   "sourceRegistry": [
+    {
+     "methods": [
+      "string"
+     ],
+     "name": "string",
+     "status": "string",
+     "url": "string"
+    }
+   ],
+   "workspace": {
+    "deadlines": [],
+    "followupDrafts": [],
+    "followups": [],
+    "notes": [],
+    "spontaneous": []
+   }
+  }
+ }
+}

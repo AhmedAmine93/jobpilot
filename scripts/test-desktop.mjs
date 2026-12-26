@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const playwright = await import("playwright");
-// JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit.
+// JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit. JOBPILOT_E2E_ONLY : étapes dont le nom contient ce texte.
 const engine = playwright[process.env.JOBPILOT_E2E_BROWSER || "chromium"];
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.JOBPILOT_E2E_PORT || 4392);
@@ -66,6 +66,7 @@ try {
     await main.locator("h1").first().waitFor();
   };
   const step = async (name, run) => {
+    if (process.env.JOBPILOT_E2E_ONLY && !name.includes(process.env.JOBPILOT_E2E_ONLY)) return;
     errors.length = 0;
     try {
       await start();
@@ -724,6 +725,52 @@ try {
     await box.getByRole("button", { name: "Enregistrer les limites" }).click();
     await open("ops");
     await panel("Limites du jour").getByText("envois : 0 / 7").waitFor();
+  });
+  await step("mode support : l'espace du candidat se ferme partout, seul son mot de passe le rouvre", async () => {
+    const secret = "phrase locale fictive";
+    await open("security");
+    const box = panel("Mot de passe local");
+    await box.getByLabel(/^Nouveau mot de passe local/).fill(secret);
+    await box.getByLabel("Répète-le").fill(secret);
+    await button("Activer le mot de passe").click();
+    await toast("Mot de passe enregistré.");
+    const other = await page.context().newPage();
+    await other.goto(base + "/app/#/jobs");
+    await other.locator("main").getByText("exemple fictif").first().waitFor();
+
+    await open("assist");
+    await panel("Mode support").getByLabel(/^Ton mot de passe local/).fill(secret);
+    await button("Ouvrir le mode support").click();
+    await page.getByText("JobPilot · mode support").waitFor();
+    for (const [tab, heading] of [
+      ["Santé et incidents", "Support & exploitation"],
+      ["Diagnostic et aide", "Assistance"],
+      ["Journaux", "Journal d’audit"],
+    ]) {
+      await button(tab, page).click();
+      await page.getByRole("heading", { name: heading }).waitFor();
+      await page.waitForLoadState("networkidle");
+      await audit("mode support, " + tab);
+      assert.doesNotMatch(await page.locator("body").innerText(), /exemple fictif|Candidat fictif/, tab);
+    }
+    // Un onglet resté sur les offres se ferme à son premier appel.
+    await other.locator('[data-nav="mail"]').first().click();
+    await other.getByText("JobPilot · mode support").waitFor();
+    assert.doesNotMatch(await other.locator("body").innerText(), /exemple fictif/);
+    await other.close();
+
+    const field = page.getByLabel("Mot de passe local du candidat");
+    await field.fill("faux");
+    await button("Rendre JobPilot au candidat").click();
+    await toast("Mot de passe incorrect.");
+    await field.fill(secret);
+    await button("Rendre JobPilot au candidat").click();
+    await page.locator('[data-nav="security"]').first().waitFor();
+    await open("security");
+    await box.getByLabel("Mot de passe actuel").fill(secret);
+    await button("Retirer le mot de passe").click();
+    await toast("Mot de passe retiré.");
+    errors.length = 0; // Les refus 403 attendus.
   });
   await step("battement : changer la cadence, puis arrêter JobPilot depuis l'écran", async () => {
     await open("ops");

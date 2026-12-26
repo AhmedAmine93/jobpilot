@@ -140,7 +140,13 @@ test(
       ),
       /trop de texte/,
     );
-    assert.deepEqual(leftovers(), before);
+    // D'autres essais lisent des documents en même temps : seul un dossier qui reste est un oubli.
+    let left = leftovers().filter((name) => !before.includes(name));
+    for (let i = 0; left.length && i < 40; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      left = left.filter((name) => leftovers().includes(name));
+    }
+    assert.deepEqual(left, []);
   },
 );
 

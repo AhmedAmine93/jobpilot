@@ -32,7 +32,7 @@ test("journaux : seuls les champs et formats autorisés sont écrits", () => {
 
 test("journaux : routes anonymisées, erreurs sans message, niveau et corrélation", async () => {
   assert.equal(routeOf("/api/jobs/6f1c2a9e-1111-2222-3333-444455556666/status"), "/api/jobs/:id/status");
-  assert.equal(routeOf("/api/contacts/camille@exemple.test"), "/api/:id/:id");
+  assert.equal(routeOf("/api/contacts/camille@exemple.test"), "/api/unknown");
   assert.equal(routeOf("/camille.pdf"), "static");
   const fields = errorFields(new TypeError("secret=abc pour Camille"));
   assert.equal(fields.errorName, "TypeError");
@@ -106,7 +106,7 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
     const id = res.headers.get("x-request-id");
     await until(() => output.includes(id));
     const line = JSON.parse(output.split("\n").find((l) => l.includes(id)));
-    assert.deepEqual([line.event, line.status, line.route, line.level], ["http.request", 404, "/api/:id/:id", "warn"]);
+    assert.deepEqual([line.event, line.status, line.route, line.level], ["http.request", 404, "/api/unknown", "warn"]);
     assert.ok(!/camille|sk-abc|token/i.test(output));
   } finally {
     const closed = new Promise((r) => child.once("exit", r));
@@ -117,12 +117,13 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
 });
 
 test("routes : identifiant alphabétique et URL malformée ne sont jamais recopiés", () => {
-  assert.equal(routeOf("/api/contacts/identifiantfictif"), "/api/:id/:id");
+  assert.equal(routeOf("/api/contacts/identifiantfictif"), "/api/unknown");
   assert.equal(routeOf("/api/jobs/identifiantfictif/status"), "/api/jobs/:id/status");
-  assert.equal(routeOf("/api/%zz<script>/secret1234"), "/api/:id/:id");
+  assert.equal(routeOf("/api/jobs/profile/status"), "/api/jobs/:id/status");
+  assert.equal(routeOf("/api/%zz<script>/secret1234"), "/api/unknown");
 });
 
-test("routes : chaque route écrite dans le code est dans le vocabulaire", () => {
+test("routes : chaque route écrite dans le code a un gabarit", () => {
   const files = ["server", "lib"].flatMap((dir) =>
     fs
       .readdirSync(dir, { recursive: true })
@@ -142,4 +143,14 @@ test("erreur fatale : ni message ni pile dans la sortie, arrêt du processus", (
   assert.equal(result.status, 1);
   assert.match(result.stdout, /"event":"process\.crash"/);
   assert.ok(!(result.stdout + result.stderr).includes("contenu-prive-fictif"));
+});
+
+test("erreurs : nom et code arbitraires ne sont jamais recopiés", () => {
+  const { lines, log } = capture();
+  const error = Object.assign(new Error("x"), { name: "PrivateFixture", code: "secretfixture123" });
+  log.error("process.crash", { ...errorFields(error), code: error.code });
+  log.error("task.error", { errorName: "PrivateFixture", code: "EADDRINUSE" });
+  assert.ok(!JSON.stringify(lines).match(/PrivateFixture|secretfixture/));
+  assert.equal(lines[0].errorName, "Error");
+  assert.equal(lines[1].code, "EADDRINUSE");
 });

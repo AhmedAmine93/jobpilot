@@ -1,5 +1,11 @@
 // Aide contextuelle, affichée sur tous les écrans.
 const guides={
+ report:"Pose une commande à Reporting et compare la journée à tes objectifs.",
+ messenger:"Choisis un agent puis une commande. Aucune conversation n’est inventée : les réponses viennent des données locales.",
+ contacts:"Consulte les canaux enregistrés. L’ajout et la prise de contact se font dans le Guetteur.",
+ security:"Vérifie les contrôles de l’installation, tes consentements et les appareils associés.",
+ plugins:"Consulte les connecteurs réellement branchés ; la configuration se fait dans Paramètres.",
+ workflow:"Suis les étapes d’une candidature et ouvre l’écran correspondant.",
  dashboard:"Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.",
  jobs:"Filtre les offres, ouvre la fiche puis compare ton CV aux compétences demandées. Vérifie les informations inconnues.",
  watch:"Choisis les métiers, la zone et les sources. Lance la recherche autorisée ; vérifie les liens avant de les importer.",

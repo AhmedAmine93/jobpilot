@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {activityRepository} from "../lib/activity.mjs";
 import {controlRoom} from "../lib/control-room.mjs";
-const setup=()=>{const db=new DatabaseSync(":memory:");const activity=activityRepository(db);let q={paused:false,tasks:[]};let calls=0;let time=new Date();const room=controlRoom(db,{queue:{status(p){calls++;return q;}},clock:()=>time});return {db,activity,room,setQueue:v=>q=v,setTime:v=>time=v,calls:()=>calls};};
+const setup=()=>{const db=new DatabaseSync(":memory:");const activity=activityRepository(db);let q={paused:false,tasks:[]};let calls=0;let time=null;const room=controlRoom(db,{queue:{status(p){calls++;return q;}},clock:()=>time??new Date()});return {db,activity,room,setQueue:v=>q=v,setTime:v=>time=v,calls:()=>calls};};
 test("Salle : transmissions idempotentes, provenance réelle, confidentialité et plafonds",()=>{
  const {db,activity,room}=setup();room.snapshot("p");room.snapshot("other");room.saveGoals("p",{analyses:10,prepared:10,submissions:10,handoffs:2});
  for(let i=0;i<3;i++)activity.emit("offer.discovered",{actor:"connector",profileId:"p",entityKind:"job",entityId:"job"+i,dedup:String(i)});

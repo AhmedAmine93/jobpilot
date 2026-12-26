@@ -12,6 +12,7 @@ export const FEATURES={
  negotiation:{load:()=>import("./negotiation-pages.mjs")},
  pilotage:{load:()=>import("./pilotage-pages.mjs")},
  room:{load:()=>import("./room-ui.mjs")},
+ team:{load:()=>import("./team-pages.mjs")},
  tracking:{load:()=>import("./tracking-export.mjs")},
  watcher:{load:()=>import("./watcher-pages.mjs")},
  workers:{load:()=>import("./worker-pages.mjs")},
@@ -26,6 +27,7 @@ export const VIEW_FEATURES={
  notifications:["ops"],calendar:["ops"],replies:["ops"],queue:["ops"],
  agents:["career","foundation"],certifications:["career"],
  accounts:["accounts"],interviews:["interviews"],mobile:["mobile"],negotiation:["negotiation"],pilotage:["pilotage"],
+ report:["team"],messenger:["team"],contacts:["team"],security:["team"],plugins:["team"],workflow:["team"],
  room:["room"],watcher:["watcher"],ops:["watcher"],workers:["workers"],workshop:["workshop"],mail:[],
 };
 

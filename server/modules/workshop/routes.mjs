@@ -2,11 +2,12 @@ import { DATA } from "../../config.mjs";
 import { SOURCE_REGISTRY, factualDraft, requirements, skillReference } from "../../../lib/recruitment-tools.mjs";
 import { alertQueue, benchmarkPreset, trackingReport } from "../../../lib/pilotage.mjs";
 import { body, fail, redactError, response } from "../../http/respond.mjs";
-import { createDocx, decodeUpload, previewDocument, zipStored } from "../../../lib/office-docs.mjs";
+import { createDocx, decodeUpload, zipStored } from "../../../lib/office-docs.mjs";
+import { previewDocument } from "../../../lib/documents.mjs";
 import { hardwareInfo } from "../../../lib/hardware.mjs";
 import { isBrowserInstalled } from "../../../lib/browser-search.mjs";
 import { now } from "../../shared/dates.mjs";
-import { previewOffers } from "../../../lib/data-import.mjs";
+import { parseIsolated } from "../../../lib/sandbox.mjs";
 import { safeUrl } from "../../../public/core.mjs";
 import { secureStoredMail } from "../../../lib/mail-security.mjs";
 
@@ -33,6 +34,7 @@ export function createWorkshopRoutes(deps) {
     transaction,
     workspace,
   } = deps;
+  const strictDocuments = () => get("documentIsolation", {}).strict === true;
   return async function workshopRoutes({ p, req, res, u }) {
     // Career workshop: all operations local, explicit writes and bounded previews.
     if (p === "/api/workshop" && req.method === "GET") {
@@ -55,7 +57,11 @@ export function createWorkshopRoutes(deps) {
     if (p === "/api/workshop/import-preview" && req.method === "POST") {
       const b = await body(req);
       try {
-        return response(res, 200, previewOffers(decodeUpload(b), b.format, b.mapping));
+        return response(
+          res,
+          200,
+          await parseIsolated("offers", decodeUpload(b), { format: b.format, mapping: b.mapping }),
+        );
       } catch (e) {
         fail(redactError(e.message));
       }
@@ -67,7 +73,7 @@ export function createWorkshopRoutes(deps) {
       pdfBusy.add(q.id);
       try {
         return response(res, 200, {
-          ...(await previewDocument(decodeUpload(b), b.format, { ocr: b.ocr === true })),
+          ...(await previewDocument(decodeUpload(b), b.format, { ocr: b.ocr === true, strict: strictDocuments() })),
           profileVersion: q.version,
           profileId: q.id,
         });

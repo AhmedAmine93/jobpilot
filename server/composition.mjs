@@ -8,11 +8,13 @@ import { createWatchService } from "./modules/watch/service.mjs";
 import { createApplicationsService } from "./modules/applications/service.mjs";
 import { createAgentsService } from "./modules/agents/service.mjs";
 import { createAssuranceService } from "./modules/assurance/service.mjs";
+import { createProtectionService } from "./modules/protection/service.mjs";
 import { createReportingService } from "./modules/reporting/service.mjs";
 import { createSupportService } from "./modules/support/service.mjs";
 import { createMobileService } from "./modules/mobile/service.mjs";
 import { createSystemService } from "./modules/system/service.mjs";
 import { createAssuranceRoutes } from "./modules/assurance/routes.mjs";
+import { createProtectionRoutes } from "./modules/protection/routes.mjs";
 import { createReportingRoutes } from "./modules/reporting/routes.mjs";
 import { createSupportRoutes } from "./modules/support/routes.mjs";
 import { createMailRoutes } from "./modules/mail/routes.mjs";
@@ -37,6 +39,7 @@ export async function compose({ isListening }) {
   const app = { isListening, log: createLogger() };
   Object.assign(app, createStore(app));
   app.audit = auditLog(app.db, { version: VERSION });
+  Object.assign(app, createProtectionService(app));
   Object.assign(app, createRepositories(app));
   Object.assign(app, createCareerService(app));
   Object.assign(app, createJobsService(app));
@@ -71,6 +74,7 @@ export async function compose({ isListening }) {
     createAssuranceRoutes,
     createReportingRoutes,
     createSupportRoutes,
+    createProtectionRoutes,
   ].map((create) => create(app));
   return app;
 }

@@ -3,12 +3,14 @@ import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
+import { Protection } from './protection';
 
 @Component({
   selector: 'jp-security',
-  imports: [KIT],
+  imports: [KIT, Protection],
   template: `
     <div jpHead="Sécurité & confidentialité" desc="État réel de l’installation locale et de tes consentements."></div>
+    <jp-protection />
     @if (page.value(); as d) {
       <div class="split">
         <section jpPanel="Contrôles de l’installation">

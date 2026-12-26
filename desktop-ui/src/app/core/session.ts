@@ -6,5 +6,7 @@ export class Session {
   readonly csrf = signal('');
   readonly profileId = signal('');
   /** Nom du profil activé dans un autre onglet. Tant qu'il est renseigné, le serveur refuse les appels d'ici. */
+  /** Accès de quelques minutes obtenu avec le mot de passe local. Gardé en mémoire, propre à cet onglet. */
+  readonly unlock = signal('');
   readonly displacedBy = signal<string | null>(null);
 }

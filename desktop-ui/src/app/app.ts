@@ -10,16 +10,18 @@ import { Dialogs } from './core/dialogs';
 import { Drafts } from './core/drafts';
 import { MENU, Screen, SCREENS } from './core/menu';
 import { Poller } from './core/poller';
+import { Reauth } from './core/reauth';
 import { Session } from './core/session';
 import { Store } from './core/store';
 import { Ui } from './core/ui';
 import { KIT } from './shared/kit';
+import { PasswordDialog } from './shared/password-dialog';
 
 const THEME = 'jobpilot-theme';
 
 @Component({
   selector: 'jp-root',
-  imports: [A11yModule, RouterOutlet, NgComponentOutlet, KIT],
+  imports: [A11yModule, RouterOutlet, NgComponentOutlet, PasswordDialog, KIT],
   host: { '(document:keydown)': 'shortcut($event)', '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <div class="shell">
@@ -151,6 +153,9 @@ const THEME = 'jobpilot-theme';
         </div>
       </div>
     }
+    @if (reauth.action()) {
+      <jp-password-dialog />
+    }
     @if (ui.message(); as message) {
       <div class="toast" role="status" [class.err]="message.error">{{ message.text }}</div>
     }
@@ -165,6 +170,7 @@ export class App {
   private readonly poller = inject(Poller);
   private readonly drafts = inject(Drafts);
   protected readonly session = inject(Session);
+  protected readonly reauth = inject(Reauth);
 
   protected readonly search = signal('');
   protected readonly menuOpen = signal(false);

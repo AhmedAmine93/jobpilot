@@ -1,0 +1,50 @@
+import { DATA, DEMO } from "../../config.mjs";
+import { fail } from "../../http/respond.mjs";
+import { keyMode, moveKey } from "../../../lib/keys.mjs";
+import { osVault, osVaultWorks } from "../../../lib/os-vault.mjs";
+import { isolationStatus } from "../../../lib/sandbox.mjs";
+import { reauthentication } from "./reauth.mjs";
+
+// Protection des données sur ce PC : mot de passe local, chiffrement, garde de la clé, isolation des documents.
+export function createProtectionService({ audit, get, set, storage }) {
+  const reauth = reauthentication({ get, set, audit });
+  let vaultReady = null;
+  function status() {
+    vaultReady ??= !DEMO && osVaultWorks();
+    const wanted = get("databaseEncryption")?.wanted;
+    return {
+      password: reauth.enabled(),
+      encryption: {
+        active: storage.sealed,
+        pending: typeof wanted === "boolean" && wanted !== storage.sealed,
+        failed: storage.failed,
+      },
+      key: { mode: keyMode(DATA), system: osVault()?.name || null, systemReady: vaultReady },
+      documents: { ...isolationStatus(), strict: get("documentIsolation", {}).strict === true },
+    };
+  }
+  function encryption(b) {
+    if (typeof b.wanted !== "boolean" || b.confirm !== true) fail("Confirme le changement de chiffrement.");
+    set("databaseEncryption", { wanted: b.wanted });
+    audit?.act(b.wanted ? "protection.encryption.requested" : "protection.encryption.removal_requested");
+    return status();
+  }
+  function key(b) {
+    if (!["file", "system"].includes(b.mode) || b.confirm !== true) fail("Confirme la façon de garder la clé.");
+    if (keyMode(DATA) === "password")
+      fail("La clé est gardée par ton mot de passe maître : change-la en maintenance.", 409);
+    try {
+      moveKey(DATA, b.mode);
+    } catch (error) {
+      fail(error.message, 409);
+    }
+    audit?.act("protection.key.moved");
+    return status();
+  }
+  function documents(b) {
+    if (typeof b.strict !== "boolean") fail("Choix invalide.");
+    set("documentIsolation", { strict: b.strict });
+    return status();
+  }
+  return { reauth, protection: { status, encryption, key, documents } };
+}

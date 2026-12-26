@@ -7,6 +7,14 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { loadMaster, useKey } from "../../lib/keys.mjs";
+import { isSealed, SealedDatabase } from "../../server/storage/sealed-database.mjs";
+
+/** Lit la base d'un dossier de données, en clair ou chiffrée. */
+export const openData = (dir) =>
+  isSealed(dir)
+    ? new SealedDatabase(dir, useKey(loadMaster(dir), "base"), { readOnly: true })
+    : new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
 
 export async function startServer(env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
@@ -65,7 +73,7 @@ export async function startServer(env = {}) {
   csrf = boot.data.csrf;
   // Empreinte des données métier, pour prouver qu'un refus n'a rien modifié.
   const snapshot = () => {
-    const db = new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
+    const db = openData(dir);
     const tables = db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('audit_log','sqlite_sequence') ORDER BY name",

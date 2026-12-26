@@ -29,7 +29,7 @@ function staticFile(p) {
 }
 
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
-export function createHttpServer({ routes, csrf, log, audit, profiles }) {
+export function createHttpServer({ routes, csrf, log, audit, profiles, reauth }) {
   return http.createServer(
     { maxHeaderSize: 8192, requestTimeout: 30000, headersTimeout: 10000, keepAliveTimeout: 5000 },
     (req, res) => {
@@ -76,6 +76,13 @@ export function createHttpServer({ routes, csrf, log, audit, profiles }) {
             error: "Le profil actif a changé dans un autre onglet. Rien n’a été modifié.",
           });
       }
+      const locked = reauth?.missing(req.method, p, req.headers["x-jobpilot-unlock"]);
+      if (locked)
+        return response(res, 403, {
+          code: "password-required",
+          action: locked,
+          error: "Ton mot de passe local est demandé pour " + locked + ".",
+        });
       for (const route of routes) {
         await route({ p, req, res, u });
         if (res.headersSent) return;

@@ -1,3 +1,4 @@
+import {askPassword,unlockHeader} from "./reauth.mjs";
 import {contextualHelp} from "./help.mjs";
 import {createFeatures,VIEW_FEATURES,actionFeatures} from "./features.mjs";
 import {STATUSES,CATEGORIES,analyze,recommend,makeCV,makeLetter,normalize,safeUrl} from "./core.mjs";
@@ -9,7 +10,7 @@ const pageNames={watcher:"Guetteur",ops:"Support & exploitation",room:"Salle des
 const state={data:null,view:"dashboard",q:"",category:"",status:"",contract:"",sort:"score",availability:"",favorite:false,page:1,mail:[],mailFilter:"relevant",mailId:null,modal:null,analysis:null,compose:null,cvDraft:null,aiResult:"",watchResults:[],watchTotal:0,watchSearched:false,agents:null,certifications:null,certFamily:"",certStatus:"",certKind:"",certPrice:"",learning:null,learningPreview:null,interviews:null,interviewSession:null,interviewJob:"",negotiation:null,negotiationDetail:null,negotiationEditor:null,negotiationSelected:[]};
 let toastTimer,roomDispose=null;
 function toast(message,error=false){const t=$("#toast");t.textContent=message;t.classList.toggle("err",error);t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),5200);}
-async function api(url,method="GET",body){let res=await fetch(url,{method,headers:{"Content-Type":"application/json","X-Jobpilot-CSRF":state.data?.csrf||""},...(body!==undefined?{body:JSON.stringify(body)}:{})});const data=await res.json();if(!res.ok)throw Error(data.error||"Erreur "+res.status);return data;}
+async function api(url,method="GET",body){let res=await fetch(url,{method,headers:{"Content-Type":"application/json","X-Jobpilot-CSRF":state.data?.csrf||"",...unlockHeader()},...(body!==undefined?{body:JSON.stringify(body)}:{})});const data=await res.json();if(data.code==="password-required"&&await askPassword(data.action,state.data?.csrf||""))return api(url,method,body);if(!res.ok)throw Error(data.error||"Erreur "+res.status);return data;}
 async function refresh(){const previous=state.data?.profile?.id;state.data=await api("/api/bootstrap");if(previous!==state.data.profile.id){state.workerToken=null;state.workers=null;state.accountFiles=null;state.accountIntent=null;}document.title=state.data.demo?"JobPilot — Démonstration fictive":"JobPilot — Espace carrière";$("#offerCount").textContent=state.data.jobs.length;$("#workspace-name").textContent=state.data.profile.name||"Candidat";$("#avatar").textContent=(state.data.profile.name||"JobPilot").split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase();return state.data;}
 function jobs(){return state.data.jobs;}
 function byId(id){return jobs().find(j=>j.id===id);}

@@ -648,6 +648,39 @@ try {
       .waitFor();
     await button("Analyser maintenant").click();
   });
+  await step("mot de passe local : activer, refuser, confirmer, puis exporter et retirer", async () => {
+    await open("security");
+    const box = panel("Mot de passe local");
+    await box.getByLabel(/^Nouveau mot de passe local/).fill("phrase locale fictive");
+    await box.getByLabel("Répète-le").fill("phrase locale fictive");
+    await button("Activer le mot de passe").click();
+    await toast("Mot de passe enregistré.");
+    await open("settings");
+    await button("Sauvegarde JSON").click();
+    const ask = page.getByRole("dialog", { name: "Mot de passe local" });
+    await ask.getByLabel(/exporter toutes tes données/).fill("faux");
+    await ask.getByRole("button", { name: "Continuer" }).click();
+    await ask.getByRole("alert").filter({ hasText: "Mot de passe incorrect" }).waitFor();
+    await audit("demande de mot de passe");
+    await ask.getByLabel(/exporter toutes tes données/).fill("phrase locale fictive");
+    const download = page.waitForEvent("download");
+    await ask.getByRole("button", { name: "Continuer" }).click();
+    assert.match((await download).suggestedFilename(), /sauvegarde/);
+    await ask.waitFor({ state: "detached" });
+    errors.length = 0; // Les refus 403 attendus.
+    // Un nouvel onglet doit le redemander ; annuler n'exporte rien.
+    await start();
+    await open("settings");
+    await button("Sauvegarde JSON").click();
+    await ask.waitFor();
+    await page.keyboard.press("Escape");
+    await toast("Action annulée");
+    await open("security");
+    await box.getByLabel("Mot de passe actuel").fill("phrase locale fictive");
+    await button("Retirer le mot de passe").click();
+    await toast("Mot de passe retiré.");
+    errors.length = 0;
+  });
   await step("ouvrir puis clôturer un incident technique", async () => {
     await open("ops");
     await button("Ouvrir un incident").click();

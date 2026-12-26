@@ -59,7 +59,7 @@ Fichiers principaux : `lib/private-ca.mjs`, `server/modules/mobile/certificate.m
 | JP-336 | dix alertes, réception avec jeton, tableau Grafana, runbooks | `scripts/test-supervision.mjs`, `infra/monitoring/alerts.test.yml` |
 | JP-173 (E) | journaux sans contenu privé, rotation, panne d'acheminement | `tests/recette-journaux.test.mjs` |
 
-Les mesures sont faites sur données fictives, sur la machine d'essai seulement. Fichiers principaux : `lib/limits.mjs`, `lib/service-health.mjs`, `server/modules/system/lifecycle.mjs`, `infra/`. Commits : `25390e9` à `23e768f`.
+Les mesures sont faites sur données fictives, sur la machine d'essai seulement. Fichiers principaux : `lib/limits.mjs`, `lib/service-health.mjs`, `server/modules/system/lifecycle.mjs`, `infra/`. Commits : `25390e9` à `aa5971d`.
 
 ## Lot D — livraison
 
@@ -87,7 +87,9 @@ JP-158, 164 et 169 ont été terminés avec le lot A, JP-173 avec le lot C, JP-1
 |---|---|
 | Un verrou laissé par une coupure empêchait tout redémarrage | B |
 | PM2 prenait un processus tué pour un arrêt voulu, et cachait les erreurs de démarrage | C |
+| Après un redémarrage du PC, un verrou pouvait sembler tenu par un autre programme portant le même numéro | C |
 | Un disque plein laissait un verrou vide | D |
+| Une page étrangère pouvait remplir sans fin le journal d'audit avec des demandes refusées | D |
 | Le paquet source oubliait des fichiers nécessaires au démarrage | D |
 | La réparation d'une mise à jour ne faisait rien si on la lançait à travers un lien (cas courant sur macOS) | D |
 | L'image Docker contenait npm et ses 22 vulnérabilités hautes, et pas l'interface Angular | D |
@@ -108,9 +110,10 @@ Résultats du poste : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Résultats 
 
 ## Anomalies résiduelles
 
+- Verrou sous Windows : si JobPilot est tué net et que Windows redonne aussitôt son numéro à un autre programme, le démarrage suivant est refusé avec un message clair. La marche à suivre est dans les runbooks.
 - JP-117 : une coupure réseau inexpliquée (`ECONNRESET`) vue une fois en CI, jamais reproduite en douze essais.
 - L'ancienne interface est encore livrée et construit son HTML à la main ; elle échappe tout, mais c'est la partie la plus fragile.
-- Les machines macOS de GitHub font parfois attendre plus d'une heure, et un job a été abandonné par GitHub sans démarrer.
+- Les machines macOS de GitHub manquent : des jobs ont été abandonnés par GitHub sans démarrer, puis relancés. RECETTES.csv les note « interrompu », pas « réussi ».
 - Le guetteur (JP-313, JP-325) et les préréglages mesurés (JP-235) restent partiels : vrais sites, vrai téléphone et vrai modèle nécessaires. Ils ne faisaient pas partie des 28.
 
 ## Décisions pour Ahmed

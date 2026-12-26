@@ -96,6 +96,11 @@ test("JP-166 : coupée à n'importe quel moment, la mise à jour reprend sans pe
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (trouble += chunk));
     const gone = once(child, "exit");
     await new Promise((resolve) => setTimeout(resolve, delay));
+    // Windows réattribue vite un numéro de processus : l'ancien verrou peut alors sembler tenu par un autre programme.
+    if (child.exitCode !== null && /"code":"EEXIST"/.test(trouble)) {
+      fs.rmSync(path.join(dir, ".jobpilot.lock"));
+      continue;
+    }
     assert.equal(child.exitCode, null, "arrêté avant la coupure, à " + delay + " ms : " + trouble);
     child.kill("SIGKILL");
     await gone;

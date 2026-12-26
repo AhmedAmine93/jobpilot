@@ -24,6 +24,13 @@ test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeo
   assert.equal((await admin("/api/room/goals",{analyses:3,prepared:4,submissions:5,handoffs:20})).status,200);assert.equal((await mobile("/api/v1/room")).data.goals.analyses,3);
   const m=await mobile("/api/v1/room/convene",{roles:["cv"]});assert.equal(m.status,201);const desktop=await admin("/api/room");assert.equal(desktop.data.meeting.id,m.data.id);
   const denied=await mobile("/api/v1/room/ask",{role:"reporting",message:"BMW",meetingId:m.data.id});assert.equal(denied.data.accepted,false);assert.equal(denied.data.modelCalls,0);
+  const filteredPayload={role:"reporting",message:"rapport",meetingId:m.data.id,filters:{from:desktop.data.day,to:desktop.data.day,actor:"connector"}};
+  const webReport=await admin("/api/room/ask",filteredPayload);
+  assert.equal(webReport.status,200);assert.equal(webReport.data.report.actor,"connector");
+  assert.equal(webReport.data.modelCalls,0);
+  const mobileReport=await mobile("/api/v1/room/ask",filteredPayload);
+  assert.equal(mobileReport.status,200);assert.deepEqual(mobileReport.data.report.metrics,webReport.data.report.metrics);
+  assert.equal((await mobile("/api/v1/room/ask",{...filteredPayload,filters:{...filteredPayload.filters,profileId:"other"}})).status,400);
   const accepted=await mobile("/api/v1/room/ask",{role:"cv",message:"état des cv",meetingId:m.data.id});assert.equal(accepted.data.accepted,true);
   assert.ok((await admin("/api/room")).data.messages.some(x=>x.kind==="answer"&&x.sender==="cv"&&x.meeting_id===m.data.id));
   assert.equal((await admin("/api/room/close",{id:m.data.id})).status,200);assert.equal((await mobile("/api/v1/room")).data.meeting,null);

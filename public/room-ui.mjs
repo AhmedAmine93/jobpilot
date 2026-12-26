@@ -27,7 +27,28 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  const commandList=node("div","jr-commands"),form=node("form","jr-composer"),input=node("input");input.maxLength=240;input.placeholder="Ex. rapport";input.setAttribute("aria-label","Message à l’agent");const send=node("button","jr-button","Envoyer");send.type="submit";form.append(input,send);
  const feedLabel=node("h2","","Messagerie d’équipe");feed.setAttribute("role","log");feed.setAttribute("aria-live","polite");feed.setAttribute("aria-label","Messages récents");
  chat.append(feedLabel,notice,feed,commandList,form,messageStatus);
- const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,split);
+ const reportBox=node("details","jr-settings"),reportForm=node("form","jr-goal-form"),reportResult=node("div","jr-note");
+ reportBox.hidden=true;reportResult.setAttribute("role","status");
+ const reportFrom=node("input"),reportTo=node("input"),reportActor=node("select","jr-select"),reportCategory=node("select","jr-select");
+ reportFrom.type=reportTo.type="date";reportFrom.required=reportTo.required=true;
+ for(const [label,control] of [["Du",reportFrom],["Au",reportTo],["Agent",reportActor],["Métier",reportCategory]]){const field=node("label","jr-field",label);field.append(control);reportForm.append(field);}
+ const reportSubmit=node("button","jr-button","Générer le rapport");reportSubmit.type="submit";reportForm.append(reportSubmit);reportBox.append(node("summary","","Rapport d’activité filtré"),reportForm,reportResult);
+ const reportLabels={offers:"Offres enregistrées",analyzedOffers:"Offres analysées",analyses:"CV analysés",prepared:"CV préparés",preparedApplications:"Dossiers préparés",approvedApplications:"Dossiers approuvés",attemptedApplications:"Tentatives",accepted:"Acceptations fournisseur",declared:"Déclarations candidat",submissions:"Références transmises ou déclarées",uncertainApplications:"Envois incertains",interviews:"Entretiens potentiels",potentialOffers:"Propositions potentielles",potentialRejections:"Refus potentiels",mails:"Contacts potentiels",completedRuns:"Cycles terminés",failedRuns:"Cycles en échec",queuedTasks:"Tâches mises en file",completedTasks:"Tâches terminées",failedTasks:"Tâches en échec"};
+ function renderReport(report){
+  reportResult.replaceChildren(node("p","","Rapport du "+report.from+" au "+report.to+" · "+report.timezone+" · calculé "+report.asOf));
+  if(report.lastEventAt)reportResult.append(node("p","","Dernière preuve : "+report.lastEventAt));else reportResult.append(node("p","","Aucun événement exploitable dans ce périmètre."));
+  if(report.category)reportResult.append(node("p","","Métier du catalogue actuel. "+report.unclassifiedEvents+" événement(s) non rattachable(s) exclu(s)."));
+  if(report.omittedEvents)reportResult.append(node("p","",report.omittedEvents+" événement(s) invalide(s) exclu(s)."));
+  const grid=node("div","jr-goals");
+  for(const [key,label] of Object.entries(reportLabels)){
+   const metric=report.metrics[key];if(!metric)continue;
+   const card=node("article","jr-metric");card.append(node("span","",label),node("strong","",String(metric.count)));
+   if(metric.evidence.length){const details=node("details");details.style.overflowWrap="anywhere";details.append(node("summary","","Preuves journal ("+metric.evidence.length+(metric.evidenceTruncated?" · échantillon":"")+")"));for(const e of metric.evidence)details.append(node("p","",e.at+" · "+e.eventId));card.append(details);}
+   grid.append(card);
+  }
+  reportResult.append(grid,node("p","","Les acceptations ne prouvent pas la livraison. Les propositions, entretiens et refus détectés restent potentiels. Verdicts de compatibilité et résultats confirmés non disponibles."));
+ }
+ const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,reportBox,split);
  const alive=()=>!disposed&&root.isConnected&&active();
  const displayName=r=>r==="candidate"?"Vous":data?.agents.find(a=>a.role===r)?.label||r;
  function showError(e){if(alive())messageStatus.textContent=e.message||String(e);}
@@ -111,15 +132,19 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
   if(!initialized||!goalForm.contains(document.activeElement)&&!goalForm.dataset.dirty)for(const k of Object.keys(goalInputs))goalInputs[k].value=String(data.goals[k]);
  }
  function render(d){data=d;const counts=Object.entries(labels).map(([key,label])=>{const item=node("div","jr-overview-item "+key);item.append(node("strong","",String(d.agents.filter(a=>a.state===key).length)),node("span","",label));return item;});overview.replaceChildren(...counts);if(!initialized){select.replaceChildren(...d.agents.map(a=>{const o=node("option","",a.label);o.value=a.role;return o;}));select.value=selected;}
+  reportBox.hidden=!d.reportOptions;
+  if(d.reportOptions){reportFrom.max=reportTo.max=d.day;if(!reportFrom.value)reportFrom.value=d.day;if(!reportTo.value)reportTo.value=d.day;
+   if(!reportActor.options.length){const option=(label,value)=>{const o=node("option","",label);o.value=value;return o;};reportActor.replaceChildren(option("Tous",""),...d.reportOptions.actors.map(x=>option(displayName(x),x)));reportCategory.replaceChildren(option("Tous",""),...d.reportOptions.categories.map(x=>option(x,x)));}}
   status.textContent=(d.paused?"File suspendue":"Connecté · "+localDate(new Date()))+" · "+d.timezone+(d.distributed?.leased?" · "+d.distributed.leased+" worker(s) attribué(s)":"");status.classList.add("connected");renderRoster();renderMeeting();renderFeed();renderGoals();renderCommands();initialized=true;
  }
  async function refresh(){if(working||!alive()||document.hidden)return;working=true;try{const d=await api("room");if(alive())render(d);}catch(e){if(alive()){status.textContent="PC inaccessible · données non actualisées";status.classList.remove("connected");showError(e);}}finally{working=false;}}
- async function mutate(op,payload){if(!alive())return;if(working){messageStatus.textContent="Actualisation en cours, réessaie dans un instant.";return;}working=true;try{const r=await api("room/"+op,"POST",payload);if(!alive())return;
-  if(op==="ask"&&!r.accepted){messageStatus.textContent=r.message+" (0 appel IA)";return;}if(op==="ask")input.value="";if(op==="goals"){delete goalForm.dataset.dirty;lastGoals="";}messageStatus.textContent=op==="ask"?"Réponse enregistrée · 0 appel IA":op==="goals"?"Objectifs enregistrés.":"Réunion mise à jour.";const d=await api("room");if(alive())render(d);
- }catch(e){showError(e);}finally{working=false;}}
+ async function mutate(op,payload){if(!alive())return;if(working){messageStatus.textContent="Actualisation en cours, réessaie dans un instant.";return;}working=true;if(op==="ask"&&payload.filters)reportResult.replaceChildren(node("p","","Calcul du rapport…"));try{const r=await api("room/"+op,"POST",payload);if(!alive())return;
+  if(op==="ask"&&!r.accepted){messageStatus.textContent=r.message+" (0 appel IA)";return;}if(op==="ask"){if(r.report)renderReport(r.report);else input.value="";}if(op==="goals"){delete goalForm.dataset.dirty;lastGoals="";}messageStatus.textContent=op==="ask"?"Réponse enregistrée · 0 appel IA":op==="goals"?"Objectifs enregistrés.":"Réunion mise à jour.";const d=await api("room");if(alive())render(d);
+ }catch(e){if(op==="ask"&&payload.filters&&alive())reportResult.replaceChildren(node("p","","Rapport non calculé. "+(e.message||"Erreur.")));showError(e);}finally{working=false;}}
  select.onchange=()=>choose(select.value);goalForm.addEventListener("input",()=>goalForm.dataset.dirty="true");goalForm.onsubmit=e=>{e.preventDefault();mutate("goals",Object.fromEntries(Object.entries(goalInputs).map(([k,v])=>[k,v.valueAsNumber])));};
  one.onclick=()=>mutate("convene",{roles:[selected]});all.onclick=()=>{if(data)mutate("convene",{roles:data.agents.map(a=>a.role)});};
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;const payload={role:selected,message:input.value};if(data?.meeting?.participants.includes(selected))payload.meetingId=data.meeting.id;mutate("ask",payload);};
+ reportForm.onsubmit=e=>{e.preventDefault();const filters={from:reportFrom.value,to:reportTo.value,actor:reportActor.value||null,category:reportCategory.value||null};const payload={role:"reporting",message:"rapport",filters};if(data?.meeting)payload.meetingId=data.meeting.id;mutate("ask",payload);};
  const timer=setInterval(()=>{if(!alive()){dispose();return;}refresh();},2500);
  function hidden(){if(document.hidden){stopMedia();if(alive()&&data){renderRoster(true);renderMeeting();}}}
  document.addEventListener("visibilitychange",hidden);

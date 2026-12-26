@@ -36,8 +36,11 @@ test("JP-298 : CSV préserve guillemets, virgules et nouvelles lignes", () => {
 
 test("JP-298 : contrôler le diff d'une branche contre les réservations", () => {
   const {registry}=loadAssignments();
-  assert.equal(assertBranchPaths(registry,"chatgpt/l0-reporting-jp183-184",["lib/control-room.mjs","docs/coop/CONTRACTS_V1.md"]),2);
-  assert.throws(()=>assertBranchPaths(registry,"chatgpt/l0-reporting-jp183-184",["server.mjs"]),/hors revendication/);
+  const reporting=registry.claims.find(c=>c.id==="C-003").branch;
+  const contract=registry.claims.find(c=>c.id==="C-002").branch;
+  assert.equal(assertBranchPaths(registry,reporting,["lib/control-room.mjs"]),1);
+  assert.equal(assertBranchPaths(registry,contract,["docs/coop/CONTRACTS_V1.md"]),1);
+  assert.throws(()=>assertBranchPaths(registry,reporting,["server.mjs"]),/hors revendication/);
   assert.throws(()=>assertBranchPaths(registry,"inconnue",["lib/control-room.mjs"]),/sans revendication/);
   assert.throws(()=>assertBranchPaths(registry,"coop/local/JP-173-journaux",["lib/reporting-projection.mjs"]),/hors revendication/);
 });

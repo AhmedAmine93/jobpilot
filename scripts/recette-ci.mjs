@@ -16,11 +16,12 @@ export const COMMANDS = {
     "node --test tests/recette-isolation.test.mjs tests/recette-chiffrement.test.mjs ; npm test (base en clair)",
   "Parcours navigateur": "npm run test:parcours ; npm run test:mobile",
   "Interface Angular": "npm run desktop:test ; npm run test:browser ; npm run test:extension ; npm run test:desktop (Chromium et Firefox)",
+  "Installation neuve": "npm run desktop:build ; node scripts/test-installation.mjs",
   "Quality gate": "tous les contrôles précédents",
   "Gitleaks - historique complet": "gitleaks git",
   infra: "docker compose config ; kubeconform ; construction et essai de l'image",
   "Seuils, chaîne d'alerte et PM2 réels":
-    "promtool test rules ; node scripts/test-supervision.mjs ; node scripts/test-pm2.mjs",
+    "promtool test rules ; node scripts/test-supervision.mjs ; node scripts/test-pm2.mjs ; node scripts/test-redis.mjs",
   "Image - construction, scan, SBOM et signature": "docker build ; trivy ; cosign",
   "Préproduction - déploiement, panne et retour arrière":
     "kubectl apply -k deploiement/staging ; scripts/ci-staging.sh",

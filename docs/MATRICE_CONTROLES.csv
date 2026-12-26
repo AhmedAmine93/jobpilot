@@ -56,3 +56,6 @@ Outils PDF et image non isolés refusés par défaut sous Windows,Contenus,PDF p
 "Lecteur PDF intégré, borné, dans un processus sans droits",Contenus,PDF piégé,JP-130,tests/recette-lecteur-pdf.test.mjs,"JP-130 : bombe, boucles, imbrication"
 Adresse vérifiée puis utilisée telle quelle,Fournisseurs,DNS modifié entre le contrôle et la connexion,JP-147,tests/recette-jp316-jp320.test.mjs,JP-147/313 : la page d'un site choisi
 Profil contrôlé au moment d'agir et nommé dans l'audit,PC,Changement de profil pendant une demande,JP-155,tests/recette-profil-concurrent.test.mjs,JP-155 : profil changé pendant que le corps arrive
+"Installation refusée si elle ne peut pas être chiffrée",PC,Base écrite en clair sans que personne le sache,JP-123,tests/recette-carnet.test.mjs,"JP-123 : version de Node trop ancienne"
+"Suppression d'un profil contrôlée sur toutes ses tables",PC,Donnée oubliée après suppression,JP-096,tests/recette-carnet.test.mjs,"JP-012/096/331 : supprimer un profil"
+"Opposition gardée après effacement du contact",Contenus,Personne recontactée malgré son refus,JP-320,tests/recette-carnet.test.mjs,"JP-319/320 : une personne opposée"

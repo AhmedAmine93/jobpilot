@@ -11,8 +11,9 @@ Le guetteur est un agent métier borné, distinct du Hunter et du candidatant. I
 5. Les limites actuelles sont trois contacts sur 24 h par profil, sept jours entre contacts du même canal, revérification après 90 jours, opposition bloquante. Les limites ne constituent pas une autorisation de prospecter. Respecter les règles d’accès et le refus du contact ; limiter les données au nécessaire.
 
 6. **Pages publiques lues par le navigateur** (interface `/app/`) : hashtags de deux serveurs Mastodon et pages carrières que tu ajoutes. Une seule origine par source, robots.txt respecté, huit offres et six heures entre deux lectures. Une demande de connexion ou un CAPTCHA met la source en pause une semaine. Adresses, numéros et comptes de personnes sont masqués avant l'enregistrement. LinkedIn, Facebook, Bluesky et X demandent un compte : la publication se colle à la main.
-7. **Cabinets et chasseurs** : recherche par département dans l'annuaire public des entreprises (API Recherche d'entreprises de l'État, sans clé). Les dirigeants renvoyés par l'API, les entreprises individuelles et celles qui refusent la diffusion sont écartés. S'opposer à un cabinet bloque tous ses contacts, présents et futurs.
-8. **Téléphone** : la permission « Guetteur : relire et envoyer » se donne à part lors de l'association. Le téléphone affiche les pistes, prépare un message, montre le texte exact, puis demande un second accord. Le PC garde les comptes et fait l'envoi, avec les mêmes plafonds et le même arrêt d'urgence.
+7. **Carnet** : un contact se corrige, s'exporte en CSV et s'efface. Le canal ne se modifie pas : une autre adresse est un autre contact. Une publication de plus de soixante jours passe « à revoir ».
+8. **Cabinets et chasseurs** : recherche par département dans l'annuaire public des entreprises (API Recherche d'entreprises de l'État, sans clé). Les dirigeants renvoyés par l'API, les entreprises individuelles et celles qui refusent la diffusion sont écartés. S'opposer à un cabinet bloque tous ses contacts, présents et futurs.
+9. **Téléphone** : la permission « Guetteur : relire et envoyer » se donne à part lors de l'association. Le téléphone affiche les pistes, prépare un message, montre le texte exact, puis demande un second accord. Le PC garde les comptes et fait l'envoi, avec les mêmes plafonds et le même arrêt d'urgence.
 
 ## Pipeline prédictif
 

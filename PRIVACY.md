@@ -50,7 +50,7 @@ Le préremplissage d'un formulaire de recrutement se fait dans une fenêtre visi
 
 - Tout emporter : Atelier → Confidentialité → exporter le profil (sans jeton ni clé), ou sauvegarde chiffrée complète.
 - Tout effacer : prévisualisation puis confirmation. Les sauvegardes déjà faites ne sont pas modifiées.
-- Les données d'autres personnes (recruteurs, contacts) restent sous ta responsabilité : garde seulement celles qui servent à ta recherche.
+- Les données d'autres personnes (recruteurs, contacts) restent sous ta responsabilité : garde seulement celles qui servent à ta recherche. Le carnet se corrige, s'exporte et s'efface contact par contact. Après une opposition ou une prise de contact, l'effacement garde l'empreinte du canal, sans nom ni adresse lisibles, pour ne pas recontacter la personne.
 
 ## Reste à valider avant publication
 

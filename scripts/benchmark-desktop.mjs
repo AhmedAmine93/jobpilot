@@ -55,9 +55,7 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
     });
     const patches = [];
     for (const job of jobs.slice(0, 40))
-      patches.push(
-        await timed(() => server.call("PATCH", "/api/jobs/" + job.id, { body: { status: "À préparer" } })),
-      );
+      patches.push(await timed(() => server.call("PATCH", "/api/jobs/" + job.id, { body: { status: "À préparer" } })));
     let bytes = 0;
     await server.call("GET", "/api/bootstrap");
     const bootstrap = await timed(async () => (bytes = (await server.call("GET", "/api/bootstrap")).text.length));
@@ -119,3 +117,25 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
   }
 }
 console.table(rows);
+
+// Seuils : environ trois fois les mesures relevées le 26/12/2026 sur 2 cœurs à 2,3 GHz. Au-delà, l'usage se dégrade.
+const LIMITS = {
+  "créer un dossier (ms)": 80,
+  "changer un statut (ms)": 80,
+  "bootstrap (ms)": 1000,
+  "ouverture (ms)": 2000,
+  "frappe (ms)": 150,
+  "activité (ms)": 1500,
+  "messagerie (ms)": 800,
+  "tableau de bord (ms)": 800,
+  "candidatures (ms)": 800,
+  "mémoire (Mo)": 100,
+  "actualisation, pire (ms)": 150,
+};
+const over = rows.flatMap((row) =>
+  Object.entries(LIMITS)
+    .filter(([name, limit]) => row[name] > limit)
+    .map(([name, limit]) => row.offres + " offres, " + name + " : " + row[name] + " (seuil " + limit + ")"),
+);
+console.log(over.length ? "Au-dessus du seuil :\n" + over.join("\n") : "Toutes les mesures sont sous leur seuil.");
+process.exitCode = over.length ? 1 : 0;

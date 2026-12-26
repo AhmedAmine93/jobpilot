@@ -10,6 +10,8 @@
 | `Quality gate` et `Gitleaks - historique complet` au vert | **non** | oui |
 | CodeQL sans alerte de sécurité moyenne ou plus | **non** | oui |
 
+L'activation, demandée par Ahmed le 26 décembre, a été essayée depuis la session de l'IA. L'accès lui est refusé (HTTP 403) : modifier les règles d'un dépôt est réservé au propriétaire. La commande ci-dessous reste à lancer.
+
 Tant que la colonne du milieu dit « non », une fusion malgré un échec reste possible : seule la discipline l'empêche.
 
 ## Activer (Ahmed, une fois)
@@ -22,6 +24,8 @@ gh api repos/AhmedAmine93/jobpilot/rulesets/30309459 --jq '.rules[].type'
 ```
 
 Sans `gh` : Settings → Rules → Rulesets → New ruleset → Import a ruleset, puis supprime l'ancien.
+
+Pour les PR empilées, active la règle avant la première fusion. Si CodeQL ne démarre pas après un changement de base, ferme puis rouvre la PR.
 
 Retour arrière : passe la règle en « Disabled » dans le même écran.
 

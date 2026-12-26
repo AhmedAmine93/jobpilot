@@ -6,15 +6,17 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
+import fs from "node:fs";
+import os from "node:os";
 const { chromium } = await import("playwright");
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.JOBPILOT_E2E_PORT || 4391);
 const base = "http://localhost:" + port;
 
-async function startDemo() {
-  const child = spawn(process.execPath, ["server.mjs", "--demo"], {
+async function startDemo(args = ["--demo"], env = {}) {
+  const child = spawn(process.execPath, ["server.mjs", ...args], {
     cwd: root,
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), ...env },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise((resolve, reject) => {
@@ -31,7 +33,13 @@ const VIEWS = [
   "report", "messenger", "contacts", "security", "plugins", "workflow", "incidents", "assist", "command", "prepare",
 ];
 
-const server = await startDemo();
+const stop = async (child) => {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const stopped = new Promise((resolve) => child.once("exit", resolve));
+  child.kill();
+  await stopped;
+};
+let server = await startDemo();
 let browser;
 let failed = 0;
 try {
@@ -116,11 +124,40 @@ try {
     await open("cv");
     assert.equal(await page.locator("#cv-headline").inputValue(), "Intitulé modifié par le parcours");
   });
+  // Hors démonstration, sur une installation neuve : le mot de passe est choisi ici, puis l'action reprend.
+  await stop(server);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-parcours-"));
+  server = await startDemo([], { JOBPILOT_DATA: dir });
+  try {
+    await page.goto(base + "/");
+    await step("installation neuve : mot de passe choisi, sauvegarde téléchargée, puis redemandé", async () => {
+      const backup = () => page.locator('[data-action="backup"]').first().click();
+      const box = page.locator("dialog.password-box");
+      await page.goto(base + "/#settings");
+      await backup();
+      await box.getByText("Choisis un mot de passe local").waitFor();
+      await box.locator("input").fill("trop court");
+      await box.getByRole("button", { name: "Annuler" }).click();
+      await box.waitFor({ state: "detached" });
+      errors.length = 0; // Le refus du serveur, attendu, s'écrit dans la console.
+      await backup();
+      await box.locator("input").fill("phrase locale des essais");
+      const [file] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Continuer" }).click()]);
+      assert.match(file.suggestedFilename(), /sauvegarde/);
+      await page.reload();
+      await page.goto(base + "/#settings");
+      await backup();
+      await box.getByRole("heading", { name: "Mot de passe local", exact: true }).waitFor();
+      await box.getByRole("button", { name: "Annuler" }).click();
+      errors.length = 0;
+    });
+  } finally {
+    await stop(server);
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 } finally {
   await browser?.close();
-  const stopped = new Promise((resolve) => server.once("exit", resolve));
-  server.kill();
-  await stopped;
+  await stop(server);
 }
 console.log(failed ? failed + " parcours en échec." : "Tous les parcours réussissent.");
 process.exitCode = failed ? 1 : 0;

@@ -1,4 +1,4 @@
-# Rapport des lots A à E — 28 tickets partiels de la V1
+# Rapport des lots A à E et de leur validation
 
 26 décembre 2026. À destination d'Ahmed et de la revue indépendante. L'auteur du code ne réceptionne pas son propre travail : « réalisé et testé » attend une relecture.
 
@@ -6,24 +6,69 @@
 
 | Lot | Tickets | Réalisés et testés | Partiels | Bloqués, action extérieure | PR |
 |---|---|---|---|---|---|
-| A — sécurité | 9 | 117, 123, 124, 130, 139, 149 | 118, 147 | 145 | [#28](https://github.com/AhmedAmine93/jobpilot/pull/28) |
+| A — sécurité | 9 | 117, 123, 124, 130, 139, 149 | 147 (118 : voir #32) | 145 | [#28](https://github.com/AhmedAmine93/jobpilot/pull/28) |
 | B — mobile | 3 | 151 | — | 132, 150 | [#29](https://github.com/AhmedAmine93/jobpilot/pull/29) |
 | C — exploitation | 3 | 136, 137, 336 | — | — | [#30](https://github.com/AhmedAmine93/jobpilot/pull/30) |
 | D — livraison | 7 | 138 (déjà clos), 299, 302, 337, 339 | — | 300, 301 | [#31](https://github.com/AhmedAmine93/jobpilot/pull/31) |
 | E — recette | 6 | 158, 164, 166, 169, 173 | — | 170 | #28, #30, #31 |
-| **Total** | **28** | **20** | **2** | **6** | |
+| Validation | 118 terminé | 118 | — | — | [#32](https://github.com/AhmedAmine93/jobpilot/pull/32) |
+| **Total** | **28** | **21** | **1** | **6** | |
 
-Les PR sont empilées : #27 → #28 → #29 → #30 → #31. Rien n'est fusionné. À fusionner dans cet ordre, sans « squash », en changeant la base de chaque PR vers `dev` après la précédente.
+Les PR sont empilées : #27 → #28 → #29 → #30 → #31 → #32. Rien n'est fusionné, et rien ne le sera sans ton accord final. À fusionner dans cet ordre, sans « squash », en changeant la base de chaque PR vers `dev` après la précédente.
 
 ### Reste à faire pour la V1
 
-| | Avant | Maintenant |
-|---|---|---|
-| Tickets V1 | 244 | 244 |
-| Clos ou réalisés, réception d'Ahmed attendue | 90 | 109 |
-| **Restants** | **154** | **135** |
+| | Avant les lots | Après les lots A à E | Maintenant |
+|---|---|---|---|
+| Tickets V1 | 244 | 244 | 244 |
+| Clos ou testés, ta réception attendue | 90 | 109 | 202 |
+| **Restants** | **154** | **135** | **42** |
 
-Les 135 : 113 dont le code est livré mais sans preuve de recette reliée (90 « à qualifier », 23 « historique »), 16 bloqués par une action extérieure, 5 partiels, 1 en revue.
+Les 42 :
+
+| | Tickets | Ce qui les bloque |
+|---|---|---|
+| Action extérieure | 28 | Tes comptes, téléphones et PC, une clé, un juriste, un testeur indépendant, des bêta-testeurs |
+| Décision d'architecture | 7 | PostgreSQL, Redis critique, zones de données : JPC-002 à 006, 008, 009 |
+| Partiels | 6 | JP-018, JP-147, JP-333, JPC-007, JPC-014, JPC-016 |
+| En revue | 1 | JPC-001 |
+
+Le détail des 113 tickets qualifiés, avec la preuve de chacun, est dans [QUALIFICATION_V1.md](QUALIFICATION_V1.md).
+
+## Validation des lots, PR #32
+
+### Observations de la revue, reproduites d'abord
+
+| Observation | Reproduite ? | Suite |
+|---|---|---|
+| JP-234, délai dépassé pendant le retrait d'un modèle | **Oui.** La tâche ne rendait jamais la main et bloquait la file | Corrigé, ainsi qu'une course entre deux modèles trouvée au passage |
+| JP-123 et JP-166, compaction en échec après une écriture sûre | **Oui.** L'écriture était annoncée perdue alors qu'elle était gardée | Corrigé. L'essai a aussi trouvé une vraie perte possible : une rotation de clé gênée pouvait jeter la nouvelle clé alors que la base l'utilisait déjà |
+| JP-155, changement concurrent de profil | **Non pour les données.** Aucune écriture au mauvais profil : contrôle et écriture se font d'un seul tenant | Un seul écart réel : le journal d'audit pouvait nommer le mauvais profil. Corrigé |
+| JP-147, écarts ASVS corrigeables | **Oui, quatre** | 172 exigences conformes au lieu de 168. Restent 17 partielles et 3 non conformes. La validation indépendante n'est pas faite |
+
+### Tes décisions
+
+| Décision | État |
+|---|---|
+| Protéger `dev` et `main` | **Pas active.** GitHub refuse cette action à ma session. Une commande à lancer par toi : [PROTECTION_BRANCHES.md](../PROTECTION_BRANCHES.md) |
+| Chiffrement d'office des nouvelles installations | Actif, après essais de récupération et mesures : [ADR 0008](../adr/0008-protections-par-defaut.md). Une installation qui ne peut pas être chiffrée est refusée |
+| Mot de passe obligatoire pour les actions sensibles | Actif, sauf en démonstration. Il est choisi à la première action sensible |
+| Outils PDF et OCR non isolés refusés sous Windows | Actif. Un lecteur PDF intégré et isolé prend le relais. Pour une image scannée, l'application explique comment copier le texte avec Windows |
+| Garder l'ancienne interface | Gardée, à la racine. Elle gère aussi le nouveau mot de passe |
+| Procédure de signature | Prête : [MISES_A_JOUR.md](../MISES_A_JOUR.md). Aucune clé officielle créée |
+
+### Essais
+
+| | Résultat |
+|---|---|
+| **Réussis sur mon poste Linux** | Suite serveur 479 essais (477 réussis, 2 non applicables), la même sur base en clair, 29 essais Angular, 94 étapes de la nouvelle interface, ancienne interface, collecte, extension navigateur, compagnon mobile, PM2, Prometheus et Alertmanager, disque plein, dépendances. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md) |
+| **Réussis ailleurs** | CI GitHub sous Linux, Windows et macOS : [RECETTES.csv](../RECETTES.csv). `doctor`, `audit:verify`, `inventory`, `sbom`, CodeQL (0 alerte), Gitleaks (0 secret) |
+| **Échoués puis corrigés** | Un essai de panne disque sans équivalent sous Windows. Trois nouveaux essais qui dépendaient de la charge de la machine, de Poppler ou du réglage de chiffrement |
+| **Échoués et ouverts** | Aucun |
+| **Non exécutés** | Vrais Gmail, Outlook, IMAP, Adzuna, France Travail et portails ; vrai modèle Ollama ; vrai téléphone ; vrai VPN ; Safari ; lecteur d'écran ; PC modeste ; version signée |
+| **Validations externes manquantes** | Test d'intrusion, relecture juridique, bêta, relecture du code par une autre personne |
+
+Les essais Chromium du compagnon ne valent pas un essai sur un vrai téléphone.
 
 ## Lot A — sécurité
 
@@ -99,9 +144,10 @@ JP-158, 164 et 169 ont été terminés avec le lot A, JP-173 avec le lot C, JP-1
 
 ```sh
 npm test                                   # suite complète
-JOBPILOT_ENCRYPT=1 npm test                # la même, base chiffrée
+JOBPILOT_ENCRYPT=0 npm test                # la même, base en clair comme les anciennes installations
 npm run contracts                          # contrats inchangés
-npm run test:desktop && npm run test:parcours && npm run test:mobile
+npm run test:desktop && npm run test:parcours && npm run test:mobile && npm run test:extension
+npm run benchmark:desktop                  # 1 000 et 10 000 offres, avec seuils
 npm run recette                            # tout, avec un journal
 node docs/coop/check-assignments.mjs       # registre cohérent
 ```
@@ -114,16 +160,16 @@ Résultats du poste : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Résultats 
 - JP-117 : une coupure réseau inexpliquée (`ECONNRESET`) vue une fois en CI, jamais reproduite en douze essais.
 - L'ancienne interface est encore livrée et construit son HTML à la main ; elle échappe tout, mais c'est la partie la plus fragile.
 - Les machines macOS de GitHub manquent : des jobs ont été abandonnés par GitHub sans démarrer, puis relancés. RECETTES.csv les note « interrompu », pas « réussi ».
-- Le guetteur (JP-313, JP-325) et les préréglages mesurés (JP-235) restent partiels : vrais sites, vrai téléphone et vrai modèle nécessaires. Ils ne faisaient pas partie des 28.
+- Le guetteur (JP-313, JP-325) et les préréglages mesurés (JP-235) attendent de vrais sites, un vrai téléphone et un vrai modèle.
+- Gmail et Outlook reliés : seul l'objet d'un message sert au classement tant que tu ne l'as pas ouvert. C'est voulu : l'extrait donné par le fournisseur n'est pas vérifié.
+- Base chiffrée : chaque écriture coûte un temps proportionnel à la taille de la base, 32 ms à 20 000 offres.
 
-## Décisions pour Ahmed
+## Ce qui t'attend
 
-1. Fusionner #27, puis #28 à #31 dans l'ordre, après relecture.
-2. Activer la protection des branches : une commande, dans [PROTECTION_BRANCHES.md](../PROTECTION_BRANCHES.md).
-3. Chiffrement activé par défaut pour les nouvelles installations, ou en option comme aujourd'hui.
-4. Mot de passe local obligatoire ou facultatif.
-5. Sous Windows, refuser par défaut les outils non isolés (mode strict), ou les garder.
-6. Créer la clé de publication et choisir la première version signée.
-7. Fournir les essais réels : téléphones Android et iOS, compte mail dédié, accès aux portails, Ollama sur ton PC.
-8. Validation juridique et test d'intrusion.
-9. Date de retrait de l'ancienne interface.
+1. **Protéger les branches** : lancer la commande de [PROTECTION_BRANCHES.md](../PROTECTION_BRANCHES.md), avant la première fusion.
+2. **Autoriser les fusions** : #27, puis #28 à #32, sans « squash ». Je change la base de chaque PR vers `dev`, j'attends la CI de `dev` après chacune et je m'arrête au premier échec.
+3. **Créer la clé de publication** toi-même, hors du dépôt, de la CI et de toute conversation avec une IA.
+4. **Trancher les quatre questions d'architecture** de [QUALIFICATION_V1.md](QUALIFICATION_V1.md).
+5. **Choisir la licence** du projet (JP-071).
+6. **Essayer pour de vrai** : téléphones Android et iOS, comptes mail de test, clé Adzuna, extension dans ton Chrome, Ollama sur ton PC, un PC modeste.
+7. **Faire relire** : juriste pour la notice, testeur indépendant pour la sécurité.

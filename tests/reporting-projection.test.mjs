@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {activityRepository} from "../lib/activity.mjs";
-import {dailyReportingProjection,periodReportingProjection} from "../lib/reporting-projection.mjs";
+import {dailyReportingProjection,periodReportingProjection,periodReportingProjectionAsync} from "../lib/reporting-projection.mjs";
 
 function setup(t){
   const db=new DatabaseSync(":memory:"); t.after(()=>db.close());
@@ -87,4 +87,66 @@ test("Reporting: période civile, métier du catalogue, brouillon strictement pr
  assert.throws(()=>periodReportingProjection(db,{...opts,to:"2026-12-25"}),{status:400});
  assert.throws(()=>periodReportingProjection(db,{...opts,from:"2026-02-31"}),{status:400});
  assert.throws(()=>periodReportingProjection(db,{...opts,category:"inconnue"}),{status:400});
+});
+
+// Async repository fixture, not a PostgreSQL connection. Snapshot starts and
+// ends around consumption; rows contain only the minimal projection columns.
+function asyncFixture(rows, state={}) {
+ return {async withReportingSnapshot(request,consume){
+  state.request=request;
+  state.open=true;
+  try {
+   await consume((async function*(){for(const row of rows){assert.equal(state.open,true);yield Object.freeze(row);}})());
+  }finally{state.open=false;}
+ }};
+}
+test("Reporting async : parité SQLite, filtre date/métier/agent, preuve et source immuable",async t=>{
+ const {db,emit}=setup(t);
+ const opts={profileId:"p",asOf:new Date("2026-12-24T12:00:00.000Z"),from:"2026-12-23",to:"2026-12-24",actor:"application",category:"Data / BI"};
+ db.exec("CREATE TABLE jobs(id TEXT PRIMARY KEY,payload TEXT NOT NULL)");
+ db.prepare("INSERT INTO jobs VALUES(?,?)").run("data",JSON.stringify({category:"Data / BI",description:"private"}));
+ emit("application.dossier.accepted","data",{at:"2026-12-24T11:00:00Z"});
+ emit("application.dossier.accepted","data",{at:"2026-12-23T09:00:00.000Z"});
+ emit("application.dossier.recorded","data");
+ emit("application.dossier.uncertain","unknown");
+ emit("application.dossier.accepted","data",{profile:"other"});
+ emit("application.dossier.accepted","data",{actor:"candidate"});
+ const rows=db.prepare("SELECT profile_id,actor,event_id,event_type,schema_version,entity_kind,entity_id,occurred_at,CASE WHEN entity_id='data' THEN 'Data / BI' END AS current_category FROM career_activity WHERE profile_id=? AND actor=? ORDER BY julianday(occurred_at) DESC,sequence DESC").all("p","application");
+ const state={};
+ const result=await periodReportingProjectionAsync(asyncFixture(rows,state),opts);
+ assert.deepEqual(result,periodReportingProjection(db,opts));
+ assert.equal(result.metrics.submissions.count,1);
+ assert.equal(result.unclassifiedEvents,1);
+ assert.equal(state.open,false);
+ assert.equal(Object.isFrozen(state.request),true);
+ assert.equal(state.request.profileId,"p");
+ assert.equal(state.request.actor,"application");
+ assert.equal(state.request.category,"Data / BI");
+ assert.equal(state.request.asOf,"2026-12-24T12:00:00.000Z");
+ assert.doesNotMatch(JSON.stringify(result),/private|unknown\"/);
+ assert.equal(rows[0].occurred_at,"2026-12-24T11:00:00Z");
+});
+test("Reporting async : aucune réponse partielle sur fuite de profil, acteur, désordre ou panne",async()=>{
+ const opts={profileId:"p",actor:"application",asOf:new Date("2026-12-24T12:00:00.000Z")};
+ const row={profile_id:"p",actor:"application",event_id:"evt-1",event_type:"offer.discovered",schema_version:1,entity_kind:"job",entity_id:"j",occurred_at:"2026-12-24T10:00:00.000Z"};
+ for(const rows of [[row,{...row,profile_id:"secret-other"}],[row,{...row,actor:"candidate"}],[row,{...row,occurred_at:"2026-12-24T11:00:00.000Z"}]]){
+  await assert.rejects(periodReportingProjectionAsync(asyncFixture(rows),opts),{status:503,message:"Source de reporting incohérente."});
+ }
+ const broken={async withReportingSnapshot(req,consume){await consume((async function*(){yield row;throw Error("postgres://secret");})());}};
+ await assert.rejects(periodReportingProjectionAsync(broken,opts),{status:503,message:"Source de reporting incohérente."});
+ const after={async withReportingSnapshot(req,consume){await consume((async function*(){yield row;})());throw Error("rollback secret");}};
+ await assert.rejects(periodReportingProjectionAsync(after,opts),{status:503,message:"Source de reporting incohérente."});
+ const twice={async withReportingSnapshot(req,consume){await consume((async function*(){yield row;})());try{await consume((async function*(){yield row;})());}catch{}}};
+ await assert.rejects(periodReportingProjectionAsync(twice,opts),{status:503});
+ await assert.rejects(periodReportingProjectionAsync({async withReportingSnapshot(){}},opts),{status:503});
+ await assert.rejects(periodReportingProjectionAsync(asyncFixture([]),{...opts,profileId:null}),{status:400});
+});
+test("Reporting : référence de preuve non opaque exclue, cohérence client natif",t=>{
+ const {db,emit,report}=setup(t);
+ const id=emit("offer.discovered","j");
+ db.prepare("UPDATE career_activity SET event_id=? WHERE event_id=?").run("fixture@example.invalid",id);
+ const r=report();
+ assert.equal(r.metrics.offers.count,0);
+ assert.equal(r.omittedEvents,1);
+ assert.doesNotMatch(JSON.stringify(r),/example/);
 });

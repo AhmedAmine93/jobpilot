@@ -18,7 +18,7 @@ Ce registre complète [la baseline du rôle IA locale](L0_BASELINE.md) et [BACKL
 | JP-299 | ChatGPT | docs/coop/CONTRACTS_V1.md | même branche ; contrat proposé, non signé | IA locale DEV-01/02 |
 | JP-183, JP-184 | ChatGPT | lib/reporting-projection.mjs, lib/control-room.mjs, tests/reporting-projection.test.mjs, tests/control-room.test.mjs | même branche ; code partiel, tests ciblés réussis | IA locale |
 | JP-173 | IA locale | journalisation / tests de qualification | coop/local/JP-173-journaux ; PR #14, revue ChatGPT envoyée | ChatGPT |
-| JP-143 | IA locale | audit des opérations sensibles | annoncé / à planifier ; branche à renseigner | ChatGPT |
+| JP-143 | IA locale | audit des opérations sensibles | coop/local/JP-143-audit ; PR #16 empilée sur C-004, revue partielle | ChatGPT |
 | JP-138 | IA locale | dépendances, lockfiles, CI | annoncé / dépendance accès registre npm | ChatGPT |
 
 Pas de modification de fichiers réservés à l'autre rôle sans accord. IA locale : server.mjs, server/**, stockage/migrations, queues, orchestrateur, dépendances, CI, infra. ChatGPT : écrans et modules métier attribués, hors fichiers communs sans revue DEV-01. Toute nouvelle revendication indique ID, SHA de base, fichiers, branche, responsable, état et revue attendue. Un conflit non résolu bloque l'intégration.
@@ -34,3 +34,6 @@ Pas de modification de fichiers réservés à l'autre rôle sans accord. IA loca
 Contrôle automatique : `node docs/coop/check-assignments.mjs`, puis `node docs/coop/check-assignments.mjs --branch NOM chemin1 chemin2` pour contrôler un diff. Le registre machine [CLAIMS_ACTIVE.json](CLAIMS_ACTIVE.json) est obligatoire pour les nouvelles revendications. En cas de conflit, le contrôle échoue ; ne pas intégrer tant que la coordination n’est pas résolue. Voir [recette JP-298](RECETTE_JP298.md).
 
 État : recette locale JP-298 réussie, revue indépendante attendue. Pas de clôture intégrée présumée.
+
+### Correction de revue IA locale
+C-005 dépend explicitement de C-004 : le recouvrement est admis uniquement pour un même pilote et une chaîne de dépendances acyclique déclarée. Les branches sœurs non ordonnées et les pilotes distincts restent incompatibles, même avec une dépendance. Le contrôle de diff reste limité aux fichiers propres à la revendication ; vérifier l'ascendance réelle et intégrer la base avant l'enfant. Le test vérifie les invariants et non le nombre de claims figé. Les nouveaux fichiers de #14 et tous les fichiers différentiels de #16 sont inscrits. La comparaison stricte du backlog historique reste volontaire à ce stade ; une évolution légitime doit faire l'objet d'une synchronisation versionnée, pas d'un contournement silencieux. Aucun ticket déclaré reçu.

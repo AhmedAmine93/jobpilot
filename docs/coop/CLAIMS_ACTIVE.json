@@ -73,7 +73,41 @@
         "server/composition.mjs",
         "server/http/app.mjs",
         "server/modules/agents/service.mjs",
-        "tests/logger.test.mjs"
+        "tests/logger.test.mjs",
+        "lib/crash-guard.mjs",
+        "lib/route-words.mjs"
+      ]
+    },
+    {
+      "id": "C-005",
+      "tickets": [
+        "JP-143"
+      ],
+      "owner": "IA locale",
+      "branch": "coop/local/JP-143-audit",
+      "reviewer": "ChatGPT",
+      "dependsOn": [
+        "C-004"
+      ],
+      "paths": [
+        "docs/AUDIT.md",
+        "lib/activity.mjs",
+        "lib/applications.mjs",
+        "lib/audit.mjs",
+        "lib/http-observe.mjs",
+        "lib/logger.mjs",
+        "lib/mobile-server.mjs",
+        "lib/privacy.mjs",
+        "lib/task-queue.mjs",
+        "package.json",
+        "scripts/audit.mjs",
+        "server/composition.mjs",
+        "server/core/repositories.mjs",
+        "server/http/app.mjs",
+        "server/modules/agents/service.mjs",
+        "server/modules/mobile/service.mjs",
+        "server/modules/workshop/service.mjs",
+        "tests/audit.test.mjs"
       ]
     }
   ]

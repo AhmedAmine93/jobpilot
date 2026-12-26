@@ -79,6 +79,25 @@ export function validateAssignments(official, assignments, registry) {
   check(totals.ChatGPT === 132 && totals["IA locale"] === 216, "Répartition officielle incohérente");
   check(registry?.schemaVersion === 1 && sha(registry.baseSha) && Array.isArray(registry.claims), "Registre de revendication invalide");
   const claims = unique(registry.claims, "Revendication"), owners = new Map(), files = [];
+  // A declared stack can reuse a path only within one owner, in ancestor order.
+  // This is a coordination contract, not proof of actual Git ancestry.
+  const ancestors=new Map(), visiting=new Set();
+  function parents(id){
+    if(ancestors.has(id))return ancestors.get(id);
+    check(!visiting.has(id),"Cycle de dépendance de revendication : "+id);
+    visiting.add(id);
+    const claim=claims.get(id),deps=claim.dependsOn??[];
+    check(Array.isArray(deps)&&new Set(deps).size===deps.length,"Dépendances invalides : "+id);
+    const result=new Set();
+    for(const parent of deps){
+      check(claims.has(parent)&&parent!==id,"Dépendance inconnue ou réflexive : "+id+" / "+parent);
+      check(claim.branch!==claims.get(parent).branch,"Dépendance sur la même branche : "+id);
+      result.add(parent);for(const ancestor of parents(parent))result.add(ancestor);
+    }
+    visiting.delete(id);ancestors.set(id,result);return result;
+  }
+  for(const id of claims.keys())parents(id);
+  const sequential=(a,b)=>a.owner===b.owner&&(ancestors.get(a.id).has(b.id)||ancestors.get(b.id).has(a.id));
   for (const claim of claims.values()) {
     check(roles.has(claim.owner) && roles.has(claim.reviewer) && claim.owner !== claim.reviewer && filled(claim.branch), "Revendication incomplète " + claim.id);
     check(Array.isArray(claim.tickets) && claim.tickets.length && Array.isArray(claim.paths) && claim.paths.length, "Périmètre vide " + claim.id);
@@ -90,7 +109,7 @@ export function validateAssignments(official, assignments, registry) {
     }
     for (const path of claim.paths) {
       check(validPath(path), "Chemin invalide : " + String(path));
-      for (const other of files) check(!overlaps(path, other.path), "Collision de fichiers : " + path + " / " + other.path + " (" + claim.id + " / " + other.id + ")");
+      for (const other of files) check(!overlaps(path, other.path)||sequential(claim,claims.get(other.id)), "Collision de fichiers : " + path + " / " + other.path + " (" + claim.id + " / " + other.id + ")");
       files.push({path, id: claim.id});
     }
   }

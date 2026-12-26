@@ -61,13 +61,25 @@ export function makeLetter(job,cv,kind="candidature",name="Candidat"){
  const body=kind==="relance"?`Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de ${job.title} chez ${job.company}. Mon intérêt demeure entier et je serais ravi d'échanger sur les besoins de votre équipe.\n\nJe reste à votre disposition pour tout complément.\n\nBien cordialement,\n${name}`:`Bonjour,\n\nJe souhaite vous présenter ma candidature au poste de ${job.title} chez ${job.company}.${focus?" Mon CV présente notamment les compétences suivantes en lien avec votre annonce : "+focus+".":" Je serais heureux de vous présenter mon parcours et d'étudier son adéquation avec vos besoins."}\n\nJe serais ravi d'échanger avec vous sur les missions et les attentes du poste.\n\nBien cordialement,\n${name}`;
  return {subject,body};
 }
+// Formules de refus, sur un texte sans accents ni ponctuation. « Sans réponse sous trois semaines, considérez que votre
+// candidature n'a pas été retenue » accompagne un accusé de réception : une condition n'est pas une décision.
+const REJECTION=[
+ /\bne (?:pouvons|pourrons|pouvoir|donnerons|donnons|souhaitons) (?:\w+ ){0,3}(?:donner|suite)\b/,
+ /\b(?:pas|plus) (?:\w+ ){0,3}(?:retenir|retenue?|donner suite)\b/,
+ /\bcandidature non retenue\b|\bnegative a votre candidature\b|\bregret de (?:vous informer|ne)\b|\bprofil (?:\w+ ){0,3}ne correspond\w* pas\b/,
+ /\bposte (?:est|a ete|a deja ete|vient d etre) (?:desormais |deja )?pourvu\b|\bretenu (?:un|une|d) autres? (?:candidat|profil|candidature)/,
+ /\b(?:poursuivre|avancer|continuer|move forward|moving forward|proceed\w*) (?:\w+ ){0,5}(?:autres?|other) (?:candidat|profil|applicant)/,
+ /\bnot selected\b|\b(?:not|won t) be (?:moving forward|proceeding|progressing)\b/
+];
+const CONDITION=/\b(?:sans (?:reponse|retour|nouvelles?)|si (?:vous n|votre candidature|nous ne)|consider(?:ez|er) que|if you (?:do not|don t) hear)\b/;
 export function classifyMail(mail){
  const t=normalize((mail.subject||"")+" "+(mail.preview||""));
  const subject=normalize(mail.subject||"");
  if(/alerte (emploi|d emploi|d offres)|job alert|nouvelles offres|offres pour vous|offres d emploi pour|jobs for you|new jobs/.test(subject))return "Alerte d’offres";
- if(/ne pouvons pas donner suite|candidature non retenue|regret de vous informer|not selected|not be moving forward|negative a votre candidature/.test(t))return "Refus";
+ const moved=/(decal|report|deplac|avanc)\w* .{0,40}(entretien|rendez vous|creneau)|(entretien|rendez vous|creneau) .{0,40}(decal|report|deplac)/.test(t);
+ if(!moved&&!CONDITION.test(t)&&REJECTION.some(r=>r.test(t)))return "Refus";
  // « Malheureusement, je dois décaler l’entretien » n’est pas un refus.
- if(/malheureusement/.test(t)&&!/(decal|report|deplac|avanc)\w* .{0,40}(entretien|rendez vous|creneau)|(entretien|rendez vous|creneau) .{0,40}(decal|report|deplac)/.test(t))return "Refus";
+ if(/malheureusement/.test(t)&&!moved)return "Refus";
  if(/entretien|interview|creneau|rendez vous|disponibilites pour|exchange with you/.test(t))return "Entretien";
  if(/promesse d embauche|offre de contrat|job offer|proposition d embauche/.test(t))return "Offre reçue";
  if(/accuse de reception|reception de votre candidature|merci pour votre candidature|application received|thank you for applying|bien recu votre candidature/.test(t))return "Accusé de réception";

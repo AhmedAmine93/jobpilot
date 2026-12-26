@@ -211,6 +211,35 @@ test("JP-075 : chaque message classé produit un seul événement, lié au messa
   assert.equal(classifyMail({ subject: "Suite", preview: "Malheureusement, le poste est pourvu." }), "Refus");
 });
 
+test("JP-075 : les formules courantes de refus sont reconnues, une condition ou un report ne l'est pas", () => {
+  const classify = (preview) => classifyMail({ subject: "Votre candidature", preview });
+  for (const text of [
+    "Nous ne pouvons pas donner suite à votre candidature.",
+    "Nous ne pouvons donner une suite favorable à votre demande.",
+    "Nous avons décidé de ne pas retenir votre candidature.",
+    "Votre candidature n’a pas été retenue.",
+    "Nous sommes au regret de ne pouvoir poursuivre nos échanges.",
+    "Votre profil ne correspond pas à nos attentes.",
+    "Le poste est désormais pourvu.",
+    "Nous avons retenu un autre candidat.",
+    "Nous avons choisi de poursuivre avec d’autres candidats.",
+    "We have decided to move forward with other candidates.",
+    "We will not be proceeding with your application.",
+  ])
+    assert.equal(classify(text), "Refus", text);
+  for (const [text, expected] of [
+    [
+      "Nous avons bien reçu votre candidature. Sans réponse sous trois semaines, considérez qu’elle n’a pas été retenue.",
+      "Accusé de réception",
+    ],
+    ["Votre candidature a été retenue pour un entretien.", "Entretien"],
+    ["Nous ne pouvons pas maintenir l’entretien de mardi, peut-on le reporter ?", "Entretien"],
+    ["Votre profil nous intéresse, parmi d’autres candidats.", "Réponse potentielle"],
+    ["Le poste à pourvoir est basé à Paris.", "Réponse potentielle"],
+  ])
+    assert.equal(classify(text), expected, text);
+});
+
 test("JP-045 : fil ambigu signalé, association confirmée, corrigée puis retirée", async (t) => {
   const { dir, start } = workspace(t, "jp-fils-"),
     plain = { JOBPILOT_ENCRYPT: "0" };

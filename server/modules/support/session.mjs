@@ -59,7 +59,7 @@ export function supportSession({ get, set, reauth, audit, clock = Date.now }) {
     if (now === "off" || path === DOOR) return null;
     if (now === "expired") return "Mode support terminé. Le mot de passe local rouvre JobPilot.";
     const allowed = SUPPORT_RIGHTS.some((r) => r.method === method && r.path === path);
-    return allowed ? null : "Mode support : cette partie de JobPilot est fermée.";
+    return allowed ? null : "Mode support : cette partie est fermée. Le candidat reprend la main sur /app/.";
   }
   const role = () => (state() === "off" ? "local" : "support");
   return { status, open, close, refusal, role };

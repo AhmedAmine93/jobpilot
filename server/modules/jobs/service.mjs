@@ -8,6 +8,19 @@ import { randomUUID } from "node:crypto";
 import { sourceSignature } from "../../../lib/offer-health.mjs";
 
 // Offres : import, mise à jour et reformulation.
+const EDITABLE = [
+  "notes",
+  "description",
+  "skills",
+  "contact",
+  "nextAction",
+  "interview",
+  "appliedAt",
+  "cvVersion",
+  "applicationChannel",
+  "outcomeReason",
+];
+
 export function createJobsService(deps) {
   const {
     activity,
@@ -139,18 +152,17 @@ export function createJobsService(deps) {
   function patchJob(j, b, actor = "candidate") {
     return transaction(() => {
       const before = j.status;
-      for (const field of [
-        "notes",
-        "description",
-        "skills",
-        "contact",
-        "nextAction",
-        "interview",
-        "appliedAt",
-        "cvVersion",
-        "applicationChannel",
-        "outcomeReason",
-      ])
+      // « expected » : valeurs vues par l'écran. Une modification faite ailleurs n'est jamais écrasée en silence.
+      if (b.expected !== undefined) {
+        if (!b.expected || typeof b.expected !== "object" || Array.isArray(b.expected))
+          fail("Valeurs attendues invalides.");
+        for (const [field, value] of Object.entries(b.expected)) {
+          if (![...EDITABLE, "status"].includes(field)) fail("Champ attendu inconnu.");
+          if (String(j[field] ?? "") !== String(value ?? ""))
+            fail("Cette offre a été modifiée ailleurs. Vérifie avant d’enregistrer.", 409);
+        }
+      }
+      for (const field of EDITABLE)
         if (Object.hasOwn(b, field)) j[field] = clean(b[field], field === "description" ? 40000 : 5000);
       if (Object.hasOwn(b, "favorite")) j.favorite = Boolean(b.favorite);
       if (b.status !== undefined) {

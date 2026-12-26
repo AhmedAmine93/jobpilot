@@ -1,7 +1,8 @@
 import fs from "node:fs";
-import { CATEGORIES, STATUSES, analyze } from "../../../public/core.mjs";
+import { CATEGORIES, STATUSES } from "../../../public/core.mjs";
 import { DEMO, VERSION } from "../../config.mjs";
 import { IMAP_HOSTS } from "../../../lib/mail-providers.mjs";
+import { createCompatibility } from "./compatibility.mjs";
 import { now } from "../../shared/dates.mjs";
 import { response } from "../../http/respond.mjs";
 import { secureStoredMail } from "../../../lib/mail-security.mjs";
@@ -34,10 +35,11 @@ export function createOverviewRoutes(deps) {
     secrets,
     watches,
   } = deps;
+  const compatibility = createCompatibility();
   return async function overviewRoutes({ p, req, res }) {
     if (p === "/api/bootstrap" && req.method === "GET") {
       const profile = profiles.active(),
-        jobs = allJobs().map((j) => ({ ...j, index: analyze(j, profile.cv).index }));
+        jobs = compatibility(allJobs(), profile.cv);
       return response(res, 200, {
         demo: DEMO,
         version: VERSION,

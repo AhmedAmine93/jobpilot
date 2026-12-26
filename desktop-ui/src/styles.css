@@ -1,0 +1,53 @@
+/* Compléments propres à Angular : le design vient de public/styles.css, partagé avec l'ancienne interface. */
+
+/* Un écran est une colonne d'éléments espacés régulièrement. */
+router-outlet + * {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+router-outlet + * > *,
+.part > * {
+  margin-block: 0;
+}
+router-outlet + * > .btn {
+  align-self: start;
+}
+/* Morceau d'écran : ses panneaux se rangent dans la colonne de l'écran. */
+.part {
+  display: contents;
+}
+
+.help {
+  padding: 12px;
+  margin-bottom: 18px;
+}
+.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mail-filter {
+  width: auto;
+  max-width: 220px;
+}
+.mail-detail > .field,
+.mail-detail > .actions,
+.mail-detail > .btn {
+  margin-top: 12px;
+}
+label.field > :is(input, select, textarea) {
+  margin-top: 6px;
+  font-weight: 400;
+}
+button[aria-busy='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+.blocking.overlay {
+  z-index: 40;
+}
+.blocking.dialog {
+  z-index: 41;
+  inset: 20vh 0 auto;
+  margin-inline: auto;
+}

@@ -1,0 +1,99 @@
+// Mesure reproductible de l'interface Angular avec beaucoup d'offres fictives. Rien n'est envoyé hors du PC.
+// Usage : node scripts/benchmark-desktop.mjs [1000 10000]   (prérequis : desktop:build et setup:browser)
+import os from "node:os";
+import { startServer } from "../tests/helpers/server.mjs";
+
+const { chromium } = await import("playwright");
+const sizes = process.argv.slice(2).map(Number).filter(Number.isInteger);
+const TITLES = [
+  "DBA Oracle",
+  "Support SQL",
+  "Développeur Node",
+  "Testeur QA",
+  "Chef de projet",
+  "Administrateur Linux",
+];
+const CITIES = ["Paris", "Lyon", "Lille", "Nantes", "Créteil"];
+const CATEGORIES = ["Bases de données", "Support / SI", "QA / Test / DevOps"];
+const offer = (i) => ({
+  title: TITLES[i % 6] + " " + i,
+  company: "Société fictive " + (i % 400),
+  category: CATEGORIES[i % 3],
+  location: CITIES[i % 5],
+  contract: i % 2 ? "CDI" : "CDD",
+  description: "Offre fictive : SQL, Oracle, Linux, supervision, sauvegarde et documentation. ".repeat(8) + i,
+  url: "https://example.invalid/offre/" + i,
+});
+const timed = async (run) => {
+  const start = performance.now();
+  await run();
+  return Math.round(performance.now() - start);
+};
+
+console.log("Machine : " + os.cpus()[0].model + " · " + os.availableParallelism() + " cœurs · Node " + process.version);
+const rows = [];
+for (const size of sizes.length ? sizes : [1000, 10000]) {
+  const server = await startServer();
+  const browser = await chromium.launch();
+  try {
+    for (let i = 0; i < size; i += 1000) {
+      const jobs = Array.from({ length: Math.min(1000, size - i) }, (_, k) => offer(i + k));
+      const res = await server.call("POST", "/api/jobs/import", { body: { jobs } });
+      if (res.status !== 200 && res.status !== 201) throw Error(res.text);
+    }
+    let bytes = 0;
+    await server.call("GET", "/api/bootstrap");
+    const bootstrap = await timed(async () => (bytes = (await server.call("GET", "/api/bootstrap")).text.length));
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const poll = [];
+    page.on("requestfinished", (r) => {
+      if (/\/api\/(activity|notifications)/.test(r.url())) poll.push(r.timing().responseEnd);
+    });
+    const first = await timed(async () => {
+      await page.goto(server.origin + "/app/#/jobs");
+      await page.getByText("1–20 sur " + size).waitFor({ timeout: 60000 });
+    });
+    const box = page.getByRole("searchbox", { name: "Rechercher", exact: true });
+    // Temps de blocage de la page pour une frappe, mesuré dans le navigateur.
+    const typing = await box.evaluate(async (input) => {
+      const times = [];
+      for (const text of ["d", "db", "dba", "dba c", "dba cr"]) {
+        const start = performance.now();
+        input.value = text;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+        times.push(performance.now() - start);
+      }
+      return Math.round(Math.max(...times));
+    });
+    await box.fill("");
+    const screens = {};
+    for (const [screen, ready] of [
+      ["activity", "Filtres du journal"],
+      ["mail", "Corriger une association"],
+      ["dashboard", "Pipeline de recrutement"],
+    ])
+      screens[screen] = await timed(async () => {
+        await page.locator('nav [data-nav="' + screen + '"]').click();
+        await page.getByRole("heading", { name: ready }).waitFor();
+      });
+    await page.waitForTimeout(8500);
+    const heap = await page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1048576));
+    rows.push({
+      offres: size,
+      "bootstrap (ms)": bootstrap,
+      "bootstrap (Mo)": +(bytes / 1048576).toFixed(1),
+      "ouverture (ms)": first,
+      "frappe (ms)": typing,
+      "activité (ms)": screens.activity,
+      "messagerie (ms)": screens.mail,
+      "tableau de bord (ms)": screens.dashboard,
+      "mémoire (Mo)": heap,
+      "actualisation, pire (ms)": Math.round(Math.max(...poll)),
+    });
+  } finally {
+    await browser.close();
+    await server.stop();
+  }
+}
+console.table(rows);

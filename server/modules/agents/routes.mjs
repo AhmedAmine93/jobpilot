@@ -116,14 +116,16 @@ export function createAgentsRoutes(deps) {
           job = requiredJob(d.jobId);
         const local = inference.settings().mode !== "rules",
           proposal = local
-            ? await inference.refine(job, profile)
+            ? await inference.refineOrRules(job, profile)
             : { text: await aiText(job, "cv", profile), provider: "OpenAI" },
           text = proposal.text;
         event(job.id, "ai", "Proposition de reformulation IA demandée pour un brouillon ; non validée");
         return response(res, 200, {
           text,
           provider: proposal.provider,
-          warning: "Brouillon IA : compare au CV source et vérifie chaque fait, date et compétence avant validation.",
+          warning: proposal.fallback
+            ? proposal.fallback + " Les règles ont préparé ce texte."
+            : "Brouillon IA : compare au CV source et vérifie chaque fait, date et compétence avant validation.",
         });
       }
     }

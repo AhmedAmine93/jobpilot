@@ -22,10 +22,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},removeEventListener(){},hidden:false};
  globalThis.window={scrollTo(){}};globalThis.confirm=()=>true;
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{}});
- let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false,learnProgress=0,interviewAnswered=false;
+ let version=1,candidate=emptyCandidate(),approved=false,packetApproved=false,learnProgress=0,interviewAnswered=false,sent=false;
  const intSession=()=>({id:"int-ui",profileId:"principal",profileLabel:"Profil fictif",family:"Bases de données",mode:"mixte",revision:interviewAnswered?2:1,questionCount:1,answered:interviewAnswered?1:0,status:interviewAnswered?"completed":"active",quiz:{correct:0,answered:0,total:0},questions:[{id:"q-ui",kind:"scenario",family:"Bases de données",prompt:"Scénario fictif",why:["SQL"],rubric:["Diagnostic"]}],answers:interviewAnswered?[{questionId:"q-ui",kind:"scenario",value:"Réponse test",covered:[],missing:["Diagnostic"],example:"Correction fictive",note:"Indicatif"}]:[],reviewItems:1,reviewAt:"2026-12-22T10:00:00Z"});
  const learn=()=>({revision:1,profileId:"principal",plan:{profileLabel:"Profil fictif",totals:{budgetEur:0,hours:4,verificationCount:0},steps:[{id:"cert-ui",name:"Formation fictive",kind:"Attestation de formation",price:{amount:0},duration:{hours:4},startWeek:1,endWeek:1,reasons:["Objectif SQL"]}]},progress:[{id:"cert-ui",status:"En cours",progress:learnProgress,progressRevision:1}]});
- const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals","applications","learning","interview","negotiation"],expiresAt:"2026-12-28T10:00:00Z"};
+ const d={id:"device-fixture",label:"Téléphone fictif",profileId:"principal",scopes:["activity","career","profile","control","approvals","applications","learning","interview","negotiation","watcher"],expiresAt:"2026-12-28T10:00:00Z"};
  const profile=()=>({id:"principal",label:"Profil de test",version,candidate:structuredClone(candidate)});
  globalThis.fetch=async (url,opts)=>{
   if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
@@ -49,6 +49,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   if(url==="/api/v1/interviews")return Response.json({sessions:[intSession()]});
   if(url==="/api/v1/interviews/int-ui")return Response.json(intSession());
   if(url==="/api/v1/interviews/int-ui/answer"){assert.deepEqual(JSON.parse(opts.body),{expectedRevision:1,questionId:"q-ui",value:"Réponse test"});interviewAnswered=true;return Response.json(intSession());}
+  if(url==="/api/v1/watcher")return Response.json({publications:[{id:"p-ui",state:"lead",company:"Société piste",text:"Nous recrutons",url:"https://example.org/1"}],contacts:[{id:"c-ui",company:"Société contact",role:"Recruteuse",channel:"email",blocked:false}],outreach:sent?[{id:"o-ui",company:"Société contact",state:"accepted",outcome:null,updated:"2026-12-21T10:00:00Z"}]:[],canSend:true});
+  if(url==="/api/v1/watcher/draft/c-ui")return Response.json({channel:"email",destination:"rh@example.invalid",subject:"Bonjour",body:"Texte proposé",accounts:[{id:"a-ui",label:"Compte fictif"}],versions:[],profileVersion:1});
+  if(url==="/api/v1/watcher/prepare/c-ui"){assert.deepEqual(JSON.parse(opts.body),{accountId:"a-ui",subject:"Bonjour",body:"Texte relu",versionId:null,profileVersion:1,confirm:true});return Response.json({id:"o-ui",digest:"fixe",expiresAt:"2026-12-21T10:05:00Z",preview:{from:"moi@example.invalid",to:"rh@example.invalid",subject:"Bonjour",body:"Texte relu",withCv:false}});}
+  if(url==="/api/v1/watcher/execute/o-ui"){assert.deepEqual(JSON.parse(opts.body),{digest:"fixe",confirm:true});sent=true;return Response.json({state:"accepted"});}
   if(url==="/api/v1/learning")return Response.json(learn());
   if(url==="/api/v1/learning/cert-ui/progress"){const b=JSON.parse(opts.body);assert.deepEqual(b,{expectedPlanRevision:1,expectedRevision:1,progress:65});learnProgress=b.progress;return Response.json(learn());}
   if(url==="/api/v1/room")return Response.json({day:"2026-12-23",timezone:"Europe/Paris",paused:false,progress:{analyses:2,prepared:1,submissions:0,handoffs:1},goals:{analyses:10,prepared:10,submissions:10,handoffs:60},agents:[{role:"reporting",label:"Reporting",state:"idle"},{role:"analyst",label:"Analyste",state:"queued"}],commands:{reporting:["rapport"],analyst:["état des analyses"]},meeting:null,messages:[{seq:1,kind:"handoff",sender:"reporting",recipient:"analyst",text:"Transmission fictive",occurred_at:"2026-12-23T09:00:00Z"}]});
@@ -70,6 +74,10 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   const area=node("main").walk().find(e=>e.tagName==="TEXTAREA");assert.ok(area);area.value="CV fictif relu";area.listeners.input();
   await click("main","Préparer la validation");assert.match(node("main").textContent,/CV fictif relu/);
   await click("main","Confirmer définitivement");assert.equal(approved,true);assert.match(node("main").textContent,/Aucun brouillon/);
+  await click("nav","Guetteur");assert.match(node("main").textContent,/Société piste · Recrute/);
+  await click("main","Écrire");const letter=node("main").walk().find(e=>e.tagName==="TEXTAREA");assert.equal(letter.value,"Texte proposé");letter.value="Texte relu";
+  await click("main","Relire avant envoi");assert.match(node("main").textContent,/Relis avant d’envoyer/);assert.match(node("main").textContent,/Texte relu/);assert.equal(sent,false);
+  await click("main","Envoyer ce message");assert.equal(sent,true);assert.match(node("main").textContent,/Acceptée par la messagerie/);
   await click("nav","Dossiers");assert.match(node("main").textContent,/Dossiers de candidature/);
   await click("main","Ouvrir");assert.match(node("main").textContent,/CV du dossier fictif/);
   const check=node("main").walk().find(e=>e.tagName==="INPUT"&&e.attrs.type==="checkbox");assert.ok(check);check.checked=true;

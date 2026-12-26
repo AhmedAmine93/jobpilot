@@ -282,6 +282,20 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
       },
       {
+        id: 'configuration',
+        icon: '☰',
+        label: 'Configuration',
+        title: 'Configuration',
+        help: 'Vois tous les réglages au même endroit, ce qui coince et ce qui a changé. Tu peux revenir en arrière.',
+      },
+      {
+        id: 'engine',
+        icon: '⬡',
+        label: 'Moteur local',
+        title: 'Moteur local',
+        help: 'Choisis si un modèle d’IA de ce PC aide les règles. Approuve chaque composant avant son utilisation.',
+      },
+      {
         id: 'settings',
         icon: '⚙',
         label: 'Paramètres',

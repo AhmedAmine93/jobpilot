@@ -1,5 +1,8 @@
 import { DATA, DEMO, ORIGIN } from "../config.mjs";
+import os from "node:os";
 import { activityRepository } from "../../lib/activity.mjs";
+import { componentRegistry } from "../../lib/components.mjs";
+import { localPlan } from "../../lib/resource-plan.mjs";
 import { certificationRepository } from "../../lib/certifications.mjs";
 import { createCvPdf } from "../../lib/cv-pdf.mjs";
 import { fail } from "../http/respond.mjs";
@@ -46,7 +49,31 @@ export function createRepositories(deps) {
   accountTimer.unref();
   const pdfBusy = new Set();
   const resources = resourceRepository(db, { get, set });
-  const inference = inferenceService(db, { get, set, cloudCredentials: () => secrets("ai"), resource: resources });
+  const components = componentRegistry({ get, set, models: () => inference.models() });
+  const totalGiB = Math.min(os.totalmem(), process.constrainedMemory() || Infinity) / 1073741824;
+  function inferencePlan({ model = null, context } = {}) {
+    const { freeMiB, loadPerCore } = resources.pressure();
+    return localPlan({
+      totalGiB,
+      freeMiB,
+      loadPerCore,
+      cores: os.availableParallelism(),
+      policy: resources.settings(),
+      model,
+      context,
+      measures: inference.measures(),
+    });
+  }
+  const noEngine = async () => fail("Moteur local désactivé en démonstration.", 403);
+  const inference = inferenceService(db, {
+    ...(DEMO ? { fetcher: noEngine } : {}),
+    get,
+    set,
+    cloudCredentials: () => secrets("ai"),
+    resource: resources,
+    plan: inferencePlan,
+    approved: components.requireModel,
+  });
   return {
     benchmark,
     profiles,
@@ -59,6 +86,9 @@ export function createRepositories(deps) {
     accounts,
     pdfBusy,
     resources,
+    components,
+    totalGiB,
+    inferencePlan,
     inference,
   };
 }

@@ -15,6 +15,7 @@ const SCOPES: Record<string, string> = {
   applications: 'Relire et valider les dossiers de candidature de ce profil (aucun envoi)',
   interview: 'Pratiquer les séances d’entretien du profil associé',
   negotiation: 'Lire les propositions chiffrées, comparaisons et brouillons de négociation du profil associé',
+  watcher: 'Guetteur : relire et envoyer une prise de contact',
   learning: 'Consulter le plan de formation du profil et déclarer la progression (pas l’obtention)',
 };
 

@@ -39,6 +39,12 @@ jobs:
           mkdir -p .ci-reports
           npm run --silent inventory > .ci-reports/inventory.json
           npm run --silent sbom > .ci-reports/sbom.cdx.json
+      - name: Alertes connues et licences
+        run: npm run --silent audit:deps
+      - name: Vérifier le code du mobile natif
+        run: |
+          npm ci --prefix native-app --ignore-scripts --no-audit --no-fund
+          npm run typecheck --prefix native-app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -128,6 +134,7 @@ jobs:
         run: node --test tests/desktop-ui.test.mjs
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium firefox
+      - run: npm run test:browser
       - run: npm run test:desktop
       - name: Mêmes parcours dans Firefox
         env:

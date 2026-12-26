@@ -71,9 +71,9 @@ test("Contrats d'envoi : les vraies réponses du serveur sont acceptées, les in
   assert.throws(() => accepted({ ok: true }), /rien n’a été confirmé/);
 });
 
-test("Équivalence : matrice des 36 écrans à jour, aucune API de l'ancienne interface oubliée", () => {
+test("Équivalence : matrice des 38 écrans à jour, aucune API de l'ancienne interface oubliée", () => {
   const matrix = buildMatrix();
-  assert.equal(matrix.match(/^"\w+";.*(accessibilité|scénario)";/gm).length, 36);
+  assert.equal(matrix.match(/^"\w+";.*(accessibilité|scénario)";/gm).length, 38);
   assert.equal(fs.readFileSync(matrixFile, "utf8").replaceAll("\r\n", "\n"), matrix, "relance desktop-matrix --write");
   assert.deepEqual(missingFromAngular(), []);
 });

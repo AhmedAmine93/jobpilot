@@ -5,6 +5,8 @@ import { alertDecision, alertQueue } from "../../../lib/pilotage.mjs";
 import { boardSettings } from "../../../lib/sources.mjs";
 import { body, clean, fail, response } from "../../http/respond.mjs";
 import { browserSettings } from "../../../lib/browser-search.mjs";
+import { FIRM_KINDS, PROFESSIONAL_ROLES } from "./firms.mjs";
+import { MANUAL_PLATFORMS } from "./publications.mjs";
 import { discoveryLinks } from "../../../lib/recruiter-watch.mjs";
 import { watchSettings } from "../../../lib/watch.mjs";
 
@@ -16,11 +18,13 @@ export function createWatchRoutes(deps) {
     availabilityMonitor,
     browserWatch,
     db,
+    firms,
     franceTravail,
     get,
     outreachGuard,
     profiles,
     publicWatch,
+    publications,
     runWatch,
     secrets,
     set,
@@ -60,6 +64,12 @@ export function createWatchRoutes(deps) {
         ...q,
         links: q.settings.keywords ? discoveryLinks(q.settings.keywords, q.settings.location) : [],
         accounts: accounts.list(profiles.active().id),
+        sources: publications.list(profiles.active().id),
+        platforms: publications.platforms,
+        manualPlatforms: MANUAL_PLATFORMS,
+        firms: firms.list(profiles.active().id),
+        firmKinds: FIRM_KINDS,
+        roles: PROFESSIONAL_ROLES,
         versions: db
           .prepare("SELECT id,label FROM versions WHERE profile_id=? ORDER BY created DESC LIMIT 50")
           .all(profiles.active().id),
@@ -77,6 +87,12 @@ export function createWatchRoutes(deps) {
       if (op === "capture") return response(res, 201, watcher.capture(id, b));
       if (op === "promote") return response(res, 200, watcher.promote(id, ref, b));
       if (op === "delete-publication") return response(res, 200, watcher.erasePublication(id, ref, b));
+      if (op === "source") return response(res, 201, publications.add(id, b));
+      if (op === "delete-source") return response(res, 200, publications.remove(id, ref, b));
+      if (op === "firms") return response(res, 200, await firms.search(b));
+      if (op === "follow-firm") return response(res, 200, firms.follow(id, ref));
+      if (op === "oppose-firm") return response(res, 200, firms.oppose(id, ref, b));
+      if (op === "forget-firm") return response(res, 200, firms.forget(id, ref, b));
       if (op === "contact") return response(res, 201, watcher.addContact(id, b));
       if (op === "block") return response(res, 200, watcher.block(id, ref, b));
       if (op === "reverify") return response(res, 200, watcher.reverify(id, ref, b));

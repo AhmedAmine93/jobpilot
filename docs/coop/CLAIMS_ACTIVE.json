@@ -68,7 +68,7 @@
         "server/modules/agents/service.mjs",
         "tests/logger.test.mjs",
         "lib/crash-guard.mjs",
-        "lib/route-words.mjs"
+        "lib/route-templates.mjs"
       ]
     },
     {

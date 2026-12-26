@@ -26,3 +26,11 @@ L'écrire dans le `routes.mjs` du domaine, déclarer ses dépendances dans `cons
 ## Pourquoi pas des microservices
 
 JobPilot tourne sur le PC d'un seul utilisateur avec une base SQLite. Plusieurs processus coûteraient de la mémoire et imposeraient de partager la base, sans gain. Les frontières ci-dessus permettent d'extraire un module plus tard si un besoin réel apparaît.
+
+## Format
+
+Le serveur est formaté avec Prettier (`.prettierrc.json`), vérifié par la CI :
+
+```
+npx prettier@3.10.2 --write server server.mjs
+```

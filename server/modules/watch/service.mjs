@@ -1,88 +1,296 @@
-import {BROWSER_SITES,browserDefaults,isBrowserInstalled} from "../../../lib/browser-search.mjs";
-import {CLOSED_AVAILABILITY,applyVerification,observeSearchResult,sourceSignature,verificationContext,verifyJobAvailability} from "../../../lib/offer-health.mjs";
-import {DEMO} from "../../config.mjs";
-import {agentContext} from "../../../lib/agent-contracts.mjs";
-import {availabilityEligible,availabilitySchedule,executeAvailabilityCycle} from "../../../lib/availability-schedule.mjs";
-import {demoSearch} from "../../../lib/demo.mjs";
-import {fail} from "../../http/respond.mjs";
-import {franceTravailClient} from "../../../lib/france-travail.mjs";
-import {now} from "../../shared/dates.mjs";
-import {offerIndex} from "../../../lib/job-identity.mjs";
-import {randomUUID} from "node:crypto";
-import {recruiterWatch} from "../../../lib/recruiter-watch.mjs";
-import {searchSources} from "../../../lib/sources.mjs";
-import {watchSettings} from "../../../lib/watch.mjs";
+import { BROWSER_SITES, browserDefaults, isBrowserInstalled } from "../../../lib/browser-search.mjs";
+import {
+  CLOSED_AVAILABILITY,
+  applyVerification,
+  observeSearchResult,
+  sourceSignature,
+  verificationContext,
+  verifyJobAvailability,
+} from "../../../lib/offer-health.mjs";
+import { DEMO } from "../../config.mjs";
+import { agentContext } from "../../../lib/agent-contracts.mjs";
+import {
+  availabilityEligible,
+  availabilitySchedule,
+  executeAvailabilityCycle,
+} from "../../../lib/availability-schedule.mjs";
+import { demoSearch } from "../../../lib/demo.mjs";
+import { fail } from "../../http/respond.mjs";
+import { franceTravailClient } from "../../../lib/france-travail.mjs";
+import { now } from "../../shared/dates.mjs";
+import { offerIndex } from "../../../lib/job-identity.mjs";
+import { randomUUID } from "node:crypto";
+import { recruiterWatch } from "../../../lib/recruiter-watch.mjs";
+import { searchSources } from "../../../lib/sources.mjs";
+import { watchSettings } from "../../../lib/watch.mjs";
 
 // Veille et disponibilité des offres.
-export function createWatchService(deps){
- const {accounts,activity,allJobs,db,event,get,importJobs,jobById,profiles,putJob,queue,requiredJob,seal,secrets,set,transaction,unseal,watches}=deps;
- const watchState={watchBusy:false,healthBusy:false,healthLastAt:0};
- const watcher=recruiterWatch(db,{seal,unseal,activity,importOffer:importJobs,accounts,profile:profiles.requireProfile,external:!DEMO});
- const healthProviderPause=new Map();
- const availabilityMonitor=availabilitySchedule({get,set});
- const availabilityConfig=()=>({boards:get("boards",[]),ftEnabled:!!get("franceTravailCredentials"),providerPause:healthProviderPause});
- const franceTravail=franceTravailClient({credentials:()=>secrets("franceTravailCredentials")});
- const browserWatch=()=>get("browserWatch",browserDefaults());
- const watchConfigured=()=>DEMO||Boolean(browserWatch().sites.length||browserWatch().includeApis&&(get("watchCredentials")||get("franceTravailCredentials")||get("boards",[]).length));
- function publicWatch(){return {...watches.selected(),configured:watchConfigured(),browser:{...browserWatch(),modeSaved:!!get("browserWatch"),installed:isBrowserInstalled(),catalog:BROWSER_SITES.map(({id,name})=>({id,name}))},franceTravailConfigured:Boolean(get("franceTravailCredentials")),adzunaConfigured:Boolean(get("watchCredentials")),boards:get("boards",[]),availabilitySchedule:availabilityMonitor.status(),presets:watches.all(),pausedUntil:get("watchPausedUntil")};}
- async function runWatch(input,autoImport=false){
-  if(watchState.watchBusy||watchState.healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
-  const credentials=secrets("watchCredentials"),preset=watches.requirePreset(input.id),q=watchSettings(preset);
-  if(!watchConfigured()||!q.keywords)fail("Configure une source et les mots-clés dans Veille.");
-  const last=get("watchLastRun");
-  if(Date.now()<Date.parse(get("watchPausedUntil","")))fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.",429);
-  if(last&&Date.now()-Date.parse(last)<10000)fail("Attends dix secondes avant une nouvelle recherche.",429);
-  watchState.watchBusy=true;set("watchLastRun",now());watches.mark(preset.id,{lastRun:now(),lastError:""});
-  const searchRunId=randomUUID(),searchProfileId=profiles.active().id;
-  try{activity.emit("search.started",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});const result=DEMO?demoSearch(q):await searchSources({credentials:browserWatch().includeApis?credentials:null,franceTravail:browserWatch().includeApis&&get("franceTravailCredentials")?franceTravail:null,boards:browserWatch().includeApis?get("boards",[]):[],browserSites:browserWatch().sites,query:q,providerPause:healthProviderPause,onBrowserEvent:(id,phase)=>activity.emit("search.browser."+phase,{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:"browser:"+id,runId:searchRunId,dedup:searchRunId})});
-   const stats=autoImport?importJobs(result.results,searchProfileId):null;
-   markSearchObservations(result.results);
-   watches.mark(preset.id,{lastResult:{found:result.results.length,sources:result.sources,rejected:result.rejected,unknown:result.unknown,sourceDuplicates:result.duplicates,sourceConflicts:result.conflicts,...(stats||{}),autoImport},lastError:""});
-   activity.emit("search.completed",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});return {...result,stats,presetId:preset.id};
-  }catch(e){activity.emit("search.failed",{actor:"hunter",profileId:searchProfileId,entityKind:"search",entityId:preset.id,runId:searchRunId});watches.mark(preset.id,{lastError:e.message,lastResult:Array.isArray(e.sources)?{found:0,sources:e.sources,autoImport}:null});if(e.status===429)set("watchPausedUntil",new Date(Date.now()+6*3600000).toISOString());if(e.status===401||e.status===403)set("watchPausedUntil",new Date(Date.now()+3600000).toISOString());fail(e.message,e.status===429?429:502);}finally{watchState.watchBusy=false;}
-}
-function markSearchObservations(incoming){
- const index=offerIndex(allJobs()),at=now();
- transaction(()=>{for(const row of incoming){
-  const match=index.find(row);if(!match)continue;
-  const j=requiredJob(match.id),next=observeSearchResult(j,row,at);
-  if(next.availability!==j.availability){event(j.id,"availability","Annonce revue dans une recherche : vérifier de nouveau la source.");activity.emit("offer.availability.review",{actor:"hunter",entityKind:"job",entityId:j.id});}
-  putJob(next);index.add(next);
- }});
-}
-async function checkJobAvailability(b,{canContinue=()=>true,scheduled=false}={}){
- if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(k=>!["ids","confirm"].includes(k))||b.confirm!==true||!Array.isArray(b.ids)||!b.ids.length||b.ids.length>5||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>typeof id!=="string"||!id||id.length>100))fail("Confirme de 1 à 5 identifiants d’offres distincts.");
- if(watchState.watchBusy||watchState.healthBusy)fail("Une recherche ou vérification est déjà en cours.",409);
- if(Date.now()-watchState.healthLastAt<10000)fail("Attends dix secondes avant une nouvelle vérification.",429);
- const list=b.ids.map(requiredJob);
- const context=verificationContext(8,healthProviderPause),boards=get("boards",[]),ft=get("franceTravailCredentials")?franceTravail:null,results=[];
- watchState.healthBusy=true;watchState.healthLastAt=Date.now();
- try{
-  for(const snapshot of list){
-   if(!canContinue())break;
-   if(scheduled&&!availabilityEligible(jobById(snapshot.id)||{})){results.push({id:snapshot.id,title:snapshot.title,skipped:true,reason:"Offre hors périmètre."});continue;}
-   const report=await verifyJobAvailability(snapshot,{boards,franceTravail:ft,context,canContinue});
-   if(report.interrupted||!canContinue())break;
-   const current=jobById(snapshot.id);
-   if(!current||sourceSignature(current)!==sourceSignature(snapshot)){results.push({id:snapshot.id,title:snapshot.title,skipped:true,reason:"Références modifiées pendant la vérification."});continue;}
-   const j=applyVerification(current,report);
-   transaction(()=>{
-    putJob(j);event(j.id,"availability","Vérification de la source : "+report.availability+" ("+report.checkedAt+").");
-    activity.emit("offer.availability.checked",{actor:"hunter",entityKind:"job",entityId:j.id,dedup:report.checkedAt});
-    if(current.availability!==j.availability){
-     const type=CLOSED_AVAILABILITY.includes(j.availability)?"offer.availability.unavailable":j.availability==="Consultable"?"offer.availability.restored":"offer.availability.review";
-     activity.emit(type,{actor:"hunter",entityKind:"job",entityId:j.id,dedup:report.checkedAt});
-    }
-   });
-   results.push({id:j.id,title:j.title,availability:j.availability,report});
+export function createWatchService(deps) {
+  const {
+    accounts,
+    activity,
+    allJobs,
+    db,
+    event,
+    get,
+    importJobs,
+    jobById,
+    profiles,
+    putJob,
+    queue,
+    requiredJob,
+    seal,
+    secrets,
+    set,
+    transaction,
+    unseal,
+    watches,
+  } = deps;
+  const watchState = { watchBusy: false, healthBusy: false, healthLastAt: 0 };
+  const watcher = recruiterWatch(db, {
+    seal,
+    unseal,
+    activity,
+    importOffer: importJobs,
+    accounts,
+    profile: profiles.requireProfile,
+    external: !DEMO,
+  });
+  const healthProviderPause = new Map();
+  const availabilityMonitor = availabilitySchedule({ get, set });
+  const availabilityConfig = () => ({
+    boards: get("boards", []),
+    ftEnabled: !!get("franceTravailCredentials"),
+    providerPause: healthProviderPause,
+  });
+  const franceTravail = franceTravailClient({ credentials: () => secrets("franceTravailCredentials") });
+  const browserWatch = () => get("browserWatch", browserDefaults());
+  const watchConfigured = () =>
+    DEMO ||
+    Boolean(
+      browserWatch().sites.length ||
+      (browserWatch().includeApis &&
+        (get("watchCredentials") || get("franceTravailCredentials") || get("boards", []).length)),
+    );
+  function publicWatch() {
+    return {
+      ...watches.selected(),
+      configured: watchConfigured(),
+      browser: {
+        ...browserWatch(),
+        modeSaved: !!get("browserWatch"),
+        installed: isBrowserInstalled(),
+        catalog: BROWSER_SITES.map(({ id, name }) => ({ id, name })),
+      },
+      franceTravailConfigured: Boolean(get("franceTravailCredentials")),
+      adzunaConfigured: Boolean(get("watchCredentials")),
+      boards: get("boards", []),
+      availabilitySchedule: availabilityMonitor.status(),
+      presets: watches.all(),
+      pausedUntil: get("watchPausedUntil"),
+    };
   }
-  return {results,remainingChecks:context.remaining,interrupted:results.length<list.length};
- }finally{watchState.healthBusy=false;}
-}
-function runAvailabilityCycle(){
- return executeAvailabilityCycle({monitor:availabilityMonitor,jobs:allJobs,config:availabilityConfig,paused:()=>queue.paused(),coolingDown:()=>Date.now()-watchState.healthLastAt<10000,check:(ids,canContinue)=>{
-  const ctx=agentContext("availability",{checkAvailability:()=>checkJobAvailability({ids,confirm:true},{scheduled:true,canContinue})});return ctx.call("checkAvailability");
- }});
-}
- return {watchState,watcher,availabilityMonitor,availabilityConfig,franceTravail,browserWatch,watchConfigured,publicWatch,runWatch,checkJobAvailability,runAvailabilityCycle};
+  async function runWatch(input, autoImport = false) {
+    if (watchState.watchBusy || watchState.healthBusy) fail("Une recherche ou vérification est déjà en cours.", 409);
+    const credentials = secrets("watchCredentials"),
+      preset = watches.requirePreset(input.id),
+      q = watchSettings(preset);
+    if (!watchConfigured() || !q.keywords) fail("Configure une source et les mots-clés dans Veille.");
+    const last = get("watchLastRun");
+    if (Date.now() < Date.parse(get("watchPausedUntil", "")))
+      fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.", 429);
+    if (last && Date.now() - Date.parse(last) < 10000) fail("Attends dix secondes avant une nouvelle recherche.", 429);
+    watchState.watchBusy = true;
+    set("watchLastRun", now());
+    watches.mark(preset.id, { lastRun: now(), lastError: "" });
+    const searchRunId = randomUUID(),
+      searchProfileId = profiles.active().id;
+    try {
+      activity.emit("search.started", {
+        actor: "hunter",
+        profileId: searchProfileId,
+        entityKind: "search",
+        entityId: preset.id,
+        runId: searchRunId,
+      });
+      const result = DEMO
+        ? demoSearch(q)
+        : await searchSources({
+            credentials: browserWatch().includeApis ? credentials : null,
+            franceTravail: browserWatch().includeApis && get("franceTravailCredentials") ? franceTravail : null,
+            boards: browserWatch().includeApis ? get("boards", []) : [],
+            browserSites: browserWatch().sites,
+            query: q,
+            providerPause: healthProviderPause,
+            onBrowserEvent: (id, phase) =>
+              activity.emit("search.browser." + phase, {
+                actor: "hunter",
+                profileId: searchProfileId,
+                entityKind: "search",
+                entityId: "browser:" + id,
+                runId: searchRunId,
+                dedup: searchRunId,
+              }),
+          });
+      const stats = autoImport ? importJobs(result.results, searchProfileId) : null;
+      markSearchObservations(result.results);
+      watches.mark(preset.id, {
+        lastResult: {
+          found: result.results.length,
+          sources: result.sources,
+          rejected: result.rejected,
+          unknown: result.unknown,
+          sourceDuplicates: result.duplicates,
+          sourceConflicts: result.conflicts,
+          ...(stats || {}),
+          autoImport,
+        },
+        lastError: "",
+      });
+      activity.emit("search.completed", {
+        actor: "hunter",
+        profileId: searchProfileId,
+        entityKind: "search",
+        entityId: preset.id,
+        runId: searchRunId,
+      });
+      return { ...result, stats, presetId: preset.id };
+    } catch (e) {
+      activity.emit("search.failed", {
+        actor: "hunter",
+        profileId: searchProfileId,
+        entityKind: "search",
+        entityId: preset.id,
+        runId: searchRunId,
+      });
+      watches.mark(preset.id, {
+        lastError: e.message,
+        lastResult: Array.isArray(e.sources) ? { found: 0, sources: e.sources, autoImport } : null,
+      });
+      if (e.status === 429) set("watchPausedUntil", new Date(Date.now() + 6 * 3600000).toISOString());
+      if (e.status === 401 || e.status === 403) set("watchPausedUntil", new Date(Date.now() + 3600000).toISOString());
+      fail(e.message, e.status === 429 ? 429 : 502);
+    } finally {
+      watchState.watchBusy = false;
+    }
+  }
+  function markSearchObservations(incoming) {
+    const index = offerIndex(allJobs()),
+      at = now();
+    transaction(() => {
+      for (const row of incoming) {
+        const match = index.find(row);
+        if (!match) continue;
+        const j = requiredJob(match.id),
+          next = observeSearchResult(j, row, at);
+        if (next.availability !== j.availability) {
+          event(j.id, "availability", "Annonce revue dans une recherche : vérifier de nouveau la source.");
+          activity.emit("offer.availability.review", { actor: "hunter", entityKind: "job", entityId: j.id });
+        }
+        putJob(next);
+        index.add(next);
+      }
+    });
+  }
+  async function checkJobAvailability(b, { canContinue = () => true, scheduled = false } = {}) {
+    if (
+      !b ||
+      typeof b !== "object" ||
+      Array.isArray(b) ||
+      Object.keys(b).some((k) => !["ids", "confirm"].includes(k)) ||
+      b.confirm !== true ||
+      !Array.isArray(b.ids) ||
+      !b.ids.length ||
+      b.ids.length > 5 ||
+      new Set(b.ids).size !== b.ids.length ||
+      b.ids.some((id) => typeof id !== "string" || !id || id.length > 100)
+    )
+      fail("Confirme de 1 à 5 identifiants d’offres distincts.");
+    if (watchState.watchBusy || watchState.healthBusy) fail("Une recherche ou vérification est déjà en cours.", 409);
+    if (Date.now() - watchState.healthLastAt < 10000)
+      fail("Attends dix secondes avant une nouvelle vérification.", 429);
+    const list = b.ids.map(requiredJob);
+    const context = verificationContext(8, healthProviderPause),
+      boards = get("boards", []),
+      ft = get("franceTravailCredentials") ? franceTravail : null,
+      results = [];
+    watchState.healthBusy = true;
+    watchState.healthLastAt = Date.now();
+    try {
+      for (const snapshot of list) {
+        if (!canContinue()) break;
+        if (scheduled && !availabilityEligible(jobById(snapshot.id) || {})) {
+          results.push({ id: snapshot.id, title: snapshot.title, skipped: true, reason: "Offre hors périmètre." });
+          continue;
+        }
+        const report = await verifyJobAvailability(snapshot, { boards, franceTravail: ft, context, canContinue });
+        if (report.interrupted || !canContinue()) break;
+        const current = jobById(snapshot.id);
+        if (!current || sourceSignature(current) !== sourceSignature(snapshot)) {
+          results.push({
+            id: snapshot.id,
+            title: snapshot.title,
+            skipped: true,
+            reason: "Références modifiées pendant la vérification.",
+          });
+          continue;
+        }
+        const j = applyVerification(current, report);
+        transaction(() => {
+          putJob(j);
+          event(
+            j.id,
+            "availability",
+            "Vérification de la source : " + report.availability + " (" + report.checkedAt + ").",
+          );
+          activity.emit("offer.availability.checked", {
+            actor: "hunter",
+            entityKind: "job",
+            entityId: j.id,
+            dedup: report.checkedAt,
+          });
+          if (current.availability !== j.availability) {
+            const type = CLOSED_AVAILABILITY.includes(j.availability)
+              ? "offer.availability.unavailable"
+              : j.availability === "Consultable"
+                ? "offer.availability.restored"
+                : "offer.availability.review";
+            activity.emit(type, { actor: "hunter", entityKind: "job", entityId: j.id, dedup: report.checkedAt });
+          }
+        });
+        results.push({ id: j.id, title: j.title, availability: j.availability, report });
+      }
+      return { results, remainingChecks: context.remaining, interrupted: results.length < list.length };
+    } finally {
+      watchState.healthBusy = false;
+    }
+  }
+  function runAvailabilityCycle() {
+    return executeAvailabilityCycle({
+      monitor: availabilityMonitor,
+      jobs: allJobs,
+      config: availabilityConfig,
+      paused: () => queue.paused(),
+      coolingDown: () => Date.now() - watchState.healthLastAt < 10000,
+      check: (ids, canContinue) => {
+        const ctx = agentContext("availability", {
+          checkAvailability: () => checkJobAvailability({ ids, confirm: true }, { scheduled: true, canContinue }),
+        });
+        return ctx.call("checkAvailability");
+      },
+    });
+  }
+  return {
+    watchState,
+    watcher,
+    availabilityMonitor,
+    availabilityConfig,
+    franceTravail,
+    browserWatch,
+    watchConfigured,
+    publicWatch,
+    runWatch,
+    checkJobAvailability,
+    runAvailabilityCycle,
+  };
 }

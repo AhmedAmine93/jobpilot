@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/ci-syntax.mjs
+      - name: Vérifier le format du serveur
+        run: npx --yes prettier@3.10.2 --check server server.mjs
       - name: Valider les workflows GitHub Actions
         run: |
           set -euo pipefail

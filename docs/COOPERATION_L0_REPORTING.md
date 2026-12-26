@@ -1,0 +1,27 @@
+# Collaboration ChatGPT / IA locale — démarrage L0
+
+Date : 26 décembre 2026. **Travail préparatoire, pas une recette.** Références : JPC-001 (proposé), JP-183 et JP-184 (en cours, partiels).
+
+## Baseline
+- Branche dev : `4cf9bd2c85761072c06f89115bc55f8c856d74f2` (fusion PR #9).
+- BACKLOG_V5.csv : blob `ae433a72f37d888ebf856bfbd78b5353257d5243`, 348 JP. Répartition conjointe proposée : ChatGPT 132, IA locale 216, plus 17 sous-lots non officiels. Aucun état historique modifié.
+- Graphify : même commit, 1 326 nœuds, 3 598 arêtes ; analyse statique uniquement.
+- GitHub Actions : runs de push 51908267226 (CI) et 51908267228 (secrets) réussis pour le SHA de départ, pas pour ce nouveau code.
+- PR #12 ouverte sur les parcours navigateur ; fichiers CI/package/scripts, aucun chevauchement avec ce lot. Travaux locaux non poussés : inconnus.
+
+## Coordination
+Branche `chatgpt/l0-reporting-jp183-184`. Fichiers réservés pour ce lot : lib/reporting-projection.mjs, lib/control-room.mjs, tests/reporting-projection.test.mjs, tests/control-room.test.mjs et ce document. L'IA locale poursuit les migrations et le stockage sans modifier ces fichiers simultanément. Pas de changement serveur partagé, de schéma, de dépendance, de lockfile ni de CI. Demander à l'intégrateur local (DEV-01) la revue avant fusion. Les règles de AGENTS.md restent applicables.
+
+## État observé
+La salle et le dialogue Reporting existent déjà ; ne pas les reconstruire. Le journal permet des compteurs fondés sur des entités et des références d'événements. L'ancienne agrégation de la salle comptait les événements futurs du même jour et ne distinguait pas les sortes d'entité dans la clé. Le point d'entrée historique /api/agents/message utilise encore un COUNT(*) distinct du calcul salle ; son alignement requiert une coordination de contrat avec DEV-01. Pas de fusion de ce dernier endpoint dans ce lot.
+
+## Code de ce lot
+- Projection quotidienne strictement par profil, fuseau explicite, borne de fraîcheur, filtre agent facultatif ; compteur d'entités distinctes. Preuves échantillonnées (10 max par indicateur), sans CV, mail, prompt ni secrets.
+- Les acceptations fournisseur et déclarations candidat restent séparées ; leur union compte les références de candidature distinctes. Tentatives et incertitudes n'y sont pas ajoutées. Les événements de dossiers actuels portent des références d'offres, pas les identifiants de dossier/révision.
+- La salle réutilise la projection, sans changement du format de progression, ni accès aux preuves depuis les clients existants.
+- La compatibilité de l'offre, l'approbation CV, la livraison et les résultats confirmés ne sont pas déductibles de ce journal : liste explicite des indisponibilités. Les signaux mail restent potentiels.
+
+## Recette et suite
+Fixtures synthétiques préparées : dédoublonnage, profils, dates et changement d'heure, preuves bornées, événements inconnus, absence de confirmation. Horloge des fixtures de salle ajustée : temps réel par défaut, temps fixe seulement quand le test le demande, pour ne pas générer d’événements futurs artificiels. Vérification statique Node 24 (node --check) réussie. Exécution de recette non réalisée à ce stade. Aucune campagne réelle, appel de modèle, donnée personnelle ni envoi externe. La CI historique n'est pas une preuve du nouveau code. Avant fusion : exécuter `node --test tests/reporting-projection.test.mjs tests/control-room.test.mjs tests/control-room-api.test.mjs`, puis `npm test` et `npm run doctor` dans le checkout Node 24 autorisé. L'IA locale peut intégrer les avis sur les types d'événements et la portée des preuves.
+
+Reste JP-183/184 : contrat normalisé commun entre API et mobile, projection de période/métier, références dossier/révision, source et preuve consultable, migrations de l'instrumentation et réconciliation historique. L0 reste ouvert : confirmer les travaux non poussés de l'IA locale, signer les scopes et les ADR, établir le plan de test commun. Aucun JP clôturé.

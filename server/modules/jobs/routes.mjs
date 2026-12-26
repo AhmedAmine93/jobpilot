@@ -7,6 +7,7 @@ import { offerIndex } from "../../../lib/job-identity.mjs";
 import { randomUUID } from "node:crypto";
 import { requirements } from "../../../lib/recruitment-tools.mjs";
 
+import { requireText } from "../../http/validate.mjs";
 // Offres, analyses et versions de CV.
 export function createJobsRoutes(deps) {
   const {
@@ -99,6 +100,7 @@ export function createJobsRoutes(deps) {
     }
     if (p === "/api/versions" && req.method === "POST") {
       const b = await body(req);
+      requireText(b, "jobId");
       requiredJob(b.jobId);
       const profile = profiles.requireProfile(b.profileId),
         id = randomUUID();

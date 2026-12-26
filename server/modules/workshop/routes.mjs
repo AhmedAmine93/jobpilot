@@ -10,6 +10,7 @@ import { previewOffers } from "../../../lib/data-import.mjs";
 import { safeUrl } from "../../../public/core.mjs";
 import { secureStoredMail } from "../../../lib/mail-security.mjs";
 
+import { requireText } from "../../http/validate.mjs";
 // Atelier carrière, confidentialité et pilotage.
 export function createWorkshopRoutes(deps) {
   const {
@@ -165,8 +166,11 @@ export function createWorkshopRoutes(deps) {
         }),
       );
     }
-    if (p === "/api/workshop/followup" && req.method === "POST")
-      return response(res, 200, workspace.followup(profiles.active(), await body(req)));
+    if (p === "/api/workshop/followup" && req.method === "POST") {
+      const b = await body(req);
+      requireText(b, "jobId");
+      return response(res, 200, workspace.followup(profiles.active(), b));
+    }
     if (p === "/api/workshop/dossier-zip" && req.method === "POST") {
       const b = await body(req),
         d = applications.detail(b.id, profiles.active().id);
@@ -223,12 +227,16 @@ export function createWorkshopRoutes(deps) {
     if (p === "/api/workshop/note" && req.method === "DELETE") {
       const b = await body(req);
       if (b.confirm !== true) fail("Confirme la suppression.");
+      requireText(b, "id");
       return response(res, 200, workspace.removeNote(profiles.active(), b.id));
     }
     if (p === "/api/workshop/deadline" && req.method === "POST")
       return response(res, 200, workspace.deadline(profiles.active(), await body(req)));
-    if (p === "/api/workshop/deadline" && req.method === "PATCH")
-      return response(res, 200, workspace.complete(profiles.active(), await body(req)));
+    if (p === "/api/workshop/deadline" && req.method === "PATCH") {
+      const b = await body(req);
+      requireText(b, "id");
+      return response(res, 200, workspace.complete(profiles.active(), b));
+    }
     if (p === "/api/workshop/mail-thread" && req.method === "GET") {
       const m = mailById(u.searchParams.get("id"));
       if (!m) fail("Message introuvable.", 404);

@@ -1,3 +1,4 @@
+import { rejectForbiddenKeys } from "./validate.mjs";
 // Réponses JSON, erreurs et lecture du corps des requêtes.
 export function response(res, status, payload, headers = {}) {
   res.writeHead(status, {
@@ -45,5 +46,6 @@ export async function body(req) {
     fail("JSON invalide");
   }
   if (!v || typeof v !== "object" || Array.isArray(v)) fail("Objet JSON requis.");
+  rejectForbiddenKeys(v);
   return v;
 }

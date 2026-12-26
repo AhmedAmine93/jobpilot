@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -31,8 +31,8 @@ test("journaux : seuls les champs et formats autorisés sont écrits", () => {
 });
 
 test("journaux : routes anonymisées, erreurs sans message, niveau et corrélation", async () => {
-  assert.equal(routeOf("/api/jobs/6f1c2a9e-1111-2222-3333-444455556666/dossier"), "/api/jobs/:id/dossier");
-  assert.equal(routeOf("/api/contacts/camille@exemple.test"), "/api/contacts/:id");
+  assert.equal(routeOf("/api/jobs/6f1c2a9e-1111-2222-3333-444455556666/status"), "/api/jobs/:id/status");
+  assert.equal(routeOf("/api/contacts/camille@exemple.test"), "/api/:id/:id");
   assert.equal(routeOf("/camille.pdf"), "static");
   const fields = errorFields(new TypeError("secret=abc pour Camille"));
   assert.equal(fields.errorName, "TypeError");
@@ -106,10 +106,7 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
     const id = res.headers.get("x-request-id");
     await until(() => output.includes(id));
     const line = JSON.parse(output.split("\n").find((l) => l.includes(id)));
-    assert.deepEqual(
-      [line.event, line.status, line.route, line.level],
-      ["http.request", 404, "/api/inconnu/:id", "warn"],
-    );
+    assert.deepEqual([line.event, line.status, line.route, line.level], ["http.request", 404, "/api/:id/:id", "warn"]);
     assert.ok(!/camille|sk-abc|token/i.test(output));
   } finally {
     const closed = new Promise((r) => child.once("exit", r));
@@ -117,4 +114,32 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
     await closed;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("routes : identifiant alphabétique et URL malformée ne sont jamais recopiés", () => {
+  assert.equal(routeOf("/api/contacts/identifiantfictif"), "/api/:id/:id");
+  assert.equal(routeOf("/api/jobs/identifiantfictif/status"), "/api/jobs/:id/status");
+  assert.equal(routeOf("/api/%zz<script>/secret1234"), "/api/:id/:id");
+});
+
+test("routes : chaque route écrite dans le code est dans le vocabulaire", () => {
+  const files = ["server", "lib"].flatMap((dir) =>
+    fs
+      .readdirSync(dir, { recursive: true })
+      .filter((f) => f.endsWith(".mjs"))
+      .map((f) => path.join(dir, f)),
+  );
+  const routes = files.flatMap((f) =>
+    [...fs.readFileSync(f, "utf8").matchAll(/["'`](\/(?:api|oauth)(?:\/[a-z0-9-]+)*)\/?["'`]/g)].map((m) => m[1]),
+  );
+  assert.ok(routes.length > 50);
+  for (const route of routes) assert.equal(routeOf(route), route);
+});
+
+test("erreur fatale : ni message ni pile dans la sortie, arrêt du processus", () => {
+  const script = 'await import("./lib/crash-guard.mjs"); Promise.reject(new Error("contenu-prive-fictif"));';
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /"event":"process\.crash"/);
+  assert.ok(!(result.stdout + result.stderr).includes("contenu-prive-fictif"));
 });

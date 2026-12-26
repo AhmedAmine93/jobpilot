@@ -16,6 +16,14 @@ export function privateOrigin(value:string){
  if(!allowed||u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.hash||u.search)throw Error('Adresse HTTPS privée ou VPN requise.');
  return u.origin;
 }
+// Vérifier l'URL complète avant de transmettre le code d'association.
+export function pairFromQR(value:string):{origin:string;secret:string}{
+ const u=new URL(value.trim());
+ const match=/^#pair=([A-Za-z0-9_-]{43})$/.exec(u.hash);
+ if(!match)throw Error('QR invalide.');
+ u.hash='';
+ return {origin:privateOrigin(u.href),secret:match[1]};
+}
 export async function call<T>(origin:string,path:string,session?:string,method='GET',data?:unknown):Promise<T>{
  const host=privateOrigin(origin);if(!path.startsWith('/api/v1/')||path.includes('..'))throw Error('Route invalide.');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);

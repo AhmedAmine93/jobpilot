@@ -29,8 +29,15 @@ function scheduleClaim(){clearTimeout(pairTimer);pairTimer=setTimeout(async()=>{
 function stat(n,label){return el("div",{class:"stat"},el("strong",{},String(n)),el("span",{},label));}
 function row(title,sub,extra=null,cls=""){return el("div",{class:"row "+cls},el("div",{},el("strong",{},title),txt(sub,"muted")),extra);}
 function renderNav(){
- nav.hidden=false;const items=[["activity","◷","Activité"],["career","▤","Suivi"],["profile","◉","Profil"],["approvals","✓","CV"],["applications","▣","Dossiers"],["learning","◇","Formation"],["interview","◆","Entretiens"],["negotiation","€","Propositions"],["control","◎","Agents"],["room","◉","Salle"],["account","⚙","Compte"]];
- nav.replaceChildren(...items.filter(([id])=>id==="account"||state.device.scopes.includes(id==="room"?"control":id)).map(([id,symbol,label])=>{const b=button(label,()=>navigate(id));b.replaceChildren(el("span",{class:"nav-symbol","aria-hidden":"true"},symbol),label);if(id===state.view)b.setAttribute("aria-current","page");return b;}));
+ nav.hidden=false;const items=[["activity","◈","Accueil"],["career","⌕","Offres"],["control","◉","Agents"],["room","✉","Chat"],["profile","◉","Profil"],["approvals","✓","CV"],["applications","▣","Dossiers"],["learning","◇","Formation"],["interview","◆","Entretiens"],["negotiation","€","Propositions"],["account","⚙","Compte"]];
+ const tab=([id,symbol,label],action=()=>{state.more=false;return navigate(id);})=>{const b=button(label,action);b.replaceChildren(el("span",{class:"nav-symbol","aria-hidden":"true"},symbol),label);return b;};
+ const entry=item=>{const b=tab(item);if(item[0]===state.view)b.setAttribute("aria-current","page");return b;};
+ const allowed=items.filter(([id])=>id==="account"||state.device.scopes.includes(id==="room"?"control":id));
+ const main4=["activity","career","control","room"],rest=allowed.filter(([id])=>!main4.includes(id));
+ const sheet=el("div",{class:"nav-sheet",id:"nav-sheet"},rest.map(entry));sheet.hidden=!state.more;
+ const more=tab(["more","⊞","Plus"],()=>{state.more=!state.more;renderNav();});more.setAttribute("aria-expanded",String(!!state.more));more.setAttribute("aria-controls","nav-sheet");
+ if(rest.some(([id])=>id===state.view))more.setAttribute("aria-current","page");
+ nav.replaceChildren(sheet,...allowed.filter(([id])=>main4.includes(id)).map(entry),more);
 }
 async function startSession(){const r=await api("session");state.device=r.device;state.profileLabel=r.profileLabel;state.view="activity";state.cursor=null;state.events=[];state.epoch++;renderNav();await refreshActivity(true);render();}
 async function refreshActivity(initial=false){
@@ -43,7 +50,7 @@ async function refreshActivity(initial=false){
 }
 function activityPage(){
  const a=state.alerts,e=state.events.slice().reverse();
- const hero=el("section",{class:"card hero"},el("h1",{},"Ton suivi en direct"),txt(state.profileLabel),el("small",{},"Dernière synchronisation : "+date(state.lastSync)),el("div",{class:"aurora-mobile-summary"},el("div",{},el("strong",{},String(state.unread)),el("span",{},"Événements non lus")),el("div",{},el("strong",{},String(a.unread??0)),el("span",{},"Alertes non lues"))),actions(state.device.scopes.includes("control")?button("Agents",()=>navigate("control"),"primary"):null,state.device.scopes.includes("career")?button("Suivi",()=>navigate("career")):null));
+ const hero=el("section",{class:"card hero"},el("div",{class:"hero-orb","aria-hidden":"true"}),el("h1",{},"Ton suivi en direct"),txt(state.profileLabel),el("small",{},"Dernière synchronisation : "+date(state.lastSync)),el("div",{class:"aurora-mobile-summary"},el("div",{},el("strong",{},String(state.unread)),el("span",{},"Événements non lus")),el("div",{},el("strong",{},String(a.unread??0)),el("span",{},"Alertes non lues"))),actions(state.device.scopes.includes("control")?button("Agents",()=>navigate("control"),"primary"):null,state.device.scopes.includes("career")?button("Suivi",()=>navigate("career")):null));
  const alertCard=card(el("h2",{},"Alertes disponibles"),a.items.length?a.items.map(x=>row(x.summary,date(x.readyAt),pill(x.mode==="digest"?"Résumé":"Alerte",x.severity))):txt("Aucune alerte en attente.","muted"),a.items.length?actions(button("Marquer les alertes comme lues",async()=>{state.alerts=await api("alerts/read","POST",{ids:a.items.map(x=>x.id)});render();},"primary")):null);
  const journal=card(el("h2",{},"Journal des agents"),txt("Les événements sont enregistrés sur le PC. Les heures silencieuses s’appliquent aux alertes, pas au journal.","muted"),e.length?e.map(x=>row(x.summary,(roles[x.actor]||x.actor)+" · "+date(x.occurredAt),x.type==="cv.review.requested"&&x.entityKind==="draft"&&state.device.scopes.includes("approvals")?button("Relire le CV",()=>openDraft(x.entityId)):x.type==="application.dossier.prepared"&&state.device.scopes.includes("applications")?button("Relire les dossiers",()=>navigate("applications")):x.type?.startsWith("interview.practice.")&&state.device.scopes.includes("interview")?button("Voir l’entraînement",()=>navigate("interview")):x.type?.startsWith("offer.availability.")&&state.device.scopes.includes("career")?button("Voir le suivi",()=>navigate("career")):x.type?.startsWith("negotiation.")&&state.device.scopes.includes("negotiation")?button("Voir les propositions",()=>navigate("negotiation")):x.type?.startsWith("learning.")&&state.device.scopes.includes("learning")?button("Voir la formation",()=>navigate("learning")):pill(x.read?"Lu":"Nouveau",x.severity),x.read?"":"event-unread")):txt("Aucune activité enregistrée.","muted"),actions(button("Actualiser",async()=>{await refreshActivity();render();}),button("Marquer le journal comme lu",async()=>{await api("events/read","POST",{through:state.cursor??0});await refreshActivity();render();}),button("Rejouer depuis le début",async()=>{state.events=[];state.cursor=0;await refreshActivity();render();})),state.hasMore?txt("Rattrapage en cours. Actualise pour récupérer la suite.","muted"):null);
  main.replaceChildren(hero,el("div",{class:"summary"},stat(a.unread,"Alertes non lues"),stat(state.unread,"Événements non lus")),alertCard,journal);
@@ -210,3 +217,8 @@ async function poll(){if(polling||!state.device||document.hidden)return;polling=
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 startSession().catch(e=>{if(e.status===401)renderPair();else{status(false);renderPair("PC inaccessible. Vérifie la connexion HTTPS puis réessaie.");}});
 setInterval(poll,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});
+// Thème clair/sombre mémorisé sur l'appareil, sans donnée personnelle.
+const themeButton=$("theme");
+const storedTheme=()=>{try{return localStorage.getItem("jobpilot-theme");}catch{return null;}};
+document.body?.classList.toggle("dark",storedTheme()==="dark");
+themeButton.addEventListener("click",()=>{const dark=document.body.classList.toggle("dark");try{localStorage.setItem("jobpilot-theme",dark?"dark":"light");}catch{}});

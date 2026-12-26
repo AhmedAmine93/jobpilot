@@ -84,7 +84,7 @@ function cyclonedx(list) {
         type: "library",
         name: p.name,
         version: p.version,
-        purl: "pkg:npm/" + p.name.replace("@", "%40") + "@" + p.version,
+        purl: "pkg:npm/" + p.name.replace(/^@/, "%40") + "@" + p.version,
         ...(p.licence ? { licenses: [{ expression: p.licence }] } : {}),
         ...(p.integrity?.startsWith("sha512-")
           ? { hashes: [{ alg: "SHA-512", content: Buffer.from(p.integrity.slice(7), "base64").toString("hex") }] }

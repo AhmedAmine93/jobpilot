@@ -599,6 +599,8 @@ try {
         await page.setViewportSize({ width, height });
         for (const screen of screens) {
           await page.evaluate((id) => (location.hash = "/" + id), screen);
+          // Firefox ignore les changements d'adresse au-delà de 200 en 10 secondes : aucun humain n'y arrive, ce test si.
+          await page.waitForTimeout(process.env.JOBPILOT_E2E_BROWSER === "firefox" ? 150 : 0);
           await page.locator('nav [data-nav="' + screen + '"][aria-current="page"]').waitFor({ state: "attached" });
           await main.getByText("Chargement…").first().waitFor({ state: "detached" });
           const over = await page.evaluate(() => {

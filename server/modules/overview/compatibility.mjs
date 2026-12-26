@@ -10,7 +10,7 @@ export function createCompatibility() {
     cv = currentCv;
     known = new Map();
     return jobs.map((job) => {
-      const print = hash("sha1", JSON.stringify(job));
+      const print = hash("sha256", JSON.stringify(job));
       const old = previous.get(job.id);
       const entry = old?.print === print ? old : { print, index: analyze(job, cv).index };
       known.set(job.id, entry);

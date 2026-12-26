@@ -3,7 +3,8 @@ on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [dev, main]
+    # Les lots empilés visent la branche du lot précédent : ils passent les mêmes contrôles.
+    branches: [dev, main, 'coop/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -95,6 +96,52 @@ jobs:
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7
+  protections:
+    name: Chiffrement, coffre et isolation (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      JOBPILOT_MOBILE: '0'
+      JOBPILOT_PUSH: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Outils réels et bac à sable (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends bubblewrap poppler-utils tesseract-ocr tesseract-ocr-fra gnome-keyring libsecret-tools dbus
+          # Ubuntu bloque par défaut les espaces de noms sans profil AppArmor.
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo "JOBPILOT_TEST_TOOLS=1" >> "$GITHUB_ENV"
+      - name: Poppler réel (macOS)
+        if: runner.os == 'macOS'
+        run: brew install --quiet poppler
+      - name: Documents hostiles en processus isolé
+        run: node --test tests/recette-isolation.test.mjs
+      - name: Chiffrement et coffre réel (Windows, macOS)
+        if: runner.os != 'Linux'
+        env:
+          JOBPILOT_TEST_OS_VAULT: '1'
+        run: node --test tests/recette-chiffrement.test.mjs
+      - name: Chiffrement et trousseau réel (Linux)
+        if: runner.os == 'Linux'
+        env:
+          JOBPILOT_TEST_OS_VAULT: '1'
+        run: scripts/ci-keyring.sh node --test tests/recette-chiffrement.test.mjs
+      - name: Toute la suite sur une base chiffrée (Linux)
+        if: runner.os == 'Linux'
+        env:
+          JOBPILOT_ENCRYPT: '1'
+        run: npm test
   parcours:
     name: Parcours navigateur
     # Playwright ne gère pas encore la dernière image Ubuntu.
@@ -143,7 +190,7 @@ jobs:
   gate:
     name: Quality gate
     if: always()
-    needs: [quality, tests, parcours, desktop]
+    needs: [quality, tests, protections, parcours, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -151,11 +198,13 @@ jobs:
         env:
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.tests.result }}
+          PROTECTIONS: ${{ needs.protections.result }}
           PARCOURS: ${{ needs.parcours.result }}
           DESKTOP: ${{ needs.desktop.result }}
         run: |
           echo "Syntaxe et inventaire: $QUALITY"
           echo "Tests multi-OS: $TESTS"
+          echo "Chiffrement, coffre et isolation: $PROTECTIONS"
           echo "Parcours navigateur: $PARCOURS"
           echo "Interface Angular: $DESKTOP"
-          test "$QUALITY" = success && test "$TESTS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success
+          test "$QUALITY" = success && test "$TESTS" = success && test "$PROTECTIONS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success

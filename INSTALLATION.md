@@ -311,6 +311,11 @@ Arrêter complètement JobPilot avant toute maintenance. Définir les mots de pa
 - `npm run maintenance -- restore /chemin/prive/jobpilot.jpbak` : définir JOBPILOT_DATA vers un nouveau dossier inexistant ; aucune destination existante écrasée.
 - `npm run maintenance -- protect` : envelopper la clé existante avec le mot de passe maître ; conserver une sauvegarde antérieure chiffrée et conserver le mot de passe hors du PC.
 - `npm run maintenance -- rotate` : fournir aussi JOBPILOT_NEW_MASTER_PASSWORD ; renouvellement du mot de passe d'enveloppe (pas des jetons).
+- `encrypt` / `decrypt`, `key-system` / `key-file`, `rotate-key`, `reset-password` : chiffrement de la base et des CV, emplacement et renouvellement de la clé, mot de passe local oublié. Détails : [docs/SAUVEGARDE_REPRISE.md](docs/SAUVEGARDE_REPRISE.md).
+
+Une installation neuve peut être chiffrée dès le premier fichier : `JOBPILOT_ENCRYPT=1 npm start`. Pour une installation existante, l'écran **Sécurité → Protection** le propose, avec une sauvegarde d'abord.
+
+**Isolation des documents.** Linux : installer `bubblewrap`. Ubuntu 24.04 et suivants bloquent les espaces de noms sans profil AppArmor : dans ce cas l'écran Sécurité affiche « Permissions Node seulement » et l'administrateur doit autoriser `bwrap` par un profil AppArmor. macOS : rien à installer. Windows : pas d'isolation système des outils externes ; choisir le mode strict pour les refuser. Coffre de clés sous Linux : `libsecret-tools` et une session avec trousseau.
 - `npm run prepare:update -- /chemin/prive/jobpilot.jpbak` : sauvegarde préalable avant installation manuelle d'une autre version.
 
 Le verrou .jobpilot.lock interdit deux processus sur le même runtime. Après arrêt brutal, vérifier impérativement qu'aucun processus n'est actif avant de retirer manuellement un verrou résiduel. Le démarrage automatique Windows/Linux est facultatif : scripts/background.ps1 ou scripts/background-linux.sh (install/start/stop/status/remove). Le coffre protégé nécessite le mot de passe dans la session de démarrage ; ne pas le stocker dans un service.

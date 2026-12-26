@@ -4,17 +4,23 @@ import { fail } from "../../http/respond.mjs";
 
 // Mot de passe local : redemandé avant une action qui expose, efface ou ouvre l'accès à tes données.
 const COST = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
-// Empreintes tronquées de 2 958 mots de passe très courants de dix caractères ou plus (SecLists, licence MIT).
+// 2 958 mots de passe très courants de dix caractères ou plus (SecLists, licence MIT), réduits à un repère FNV-1a :
+// assez pour les reconnaître, sans publier la liste. Ce repère n'est jamais calculé pour stocker un mot de passe.
 const COMMON = new Set(
   fs
     .readFileSync(new URL("../../../lib/common-passwords.txt", import.meta.url), "utf8")
     .trim()
     .split("\n"),
 );
+const mark = (text) => {
+  let h = 0x811c9dc5;
+  for (const byte of Buffer.from(text)) h = Math.imul(h ^ byte, 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+};
 /** Mots évidents ici : le nom de l'application et ceux du profil. */
 function tooObvious(password, words) {
   const low = password.toLowerCase();
-  if (COMMON.has(createHash("sha256").update(low).digest("hex").slice(0, 10)) || new Set(low).size < 5) return true;
+  if (COMMON.has(mark(low)) || new Set(low).size < 5) return true;
   const rest = ["jobpilot", ...words].reduce((text, word) => text.replaceAll(word.toLowerCase(), ""), low);
   return rest.length < 6;
 }

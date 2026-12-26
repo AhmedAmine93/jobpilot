@@ -31,6 +31,8 @@ test("JP-113/302 : les liens entre documents mènent à un fichier présent", ()
     "docs/REVUE_PERIODIQUE.md",
     "docs/RUNBOOKS.md",
     "docs/SAUVEGARDE_REPRISE.md",
+    "docs/PROTECTION_DES_DONNEES.md",
+    "docs/VALIDATION_INDEPENDANTE.md",
   ];
   files.push(...fs.readdirSync(path.join(root, "docs/adr")).map((f) => "docs/adr/" + f));
   for (const file of files)
@@ -49,4 +51,28 @@ test("JP-140 : chaque workflow épingle ses actions, reste en lecture seule et n
     for (const [, action] of text.matchAll(/uses:\s*(\S+)/g))
       assert.ok(action.startsWith("./") || /@[a-f0-9]{40}$/.test(action), name + " : " + action);
   }
+});
+
+test("JP-147 : les 253 exigences ASVS 5.0.0 de niveau 1 et 2 ont un statut, une note et des preuves présentes", () => {
+  const rows = parseCsv(read("docs/ASVS_NIVEAU_2.csv"));
+  assert.deepEqual([rows.length, rows.filter((r) => r.niveau === "1").length], [253, 70]);
+  assert.equal(new Set(rows.map((r) => r.exigence)).size, 253);
+  const count = {};
+  for (const { exigence, niveau, statut, note, preuve } of rows) {
+    assert.match(exigence, /^V\d{1,2}\.\d{1,2}\.\d{1,2}$/);
+    assert.match(niveau, /^[12]$/);
+    assert.ok(note, exigence);
+    assert.ok(statut === "Sans objet" || preuve, exigence + " : preuve attendue");
+    for (const file of preuve.split(" ").filter(Boolean)) assert.ok(fs.existsSync(path.join(root, file)), file);
+    count[statut] = (count[statut] || 0) + 1;
+  }
+  // Le résumé publié suit la matrice : on ne peut pas l'embellir à la main.
+  const summary = read("docs/VALIDATION_INDEPENDANTE.md");
+  for (const [label, name] of [
+    ["Conforme", "Conforme selon l'auto-évaluation"],
+    ["Partiel", "Partiel"],
+    ["Non conforme", "Non conforme"],
+    ["Sans objet", "Sans objet"],
+  ])
+    assert.ok(summary.includes("| " + name + " | " + count[label] + " |"), label + " : " + count[label]);
 });

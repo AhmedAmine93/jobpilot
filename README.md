@@ -60,6 +60,8 @@ npm run doctor
 npm start
 ```
 
+Nouvelle interface PC en Angular, à construire une fois puis après chaque mise à jour : `npm run desktop:build`, puis http://localhost:4375/app/. L'interface historique reste à la racine pendant la transition ([décision](docs/adr/0005-interface-angular.md), [guide](desktop-ui/README.md)).
+
 Sous Windows, double-cliquer sur `Lancer-JobPilot.bat` : le lanceur réalise le diagnostic puis démarre l'application. Si PowerShell bloque npm.ps1, utiliser `npm.cmd run doctor` et `npm.cmd start`, ou directement `node scripts/doctor.mjs` puis `node server.mjs`. Aucun droit administrateur n'est nécessaire.
 
 **4. Ouvrir [http://localhost:4375](http://localhost:4375).** Garder le serveur ouvert. Ajouter son CV et ses offres, puis lancer un agent en mode léger. Arrêter avec Ctrl+C.

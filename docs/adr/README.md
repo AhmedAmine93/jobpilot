@@ -8,3 +8,4 @@ Une fiche par décision durable : contexte, choix, conséquences. On n'efface pa
 | [0002](0002-regles-avant-modele.md) | Règles déterministes avant tout modèle | Acceptée |
 | [0003](0003-garde-unique-des-envois.md) | Une seule garde avant chaque envoi | Acceptée |
 | [0004](0004-sqlite-puis-postgresql.md) | SQLite aujourd'hui, PostgreSQL ensuite | Acceptée, migration non faite |
+| [0005](0005-interface-angular.md) | Interface PC en Angular | Acceptée, ancienne interface encore présente |

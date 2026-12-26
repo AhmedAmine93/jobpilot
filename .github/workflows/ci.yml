@@ -104,10 +104,34 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:parcours
+  desktop:
+    name: Interface Angular
+    # Playwright ne gère pas encore la dernière image Ubuntu.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix desktop-ui
+      - name: Vérifier le format
+        run: npm run format:check --prefix desktop-ui
+      - run: npm run desktop:test
+      - run: npm run build --prefix desktop-ui
+      - name: Vérifier le service sous /app/ avec l'interface construite
+        run: node --test tests/desktop-ui.test.mjs
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:desktop
   gate:
     name: Quality gate
     if: always()
-    needs: [quality, tests, parcours]
+    needs: [quality, tests, parcours, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -116,8 +140,10 @@ jobs:
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.tests.result }}
           PARCOURS: ${{ needs.parcours.result }}
+          DESKTOP: ${{ needs.desktop.result }}
         run: |
           echo "Syntaxe et inventaire: $QUALITY"
           echo "Tests multi-OS: $TESTS"
           echo "Parcours navigateur: $PARCOURS"
-          test "$QUALITY" = success && test "$TESTS" = success && test "$PARCOURS" = success
+          echo "Interface Angular: $DESKTOP"
+          test "$QUALITY" = success && test "$TESTS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success

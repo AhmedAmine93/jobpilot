@@ -15,6 +15,19 @@ const mime = {
   ".svg": "image/svg+xml",
 };
 
+// L'interface historique est à la racine, l'interface Angular (une fois construite) sous /app/.
+const SITES = [
+  { prefix: "/app/", folder: path.resolve(ROOT, "desktop-ui", "dist", "browser") },
+  { prefix: "/", folder: path.resolve(ROOT, "public") },
+];
+function staticFile(p) {
+  const { prefix, folder } = SITES.find((site) => p.startsWith(site.prefix));
+  const target = path.resolve(folder, p === prefix ? "index.html" : p.slice(prefix.length));
+  const inside = (file) => file.startsWith(folder + path.sep);
+  const served = Object.hasOwn(mime, path.extname(target)) && inside(target) && fs.existsSync(target);
+  return served && fs.statSync(target).isFile() && inside(fs.realpathSync(target)) ? target : null;
+}
+
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
 export function createHttpServer({ routes, csrf, log, audit, profiles }) {
   return http.createServer(
@@ -57,20 +70,15 @@ export function createHttpServer({ routes, csrf, log, audit, profiles }) {
         if (res.headersSent) return;
       }
       if (p.startsWith("/api/")) return response(res, 404, { error: "Route introuvable" });
-      const relative = p === "/" ? "index.html" : p.slice(1);
-      const target = path.resolve(ROOT, "public", relative);
-      const base = path.resolve(ROOT, "public") + path.sep;
-      if (
-        !["GET", "HEAD"].includes(req.method) ||
-        !Object.hasOwn(mime, path.extname(target)) ||
-        !target.startsWith(base) ||
-        !fs.existsSync(target) ||
-        !fs.statSync(target).isFile() ||
-        !fs.realpathSync(target).startsWith(base)
-      )
-        return response(res, 404, { error: "Fichier introuvable" });
+      if (p === "/app") return res.writeHead(302, { Location: "/app/" }).end();
+      const target = ["GET", "HEAD"].includes(req.method) && staticFile(p);
+      if (!target)
+        return response(res, 404, {
+          error:
+            p === "/app/" ? "Interface Angular non construite : lance npm run desktop:build." : "Fichier introuvable",
+        });
       res.writeHead(200, {
-        "Content-Type": mime[path.extname(target)] || "application/octet-stream",
+        "Content-Type": mime[path.extname(target)],
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

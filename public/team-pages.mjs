@@ -56,6 +56,8 @@ async function load(root, view, task) {
   }
 }
 
+const STATES = { working: "En travail", queued: "En attente", paused: "En pause", idle: "Au repos" };
+
 // Conversation avec un agent : mêmes commandes bornées que la Salle des agents.
 function conversation(root, view, api, { fixedRole, extra }) {
   let data = null;
@@ -87,7 +89,7 @@ function conversation(root, view, api, { fixedRole, extra }) {
     }
     if (!messages.length) feed.append(empty("Aucun échange avec cet agent pour le moment."));
     const chips = el("div", "actions");
-    for (const command of data.commands?.[role] || []) {
+    for (const command of (data.commands?.[role] || []).slice(0, 6)) {
       const chip = el("button", "btn small-btn", command);
       chip.type = "button";
       chip.onclick = () => send(command);
@@ -113,7 +115,7 @@ function conversation(root, view, api, { fixedRole, extra }) {
       const roster = data.agents.map((agent) => {
         const button = el("button", "mail-item" + (agent.role === role ? " active" : ""));
         button.type = "button";
-        button.append(el("strong", "", agent.label), el("p", "", agent.state));
+        button.append(el("strong", "", agent.label), el("p", "", STATES[agent.state] || agent.state));
         button.onclick = () => {
           role = agent.role;
           render();
@@ -183,12 +185,13 @@ const screens = {
   security(root, { api }) {
     const view = page(root, "Sécurité & confidentialité", "État réel de l’installation locale et de tes consentements.");
     return load(root, view, async () => {
-      const [privacy, diagnostics, mobile] = await Promise.all([
-        api("/api/privacy"),
+      const [workshop, diagnostics, mobile] = await Promise.all([
+        api("/api/workshop"),
         api("/api/diagnostics"),
         api("/api/mobile/status"),
       ]);
       if (!root.isConnected) return;
+      const privacy = workshop.privacy;
       const checks = diagnostics.checks.map((c) =>
         row(c.id, c.ok ? c.detail : c.detail + " " + c.action, pill(c.ok ? "Conforme" : c.required ? "À corriger" : "Facultatif", c.ok ? "green" : c.required ? "rose" : "amber")),
       );

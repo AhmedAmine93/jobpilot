@@ -77,8 +77,9 @@ test("JP-339 : sur le vrai serveur, tout est fermé au support sauf ses droits",
 
     // Chaque route connue, avec chaque méthode : seule la liste passe.
     const allowed = new Set(SUPPORT_RIGHTS.map((r) => r.method + " " + r.path));
-    // Le routage des événements avance seul, en tâche de fond.
-    const stored = () => ({ ...s.snapshot(), room_settings: null });
+    // Les événements déjà émis sont distribués en tâche de fond : ces tables-là avancent seules.
+    const background = /^(?:career_activity|career_notifications|room_)/;
+    const stored = () => Object.fromEntries(Object.entries(s.snapshot()).filter(([table]) => !background.test(table)));
     const before = stored();
     for (const template of ROUTE_TEMPLATES) {
       if (template === "/api/support/session") continue;

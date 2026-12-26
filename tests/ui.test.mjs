@@ -27,14 +27,17 @@ test("interface : veille, CV, messagerie, agents et certifications se rendent sa
   return fetchBase(url,opts);
  };
  await import("../public/app.mjs");
+ // Les écrans sont chargés à la demande : attendre le rendu attendu.
+ const rendered=async label=>{for(let i=0;i<200&&!node("#content").innerHTML.includes(label);i++)await new Promise(r=>setTimeout(r,5));};
+ await rendered("Recherche France Travail, Adzuna");
  assert.match(node("#content").innerHTML,/Recherche France Travail, Adzuna/);
  assert.match(node("#content").innerHTML,/Agent navigateur local/);assert.match(node("#content").innerHTML,/browser-apis/);
  assert.match(node("#content").innerHTML,/watch-auto/);assert.match(node("#content").innerHTML,/watch-exp/);assert.match(node("#content").innerHTML,/watch-boards/);assert.match(node("#content").innerHTML,/Surveillance périodique des annonces/);assert.match(node("#content").innerHTML,/availability-enabled/);
  assert.match(node("#content").innerHTML,/QA fictif/);
  for(const [page,label] of [["pipeline","Dossiers de candidature"],["candidate","Profil professionnel"],["activity","Activité &amp; notifications"],["mobile","Compagnon mobile"],["queue","File des agents"],["notifications","Heures silencieuses"],["calendar","Disponibilités &amp; agenda"],["replies","Réponses aux recruteurs"],["cv","Télécharger PDF"],["mail","Synchroniser Gmail"],["settings","Gmail · lecture OAuth"],["agents","Moteur des agents"],["certifications","Mon plan de formation"],["interviews","Nouvelle séance"],["negotiation","Mes critères de décision"]]){
-  location.hash="#"+page;events.hashchange();await new Promise(r=>setImmediate(r));assert.ok(node("#content").innerHTML.includes(label),page);
+  location.hash="#"+page;events.hashchange();await rendered(label);assert.ok(node("#content").innerHTML.includes(label),page);
  }
- location.hash="#cv";events.hashchange();await new Promise(r=>setImmediate(r));assert.match(node("#content").innerHTML,/CV QA fictif/);
+ location.hash="#cv";events.hashchange();await rendered("CV QA fictif");assert.match(node("#content").innerHTML,/CV QA fictif/);
  const click=async(dataset)=>events.click({target:{closest:selector=>selector==="[data-action]"?{dataset}:null},preventDefault(){}});
  await click({action:"go-settings"});assert.match(node("#content").innerHTML,/État des services/);
  await click({action:"run-diagnostics"});assert.match(node("#content").innerHTML,/Moteur intégré/);assert.match(node("#content").innerHTML,/Utiliser le moteur de règles/);

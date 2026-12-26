@@ -175,10 +175,15 @@ function verify(image) {
 }
 /** Réécrit le fichier de zéros avant de l'effacer. Un SSD peut garder d'anciennes cellules : voir la documentation. */
 export function shred(file) {
-  if (!fs.existsSync(file)) return;
-  const size = fs.statSync(file).size,
-    fd = fs.openSync(file, "r+");
+  let fd;
   try {
+    fd = fs.openSync(file, "r+");
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  try {
+    const { size } = fs.fstatSync(fd);
     const zeros = Buffer.alloc(Math.min(size, 1024 * 1024));
     for (let at = 0; at < size; at += zeros.length) fs.writeSync(fd, zeros, 0, Math.min(zeros.length, size - at), at);
     fs.fsyncSync(fd);

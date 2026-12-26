@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { fail } from "../../http/respond.mjs";
 import { normalize } from "../../../public/core.mjs";
 import { openPublicSite, parsedJobs } from "../../../lib/browser-search.mjs";
+import { plainText } from "../../../lib/plain-text.mjs";
 import { publicIPv4 } from "../../../lib/public-feeds.mjs";
 
 // Collecte de publications publiques par le navigateur local. Une plateforme = un adaptateur ci-dessous.
@@ -36,15 +37,7 @@ export const withoutPersonalData = (text) =>
     .replace(/(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{1,4}\)?[\s.-]?){3,6}\d{2}\b/g, (m) =>
       m.replace(/\D/g, "").length >= 9 ? "[téléphone masqué]" : m,
     );
-const plain = (html) =>
-  String(html)
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/[ \t]+/g, " ")
-    .trim();
+const plain = (html) => plainText(html, { lines: true });
 
 /** Exécuté dans la page : aucun accès à Node. Le nom de l'auteur n'est pas lu. */
 export function readPosts() {

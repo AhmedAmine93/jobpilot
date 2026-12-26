@@ -38,6 +38,15 @@ function decrypt(key, context, sealed) {
 // Une clé par génération de fichier : un nonce ne peut pas resservir après une réécriture.
 const generationKey = (key, generation, use) => Buffer.from(hkdfSync("sha256", key, generation, "jobpilot/" + use, 32));
 
+/** Lecture directe : tester l'existence avant laisserait le temps au fichier de changer. */
+export function readIfPresent(file) {
+  try {
+    return fs.readFileSync(file);
+  } catch (error) {
+    if (error.code === "ENOENT") return Buffer.alloc(0);
+    throw error;
+  }
+}
 function syncFolder(file) {
   // Windows ne sait pas synchroniser un dossier ; le renommage y est déjà journalisé par NTFS.
   if (process.platform === "win32") return;
@@ -117,7 +126,7 @@ export class PageJournal {
   }
   /** Rejoue les transactions complètes sur l'image. Une dernière trame inachevée est ignorée : elle n'a pas abouti. */
   replay(image, pageSize, { readOnly = false } = {}) {
-    const raw = fs.existsSync(this.file) ? fs.readFileSync(this.file) : Buffer.alloc(0);
+    const raw = readIfPresent(this.file);
     // Journal d'une génération précédente : déjà contenu dans la base, laissé par un arrêt pendant le tassement.
     if (raw.length < this.header.length || !raw.subarray(0, this.header.length).equals(this.header)) {
       if (!readOnly) this.start();

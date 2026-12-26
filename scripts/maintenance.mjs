@@ -34,8 +34,15 @@ function inspect(folder, read = () => null) {
   }
 }
 function unpack(file) {
-  if (fs.statSync(file).size > MAX * 2) throw Error("Sauvegarde trop volumineuse.");
-  const data = JSON.parse(decryptBytes(fs.readFileSync(file), password, "backup").toString("utf8"));
+  const fd = fs.openSync(file, "r");
+  let sealed;
+  try {
+    if (fs.fstatSync(fd).size > MAX * 2) throw Error("Sauvegarde trop volumineuse.");
+    sealed = fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  const data = JSON.parse(decryptBytes(sealed, password, "backup").toString("utf8"));
   if (data.format !== "jobpilot-runtime-1" || !Array.isArray(data.files) || data.files.length > 100)
     throw Error("Format invalide.");
   const names = new Set();

@@ -70,11 +70,15 @@ test(
     const secret = path.join(os.homedir(), ".jobpilot-temoin2-" + process.pid);
     fs.writeFileSync(secret, "PRIVE");
     t.after(() => (server.close(), fs.rmSync(secret, { force: true })));
-    const script = `const fs=require("fs");const out={};
-    for (const [k,f] of [["lire",()=>fs.readFileSync(${JSON.stringify(secret)},"utf8")],["ecrire",()=>fs.writeFileSync(${JSON.stringify(secret + ".2")},"x")]]) try { f(); out[k]="possible"; } catch { out[k]="refusé"; }
+    const script = `const fs=require("fs"),[secret,port]=process.argv.slice(1),out={};
+    for (const [k,f] of [["lire",()=>fs.readFileSync(secret,"utf8")],["ecrire",()=>fs.writeFileSync(secret+".2","x")]]) try { f(); out[k]="possible"; } catch { out[k]="refusé"; }
     out.env=Object.keys(process.env).some(k=>/JOBPILOT/.test(k));
-    fetch("http://127.0.0.1:${server.address().port}").then(()=>"possible",()=>"refusé").then(v=>{out.reseau=v;console.log(JSON.stringify(out))})`;
-    const seen = JSON.parse(await runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", script]]]));
+    fetch("http://127.0.0.1:"+port).then(()=>"possible",()=>"refusé").then(v=>{out.reseau=v;console.log(JSON.stringify(out))})`;
+    const seen = JSON.parse(
+      await runTools(Buffer.from("x"), "a.txt", () => [
+        [process.execPath, ["-e", script, secret, String(server.address().port)]],
+      ]),
+    );
     assert.deepEqual([seen.reseau, reached, seen.env], ["refusé", 0, false]);
     if (level.files) assert.deepEqual([seen.lire, seen.ecrire], ["refusé", "refusé"]);
     assert.ok(!fs.existsSync(secret + ".2"));

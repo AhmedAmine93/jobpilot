@@ -165,8 +165,8 @@ test("JP-164 : clé absente, étrangère ou mauvais mot de passe : refus clair, 
     good = fs.readFileSync(key);
   fs.rmSync(key);
   assert.throws(() => openStorage(dir), /Clé locale absente/);
-  assert.ok(!fs.existsSync(key), "aucune clé neuve n'est créée à côté de données chiffrées");
-  fs.writeFileSync(key, randomBytes(32));
+  assert.ok(!fs.readdirSync(dir).includes("local.key"), "aucune clé neuve n'est créée à côté de données chiffrées");
+  fs.writeFileSync(key, randomBytes(32), { flag: "wx" });
   assert.throws(() => openStorage(dir), /Clé incorrecte/);
   fs.writeFileSync(key, good);
   const password = "mot-de-passe-maitre-fictif";

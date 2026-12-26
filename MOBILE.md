@@ -1,4 +1,6 @@
-# JobPilot 2.5 — Compagnon mobile (prototype web)
+# Compagnon mobile : protocole, permissions et limites
+
+Pour installer et associer ton téléphone, commence par [ANDROID_IOS.md](docs/ANDROID_IOS.md). Cette page donne le détail.
 
 Le PC reste le moteur autonome : aucun compte JobPilot, serveur tiers ou GPU n'est nécessaire au moteur PC. Le push web facultatif contacte les services des navigateurs, sans clé OpenAI. Le compagnon web adapte son interface aux téléphones et possède un manifeste d'installation. Il ne s'agit pas encore d'une application native distribuée dans l'App Store ou Google Play. Ne l'utilise pas pour des données réelles tant que tu n'as pas vérifié le canal TLS, les permissions et la révocation dans ton environnement.
 
@@ -57,7 +59,7 @@ Le PC doit être allumé, accessible et le serveur actif. Les agents continuent 
 
 - HTTPS TLS 1.2+, origine/hôte vérifiés, routes dédiées, cookie `__Host-` Secure/HttpOnly/SameSite Strict, requêtes d'écriture avec origine exacte et en-tête spécifique, invitation et session hachées, limite de requêtes et confirmation PC. Les modèles et le compagnon ne peuvent pas augmenter leurs permissions. Références de conception : [OWASP Node.js Security](https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html) et [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 - Pas d'authentification biométrique, ni de push FCM/APNs natif : il demande un projet Expo et des identifiants du propriétaire. Le Web Push facultatif est implémenté mais les services réels ne sont pas testés. Le mode privé du navigateur peut empêcher la persistance du cookie. Une machine ou un téléphone compromis reste un risque.
-- La validation de CV est possible depuis le compagnon, tandis que les autorisations de dépôt de candidature, de réponse au recruteur et d'écriture calendrier restent PC seulement ; les routes mobiles ne peuvent ni envoyer un mail ni déposer une candidature.
+- La validation de CV est possible depuis le compagnon, tandis que les autorisations de dépôt de candidature, de réponse au recruteur et d'écriture calendrier restent PC seulement ; aucune route mobile ne dépose de candidature. Seule la permission « Guetteur » permet d'envoyer un message de prospection déjà relu, un par un, avec la même garde que sur le PC.
 - Seuls des tests TLS avec certificat temporaire de confiance, des scénarios API et un DOM simulé ont été réalisés sur Linux. Ni accès distant, ni application native, ni test réel sur iPhone/Android ou service push. Pour lancer la recette TLS automatisée : `npm test` avec OpenSSL disponible (le test TLS est sinon ignoré).
 
 ## Propositions et négociation (2.3)

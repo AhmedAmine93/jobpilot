@@ -63,4 +63,4 @@ Incident : signalé → évalué → suspendu si nécessaire → réunion propos
 
 ## 6. Réception
 
-JP-183 à JP-197 : quinze travaux ; JP-198 à JP-202 : cinq campagnes de qualification. Voir [cahier des charges V5](CAHIER_DES_CHARGES_V5.md). Tests écrits, vocaux, hors périmètre, données, incidents, planning et isolation sur fixtures ; appel téléphonique réel seulement avec option choisie, authentification, compte dédié et budget autorisé. Aucun appel IA payant ni test exécuté par cette spécification.
+JP-183 à JP-197 : quinze travaux ; JP-198 à JP-202 : cinq campagnes de qualification. Voir [cahier des charges V5](../../CAHIER_DES_CHARGES_V5.md). Tests écrits, vocaux, hors périmètre, données, incidents, planning et isolation sur fixtures ; appel téléphonique réel seulement avec option choisie, authentification, compte dédié et budget autorisé. Aucun appel IA payant ni test exécuté par cette spécification.

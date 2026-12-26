@@ -277,9 +277,9 @@ Playwright installe Chromium (une connexion internet et de l'espace disque sont 
 
 Dans **Veille & recherche**, ouvrir **Agent navigateur local**, sélectionner uniquement les sites autorisant la collecte, confirmer et enregistrer avec les API décochées. Puis saisir les mots-clés et le lieu dans la recherche existante et lancer **Rechercher**. Aucun compte de recrutement, clé API ou modèle IA n'est nécessaire. L'option reste expérimentale et hors validation des portails réels ; utiliser l'import manuel si une page est inaccessible.
 
-`npm run test:browser` vérifie le moteur avec des pages fictives hors réseau, après installation de Playwright/Chromium. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
+`npm run test:browser` vérifie le moteur avec des pages fictives hors réseau, après installation de Playwright/Chromium. Voir [AVANCEMENT_V2_6.md](docs/archives/AVANCEMENT_V2_6.md).
 
-En v2.7, une fiche peut aussi être lue à partir de microdonnées HTML ou de champs visibles explicitement libellés. Dans Veille, le bilan par site indique les pages, les liens, les fiches et les éventuels blocages ; dans Activité et Notifications, les événements de navigation sont consultables sur PC et sur le compagnon mobile. Voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).
+En v2.7, une fiche peut aussi être lue à partir de microdonnées HTML ou de champs visibles explicitement libellés. Dans Veille, le bilan par site indique les pages, les liens, les fiches et les éventuels blocages ; dans Activité et Notifications, les événements de navigation sont consultables sur PC et sur le compagnon mobile. Voir [AVANCEMENT_V2_7.md](docs/archives/AVANCEMENT_V2_7.md).
 
 
 ## Essayer la démonstration et diagnostiquer (2.8)
@@ -292,7 +292,7 @@ Ouvre http://localhost:4380. Ce mode utilise un espace temporaire indépendant d
 
 Pour démarrer ton espace personnel, utilise `npm start` et http://localhost:4375. Dans Paramètres → État des services, clique sur Lancer le diagnostic. `npm run doctor` reste disponible avant lancement ; `npm run verify` lance les tests locaux puis ce diagnostic. Le diagnostic ne prouve pas l'accès aux portails réels.
 
-Voir [le registre des tickets](SUIVI_TICKETS.md) et [la cartographie des données](SECURITE_DONNEES.md).
+Voir [le registre des tickets](docs/archives/SUIVI_TICKETS.md) et [la cartographie des données](docs/archives/SECURITE_DONNEES.md).
 
 ## Premier lancement (2.9)
 
@@ -336,4 +336,4 @@ Le compagnon web existant reste utilisable. Le nouveau répertoire `native-app` 
 L'application exige un certificat TLS reconnu par le téléphone ; pas de désactivation des contrôles TLS. Sur le téléphone scanner l'invitation et vérifier le code à six chiffres sur le PC. Le jeton, seul état privé durable, est dans SecureStore ; le curseur permet la reprise. Aucun CV/mail brut en cache durable. En cas d'échec de révocation réseau, révoquer l'appareil sur le PC.
 Pour le push natif facultatif, un projet Expo EAS configuré par le propriétaire et les identifiants FCM/APNs correspondants sont nécessaires. Activer `JOBPILOT_NATIVE_PUSH=1` sur le PC et autoriser explicitement le relais sur le téléphone. Aucun push réel envoyé pendant le développement. Journal serveur = source de vérité.
 ### Packaging
-`npm run package:dev` produit sur demande une archive source avec manifeste, sans runtime, non signée. Après extraction et revue, scripts `scripts/install-user.ps1` (Windows) / `sh scripts/install-user.sh` (macOS/Linux). Node 24+ reste un prérequis. Pas de remplacement automatique d'installation existante. Voir [préparation bêta](RELEASE_PREPARATION.md).
+`npm run package:dev` produit sur demande une archive source avec manifeste, sans runtime, non signée. Après extraction et revue, scripts `scripts/install-user.ps1` (Windows) / `sh scripts/install-user.sh` (macOS/Linux). Node 24+ reste un prérequis. Pas de remplacement automatique d'installation existante. Voir [préparation bêta](docs/archives/RELEASE_PREPARATION.md).

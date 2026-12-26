@@ -4,7 +4,7 @@
 
 > **Périmètre de la V1, 26 décembre 2026.** Il est gelé par l'[ADR 0009](docs/adr/0009-perimetre-gele-v1.md). PostgreSQL, PL/pgSQL, BullMQ, la file critique Redis, la sauvegarde PostgreSQL, Loki et les zones de données sont en V2. L'état de chaque ticket est dans le [registre](docs/coop/ASSIGNMENTS.csv), pas ici.
 
-Ce document remplace le [cahier des charges V4 à 252 tickets](CAHIER_DES_CHARGES_V4.md) comme référence du backlog, sans supprimer les preuves historiques. Voir [plan de répartition local](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv) et [intégrations Freefall/ECC](SPEC_PLATEFORME_V5.md). Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées ; V5 ajoute 50 travaux Studio, workflows, simulation, services, Freefall, ECC et 10 campagnes de qualification. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
+Ce document remplace le [cahier des charges V4 à 252 tickets](docs/archives/CAHIER_DES_CHARGES_V4.md) comme référence du backlog, sans supprimer les preuves historiques. Voir [plan de répartition local](PLAN_AGENTS_LOCAUX_V5.md), [backlog CSV](BACKLOG_V5.csv) et [intégrations Freefall/ECC](docs/archives/SPEC_PLATEFORME_V5.md). Il conserve les identifiants et états antérieurs, et ajoute 40 tickets de sécurité, 30 campagnes de qualification transversales, 15 travaux de reporting/gouvernance et 5 campagnes dédiées, puis 40 travaux d'extension carrière (dont Interview Lab) et 10 campagnes de qualification dédiées ; V5 ajoute 50 travaux Studio, workflows, simulation, services, Freefall, ECC et 10 campagnes de qualification. Aucun CV, mail, offre réelle, identifiant ni secret ne doit figurer dans le dépôt. Les JP sont des identifiants documentaires, pas des numéros d'issues GitHub.
 
 V5.1 conserve JP-001 à JP-312 et ajoute 36 tickets JP-313 à JP-348 (30 travaux et 6 campagnes), en annexe ci-dessous. Les nouveaux incréments ne sont pas déclarés reçus.
 
@@ -54,7 +54,7 @@ Dernière version historiquement reçue en local : **2.9.0**, avec **137 tests a
 | Nouvelles campagnes V5.1 | 6 |
 | **Total** | **348** |
 
-**319 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](SUIVI_TICKETS.md), [3.1-dev](AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
+**319 tickets restent à recevoir.** P0 = condition bloquante ; P1 = important pour le périmètre annoncé ; P2 = amélioration ou option. Les réceptions historiques ne dispensent pas d'une régression sur la version finale. Voir [registre de réception](docs/archives/SUIVI_TICKETS.md), [3.1-dev](docs/archives/AVANCEMENT_V3_1_DEV.md) et [inventaire de sécurité](docs/archives/SECURITE_DONNEES.md). Le socle écoute localement, possède des contrôles d'origine/CSRF et un coffre de secrets ; cela ne signifie pas que tous les CV, bases, fichiers et mails sont intégralement chiffrés ni que les agents disposent déjà d'une sandbox OS complète. Ne pas exposer les ports sur Internet, partager le runtime ou distribuer cette version comme production.
 
 ## 3. Architecture cible et frontières de confiance
 
@@ -223,7 +223,7 @@ Le lanceur et le diagnostic de 1.4.1 sont des bases utiles pour A ; ils ne const
 | JP-072 | P0 | Bêta fermée, retours utilisateurs, correction des blocages et dossier de lancement LinkedIn | Scénarios de réception passés, version publiée avec limitations, manuel et canal de signalement | Préparé 3.1-dev ; validation requise |
 
 
-Les cinq lots complémentaires suivants précisent les besoins transversaux des lots A à I ; les dépendances partagées sont à réaliser une seule fois. La spécification détaillée est [SPEC_MOBILE_AGENTS.md](SPEC_MOBILE_AGENTS.md).
+Les cinq lots complémentaires suivants précisent les besoins transversaux des lots A à I ; les dépendances partagées sont à réaliser une seule fois. La spécification détaillée est [SPEC_MOBILE_AGENTS.md](docs/archives/SPEC_MOBILE_AGENTS.md).
 
 ### Lot J — Journal des agents et notifications (8 tickets)
 
@@ -438,7 +438,7 @@ Chaque ticket est une campagne pouvant contenir plusieurs cas automatisés et/ou
 
 ## 7 bis. Reporting, messagerie vocale et gouvernance — 20 tickets supplémentaires
 
-La [spécification dédiée](SPEC_REPORTING_AGENT.md) détaille les contrats, interactions, données, garde-fous et exemples.
+La [spécification dédiée](docs/archives/SPEC_REPORTING_AGENT.md) détaille les contrats, interactions, données, garde-fous et exemples.
 
 ### Lot AC — Reporting et dialogue (5 tickets)
 
@@ -482,7 +482,7 @@ La [spécification dédiée](SPEC_REPORTING_AGENT.md) détaille les contrats, in
 
 ## 7 ter. Extension Career OS — 50 tickets supplémentaires
 
-Voir [spécification Career OS et Interview Lab](SPEC_CAREER_OS.md). Les 40 travaux et 10 campagnes étendent le socle ; priorité fonctionnelle entretien après les prérequis P0. Les réceptions historiques restent inchangées.
+Voir [spécification Career OS et Interview Lab](docs/archives/SPEC_CAREER_OS.md). Les 40 travaux et 10 campagnes étendent le socle ; priorité fonctionnelle entretien après les prérequis P0. Les réceptions historiques restent inchangées.
 
 ### Lot AG — Préparation d'entretien personnalisée (5 tickets)
 
@@ -586,7 +586,7 @@ Voir [spécification Career OS et Interview Lab](SPEC_CAREER_OS.md). Les 40 trav
 
 ## 7 quater. Plateforme V5 — 60 tickets supplémentaires
 
-Voir [spécification plateforme](SPEC_PLATEFORME_V5.md) et [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md). Les sources officielles Freefall et ECC ont été identifiées ; leur intégration est à implémenter après audit et validation du périmètre. Aucun changement de code runtime à cette étape.
+Voir [spécification plateforme](docs/archives/SPEC_PLATEFORME_V5.md) et [missions agents locaux](PLAN_AGENTS_LOCAUX_V5.md). Les sources officielles Freefall et ECC ont été identifiées ; leur intégration est à implémenter après audit et validation du périmètre. Aucun changement de code runtime à cette étape.
 
 ### Lot AQ — Installation conversationnelle, maintenance et aide (5 tickets)
 
@@ -740,7 +740,7 @@ Les nouvelles extensions V5 suivent les prérequis de sécurité, contrats, rece
 
 ## 10. Documents associés
 
-[Plan agents locaux](PLAN_AGENTS_LOCAUX_V5.md) · [Backlog CSV](BACKLOG_V5.csv) · [Plateforme V5](SPEC_PLATEFORME_V5.md) · [README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](SPEC_CAREER_OS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)
+[Plan agents locaux](PLAN_AGENTS_LOCAUX_V5.md) · [Backlog CSV](BACKLOG_V5.csv) · [Plateforme V5](docs/archives/SPEC_PLATEFORME_V5.md) · [README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](docs/archives/SECURITE_DONNEES.md) · [Spécification mobile et agents](docs/archives/SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](docs/archives/SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](docs/archives/SPEC_CAREER_OS.md) · [Registre de réception](docs/archives/SUIVI_TICKETS.md) · [Préparation bêta](docs/archives/RELEASE_PREPARATION.md)
 
 
 ## Annexe V5.1 — Guetteur, pipeline et exploitation cloud

@@ -66,7 +66,7 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         icon: '◉',
         label: 'Salle des agents',
         title: 'Salle des agents',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Vois ce que font les agents, leurs passages de relais et les réunions. Les échanges viennent d’événements réels.',
       },
       {
         id: 'messenger',
@@ -101,14 +101,14 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         icon: '◈',
         label: 'Guetteur',
         title: 'Guetteur',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Ajoute une page carrières ou un cabinet, trie les publications, puis prépare un contact que tu valides.',
       },
       {
         id: 'workers',
         icon: '▦',
         label: 'Workers privés',
         title: 'Workers privés',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Associe un autre PC pour les calculs de compatibilité. Il ne reçoit ni CV, ni mail, ni mot de passe.',
       },
     ],
   },
@@ -197,7 +197,7 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         icon: '✉',
         label: 'Comptes mail',
         title: 'Comptes mail',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Ajoute une boîte Gmail, Outlook ou IMAP à ce profil. La lecture et l’envoi sont deux accords séparés.',
       },
       {
         id: 'certifications',
@@ -232,7 +232,7 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         icon: '◇',
         label: 'Atelier carrière',
         title: 'Atelier carrière',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Importe des offres ou un CV, vois ce que chaque site permet, gère tes échéances et tes données.',
       },
       {
         id: 'workflow',
@@ -279,7 +279,7 @@ export const MENU: { group: string; screens: Screen[] }[] = [
         icon: '◉',
         label: 'Support & exploitation',
         title: 'Support & exploitation',
-        help: 'Consulte les offres prioritaires et les tâches à effectuer. Le Centre de pilotage permet de configurer ton espace.',
+        help: 'Vois la santé du service, les incidents techniques et la file. Rien ici ne montre un CV ou un mail.',
       },
       {
         id: 'configuration',

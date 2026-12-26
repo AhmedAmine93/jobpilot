@@ -9,7 +9,7 @@
 - Suivi isolé par profil, migration du suivi historique vers le profil principal, révisions et confirmation avant conservation ; historique et signalement des données modifiées, sauvegarde privée enrichie.
 - Déclaration d'obtention réelle puis copie explicite dans le profil sans inventer des compétences. Rappels d'examen typés dans le journal et intégrés aux alertes existantes.
 - Menu Formation du compagnon avec permission dédiée ; lecture du plan du profil associé et édition limitée du pourcentage de progression. Contrôles de révision et d'autorisation.
-- Guide [FORMATION.md](FORMATION.md), [AGENTS.md](AGENTS.md) (contexte minimal et Graphify facultatif).
+- Guide [FORMATION.md](../../FORMATION.md), [AGENTS.md](../../AGENTS.md) (contexte minimal et Graphify facultatif).
 
 ## Backlog consolidé
 

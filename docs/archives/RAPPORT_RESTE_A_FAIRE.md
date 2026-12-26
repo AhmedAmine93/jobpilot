@@ -1,6 +1,6 @@
 # JobPilot — Rapport d'avancement et cahier des charges restant
 
-> Référentiel historique à 112 tickets. Le [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) est désormais la référence de pilotage ; les états et critères historiques sont conservés.
+> Référentiel historique à 112 tickets. Le [Cahier des charges V5 — 312 tickets](../../CAHIER_DES_CHARGES_V5.md) est désormais la référence de pilotage ; les états et critères historiques sont conservés.
 
 **Version de développement : 3.0.0-dev (non testée)** · **Date : 22 décembre 2026**  
 **Objectif :** passer d'une application locale de développement à un assistant de recherche d'emploi complet, fiable, installable et distribuable.
@@ -13,7 +13,7 @@ JobPilot répond déjà à une part importante du besoin en mode individuel : ce
 
 **Le projet n'est pas encore une version grand public prête à distribuer.** Les principales lacunes sont la diversité effective des sources, les essais de bout en bout avec les vrais fournisseurs, les candidatures assistées sur les portails, la synchronisation complète des mails, la restauration sécurisée, la fiabilité des tâches longues et l'industrialisation de la distribution. Les agents d'entretien et de formation doivent être développés au-delà de leurs premiers éléments. L'accès distribué entre ordinateurs reste à construire. Le socle PC et le prototype web mobile sont livrés ; les builds natifs Android/iOS, la remontée exhaustive avec push, les preuves documentaires, l'isolation complète et les benchmarks restent à développer.
 
-Le guide [INSTALLATION.md](INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La version 1.4.1 était dédiée à la documentation et au démarrage. La version 1.5.0 livre le premier incrément du profil structuré, du journal local, des contrats de dispatch et des préréglages. Voir [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md), [AVANCEMENT_V1_6.md](AVANCEMENT_V1_6.md), [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md) et [AVANCEMENT_V1_8.md](AVANCEMENT_V1_8.md) pour les incréments et recettes.
+Le guide [INSTALLATION.md](../../INSTALLATION.md), le lanceur Windows et le diagnostic `npm run doctor` permettent de démarrer et diagnostiquer l'environnement sans utiliser de données réelles. La version 1.4.1 était dédiée à la documentation et au démarrage. La version 1.5.0 livre le premier incrément du profil structuré, du journal local, des contrats de dispatch et des préréglages. Voir [AVANCEMENT_V1_5.md](AVANCEMENT_V1_5.md), [AVANCEMENT_V1_6.md](AVANCEMENT_V1_6.md), [AVANCEMENT_V1_7.md](AVANCEMENT_V1_7.md) et [AVANCEMENT_V1_8.md](AVANCEMENT_V1_8.md) pour les incréments et recettes.
 
 ### Définition du produit terminé
 
@@ -360,14 +360,14 @@ Commencer par le socle P0 existant **JP-001, JP-004, JP-009, JP-011, JP-017, JP-
 - [Bilan v2.0.0, tests et tickets](AVANCEMENT_V2_0.md)
 - [Bilan v1.9.0, tests et tickets](AVANCEMENT_V1_9.md)
 - [Bilan v1.8.0, tests et tickets](AVANCEMENT_V1_8.md)
-- [Guide du Web Push facultatif](PUSH.md)
+- [Guide du Web Push facultatif](../../PUSH.md)
 - [Bilan v1.7.0, tests et tickets](AVANCEMENT_V1_7.md)
-- [Guide du compagnon mobile](MOBILE.md)
+- [Guide du compagnon mobile](../../MOBILE.md)
 - [Bilan v1.6.0, tests et tickets](AVANCEMENT_V1_6.md)
 - [Bilan v1.5.0, tests et tickets](AVANCEMENT_V1_5.md)
 - [Spécification mobile, notifications, profils et contrats d'agents](SPEC_MOBILE_AGENTS.md)
-- [Guide complet d'installation, configuration et dépannage](INSTALLATION.md)
-- [README — démarrage rapide et fonctionnalités](README.md)
+- [Guide complet d'installation, configuration et dépannage](../../INSTALLATION.md)
+- [README — démarrage rapide et fonctionnalités](../../README.md)
 - [Feuille de route historique](ROADMAP.md)
 
 Le rapport est le cahier de reprise proposé ; l'état des tickets doit être actualisé après chaque recette, avec le commit, les tests et les éventuelles limitations observées.

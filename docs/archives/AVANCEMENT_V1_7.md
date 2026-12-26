@@ -36,4 +36,4 @@ Linux Node.js 24 : **52 tests réussis** (48 précédents + 4 nouveaux). Certifi
 3. Centre d'approbations pour les CV puis actes externes avec digest/version/expiration, sans autorisation silencieuse ni rejeu.
 4. Connecteurs de recherche supplémentaires, fiabilité des dépôts, agents de formation, budget global, benchmarks et protection des données au repos.
 
-Voir le [guide MOBILE.md](MOBILE.md) et [INSTALLATION.md](INSTALLATION.md). Le PC ne doit pas être exposé directement sur Internet. Cette version ne constitue pas un audit de cybersécurité ni une publication grand public.
+Voir le [guide MOBILE.md](../../MOBILE.md) et [INSTALLATION.md](../../INSTALLATION.md). Le PC ne doit pas être exposé directement sur Internet. Cette version ne constitue pas un audit de cybersécurité ni une publication grand public.

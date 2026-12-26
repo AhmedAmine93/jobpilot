@@ -150,7 +150,7 @@ Workflow approbation : afficher l'acte exact (site ou compte mail, destinataire,
 | GET /api/agents/status ; POST /api/agents/:id/pause | État, pause sous permission |
 | GET /api/hardware ; GET/PUT /api/agent-config | Ressources détectées et configuration validée |
 
-Ces routes sont un contrat cible ; le prototype web v1.7 expose ses propres routes HTTPS dédiées `/api/v1/` et routes d'administration PC `/api/mobile/` (voir [MOBILE.md](MOBILE.md)). Authentification, contrôle par ressource/profil, validation de schéma, limites de débit et journalisation sont exigés. Format d'erreurs stable, tests de compatibilité et version d'API avant distribution. Ne jamais exposer directement les routes existantes du serveur local.
+Ces routes sont un contrat cible ; le prototype web v1.7 expose ses propres routes HTTPS dédiées `/api/v1/` et routes d'administration PC `/api/mobile/` (voir [MOBILE.md](../../MOBILE.md)). Authentification, contrôle par ressource/profil, validation de schéma, limites de débit et journalisation sont exigés. Format d'erreurs stable, tests de compatibilité et version d'API avant distribution. Ne jamais exposer directement les routes existantes du serveur local.
 
 ## 4. Profil candidat : référentiel partagé
 

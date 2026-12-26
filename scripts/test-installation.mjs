@@ -17,8 +17,10 @@ import { collect } from "./release.mjs";
 
 const root = path.dirname(import.meta.dirname);
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "jp-installation-"));
-const home = path.join(work, "compte neuf");
-const install = path.join(home, "Mes applis (été)", "JobPilot");
+const home = path.join(work, "compte né (été)");
+const download = path.join(work, "téléchargement");
+const windows = process.platform === "win32";
+const install = windows ? path.join(home, "AppData", "JobPilot") : path.join(home, ".local/share/jobpilot");
 const step = (name) => console.log("ok    " + name);
 // Ce que voit un compte neuf : son dossier, Node, et aucun réglage hérité de cette session.
 const env = {
@@ -29,9 +31,7 @@ const env = {
   TMPDIR: work,
   TEMP: work,
   TMP: work,
-  PATH: [path.dirname(process.execPath), ...(process.platform === "win32" ? [] : ["/usr/bin", "/bin"])].join(
-    path.delimiter,
-  ),
+  PATH: [path.dirname(process.execPath), ...(windows ? [] : ["/usr/bin", "/bin"])].join(path.delimiter),
   ...Object.fromEntries(
     ["SystemRoot", "ComSpec", "PATHEXT", "windir"].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])),
   ),
@@ -60,15 +60,32 @@ try {
   assert.equal(digest(make()), digest(zip));
   step("archive fabriquée deux fois, identique à l'octet près : " + Math.round(zip.length / 1024) + " Kio");
 
-  const { files } = verifyRelease(zip, [publicKey.export({ type: "spki", format: "pem" })]);
-  for (const [name, bytes] of files) {
-    const file = path.join(install, name);
+  const { files, manifest } = verifyRelease(zip, [publicKey.export({ type: "spki", format: "pem" })]);
+  for (const [name, bytes] of [...files, ["RELEASE.json", JSON.stringify(manifest)]]) {
+    const file = path.join(download, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, bytes);
   }
+  // Le script d'installation du compte, comme le ferait un utilisateur.
+  fs.mkdirSync(path.join(home, "AppData"), { recursive: true });
+  const installer = () =>
+    windows
+      ? spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\install-user.ps1"], {
+          cwd: download,
+          env: {
+            ...env,
+            PATH: env.PATH + ";" + path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0"),
+          },
+          encoding: "utf8",
+        })
+      : spawnSync("sh", ["scripts/install-user.sh"], { cwd: download, env, encoding: "utf8" });
+  const installed = installer();
+  assert.equal(installed.status, 0, installed.stdout + installed.stderr);
+  assert.notEqual(installer().status, 0, "jamais d'écrasement");
+  fs.rmSync(download, { recursive: true });
   assert.ok(!fs.existsSync(path.join(install, "node_modules")) && !fs.existsSync(path.join(install, ".git")));
   assert.ok(![...files.keys()].some((name) => /^(?:runtime|tests|infra|missions)/.test(name)), "ni données, ni essais");
-  step(files.size + " fichiers signés, posés dans un dossier avec espaces, accents et parenthèses");
+  step(files.size + " fichiers signés, installés dans un compte avec espaces, accents et parenthèses");
 
   const probe = net.createServer().listen(0, "127.0.0.1");
   await once(probe, "listening");

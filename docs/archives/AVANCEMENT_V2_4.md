@@ -9,7 +9,7 @@
 - Contrôle explicite de la disponibilité par identifiant France Travail, Greenhouse et Lever configurés. Toute URL non couverte reste non vérifiée. Aucune conclusion de retrait à partir d'une recherche vide, d'une erreur ou d'une réponse incohérente. Lot jusqu'à cinq annonces / huit contrôles logiques distants.
 - Cache de références dans le lot et pause ATS partagée de recherche et vérification sur 429, Retry-After pris en compte ; les autres sources continuent. L'agent Hunter ne peut appeler que les capacités de recherche et vérification, pas envoyer de message ni déposer un dossier.
 - Nouvelle observation lors de la veille serveur ; historique des contrôles, journal, alertes et écran PC, affichage de disponibilité et date dans le compagnon PWA. Statut de candidature non modifié ; aucune suppression ni archivage automatique.
-- Guide [SOURCES_EMPLOI.md](SOURCES_EMPLOI.md). Graphify utilisé avec index synchronisé sur la version 2.3 (cf38752) pour rechercher les points d'intégration et tests.
+- Guide [SOURCES_EMPLOI.md](../../SOURCES_EMPLOI.md). Graphify utilisé avec index synchronisé sur la version 2.3 (cf38752) pour rechercher les points d'intégration et tests.
 
 ## Backlog consolidé
 

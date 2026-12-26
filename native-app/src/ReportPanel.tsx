@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {Button,Text,TextInput,View,StyleSheet} from 'react-native';
-import {buildReportRequest,metricLabels,MetricKey,Report,ReportFilters,ReportOptions} from './reporting';
+import {Button,Text,TextInput,View,StyleSheet,Share} from 'react-native';
+import {buildReportRequest,reportCsv,metricLabels,MetricKey,Report,ReportFilters,ReportOptions} from './reporting';
 
 type Props={day:string;options:ReportOptions;meetingId?:string;online:boolean;busy:boolean;report:Report|null;submit:(request:ReturnType<typeof buildReportRequest>,filters:ReportFilters)=>void;name:(role:string)=>string};
 export default function ReportPanel({day,options,meetingId,online,busy,report,submit,name}:Props){
@@ -30,6 +30,7 @@ export default function ReportPanel({day,options,meetingId,online,busy,report,su
     {report.omittedEvents>0&&<Text style={s.note}>{report.omittedEvents} événement(s) invalide(s) exclu(s).</Text>}
     <View style={s.row}>{(Object.keys(metricLabels) as MetricKey[]).map(key=>{const m=report.metrics[key];return <View key={key} style={s.metric}><Text style={s.note}>{metricLabels[key]}</Text><Text style={s.number}>{m.count}</Text>{m.evidence.length>0&&<Button title={evidence===key?'Masquer les preuves':'Preuves ('+m.evidence.length+(m.evidenceTruncated?'+':'')+')'} onPress={()=>setEvidence(evidence===key?null:key)}/>}</View>;})}</View>
     {evidence&&<View style={s.panel}><Text style={s.label}>{metricLabels[evidence]} — références du journal</Text>{report.metrics[evidence].evidence.map(e=><Text selectable key={e.eventId} style={s.note}>{e.at+' · '+e.eventId}</Text>)}</View>}
+    <Button title="Partager le rapport CSV (texte)" disabled={!online||busy} onPress={()=>{if(!online||busy)return;Share.share({message:reportCsv(report),title:"Rapport JobPilot"}).catch(()=>setError("Partage indisponible."));}}/>
     <Text style={s.note}>Acceptation fournisseur ≠ livraison. Les propositions, entretiens et refus détectés restent potentiels. Verdicts de compatibilité et résultats confirmés non disponibles.</Text>
    </>}
   </>}

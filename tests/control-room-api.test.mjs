@@ -6,8 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import https from "node:https";
-import {validateWebReport} from "../public/room-ui.mjs";
-import {buildReportRequest,parseReport} from "../native-app/src/reporting.ts";
+import {validateWebReport,reportCsv as webCsv} from "../public/room-ui.mjs";
+import {buildReportRequest,parseReport,reportCsv as nativeCsv} from "../native-app/src/reporting.ts";
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
 test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeout:30000,skip:!openssl},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-room-")),port=4398,mPort=4399,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
@@ -32,6 +32,15 @@ test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeo
   assert.equal(webReport.status,200);assert.equal(webReport.data.report.actor,"connector");
   assert.equal(webReport.data.modelCalls,0);
   assert.deepEqual(validateWebReport(webReport.data.report,filters),parseReport(webReport.data.report,filters));
+  const view=validateWebReport(webReport.data.report,filters),csv=webCsv(view);
+  assert.equal(csv,nativeCsv(parseReport(webReport.data.report,filters)));
+  assert.equal(csv.split("\r\n").length,29);
+  assert.match(csv,/Indicateur.*Nombre/);
+  assert.match(csv,/non confirmés/);
+  assert.doesNotMatch(csv,/session|profileId/);
+  const hostile={...view,timezone:"=HYPERLINK(1)",extra:"RAW PRIVATE"};
+  assert.match(webCsv(hostile),/"'=HYPERLINK/);
+  assert.doesNotMatch(webCsv(hostile),/RAW PRIVATE/);
   const malformed=structuredClone(webReport.data.report);
   malformed.metrics.offers={count:1,evidence:[{eventId:"fixture@example.invalid",at:malformed.asOf}],evidenceTruncated:false};
   for(const bad of [{...webReport.data.report,actor:null},malformed,{...webReport.data.report,metrics:{}}]){

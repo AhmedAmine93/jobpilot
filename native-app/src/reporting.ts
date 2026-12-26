@@ -67,3 +67,12 @@ export function parseReport(value:unknown,expected:ReportFilters):Report{
  }
  return {from:expected.from,to:expected.to,actor:expected.actor,category:expected.category,timezone:data.timezone,asOf,lastEventAt,omittedEvents:nonneg(data.omittedEvents),unclassifiedEvents:nonneg(data.unclassifiedEvents),metrics};
 }
+
+// Text-only CSV, offered to the operating system share sheet on explicit action.
+export function reportCsv(report:Report):string{
+ const cell=(value:unknown)=>{let s=String(value??"");if(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ const header=["Indicateur","Nombre","Début","Fin","Fuseau","Agent","Métier","Calcul UTC","Dernière preuve UTC","Événements invalides exclus","Non rattachables exclus","Preuves (échantillon)","Échantillon tronqué","Limites"];
+ const limits="Acceptation fournisseur ≠ livraison ; signaux et propositions déclarées non confirmés ; verdicts historiques indisponibles ; métier du catalogue actuel ; compteurs distincts par référence non additionnables.";
+ const rows=[header,...Object.entries(metricLabels).map(([key,label])=>{const m=report.metrics[key as MetricKey];return [label,m.count,report.from,report.to,report.timezone,report.actor??"Tous",report.category??"Tous",report.asOf,report.lastEventAt??"",report.omittedEvents,report.unclassifiedEvents,m.evidence.map(e=>e.at+" "+e.eventId).join(" | "),m.evidenceTruncated?"Oui":"Non",limits];})];
+ return "\uFEFF"+rows.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
+}

@@ -26,6 +26,14 @@ export function validateWebReport(report, expected){
  }
  return {from:report.from,to:report.to,actor:report.actor,category:report.category,timezone:report.timezone,asOf:report.asOf,lastEventAt:report.lastEventAt,omittedEvents:report.omittedEvents,unclassifiedEvents:report.unclassifiedEvents,metrics};
 }
+// Export only the validated presentation contract; no source payload or session data.
+export function reportCsv(report){
+ const cell=value=>{let s=String(value??"");if(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ const header=["Indicateur","Nombre","Début","Fin","Fuseau","Agent","Métier","Calcul UTC","Dernière preuve UTC","Événements invalides exclus","Non rattachables exclus","Preuves (échantillon)","Échantillon tronqué","Limites"];
+ const limits="Acceptation fournisseur ≠ livraison ; signaux et propositions déclarées non confirmés ; verdicts historiques indisponibles ; métier du catalogue actuel ; compteurs distincts par référence non additionnables.";
+ const rows=[header,...Object.entries(reportLabels).map(([key,label])=>{const m=report.metrics[key];return [label,m.count,report.from,report.to,report.timezone,report.actor??"Tous",report.category??"Tous",report.asOf,report.lastEventAt??"",report.omittedEvents,report.unclassifiedEvents,m.evidence.map(e=>e.at+" "+e.eventId).join(" | "),m.evidenceTruncated?"Oui":"Non",limits];})];
+ return "\uFEFF"+rows.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
+}
 export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
  let data=null,working=false,disposed=false,speaking="",listening="",recognizer=null,cameraStream=null,selected="reporting",voiceUtterance=null,lastRoster="",lastFeed="",lastMeeting="",lastMeetingId=null,lastGoals="",lastCommands="",initialized=false,reportEpoch=0;
  root.className="jr-room";
@@ -65,7 +73,12 @@ export function mountRoom(root,{api,notify=()=>{},active=()=>true}){
    if(metric.evidence.length){const details=node("details");details.style.overflowWrap="anywhere";details.append(node("summary","","Preuves journal ("+metric.evidence.length+(metric.evidenceTruncated?" · échantillon":"")+")"));for(const e of metric.evidence)details.append(node("p","",e.at+" · "+e.eventId));card.append(details);}
    grid.append(card);
   }
-  reportResult.append(grid,node("p","","Les acceptations ne prouvent pas la livraison. Les propositions, entretiens et refus détectés restent potentiels. Verdicts de compatibilité et résultats confirmés non disponibles."));
+  const exportButton=node("button","jr-button jr-secondary","Exporter le rapport CSV");
+  exportButton.type="button";const epoch=reportEpoch;
+  exportButton.onclick=()=>{if(!alive()||document.hidden||epoch!==reportEpoch||!exportButton.isConnected)return;
+   let url;try{url=URL.createObjectURL(new Blob([reportCsv(report)],{type:"text/csv;charset=utf-8"}));const a=node("a");a.href=url;a.download="jobpilot-rapport-"+report.from+"-"+report.to+".csv";document.body.append(a);try{a.click();}finally{a.remove();}setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{if(url)URL.revokeObjectURL(url);messageStatus.textContent="Export indisponible sur cet appareil.";}
+  };
+  reportResult.append(grid,exportButton,node("p","","Les acceptations ne prouvent pas la livraison. Les propositions, entretiens et refus détectés restent potentiels. Verdicts de compatibilité et résultats confirmés non disponibles."));
  }
  const split=node("div","jr-grid");split.append(left,chat);root.replaceChildren(header,overview,goals,goalDetails,reportBox,split);
  const alive=()=>!disposed&&root.isConnected&&active();

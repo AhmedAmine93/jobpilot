@@ -40,7 +40,7 @@ Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste 
 
 1. Les agents attendent, rien n'est perdu. L'écran Support & exploitation indique la place libre et la taille des données.
 2. Libère de la place hors de JobPilot, ou déplace les anciennes sauvegardes sur un autre disque.
-3. Atelier → Confidentialité : purge prévisualisée de l'audit et des anciens messages.
+3. Atelier → Confidentialité : purge prévisualisée des notifications lues, des tâches finies et des anciens messages. Les dossiers et l'audit sont des preuves : ils ne sont jamais purgés.
 4. Ne baisse la réserve (Atelier → Budgets et ressources) qu'en dernier recours : une écriture coupée faute de place est annulée, pas réparée.
 
 ## La file des agents est bloquée
@@ -50,6 +50,37 @@ Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste 
 3. Si les tâches sont reportées, la mémoire, le processeur ou le disque est saturé : la cause est écrite. Ferme des applications ou choisis un préréglage plus léger.
 4. Si une tâche dépasse la durée d'alerte, arrête JobPilot proprement puis relance-le : elle sera marquée interrompue.
 5. Annule les tâches en attente devenues inutiles.
+
+## Les événements n’avancent plus
+
+Une modification et son événement sont écrits ensemble : rien n'est perdu, seule la distribution attend (notifications, Salle des agents, téléphone).
+
+1. Support & exploitation : lis le nombre d'événements à router et l'âge du plus ancien.
+2. Cherche `outbox.route_failed` dans le journal technique. Disque plein ou base occupée : traite cette cause d'abord.
+3. Arrête proprement puis relance JobPilot : les événements repartent dans l'ordre, une seule fois.
+4. Vérifie que `outbox.recovered` apparaît et que le compteur retombe à zéro.
+
+## La sauvegarde est en retard
+
+1. Arrête JobPilot, puis lance `node scripts/maintenance.mjs backup <fichier hors du dossier de données>` avec `JOBPILOT_BACKUP_PASSWORD`.
+2. Contrôle-la aussitôt : `node scripts/maintenance.mjs drill <fichier>` la restaure dans un dossier temporaire, puis l'efface.
+3. Garde une copie sur un autre disque. Le détail est dans [SAUVEGARDE_REPRISE.md](SAUVEGARDE_REPRISE.md).
+4. L'alerte se referme seule à la mesure suivante.
+
+## Redis ne répond plus
+
+Redis est facultatif : il ne porte qu'un battement et des compteurs, périmés après 45 secondes. La file et les données sont dans SQLite. Aucune tâche n'est perdue et rien n'est à restaurer.
+
+1. Vérifie qu'il tourne : `docker compose ps redis`, puis `docker compose restart redis`.
+2. Toujours refusé : compare le mot de passe de `infra/secrets/redis_password` et `JOBPILOT_REDIS_PASSWORD_FILE`.
+3. L'incident se referme seul au retour. Pour t'en passer, retire `JOBPILOT_REDIS_URL` et relance.
+
+## JobPilot est lent
+
+1. Support & exploitation → Battement et arrêts : lis le retard de la boucle. Commandement → Matériel : lis la mémoire libre.
+2. Un modèle local occupe la machine : attends la fin de la tâche ou choisis un préréglage plus léger.
+3. Beaucoup d'offres : au-delà de 20 000, chaque écriture chiffrée dépasse 30 ms. Archive ou purge les anciennes.
+4. Erreurs 5xx répétées : ouvre le journal technique, note le numéro de demande et suis « Transmettre un diagnostic ».
 
 ## Un envoi est incertain
 

@@ -15,6 +15,7 @@ const SUITES = [
   ["Compagnon mobile en HTTPS, hors ligne et révocation", "npm run test:mobile"],
   ["Service sous PM2 réel", "node scripts/test-pm2.mjs", null, "JOBPILOT_TEST_PM2"],
   ["Alertes, Prometheus et Alertmanager réels", "node scripts/test-supervision.mjs", null, "JOBPILOT_TEST_PROMETHEUS"],
+  ["Redis réel, coupé puis revenu", "node scripts/test-redis.mjs", null, "JOBPILOT_TEST_REDIS"],
   ["Disque plein réel", "node scripts/test-disk-full.mjs", null, "JOBPILOT_TEST_SMALL_DISK"],
   ["Dépendances, licences et alertes", "npm run audit:deps"],
 ];

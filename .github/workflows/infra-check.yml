@@ -109,6 +109,11 @@ jobs:
           export JOBPILOT_TEST_PROMETHEUS="$RUNNER_TEMP/supervision/prometheus"
           export JOBPILOT_TEST_ALERTMANAGER="$RUNNER_TEMP/supervision/alertmanager"
           node scripts/test-supervision.mjs
+      - name: Redis réel, absent, coupé, vidé puis revenu
+        run: |
+          sudo apt-get install -y --no-install-recommends redis-server >/dev/null
+          sudo systemctl stop redis-server || true
+          JOBPILOT_TEST_REDIS=/usr/bin/redis-server node scripts/test-redis.mjs
       - name: PM2 réel, rotation, relance et arrêt
         run: |
           npm install --prefix "$RUNNER_TEMP/pm2" --ignore-scripts --no-audit --no-fund pm2@7.1.4

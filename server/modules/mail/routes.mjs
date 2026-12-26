@@ -57,7 +57,12 @@ export function createMailRoutes(deps) {
   } = deps;
   return async function mailRoutes({ p, req, res, u }) {
     if (await accountRoutes({ p, req, res, u, accounts, profileId: profiles.active().id, body, response })) return;
-    if (p === "/api/replies" && req.method === "GET") return response(res, 200, { drafts: replies.list() });
+    // La boîte historique et ses brouillons appartiennent au seul profil principal.
+    const principal = profiles.active().id === "principal";
+    if (p === "/api/replies" && req.method === "GET")
+      return response(res, 200, { drafts: principal ? replies.list() : [] });
+    if (!principal && (/^\/api\/replies(\/|$)/.test(p) || p === "/api/mail/content" || p === "/api/mail/link"))
+      fail("Utilise un compte de messagerie associé au profil.", 403);
     if (p === "/api/replies" && req.method === "POST") {
       const b = await body(req);
       const ctx = agentContext("reply", { prepare: () => replies.create(b.mailId) });
@@ -374,6 +379,8 @@ export function createMailRoutes(deps) {
       if (b.versionId) {
         if (typeof b.versionId !== "string") fail("Version invalide.");
         attachedVersion = db.prepare("SELECT * FROM versions WHERE id=?").get(b.versionId);
+        if (attachedVersion && attachedVersion.profile_id !== profiles.active().id)
+          fail("Cette version du CV appartient à un autre profil.", 403);
         message.attachments = [versionAttachment(attachedVersion, j.id)];
       }
       if (b.attachment) {

@@ -276,6 +276,7 @@
   "/api/watcher/config/:id",
   "/api/watcher/contact",
   "/api/watcher/contact/:id",
+  "/api/watcher/delete-contact/:id",
   "/api/watcher/delete-feed",
   "/api/watcher/delete-feed/:id",
   "/api/watcher/delete-publication",
@@ -283,6 +284,7 @@
   "/api/watcher/delete-source/:id",
   "/api/watcher/draft",
   "/api/watcher/draft/:id",
+  "/api/watcher/edit-contact/:id",
   "/api/watcher/execute",
   "/api/watcher/execute/:id",
   "/api/watcher/feed",
@@ -1354,7 +1356,8 @@
     "system": "string",
     "systemReady": "boolean"
    },
-   "password": "boolean"
+   "password": "boolean",
+   "passwordRequired": "boolean"
   },
   "GET /api/queue": {
    "counts": {},

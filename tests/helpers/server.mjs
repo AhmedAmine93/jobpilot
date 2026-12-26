@@ -10,6 +10,8 @@ import { DatabaseSync } from "node:sqlite";
 import { loadMaster, useKey } from "../../lib/keys.mjs";
 import { isSealed, SealedDatabase } from "../../server/storage/sealed-database.mjs";
 
+/** Mot de passe local fictif, choisi seulement si un essai déclenche une action sensible. */
+export const PASSWORD = "phrase locale des essais";
 /** Lit la base d'un dossier de données, en clair ou chiffrée. */
 export const openData = (dir) =>
   isSealed(dir)
@@ -34,10 +36,31 @@ export async function startServer(env = {}) {
   await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => Promise.reject(Error(output)))]);
   const origin = "http://localhost:" + port;
   let csrf = "";
-  const call = (method, url, { headers = {}, body, raw } = {}) =>
+  let unlock = "";
+  /**
+   * Comme l'interface : quand une action sensible réclame le mot de passe local, il est choisi ou donné, puis la même
+   * demande repart. `password: false` rend le refus tel quel.
+   */
+  const call = async (method, url, { password = true, ...options } = {}) => {
+    const send = () =>
+      request(method, url, {
+        ...options,
+        headers: { ...(unlock ? { "X-Jobpilot-Unlock": unlock } : {}), ...options.headers },
+      });
+    const first = await send();
+    const asked = ["password-to-create", "password-required"].includes(first.data?.code);
+    if (!password || !asked || options.headers?.["X-Jobpilot-Unlock"] !== undefined) return first;
+    const secret = { body: { password: PASSWORD } };
+    if (first.data.code === "password-to-create") await request("POST", "/api/protection/password", secret);
+    const opened = await request("POST", "/api/protection/unlock", secret);
+    if (opened.status !== 200) return first;
+    unlock = opened.data.token;
+    return send();
+  };
+  const request = (method, url, { headers = {}, body, raw } = {}) =>
     new Promise((resolve, reject) => {
       const payload = raw ?? (body === undefined ? undefined : JSON.stringify(body));
-      const request = http.request(
+      const outgoing = http.request(
         {
           host: "localhost",
           port,
@@ -67,8 +90,8 @@ export async function startServer(env = {}) {
           });
         },
       );
-      request.on("error", reject);
-      request.end(payload);
+      outgoing.on("error", reject);
+      outgoing.end(payload);
     });
   // Un arrêt au démarrage écrit aussi une ligne : c'est elle qui explique l'échec.
   const boot = await call("GET", "/api/bootstrap").catch(async (e) => {
@@ -138,4 +161,25 @@ export function workspace(t, prefix) {
     return server;
   };
   return { dir, start };
+}
+
+/** `fetch` qui choisit puis donne le mot de passe local quand une action sensible le réclame, comme l'interface. */
+export function guardedFetch(origin) {
+  let token = "";
+  return async (url, options = {}) => {
+    const send = () =>
+      fetch(url, { ...options, headers: { ...options.headers, ...(token ? { "X-Jobpilot-Unlock": token } : {}) } });
+    const first = await send();
+    const code = first.status === 403 && (await first.clone().json()).code;
+    if (!["password-to-create", "password-required"].includes(code)) return first;
+    const post = (what) =>
+      fetch(origin + "/api/protection/" + what, {
+        method: "POST",
+        headers: options.headers,
+        body: JSON.stringify({ password: PASSWORD }),
+      });
+    if (code === "password-to-create") await post("password");
+    ({ token } = await (await post("unlock")).json());
+    return send();
+  };
 }

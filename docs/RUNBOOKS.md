@@ -28,6 +28,14 @@ Après cinq démarrages ratés de suite, l'interface s'ouvre mais la file reste 
 3. Disque plein, droits du dossier ou configuration changée : corrige. Sinon reviens à la version précédente, puis à la sauvegarde si la base est en cause.
 4. Une fois stable plus d'une minute, reprends la file.
 
+## JobPilot refuse de démarrer
+
+| Message | Cause | Quoi faire |
+|---|---|---|
+| « demande Node.js 24 ou plus récent » | Version de Node trop ancienne, qui ne sait pas chiffrer la base | Installer Node 24, puis relancer. Les données ne sont pas touchées. |
+| « Le chiffrement n'a pas pu démarrer » | Première installation, disque plein ou dossier protégé | Libérer de la place ou changer de dossier. Rien n'a été créé. |
+| « La clé locale n'est pas celle de ces données » | Clé copiée d'un autre PC, ou base restaurée seule | Restaurer une [sauvegarde complète](SAUVEGARDE_REPRISE.md). |
+
 ## Le disque est presque plein
 
 1. Les agents attendent, rien n'est perdu. L'écran Support & exploitation indique la place libre et la taille des données.

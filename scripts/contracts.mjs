@@ -118,6 +118,8 @@ export async function currentContracts() {
       if (status !== 200) throw Error(url + " : " + status);
       responses["GET " + url] = shape(data);
     }
+    // Une machine sans réseau privé n'a pas d'adresse à proposer : la forme reste la même.
+    responses["GET /api/mobile/status"].addresses = ["string"];
     const db = openData(server.dir);
     const schema = {
       version: SCHEMA_VERSION,

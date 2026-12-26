@@ -6,12 +6,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import https from "node:https";
+import {guardedFetch} from "./helpers/server.mjs";
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
 test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeout:30000,skip:!openssl},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-room-")),port=4398,mPort=4399,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
  const cert=path.join(dir,"fixture-cert.pem"),key=path.join(dir,"fixture-key.pem");assert.equal(spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"}).status,0);
  const ca=fs.readFileSync(cert);let child,csrf="",cookie="";
- const admin=async(url,data,valid=true)=>{const r=await fetch(origin+url,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf:"invalid"},...(data===undefined?{}:{body:JSON.stringify(data)})});return {status:r.status,data:r.headers.get("content-type").includes("json")?await r.json():await r.text()};};
+ const guarded=guardedFetch(origin);
+ const admin=async(url,data,valid=true)=>{const r=await guarded(origin+url,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf:"invalid"},...(data===undefined?{}:{body:JSON.stringify(data)})});return {status:r.status,data:r.headers.get("content-type").includes("json")?await r.json():await r.text()};};
  const mobile=(url,data,auth=true)=>new Promise((resolve,reject)=>{const raw=data===undefined?"":JSON.stringify(data);const req=https.request(mOrigin+url,{method:data===undefined?"GET":"POST",ca,headers:{...(auth&&cookie?{Cookie:cookie}:{}),...(data===undefined?{}:{"Content-Type":"application/json","Origin":mOrigin,"Content-Length":Buffer.byteLength(raw),"X-Jobpilot-Mobile":"1"})},timeout:5000},r=>{let s="";r.on("data",b=>s+=b);r.on("end",()=>resolve({status:r.statusCode,data:r.headers["content-type"]?.includes("json")?JSON.parse(s):s,headers:r.headers}));});req.on("error",reject);req.on("timeout",()=>req.destroy(Error("Timeout")));req.end(raw||undefined);});
  async function pair(scopes){const inv=(await admin("/api/mobile/invite",{confirm:true,profileId:"principal",scopes})).data;const r=(await mobile("/api/v1/pair/request",{secret:inv.secret,deviceLabel:"Room fixture"},false)).data;assert.equal((await admin("/api/mobile/confirm",{confirm:true,id:r.requestId,comparison:r.comparison})).status,200);const c=await mobile("/api/v1/pair/claim",{requestId:r.requestId,claim:r.claim},false);assert.equal(c.status,200);cookie=c.headers["set-cookie"][0].split(";")[0];}
  try{

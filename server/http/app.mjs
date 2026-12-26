@@ -95,6 +95,8 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
       // Un corps invalide est refusé avant toute route, même si celle-ci ne le lit pas.
       const hasBody = Number(req.headers["content-length"]) > 0 || req.headers["transfer-encoding"];
       if (hasBody && !["GET", "HEAD"].includes(req.method)) await body(req);
+      // Le profil a pu changer pendant que le corps arrivait : l'audit nomme celui qui est vraiment concerné.
+      if (res.auditActor?.profileId) res.auditActor.profileId = profiles.active().id;
       // Un onglet resté sur un autre profil ne lit ni n'écrit plus rien tant que l'utilisateur n'a pas choisi.
       const expected = req.headers["x-jobpilot-profile"];
       if (expected && p.startsWith("/api/") && !["/api/bootstrap", "/api/profiles/activate"].includes(p)) {
@@ -109,9 +111,11 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
       const locked = reauth?.missing(req.method, p, req.headers["x-jobpilot-unlock"]);
       if (locked)
         return response(res, 403, {
-          code: "password-required",
+          code: reauth.enabled() ? "password-required" : "password-to-create",
           action: locked,
-          error: "Ton mot de passe local est demandé pour " + locked + ".",
+          error: reauth.enabled()
+            ? "Ton mot de passe local est demandé pour " + locked + "."
+            : "Choisis d’abord un mot de passe local : il est demandé pour " + locked + ".",
         });
       for (const route of routes) {
         await route({ p, req, res, u });

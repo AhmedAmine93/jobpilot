@@ -94,6 +94,8 @@ export function createWatchRoutes(deps) {
       if (op === "oppose-firm") return response(res, 200, firms.oppose(id, ref, b));
       if (op === "forget-firm") return response(res, 200, firms.forget(id, ref, b));
       if (op === "contact") return response(res, 201, watcher.addContact(id, b));
+      if (op === "edit-contact") return response(res, 200, watcher.editContact(id, ref, b));
+      if (op === "delete-contact") return response(res, 200, watcher.eraseContact(id, ref, b));
       if (op === "block") return response(res, 200, watcher.block(id, ref, b));
       if (op === "reverify") return response(res, 200, watcher.reverify(id, ref, b));
       if (op === "draft") return response(res, 200, watcher.draft(id, ref));

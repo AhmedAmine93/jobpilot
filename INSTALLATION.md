@@ -75,7 +75,7 @@ Le cœur actuel est sans dépendance npm externe : **aucun npm install n'est req
 
 À la première ouverture, la base est vide et chaque candidat utilise son propre espace. Aucun CV, annonce, compte mail ou exemple personnel n'est livré.
 
-1. Aller dans **CV & documents**. Créer un profil métier et renseigner le texte du CV, ou importer un PDF puis vérifier l'extraction avant de remplacer le texte. Les PDF externes complexes peuvent nécessiter Poppler ; coller le texte reste possible.
+1. Aller dans **CV & documents**. Créer un profil métier et renseigner le texte du CV, ou importer un PDF puis vérifier l'extraction avant de remplacer le texte. Poppler, facultatif, garde mieux les colonnes d'un PDF complexe ; coller le texte reste possible.
 2. Aller dans **Offres d'emploi → Ajouter**. Saisir une offre réelle obtenue légitimement, ou utiliser un exemple entièrement fictif pour l'essai : poste « Analyste SQL fictif », entreprise « Entreprise de démonstration », compétences « SQL, Oracle », famille Bases de données. Le CV d'essai doit lui aussi être fictif.
 3. Ouvrir la fiche de l'offre, vérifier les compétences correspondantes et les écarts, puis ouvrir **CV & analyse** pour examiner un brouillon ; sauvegarder une version uniquement après relecture.
 4. Aller dans **Agents IA**. Laisser le moteur Léger ; enregistrer la fréquence, l'indice minimum et l'objectif de couverture. Cliquer sur **Exécuter le cycle**, vérifier le journal et les brouillons.
@@ -244,7 +244,7 @@ Si `git status` indique des modifications, ne pas les effacer ; enregistrer ou r
 | Page inaccessible / hôte non autorisé | Vérifier que le serveur tourne, ouvrir exactement l'URL localhost affichée et le port choisi |
 | Ollama non détecté | Lancer Ollama en local, vérifier modèle et port ; mode Léger fonctionne même sans lui |
 | Modèle local trop lent / mémoire saturée | Réduire le contexte et le nombre de brouillons, utiliser un petit modèle ou passer en mode Léger |
-| Impossible d'extraire un PDF | Coller le texte du CV lu manuellement ou installer Poppler depuis une source de confiance ; contrôler les résultats OCR externes |
+| Impossible d'extraire un PDF | Le lecteur intégré lit un PDF qui contient du texte, sans rien installer. Pour un scan, coller le texte reconnu par le système (Aperçu sur macOS, Outil Capture d'écran sous Windows 11) |
 | IMAP absent | Installer les modules facultatifs, vérifier que le fournisseur autorise IMAP et le mot de passe d'application ; préférer OAuth si proposé |
 | Gmail / Outlook refuse l'autorisation | Vérifier l'URI exacte du port, le type d'application et de compte, les permissions et reconnecter ; aucun mot de passe principal n'est requis par OAuth |
 | Adzuna ne renvoie rien / quota | Vérifier les clés et permissions, le contrat et les critères de recherche ; ne pas contourner de quota |
@@ -313,9 +313,11 @@ Arrêter complètement JobPilot avant toute maintenance. Définir les mots de pa
 - `npm run maintenance -- rotate` : fournir aussi JOBPILOT_NEW_MASTER_PASSWORD ; renouvellement du mot de passe d'enveloppe (pas des jetons).
 - `encrypt` / `decrypt`, `key-system` / `key-file`, `rotate-key`, `reset-password` : chiffrement de la base et des CV, emplacement et renouvellement de la clé, mot de passe local oublié. Détails : [docs/SAUVEGARDE_REPRISE.md](docs/SAUVEGARDE_REPRISE.md).
 
-Une installation neuve peut être chiffrée dès le premier fichier : `JOBPILOT_ENCRYPT=1 npm start`. Pour une installation existante, l'écran **Sécurité → Protection** le propose, avec une sauvegarde d'abord.
+Une installation neuve est chiffrée dès le premier fichier (`JOBPILOT_ENCRYPT=0 npm start` pour refuser, une seule fois, au premier démarrage). Fais une sauvegarde sans attendre : sans la clé, rien ne se relit. Une installation existante ne change pas toute seule ; l'écran **Sécurité → Protection** propose de la chiffrer, avec une sauvegarde d'abord.
 
-**Isolation des documents.** Linux : installer `bubblewrap`. Ubuntu 24.04 et suivants bloquent les espaces de noms sans profil AppArmor : dans ce cas l'écran Sécurité affiche « Permissions Node seulement » et l'administrateur doit autoriser `bwrap` par un profil AppArmor. macOS : rien à installer. Windows : pas d'isolation système des outils externes ; choisir le mode strict pour les refuser. Coffre de clés sous Linux : `libsecret-tools` et une session avec trousseau.
+Un mot de passe local est demandé à la première action sensible : exporter, supprimer, associer un téléphone, relier une messagerie, enregistrer une clé.
+
+**Isolation des documents.** Linux : installer `bubblewrap`. Ubuntu 24.04 et suivants bloquent les espaces de noms sans profil AppArmor : dans ce cas l'écran Sécurité affiche « Permissions Node seulement » et l'administrateur doit autoriser `bwrap` par un profil AppArmor. macOS : rien à installer. Windows : le système n'isole pas ces outils ; ils sont donc refusés par défaut. Un PDF avec du texte est lu par le lecteur intégré. Pour un scan ou une photo : Outil Capture d'écran → Actions de texte, puis coller le texte. Coffre de clés sous Linux : `libsecret-tools` et une session avec trousseau.
 - `npm run update -- install <archive signée> <sauvegarde>` : mise à jour vérifiée, avec retour arrière. Voir [docs/MISES_A_JOUR.md](docs/MISES_A_JOUR.md).
 - `npm run prepare:update -- /chemin/prive/jobpilot.jpbak` : sauvegarde préalable avant installation manuelle d'une autre version.
 

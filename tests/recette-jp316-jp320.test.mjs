@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { activityRepository } from "../lib/activity.mjs";
 import { CONTRACTS, agentContext } from "../lib/agent-contracts.mjs";
-import { fetchPublicFeed, parsePublicFeed, publicIPv4 } from "../lib/public-feeds.mjs";
+import { fetchPublicFeed, fetchPublicPage, parsePublicFeed, publicIPv4 } from "../lib/public-feeds.mjs";
 import { recruiterWatch } from "../lib/recruiter-watch.mjs";
 
 const item = (n, extra = "") =>
@@ -193,4 +193,35 @@ test("JP-320 : opposition durable, contact revérifié, plafonds et aucun réess
   f.tick(91 * 24 * hours);
   assert.throws(() => f.r.draft("p", fifth), { status: 409 });
   assert.equal(f.sent.length, 1);
+});
+
+test("JP-147/313 : la page d'un site choisi passe par l'adresse vérifiée, même si le DNS change ensuite", async () => {
+  // Le nom désigne d'abord un vrai site, puis ta box : seule la première réponse compte, et elle sert à se connecter.
+  let asked = 0;
+  const rebinding = async () => [asked++ ? "192.168.1.1" : "93.184.216.34"];
+  const ok = transport({ type: "text/html; charset=utf-8", body: "<h1>Offre fictive</h1>" });
+  const page = await fetchPublicPage(new URL("https://carrieres.example.org/"), {
+    resolve: rebinding,
+    request: ok.request,
+  });
+  assert.deepEqual([page.status, page.body.toString()], [200, "<h1>Offre fictive</h1>"]);
+  ok.seen[0].options.lookup("carrieres.example.org", { all: true }, (_, found) =>
+    assert.deepEqual(found, [{ address: "93.184.216.34", family: 4 }]),
+  );
+  // À la demande suivante, l'adresse privée est vue et refusée avant toute connexion.
+  await assert.rejects(
+    fetchPublicPage(new URL("https://carrieres.example.org/2"), { resolve: rebinding, request: ok.request }),
+    /privée/,
+  );
+  assert.equal(ok.seen.length, 1);
+  const moved = transport({ status: 302, type: "text/html", body: "" });
+  const redirect = await fetchPublicPage(new URL("https://example.org/"), { resolve, request: moved.request });
+  assert.equal(redirect.status, 302, "rendue telle quelle, jamais suivie");
+  await assert.rejects(
+    fetchPublicPage(new URL("https://example.org/"), {
+      resolve,
+      request: transport({ type: "text/html", body: "x".repeat(3_100_000) }).request,
+    }),
+    /indisponible/,
+  );
 });

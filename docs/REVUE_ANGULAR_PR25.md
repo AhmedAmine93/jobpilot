@@ -31,6 +31,31 @@ Réponse à la note « JobPilot : consolidation Angular » du 26/12/2026 (relue 
 
 Après un redémarrage, la première lecture recalcule tout : environ 1,3 s à 10 000 offres.
 
+### Relevé du 26/12/2026, PR #32
+
+Même machine, avec 500 puis 1 000 dossiers de candidature en plus des offres. `npm run benchmark:desktop` échoue maintenant si une mesure dépasse son seuil, fixé à environ trois fois ce relevé.
+
+| | 1 000 offres, 500 dossiers | 10 000 offres, 1 000 dossiers | Seuil |
+|---|---|---|---|
+| Créer un dossier | 9 ms | 29 ms | 80 ms |
+| Changer un statut | 10 ms | 29 ms | 80 ms |
+| Relire l'espace | 97 ms (1,2 Mo) | 294 ms (11,4 Mo) | 1 000 ms |
+| Ouvrir la liste | 316 ms | 620 ms | 2 000 ms |
+| Une frappe dans la recherche | 35 ms | 56 ms | 150 ms |
+| Écran Activité | 188 ms | 606 ms | 1 500 ms |
+| Candidatures | 148 ms | 145 ms | 800 ms |
+| Mémoire de la page | 14 Mo | 32 Mo | 100 Mo |
+
+Points relus au même moment :
+
+| Point | Constat |
+|---|---|
+| Chargement à la demande | 38 écrans sur 38, aucun chargé d'avance. Départ : 440 Ko, 113 Ko compressés. |
+| TypeScript strict | `strict`, `strictTemplates` et `noImplicitReturns` actifs, aucun `any`. |
+| Signals, RxJS et abonnements | État en signaux. Un seul abonnement permanent, dans le composant racine qui vit autant que la page. |
+| Saisies protégées | Accord demandé avant de quitter, conflit montré au lieu d'écraser. `ngModel` partout, pas de Reactive Forms : le besoin est couvert et rien n'a été réécrit pour la forme. |
+| Contrats, profils, accessibilité | `desktop-ui.test.mjs`, `recette-angular-p0.test.mjs`, audit axe : inchangés, réussis. |
+
 ## Risques restants
 
 - Les réglages sans numéro de version (veille, notifications, agents, connexions) : si deux onglets les modifient à quelques secondes d'intervalle, le dernier gagne.

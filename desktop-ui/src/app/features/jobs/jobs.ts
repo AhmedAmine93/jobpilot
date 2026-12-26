@@ -4,7 +4,7 @@ import { Files } from '../../core/files';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
-import { toCsv } from './csv';
+import { toCsv } from '../../shared/csv';
 import { filterOffers, NO_FILTER, OfferFilters } from './filters';
 import { OfferTable } from './offer-table';
 import { CheckOffers, ImportOffers, Portals } from './offer-tools';

@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import https from "node:https";
 import {checkServerIdentity} from "node:tls";
+import {guardedFetch} from "./helpers/server.mjs";
 
 test("mobile : association à usage unique, comparaison, expiration, scopes et révocation",()=>{
  const db=new DatabaseSync(":memory:"),activity=activityRepository(db);let t=Date.parse("2026-12-21T10:00:00Z");
@@ -54,7 +55,8 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
  const ca=fs.readFileSync(cert);
  let child,csrf,sessionCookie="";
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
- const admin=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
+ const guarded=guardedFetch(origin);
+ const admin=async(url,method="GET",body,valid=true)=>{const r=await guarded(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  const mobile=(url,method="GET",data,{auth=true,originHeader=mOrigin,intent=true,host=null}={})=>new Promise((resolve,reject)=>{
   const raw=data===undefined?null:JSON.stringify(data);
   const headers={...(auth&&sessionCookie?{Cookie:sessionCookie}:{}),...(method!=="GET"?{"Content-Type":"application/json","Origin":originHeader,"Content-Length":Buffer.byteLength(raw||""),...(intent?{"X-Jobpilot-Mobile":"1"}:{})}:{}),...(host?{Host:host}:{})};

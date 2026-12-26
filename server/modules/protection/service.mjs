@@ -11,22 +11,25 @@ export function createProtectionService(deps) {
   // Les profils sont créés après ce module : leurs noms sont lus au moment de choisir le mot de passe.
   const words = () =>
     (deps.profiles?.all() || []).flatMap((p) => p.name.split(/\s+/)).filter((w) => w.length > 2 && w.length < 30);
-  const reauth = reauthentication({ get, set, audit, words });
+  const reauth = reauthentication({ get, set, audit, words, required: !DEMO });
   let vaultReady = null;
   function status() {
     vaultReady ??= !DEMO && osVaultWorks();
     const wanted = get("databaseEncryption")?.wanted;
     return {
       password: reauth.enabled(),
+      passwordRequired: reauth.required,
       encryption: {
         active: storage.sealed,
         pending: typeof wanted === "boolean" && wanted !== storage.sealed,
         failed: storage.failed,
       },
       key: { mode: keyMode(DATA), system: osVault()?.name || null, systemReady: vaultReady },
-      documents: { ...isolationStatus(), strict: get("documentIsolation", {}).strict === true },
+      documents: { ...isolationStatus(), strict: strictDocuments() },
     };
   }
+  // Sous Windows, le système n'isole pas Poppler ni Tesseract : refusés tant que l'utilisateur ne les autorise pas.
+  const strictDocuments = () => get("documentIsolation", {}).strict ?? process.platform === "win32";
   function encryption(b) {
     if (typeof b.wanted !== "boolean" || b.confirm !== true) fail("Confirme le changement de chiffrement.");
     set("databaseEncryption", { wanted: b.wanted });
@@ -50,5 +53,5 @@ export function createProtectionService(deps) {
     set("documentIsolation", { strict: b.strict });
     return status();
   }
-  return { reauth, protection: { status, encryption, key, documents } };
+  return { reauth, strictDocuments, protection: { status, encryption, key, documents } };
 }

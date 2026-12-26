@@ -10,7 +10,7 @@ import { demoHandle } from "../config.mjs";
 export function createStore({ log } = {}) {
   fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
   const unlockRuntime = runtimeLock(DATA);
-  const { db, files, remember, seal, unseal, sealed, failure } = openStorage(DATA);
+  const { db, files, remember, seal, unseal, sealed, failure } = openStorage(DATA, { sealNew: !DEMO });
   if (failure) log?.error("storage.encryption_failed", { code: failure.code });
   if (db.recovery?.discarded) log?.warn("storage.incomplete_write_ignored");
   if (DEMO) demoHandle.db = db;

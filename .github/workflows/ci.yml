@@ -143,10 +143,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/petit-disque"
           sudo mount -t tmpfs -o "size=40m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/petit-disque"
           JOBPILOT_TEST_SMALL_DISK="$RUNNER_TEMP/petit-disque" node scripts/test-disk-full.mjs
-      - name: Toute la suite sur une base chiffrée (Linux)
+      - name: Toute la suite sur une base en clair, comme les anciennes installations (Linux)
         if: runner.os == 'Linux'
         env:
-          JOBPILOT_ENCRYPT: '1'
+          JOBPILOT_ENCRYPT: '0'
         run: npm test
   parcours:
     name: Parcours navigateur
@@ -192,6 +192,7 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium firefox
       - run: npm run test:browser
+      - run: npm run test:extension
       - run: npm run test:desktop
       - name: Mêmes parcours dans Firefox
         env:

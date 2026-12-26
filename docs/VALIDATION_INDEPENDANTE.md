@@ -8,20 +8,20 @@ Référence : OWASP ASVS 5.0.0, niveaux 1 et 2, 253 exigences. Détail, note et 
 
 | Statut | Nombre |
 |---|---|
-| Conforme selon l'auto-évaluation | 168 |
-| Partiel | 21 |
+| Conforme selon l'auto-évaluation | 172 |
+| Partiel | 17 |
 | Non conforme | 3 |
 | Sans objet | 61 |
 
 Les trois non-conformités : aucun antivirus (5.4.3), aucun second facteur (6.3.3), aucun envoi des journaux vers un système distinct (16.4.3). Les deux dernières découlent du choix « tout reste sur le PC ».
 
-Le niveau 2 n'est donc **pas atteint**.
+Le niveau 2 n'est donc **pas atteint**. Les 17 points partiels tiennent surtout à quatre choix ou limites : l'ancienne interface encore livrée, un seul processus et un seul compte sur le PC, la clé gardée par défaut à côté des données, et un certificat privé pas encore essayé sur un vrai téléphone.
 
 ## Ce que l'auditeur reçoit
 
 - un commit précis de `dev` et le SBOM (`npm run sbom`) ;
 - une instance de démonstration : `npm run demo`, données fictives, aucun fournisseur réel ;
-- une instance chiffrée neuve : `JOBPILOT_ENCRYPT=1 JOBPILOT_DATA=/dossier/neuf npm start` ;
+- une installation neuve, chiffrée d'office : `JOBPILOT_DATA=/dossier/neuf npm start` ;
 - [MODELE_MENACES.md](MODELE_MENACES.md), [PROTECTION_DES_DONNEES.md](PROTECTION_DES_DONNEES.md), [ANALYSE_STATIQUE.md](ANALYSE_STATIQUE.md), [MATRICE_CONTROLES.csv](MATRICE_CONTROLES.csv).
 
 ## À regarder en premier

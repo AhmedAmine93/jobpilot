@@ -8,15 +8,15 @@ JobPilot fonctionne sur ton PC. Il n'existe aucun serveur JobPilot : ni compte, 
 
 | Donnée | Où | Protection | Durée |
 | --- | --- | --- | --- |
-| Profils, offres, dossiers, entretiens, préparation | base locale `data/` | chiffrement AES-256-GCM en option (Sécurité → Protection) | jusqu'à suppression par toi |
-| PDF des CV | `data/cv/` | chiffrés avec la base quand l'option est active | jusqu'à suppression par toi |
+| Profils, offres, dossiers, entretiens, préparation | base locale `data/` | chiffrée en AES-256-GCM d'office depuis la 3.1 ; une installation plus ancienne l'active dans Sécurité → Protection | jusqu'à suppression par toi |
+| PDF des CV | `data/cv/` | chiffrés avec la base | jusqu'à suppression par toi |
 | Messages lus | base locale : métadonnées, aperçu et classement, jamais les pièces jointes entières | contenu chiffré, sauf ceux de l'ancien connecteur Outlook, protégés seulement par le chiffrement de la base | durée choisie dans l'Atelier ; suppression toujours confirmée |
 | Jetons et mots de passe d'application | base locale | toujours chiffrés | jusqu'au retrait du compte |
 | Clé de chiffrement | coffre du système, mot de passe maître ou fichier local, au choix | voir `docs/PROTECTION_DES_DONNEES.md` | jusqu'à la rotation |
 | Journaux et audit | `logs/` et base locale | expurgés : ni contenu, ni adresse, ni jeton | rotation automatique, audit purgé avec prévisualisation |
 | Sauvegardes | dossier de ton choix | toujours chiffrées par le mot de passe que tu donnes | gérées par toi, y compris leur suppression |
 
-Sans l'option de chiffrement, une personne qui lit le disque du PC peut lire la base. Active-la ou chiffre le disque.
+La clé est gardée par défaut dans le même dossier : confie-la au coffre du système (Sécurité → Protection), sinon une copie de tout le dossier reste lisible. Une base en clair, venue d'une ancienne version, est lisible par quiconque lit le disque.
 
 ## Ce qui peut sortir du PC
 
@@ -50,7 +50,7 @@ Le préremplissage d'un formulaire de recrutement se fait dans une fenêtre visi
 
 - Tout emporter : Atelier → Confidentialité → exporter le profil (sans jeton ni clé), ou sauvegarde chiffrée complète.
 - Tout effacer : prévisualisation puis confirmation. Les sauvegardes déjà faites ne sont pas modifiées.
-- Les données d'autres personnes (recruteurs, contacts) restent sous ta responsabilité : garde seulement celles qui servent à ta recherche.
+- Les données d'autres personnes (recruteurs, contacts) restent sous ta responsabilité : garde seulement celles qui servent à ta recherche. Le carnet se corrige, s'exporte et s'efface contact par contact. Après une opposition ou une prise de contact, l'effacement garde l'empreinte du canal, sans nom ni adresse lisibles, pour ne pas recontacter la personne.
 
 ## Reste à valider avant publication
 

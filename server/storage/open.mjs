@@ -15,7 +15,7 @@ import {
   useKey,
 } from "../../lib/keys.mjs";
 import { assertKnownSchema, forgetCopies } from "./schema.mjs";
-import { isSealed, openDatabase, sealFolder, SEALED, unsealFolder } from "./sealed-database.mjs";
+import { isSealed, openDatabase, PLAIN, sealFolder, SEALED, unsealFolder } from "./sealed-database.mjs";
 import { privateFiles } from "./private-files.mjs";
 import { readBase } from "./sealed-file.mjs";
 
@@ -48,8 +48,10 @@ function dataUses(folder, master) {
 /** Ouvre la clé et la base, et termine ce qu'un arrêt brutal aurait laissé à moitié fait. */
 export function openStorage(folder, options = {}) {
   const hadKey = !!keyMode(folder);
-  // Installation neuve demandée chiffrée : le premier fichier écrit l'est déjà.
-  if (process.env.JOBPILOT_ENCRYPT === "1" && !hasData(folder)) {
+  // Installation neuve : chiffrée dès le premier fichier, sauf refus explicite. Une base existante n'est pas touchée.
+  const choice = process.env.JOBPILOT_ENCRYPT;
+  const born = (choice === "1" || (options.sealNew && choice !== "0")) && !hasData(folder);
+  if (born) {
     const first = openDatabase(folder);
     first.exec("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     saveSetting(first, "databaseEncryption", { wanted: true });
@@ -98,6 +100,16 @@ export function openStorage(folder, options = {}) {
       (wanted ? sealFolder : unsealFolder)(folder, baseKey);
       forgetCopies(folder);
     } catch (error) {
+      // Rien n'existe encore : mieux vaut ne pas démarrer que créer en clair un dossier annoncé chiffré.
+      if (born) {
+        for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(path.join(folder, PLAIN + suffix), { force: true });
+        throw Error(
+          "Le chiffrement n’a pas pu démarrer : aucune donnée n’a été créée. JOBPILOT_ENCRYPT=0 s’en passe.",
+          {
+            cause: error,
+          },
+        );
+      }
       failure = error;
     }
     db = openDatabase(folder, baseKey);

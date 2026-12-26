@@ -14,6 +14,7 @@ import os from "node:os";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {fileURLToPath} from "node:url";
+import {guardedFetch} from "./helpers/server.mjs";
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const job={id:"fictitious-job",title:"Démo SQL Docker",company:"Entreprise fictive",description:"SQL Docker Terraform",skills:"SQL, Docker, Terraform",status:"À étudier",experience:"2 ans",salary:"40k €/an",contract:"CDI",category:"Bases de données"};
 const candidate=()=>({...emptyCandidate(),skills:[{id:"s1",name:"SQL",level:3},{id:"s2",name:"Docker",level:2},{id:"s3",name:"Terraform",level:0}],experiences:[{id:"e1",title:"Projet fictif",organization:"Laboratoire fictif",start:"2023-01-01",end:"2024-01-01",skillIds:["s1","s2"]}],certifications:[{id:"c1",title:"Programme fictif",status:"visée",skillIds:["s2"]}],target:{...emptyCandidate().target,keywords:"SQL",location:"France",maxExperience:3,minSalary:35000,contract:"CDI"}});
@@ -71,7 +72,8 @@ test("API v1.5 : profil, veille, cycle, événements, lecture et reprise sans fo
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-foundation-")),port=4388,origin="http://localhost:"+port;let child,csrf;
  const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Serveur non lancé");})]);csrf=(await req("/api/bootstrap")).data.csrf;};
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
- const req=async(url,method="GET",body,valid=true)=>{const r=await fetch(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
+ const guarded=guardedFetch(origin);
+ const req=async(url,method="GET",body,valid=true)=>{const r=await guarded(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();const begin=await req("/api/candidate");assert.equal(begin.data.version,1);
   const c=candidate();assert.equal((await req("/api/candidate","PATCH",{expectedVersion:1,candidate:c},false)).status,403);

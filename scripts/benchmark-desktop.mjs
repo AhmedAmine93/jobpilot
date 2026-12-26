@@ -1,4 +1,4 @@
-// Mesure reproductible de l'interface Angular avec beaucoup d'offres fictives. Rien n'est envoyé hors du PC.
+// Mesure reproductible de l'interface Angular avec beaucoup d'offres et de candidatures fictives. Rien n'est envoyé hors du PC.
 // Usage : node scripts/benchmark-desktop.mjs [1000 10000]   (prérequis : desktop:build et setup:browser)
 import os from "node:os";
 import { startServer } from "../tests/helpers/server.mjs";
@@ -41,6 +41,21 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
       const res = await server.call("POST", "/api/jobs/import", { body: { jobs } });
       if (res.status !== 200 && res.status !== 201) throw Error(res.text);
     }
+    // Des dossiers complets : CV adapté, lettre et réponses, comme après des mois de recherche.
+    const DOSSIERS = Math.min(1000, size / 2);
+    const cv = "Personne fictive\nAdministration Oracle SQL et Linux pendant 4 ans.\nSupervision et sauvegardes.";
+    await server.call("PATCH", "/api/profile", { body: { name: "Personne fictive", cv } });
+    const { jobs, profile } = (await server.call("GET", "/api/bootstrap")).data;
+    const creating = await timed(async () => {
+      for (const job of jobs.slice(0, DOSSIERS)) {
+        const body = { jobId: job.id, profileId: profile.id, expectedProfileVersion: profile.version };
+        const r = await server.call("POST", "/api/applications", { body });
+        if (r.status !== 201) throw Error(r.text);
+      }
+    });
+    const patches = [];
+    for (const job of jobs.slice(0, 40))
+      patches.push(await timed(() => server.call("PATCH", "/api/jobs/" + job.id, { body: { status: "À préparer" } })));
     let bytes = 0;
     await server.call("GET", "/api/bootstrap");
     const bootstrap = await timed(async () => (bytes = (await server.call("GET", "/api/bootstrap")).text.length));
@@ -72,6 +87,7 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
       ["activity", "Filtres du journal"],
       ["mail", "Corriger une association"],
       ["dashboard", "Pipeline de recrutement"],
+      ["pipeline", "Dossiers de candidature"],
     ])
       screens[screen] = await timed(async () => {
         await page.locator('nav [data-nav="' + screen + '"]').click();
@@ -81,6 +97,9 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
     const heap = await page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1048576));
     rows.push({
       offres: size,
+      dossiers: DOSSIERS,
+      "créer un dossier (ms)": +(creating / DOSSIERS).toFixed(1),
+      "changer un statut (ms)": patches.sort((a, b) => a - b)[patches.length >> 1],
       "bootstrap (ms)": bootstrap,
       "bootstrap (Mo)": +(bytes / 1048576).toFixed(1),
       "ouverture (ms)": first,
@@ -88,6 +107,7 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
       "activité (ms)": screens.activity,
       "messagerie (ms)": screens.mail,
       "tableau de bord (ms)": screens.dashboard,
+      "candidatures (ms)": screens.pipeline,
       "mémoire (Mo)": heap,
       "actualisation, pire (ms)": Math.round(Math.max(...poll)),
     });
@@ -97,3 +117,25 @@ for (const size of sizes.length ? sizes : [1000, 10000]) {
   }
 }
 console.table(rows);
+
+// Seuils : environ trois fois les mesures relevées le 26/12/2026 sur 2 cœurs à 2,3 GHz. Au-delà, l'usage se dégrade.
+const LIMITS = {
+  "créer un dossier (ms)": 80,
+  "changer un statut (ms)": 80,
+  "bootstrap (ms)": 1000,
+  "ouverture (ms)": 2000,
+  "frappe (ms)": 150,
+  "activité (ms)": 1500,
+  "messagerie (ms)": 800,
+  "tableau de bord (ms)": 800,
+  "candidatures (ms)": 800,
+  "mémoire (Mo)": 100,
+  "actualisation, pire (ms)": 150,
+};
+const over = rows.flatMap((row) =>
+  Object.entries(LIMITS)
+    .filter(([name, limit]) => row[name] > limit)
+    .map(([name, limit]) => row.offres + " offres, " + name + " : " + row[name] + " (seuil " + limit + ")"),
+);
+console.log(over.length ? "Au-dessus du seuil :\n" + over.join("\n") : "Toutes les mesures sont sous leur seuil.");
+process.exitCode = over.length ? 1 : 0;

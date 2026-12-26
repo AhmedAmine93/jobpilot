@@ -1,8 +1,8 @@
 // Mot de passe local, demandé par l'interface historique quand le serveur le réclame.
 let unlock = "";
 export const unlockHeader = () => (unlock ? { "X-Jobpilot-Unlock": unlock } : {});
-/** Vrai une fois le mot de passe accepté, faux si l'utilisateur renonce. */
-export function askPassword(action, csrf) {
+/** Vrai une fois le mot de passe accepté, faux s'il renonce. `create` : aucun n'existe, il est choisi ici puis utilisé. */
+export function askPassword(action, csrf, create = false) {
   return new Promise((resolve) => {
     const box = document.createElement("dialog"),
       form = document.createElement("form"),
@@ -13,11 +13,11 @@ export function askPassword(action, csrf) {
       actions = document.createElement("div");
     box.className = "panel password-box";
     form.className = "stack";
-    title.textContent = "Mot de passe local";
+    title.textContent = create ? "Choisis un mot de passe local" : "Mot de passe local";
     label.className = "field";
-    label.textContent = "Nécessaire pour " + action;
+    label.textContent = "Nécessaire pour " + action + (create ? ". Dix caractères au moins, à noter en lieu sûr" : "");
     input.type = "password";
-    input.autocomplete = "current-password";
+    input.autocomplete = create ? "new-password" : "current-password";
     input.required = true;
     error.setAttribute("role", "alert");
     actions.className = "actions";
@@ -43,11 +43,17 @@ export function askPassword(action, csrf) {
     box.addEventListener("cancel", () => finish(false));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const res = await fetch("/api/protection/unlock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Jobpilot-CSRF": csrf },
-        body: JSON.stringify({ password: input.value }),
-      }).catch(() => null);
+      const send = (path) =>
+        fetch("/api/protection/" + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Jobpilot-CSRF": csrf },
+          body: JSON.stringify({ password: input.value }),
+        }).catch(() => null);
+      let res = create ? await send("password") : null;
+      if (!create || res?.ok) {
+        create = false;
+        res = await send("unlock");
+      }
       const data = await res?.json().catch(() => null);
       if (res?.ok) {
         unlock = data.token;

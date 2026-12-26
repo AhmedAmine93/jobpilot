@@ -12,6 +12,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** Action pour laquelle le serveur demande le mot de passe local. */
     readonly passwordFor: string | null = null,
+    /** Aucun mot de passe n'existe encore : il faut d'abord le choisir. */
+    readonly passwordToCreate = false,
   ) {
     super(message);
   }
@@ -89,7 +91,7 @@ export class Api {
       return await send();
     } catch (error) {
       if (!(error instanceof ApiError) || !error.passwordFor) throw error;
-      if (await this.reauth.ask(error.passwordFor)) return send();
+      if (await this.reauth.ask(error.passwordFor, error.passwordToCreate)) return send();
       throw new ApiError('Action annulée : mot de passe non confirmé.', 403);
     }
   }
@@ -101,14 +103,16 @@ async function settle<T>(request: Observable<T>, late: string): Promise<T> {
   } catch (error) {
     if (error instanceof TimeoutError) throw new ApiError(late, 0);
     if (error instanceof HttpErrorResponse) {
-      const { text, passwordFor } = await detailsOf(error);
-      throw new ApiError(text, error.status, passwordFor);
+      const { text, passwordFor, create } = await detailsOf(error);
+      throw new ApiError(text, error.status, passwordFor, create);
     }
     throw error;
   }
 }
 
-async function detailsOf(error: HttpErrorResponse): Promise<{ text: string; passwordFor: string | null }> {
+async function detailsOf(
+  error: HttpErrorResponse,
+): Promise<{ text: string; passwordFor: string | null; create?: boolean }> {
   if (error.status === 0)
     return { text: 'JobPilot ne répond pas : vérifie que le serveur tourne sur ce PC.', passwordFor: null };
   let body = error.error;
@@ -120,6 +124,7 @@ async function detailsOf(error: HttpErrorResponse): Promise<{ text: string; pass
     }
   return {
     text: body?.error || 'Erreur ' + error.status,
-    passwordFor: body?.code === 'password-required' ? body.action : null,
+    passwordFor: ['password-required', 'password-to-create'].includes(body?.code) ? body.action : null,
+    create: body?.code === 'password-to-create',
   };
 }

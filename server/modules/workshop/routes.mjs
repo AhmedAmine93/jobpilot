@@ -31,10 +31,10 @@ export function createWorkshopRoutes(deps) {
     queue,
     requiredJob,
     resources,
+    strictDocuments,
     transaction,
     workspace,
   } = deps;
-  const strictDocuments = () => get("documentIsolation", {}).strict === true;
   return async function workshopRoutes({ p, req, res, u }) {
     // Career workshop: all operations local, explicit writes and bounded previews.
     if (p === "/api/workshop" && req.method === "GET") {

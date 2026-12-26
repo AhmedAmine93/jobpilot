@@ -36,10 +36,10 @@ La liste complète, avec le test de chaque contrôle, est dans [MATRICE_CONTROLE
 
 | Risque | Gravité | Ticket |
 |---|---|---|
-| Le chiffrement de la base et des PDF est une option : sans elle, il faut chiffrer le disque | Élevée tant qu'elle est désactivée | JP-123, ADR 0006 |
-| Windows n'a pas de bac à sable système pour Poppler et Tesseract : le mode strict refuse ces outils, le mode normal les exécute avec délai et taille bornés | Moyenne | JP-118 |
+| Une installation d'avant décembre 2026 reste en clair tant que l'utilisateur ne l'active pas | Élevée jusque-là | JP-123, ADR 0008 |
+| La clé est gardée par défaut à côté des données : une copie de tout le dossier reste lisible | Moyenne ; le coffre du système la retire | JP-124, ADR 0008 |
+| Windows n'a pas de bac à sable système pour Poppler et Tesseract : refusés par défaut, lecteur PDF intégré à la place ; un utilisateur peut les autoriser | Faible par défaut | JP-118 |
 | Le navigateur de recherche partage le compte de JobPilot ; il garde son propre bac à sable Chromium | Moyenne | JP-118 |
-| Le mot de passe local avant un export ou une suppression est une option | Moyenne | JP-117 |
 | Quelqu'un qui contrôle le fichier peut recalculer la chaîne d'audit | Moyenne | JP-143 |
 | Aucun test d'intrusion indépendant | Élevée avant diffusion | JP-147, JP-179 |
 

@@ -16,7 +16,7 @@ class Element{
  async click(){await (this.listeners.click||this.onclick)?.({currentTarget:this});}
  walk(){return [this,...this.children.flatMap(x=>typeof x==="string"?[]:x.walk())];}
 }
-test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM simulé",async()=>{
+test("JP-085 compagnon : écrans activité, suivi, profil, agents et compte sur DOM simulé",async()=>{
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element("div"));return nodes.get(id);},interval=globalThis.setInterval;
  globalThis.setInterval=()=>0;
  globalThis.document={getElementById:node,createElement:t=>new Element(t),createTextNode:t=>String(t),addEventListener(){},removeEventListener(){},hidden:false};
@@ -30,7 +30,7 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  globalThis.fetch=async (url,opts)=>{
   if(url==="/api/v1/session")return Response.json({device:d,profileLabel:"Profil de test"});
   if(url.startsWith("/api/v1/events?"))return Response.json({events:[{sequence:1,id:"e1",summary:"Offre détectée",actor:"hunter",severity:"info",occurredAt:"2026-12-21T10:00:00Z",read:false}],cursor:1,latest:1,readThrough:0,unread:1,hasMore:false});
-  if(url==="/api/v1/alerts")return Response.json({unread:1,items:[{id:"e1",summary:"Offre détectée",severity:"info",readyAt:"2026-12-21T10:00:00Z",mode:"all"}]});
+  if(url==="/api/v1/alerts")return Response.json({unread:1,items:[{id:"e1",type:"offer.discovered",entityKind:"job",entityId:"j1",summary:"Offre détectée",severity:"info",readyAt:"2026-12-21T10:00:00Z",mode:"all"},{id:"e2",type:"cv.review.requested",entityKind:"draft",entityId:"draft-ui",summary:"CV à relire",severity:"warning",readyAt:"2026-12-21T10:00:00Z",mode:"all"}]});
   if(url==="/api/v1/career")return Response.json({counts:{jobs:1,applications:0},jobs:[{title:"Offre fictive",company:"Entreprise fictive",status:"À étudier",availability:"Retirée présumée",availabilityCheckedAt:"2026-12-21T12:00:00Z"}],mails:[],versions:[],blocks:[]});
   if(url==="/api/v1/profile"&&opts.method==="PATCH"){const b=JSON.parse(opts.body);assert.equal(b.expectedVersion,version);candidate=b.candidate;version++;return Response.json(profile());}
   if(url==="/api/v1/profile")return Response.json(profile());
@@ -63,6 +63,9 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  try{
   await import("../mobile/app.mjs");await new Promise(r=>setImmediate(r));
   assert.match(node("main").textContent,/Ton suivi en direct/);assert.match(node("main").textContent,/Offre détectée/);
+  // JP-085 : une alerte mène à l'élément qu'elle annonce.
+  await click("main","Voir le suivi");assert.match(node("main").textContent,/Suivi des candidatures/);await click("nav","Accueil");
+  await click("main","Relire le CV");assert.match(node("main").textContent,/Entreprise fictive/);await click("nav","Accueil");
   await click("nav","Offres");assert.match(node("main").textContent,/Offre fictive/);assert.match(node("main").textContent,/Retirée présumée/);
   await click("nav","Profil");assert.match(node("main").textContent,/Compétences/);assert.match(node("main").textContent,/Diplômes/);
   await click("main","Ajouter");

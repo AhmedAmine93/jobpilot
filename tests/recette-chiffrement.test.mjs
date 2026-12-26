@@ -309,6 +309,120 @@ test("JP-166 : disque plein, l'écriture est refusée et la mémoire revient à 
   again.close();
 });
 
+test("JP-123/166 : tassement impossible après une écriture déjà sûre, aucun échec annoncé, rien de perdu", (t) => {
+  // Chaque étape du tassement échoue à son tour, comme sur un disque presque plein ou un fichier tenu ailleurs.
+  // Windows n'a pas de synchronisation de dossier : cette étape n'y existe pas.
+  const steps = [
+    "openSync",
+    "renameSync",
+    "second renameSync",
+    ...(process.platform === "win32" ? [] : ["dossier openSync"]),
+  ];
+  for (const step of steps) {
+    const dir = folder(t);
+    seed(dir, 3);
+    want(dir, true).db.close();
+    const open = () => new SealedDatabase(dir, useKey(loadMaster(dir), "base"));
+    let db = open();
+    db.exec("CREATE TABLE gros(x BLOB)");
+    const big = db.prepare("INSERT INTO gros VALUES(randomblob(3000000))");
+    big.run();
+    big.run();
+    const name = step.split(" ").at(-1),
+      keep = fs[name];
+    let failures = 0,
+      calls = 0;
+    fs[name] = (...args) => {
+      const target = String(args[0]);
+      if (step.startsWith("dossier") && target === dir) {
+        failures++;
+        throw Object.assign(Error("dossier non synchronisé"), { code: "EIO" });
+      }
+      if (step.startsWith("dossier")) return keep(...args);
+      if (target.includes("jobpilot.base") && target.endsWith(".new") && (name === step || ++calls === 2)) {
+        failures++;
+        throw Object.assign(Error("plein"), { code: "ENOSPC" });
+      }
+      return keep(...args);
+    };
+    try {
+      // Cette écriture dépasse le seuil : elle est dans le journal, puis le tassement échoue.
+      const { changes } = big.run();
+      assert.equal(Number(changes), 1, step);
+      assert.ok(failures >= 1, step + " : la panne a bien eu lieu");
+      const add = () => db.prepare("INSERT INTO jobs(payload) VALUES(?)").run("pendant la panne");
+      // Un dossier que le disque ne confirme plus : l'écriture suivante est refusée, pas promise.
+      if (step.startsWith("dossier")) assert.throws(add, { status: 507 });
+      else add();
+    } finally {
+      fs[name] = keep;
+    }
+    const rows = (x) => [count(x), x.prepare("SELECT COUNT(*) AS n FROM gros").get().n];
+    const jobs = step.startsWith("dossier") ? 3 : 4;
+    assert.deepEqual(rows(db), [jobs, 3], step);
+    // Coupure sans fermeture : tout ce qui a été annoncé est relu.
+    let again = open();
+    assert.deepEqual(rows(again), [jobs, 3], step + " : relu après coupure");
+    again.close();
+    // La place est revenue : la suite s'écrit et le tassement réussit.
+    db.close();
+    db = open();
+    db.prepare("INSERT INTO jobs(payload) VALUES(?)").run("après");
+    db.close();
+    again = open();
+    assert.deepEqual(rows(again), [jobs + 1, 3], step + " : la suite est gardée");
+    again.close();
+  }
+});
+
+test(
+  "JP-123 : une installation neuve est chiffrée, une ancienne reste comme elle est",
+  { timeout: 60000 },
+  async (t) => {
+    const env = { ...process.env };
+    delete process.env.JOBPILOT_ENCRYPT;
+    t.after(() => Object.assign(process.env, env));
+    const dir = folder(t),
+      other = folder(t);
+    const first = await startServer({ JOBPILOT_DATA: dir });
+    assert.equal((await first.call("GET", "/api/protection")).data.encryption.active, true);
+    await first.stop();
+    assert.ok(fs.existsSync(path.join(dir, SEALED)));
+    assert.ok(!fs.existsSync(path.join(dir, "jobpilot.sqlite")), "jamais de base en clair, même au premier démarrage");
+    // Refus explicite, puis redémarrage sans rien préciser : la base déjà là décide.
+    await (await startServer({ JOBPILOT_DATA: other, JOBPILOT_ENCRYPT: "0" })).stop();
+    const again = await startServer({ JOBPILOT_DATA: other });
+    assert.equal((await again.call("GET", "/api/protection")).data.encryption.active, false);
+    await again.stop();
+    assert.ok(!fs.existsSync(path.join(other, SEALED)));
+  },
+);
+
+test("JP-124/166 : rotation gênée à chaque étape, l'ancienne clé ou la nouvelle ouvre toujours les données", (t) => {
+  for (const step of [1, 2, 3, 4]) {
+    const dir = folder(t);
+    seed(dir, 5);
+    want(dir, true).db.close();
+    const keep = fs.renameSync;
+    let calls = 0;
+    fs.renameSync = (from, to) => {
+      if (String(from).includes("jobpilot.base") && ++calls === step)
+        throw Object.assign(Error("plein"), { code: "ENOSPC" });
+      return keep(from, to);
+    };
+    try {
+      rotateKeys(dir);
+    } catch {
+      // Un refus est permis ; perdre les données ne l'est pas.
+    } finally {
+      fs.renameSync = keep;
+    }
+    const { db } = openStorage(dir);
+    assert.equal(count(db), 5, "panne au renommage " + step);
+    db.close();
+  }
+});
+
 const real = osVaultWorks();
 test(
   "JP-124 : coffre réel du système (" + (osVault()?.name || "aucun") + ")",

@@ -60,6 +60,7 @@ test(
   async () => {
     const server = await startServer({ JOBPILOT_API_PER_MINUTE: "600000" });
     try {
+      await server.call("GET", "/api/backup"); // Choisit le mot de passe local avant la photo des données.
       const before = server.snapshot();
       const hostile = [
         "'; DROP TABLE jobs;--",

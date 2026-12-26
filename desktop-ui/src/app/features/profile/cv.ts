@@ -6,6 +6,7 @@ import { chosen, Files } from '../../core/files';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { Changes } from '../../shared/changes';
 import { KIT } from '../../shared/kit';
 
 @Component({
@@ -131,7 +132,7 @@ export class NewProfile {
 
 @Component({
   selector: 'jp-version-dialog',
-  imports: [KIT],
+  imports: [KIT, Changes],
   template: `
     @let v = version();
     <div
@@ -140,6 +141,9 @@ export class NewProfile {
     ></div>
     <div class="dialog-body stack">
       <textarea class="profile-editor" aria-label="Version enregistrée" [(ngModel)]="text"></textarea>
+      @if (v['profile_id'] === store.profile().id) {
+        <jp-changes [before]="store.profile().cv" [after]="text()" />
+      }
       <div class="actions">
         <button class="btn" [jpAct]="() => files.save('CV_cible.txt', text())">Télécharger TXT</button>
         <button class="btn" [jpAct]="() => files.pdf('CV_cible', text())">Télécharger PDF</button>
@@ -151,6 +155,7 @@ export class NewProfile {
 export class VersionDialog {
   readonly version = input.required<Payload>();
   protected readonly files = inject(Files);
+  protected readonly store = inject(Store);
   protected readonly text = linkedSignal<string>(() => this.version()['text']);
 }
 

@@ -75,8 +75,15 @@ export async function compose({ isListening }) {
       app.agents.configure({ cloudReview: false });
       if (!app.inference.status().busy) app.inference.configure({ strategy: false });
     }
-    if (kind === "mobile")
-      for (const device of app.pairing.devices()) if (!device.revoked) app.pairing.revoke(device.id);
+    if (kind === "mobile") revokeDevices();
+  };
+  const revokeDevices = () => {
+    for (const device of app.pairing.devices()) if (!device.revoked) app.pairing.revoke(device.id);
+  };
+  /** Mot de passe changé après un doute : téléphones et autres PC doivent être associés de nouveau. */
+  app.closeOtherSessions = () => {
+    revokeDevices();
+    app.workers.revokeAll();
   };
   // La garde (Qualité, incidents) dépend des dossiers : elle est branchée juste après.
   app.guard = { assertExternal: (context) => app.externalGuard(context) };

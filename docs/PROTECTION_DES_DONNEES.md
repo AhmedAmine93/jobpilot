@@ -7,7 +7,7 @@ Ce que JobPilot protège, comment, et ce qui reste à la charge de l'utilisateur
 | Niveau | Exemples | Exigences |
 |---|---|---|
 | Secret | clé maîtresse, jetons de fournisseur, mots de passe | chiffré ou haché dans tous les cas, jamais journalisé, jamais renvoyé par l'API, jamais donné à un modèle |
-| Privé | CV, profil, dossiers, messages, agenda | local, `Cache-Control: no-store`, expurgé des journaux, chiffré au repos en option, sortie seulement avec accord |
+| Privé | CV, profil, dossiers, messages, agenda | local, `Cache-Control: no-store`, expurgé des journaux, chiffré au repos, sortie seulement avec accord |
 | Technique | états, compteurs, identifiants aléatoires | peut aller dans les journaux et les métriques, sans contenu |
 | Public | offres, catalogue de certifications | aucune exigence de confidentialité |
 
@@ -45,7 +45,7 @@ Rotation conseillée : une fois par an, et tout de suite après un doute.
 | Accès | Preuve | Durée | Protection contre les essais |
 |---|---|---|---|
 | Interface du PC | boucle locale, hôte, origine et jeton CSRF | vie du processus | — |
-| Action sensible | mot de passe local, si activé | 5 minutes, un seul onglet | 5 essais, puis attente qui double |
+| Action sensible | mot de passe local, obligatoire (facultatif en démonstration) | 5 minutes, un seul onglet | 5 essais, puis attente qui double |
 | Téléphone | association confirmée sur le PC avec un code à 6 chiffres | 7 jours au plus, 3 jours sans contact, 10 appareils | invitation de 5 minutes à usage unique, limite par adresse |
 | Agent distant | jeton propre à l'agent | 24 heures | limite par adresse |
 
@@ -80,10 +80,10 @@ Un document reçu est lu dans un processus séparé, qui ne reçoit que ses octe
 | Linux avec bubblewrap | espace de noms, racine en lecture seule | invisibles | coupé |
 | Linux avec `unshare` | espace de noms réseau | lisibles par les outils externes | coupé |
 | macOS | `sandbox-exec` | refusés | coupé |
-| Tous, lecture DOCX/XLSX/PDF simple | permissions de Node : ni fichier, ni processus | refusés | non coupé par Node seul ; le code du processus n'en utilise pas |
-| Windows, Poppler et Tesseract | délai, taille et environnement vidé | lisibles | non coupé |
+| Tous, lecture DOCX, XLSX et PDF par nos lecteurs | permissions de Node : ni fichier, ni processus | refusés | non coupé par Node seul ; le code du processus n'en utilise pas |
+| Windows, Poppler et Tesseract | **refusés par défaut** ; si l'utilisateur les autorise : délai, taille et environnement vidé seulement | lisibles | non coupé |
 
-Le réglage « documents : strict » refuse les outils externes quand le système ne peut pas les isoler. L'écran Sécurité affiche le niveau réel du PC. Aucun antivirus n'est appelé : celui du système voit les fichiers enregistrés.
+Le réglage « documents : strict » refuse les outils externes quand le système ne peut pas les isoler. Il est actif par défaut sous Windows. Un PDF est alors lu par le lecteur intégré (`lib/pdf-reader.mjs`) : 30 pages, 48 Mio décompressés, ni image, ni script, ni lien. L'écran Sécurité affiche le niveau réel du PC. Aucun antivirus n'est appelé : celui du système voit les fichiers enregistrés.
 
 ## Destinations réseau
 

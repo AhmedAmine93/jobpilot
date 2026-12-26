@@ -65,7 +65,9 @@ export function classifyMail(mail){
  const t=normalize((mail.subject||"")+" "+(mail.preview||""));
  const subject=normalize(mail.subject||"");
  if(/alerte (emploi|d emploi|d offres)|job alert|nouvelles offres|offres pour vous|offres d emploi pour|jobs for you|new jobs/.test(subject))return "Alerte d’offres";
- if(/ne pouvons pas donner suite|candidature non retenue|malheureusement|regret de vous informer|not selected|not be moving forward|negative a votre candidature/.test(t))return "Refus";
+ if(/ne pouvons pas donner suite|candidature non retenue|regret de vous informer|not selected|not be moving forward|negative a votre candidature/.test(t))return "Refus";
+ // « Malheureusement, je dois décaler l’entretien » n’est pas un refus.
+ if(/malheureusement/.test(t)&&!/(decal|report|deplac|avanc)\w* .{0,40}(entretien|rendez vous|creneau)|(entretien|rendez vous|creneau) .{0,40}(decal|report|deplac)/.test(t))return "Refus";
  if(/entretien|interview|creneau|rendez vous|disponibilites pour|exchange with you/.test(t))return "Entretien";
  if(/promesse d embauche|offre de contrat|job offer|proposition d embauche/.test(t))return "Offre reçue";
  if(/accuse de reception|reception de votre candidature|merci pour votre candidature|application received|thank you for applying|bien recu votre candidature/.test(t))return "Accusé de réception";

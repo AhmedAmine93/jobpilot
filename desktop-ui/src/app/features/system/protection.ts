@@ -5,7 +5,7 @@ import { Session } from '../../core/session';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
 
-const blank = () => ({ current: '', password: '', again: '' });
+const blank = () => ({ current: '', password: '', again: '', closeSessions: false });
 
 /** Mot de passe local, chiffrement, garde de la clé et isolation des documents. */
 @Component({
@@ -16,8 +16,8 @@ const blank = () => ({ current: '', password: '', again: '' });
       <div class="split">
         <section jpPanel="Mot de passe local">
           <p class="muted">
-            Demandé avant d’exporter, de supprimer, d’associer un appareil ou de modifier une clé. Oublié, il s’efface
-            depuis ce PC avec la commande de maintenance.
+            Obligatoire pour exporter, supprimer, associer un appareil, relier une messagerie ou modifier une clé.
+            Oublié, il s’efface depuis ce PC avec la commande de maintenance.
           </p>
           @if (d['password']) {
             <label class="field"
@@ -33,11 +33,17 @@ const blank = () => ({ current: '', password: '', again: '' });
           <label class="field"
             >Répète-le<input type="password" autocomplete="new-password" [(ngModel)]="form.again"
           /></label>
+          @if (d['password']) {
+            <label class="check"
+              ><input type="checkbox" [(ngModel)]="form.closeSessions" />Déconnecter aussi mes téléphones et mes autres
+              PC</label
+            >
+          }
           <div class="actions">
             <button class="btn primary" [jpAct]="savePassword">
               {{ d['password'] ? 'Changer le mot de passe' : 'Activer le mot de passe' }}
             </button>
-            @if (d['password']) {
+            @if (d['password'] && !d['passwordRequired']) {
               <button class="btn" [jpAct]="removePassword">Retirer le mot de passe</button>
             }
           </div>
@@ -74,8 +80,9 @@ const blank = () => ({ current: '', password: '', again: '' });
             }}</span>
           </div>
           <p class="muted">
-            Un document reçu est ouvert dans un programme à part. En mode strict, un PDF externe ou une image est refusé
-            si ce système ne peut pas l’isoler complètement.
+            Un document reçu est ouvert dans un programme à part. En mode strict, le choix par défaut sous Windows, les
+            outils que ce système ne peut pas isoler ne sont pas lancés : un PDF est lu par le lecteur intégré, une
+            image est refusée.
           </p>
           <button class="btn" [jpAct]="toggleStrict">
             {{ d['documents'].strict ? 'Quitter le mode strict' : 'Activer le mode strict' }}
@@ -103,7 +110,7 @@ export class Protection {
     if (mode === 'system') return system;
     return mode === 'password'
       ? 'Mot de passe maître demandé au démarrage'
-      : 'Un voleur du dossier aurait aussi la clé';
+      : 'À côté des données : une copie de tout le dossier serait lisible';
   });
 
   private async send(what: string, body: object, done: string): Promise<void> {
@@ -112,9 +119,9 @@ export class Protection {
     this.ui.toast(done);
   }
   protected readonly savePassword = async (): Promise<void> => {
-    const { current, password, again } = this.form;
+    const { current, password, again, closeSessions } = this.form;
     if (password !== again) throw new Error('Les deux mots de passe sont différents.');
-    await this.send('password', { current, password }, 'Mot de passe enregistré.');
+    await this.send('password', { current, password, closeSessions }, 'Mot de passe enregistré.');
     this.session.unlock.set('');
     this.form = blank();
   };

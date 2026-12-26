@@ -34,7 +34,7 @@ const launch=async()=>{
     request:()=>route.request(),abort:()=>route.abort(),
     // No network access in this test: substitute only known fixture pages.
     fetch:async()=>{const u=new URL(route.request().url()),fixture=sites[u.origin]?.[u.pathname];assert.ok(fixture,"Unexpected network request");visited.push(u.pathname);return {status:()=>200,fixture,dispose:async()=>{}};},
-    fulfill:({response})=>route.fulfill({status:200,...response.fixture})
+    fulfill:o=>route.fulfill(o.response?{status:200,...o.response.fixture}:o)
    }))};
  }};
 };
@@ -46,6 +46,8 @@ try{
  // Publications publiques et pages carrières, lues par le même navigateur.
  const db=new DatabaseSync(":memory:"),saved=[],events=[];
  const collector=publicationCollector(db,{external:true,activity:{emit:type=>events.push(type)},resolve:async()=>["93.184.216.34"],
+  // Site choisi : la page passe par notre transport à adresse vérifiée, puis elle est rendue à Chromium.
+  page:async u=>{const fixture=sites[u.origin]?.[u.pathname];assert.ok(fixture,"Unexpected network request");visited.push(u.pathname);return {status:200,contentType:fixture.contentType,body:Buffer.from(fixture.body)};},
   watcher:{list:()=>({settings:{keywords:"Support SQL"}}),capture:(_profile,item)=>{saved.push(item);return {};}},
   open:async(...args)=>openPublicSite(args[0],{...args[1],launch,wait:async()=>{}})});
  collector.add("p1",{platform:"mastodon",auto:false,authorized:true});

@@ -1,0 +1,14 @@
+{
+  "name": "jobpilot-modules-optionnels",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Versions vérifiées des modules installés seulement sur demande (npm run setup:*). Sert au SBOM et à l'audit.",
+  "dependencies": {
+    "imapflow": "2.15.2",
+    "mailparser": "3.15.14",
+    "nodemailer": "11.4.0",
+    "playwright": "1.57.0",
+    "qrcode": "1.5.4",
+    "web-push": "3.6.7"
+  }
+}

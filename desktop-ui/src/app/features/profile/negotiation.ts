@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Api } from '../../core/api';
+import { Drafts } from '../../core/drafts';
 import { editable } from '../../core/editable';
 import { live } from '../../core/live';
 import { Job, Payload } from '../../core/models';
@@ -50,7 +51,7 @@ const WEIGHTS = [...PREFERENCES.map((p) => p[0]), 'contract', 'noWeekends'];
 const CONTRACTS = ['CDI', 'CDD', 'Intérim', 'Alternance', 'Stage', 'Freelance', 'Autre'];
 const RATINGS = ['1', '2', '3', '4', '5'];
 
-const shown = (v: unknown): string =>
+const shown = (v: string | number | boolean | null | undefined): string =>
   v === null || v === undefined || v === ''
     ? 'Non renseigné'
     : typeof v === 'boolean'
@@ -87,7 +88,7 @@ export class Proposal {
     const t = this.offer()['terms'];
     const c = this.offer()['comparison']?.compensation;
     const period = PERIODS.find((p) => p[0] === t.period)?.[1];
-    const computedPay: [string, unknown][] = !c
+    const computedPay: [string, string][] = !c
       ? []
       : c.regime === 'freelance'
         ? [
@@ -98,7 +99,7 @@ export class Proposal {
             ['Fixe annuel brut', euro(c.fixedAnnual)],
             ['Total annuel garanti brut', euro(c.guaranteedAnnual)],
           ];
-    const rows: [string, unknown][] = [
+    const rows: [string, string | number | null][] = [
       ['Poste', t.title],
       ['Entreprise', t.company],
       ['Lieu', t.location],
@@ -336,6 +337,7 @@ const newEditor = (job?: Job): Editor => ({
             Les cibles sont communicables dans un brouillon de discussion ; tes minima restent privés. Les seuils de
             recherche du profil ne sont pas repris automatiquement.
           </p>
+          <jp-conflict [form]="criteria" />
           <button class="btn primary" [jpAct]="saveCriteria">Enregistrer mes critères</button>
         </section>
         <section jpPanel="Propositions reçues">
@@ -405,14 +407,17 @@ export class Negotiation {
     return {
       values: Object.fromEntries(
         [...PREFERENCES.map((p) => p[0]), 'targetSalary', 'targetDay'].map((k) => [k, c[k] ?? null]),
-      ) as Record<string, number | null>,
+      ),
       contract: (c.contract || '') as string,
       noWeekends: !!c.noWeekends,
-      weights: Object.fromEntries(WEIGHTS.map((k) => [k, String(c.weights?.[k] || 1)])) as Record<string, string>,
+      weights: Object.fromEntries(WEIGHTS.map((k) => [k, String(c.weights?.[k] || 1)])),
     };
   });
 
   constructor() {
+    let before: string | undefined;
+    effect(() => (before = JSON.stringify(this.editor()?.terms)));
+    inject(Drafts).track(() => JSON.stringify(this.editor()?.terms) !== before);
     effect(() => {
       const job = this.store.job(this.offre());
       if (job) untracked(() => this.editor.set(newEditor(job)));
@@ -448,18 +453,19 @@ export class Negotiation {
   }
   protected readonly saveCriteria = async (): Promise<void> => {
     const d = this.page.value()!;
-    const { values, weights, contract, noWeekends } = this.criteria();
-    await this.api.post('/api/negotiation/preferences', {
-      profileId: d['profileId'],
-      expectedProfileVersion: d['profileVersion'],
-      expectedRevision: d['preferences'].revision,
-      criteria: {
-        ...values,
-        contract,
-        noWeekends,
-        weights: Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, Number(v)])),
-      },
-    });
+    await this.criteria.save(({ values, weights, contract, noWeekends }) =>
+      this.api.post('/api/negotiation/preferences', {
+        profileId: d['profileId'],
+        expectedProfileVersion: d['profileVersion'],
+        expectedRevision: d['preferences'].revision,
+        criteria: {
+          ...values,
+          contract,
+          noWeekends,
+          weights: Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, Number(v)])),
+        },
+      }),
+    );
     await this.page.reload();
     this.ui.toast('Critères enregistrés.');
   };

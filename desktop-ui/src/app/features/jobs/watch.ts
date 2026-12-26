@@ -215,6 +215,7 @@ export class WatchNew {
         </div>
       </details>
       <div class="actions">
+        <jp-conflict [form]="form" />
         <button class="btn primary" [jpAct]="search">Rechercher maintenant</button>
         <button class="btn" [jpAct]="save">Enregistrer</button>
         @if (adzuna()) {
@@ -355,18 +356,18 @@ export class Watch {
     return !(this.form.changed() || this.keys.appId || this.keys.appKey) || this.ui.confirm(LOSE);
   }
   private async saveForm(): Promise<Payload> {
-    const f = this.form();
-    const body = {
-      ...f,
-      ...this.keys,
-      id: this.watch()['id'],
-      days: Number(f.days),
-      pages: Number(f.pages),
-      intervalHours: Number(f.intervalHours),
-      maxExperience: f.maxExperience ?? '',
-      minSalary: f.minSalary ?? '',
-    };
-    const saved = await this.api.post('/api/watch/config', body);
+    const saved = await this.form.save((f) =>
+      this.api.post('/api/watch/config', {
+        ...f,
+        ...this.keys,
+        id: this.watch()['id'],
+        days: Number(f.days),
+        pages: Number(f.pages),
+        intervalHours: Number(f.intervalHours),
+        maxExperience: f.maxExperience ?? '',
+        minSalary: f.minSalary ?? '',
+      }),
+    );
     Object.assign(this.keys, { appId: '', appKey: '' });
     return saved;
   }

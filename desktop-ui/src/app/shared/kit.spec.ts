@@ -39,11 +39,11 @@ describe('éléments communs', () => {
     button.click();
     await fixture.whenStable();
     expect(host.calls).toBe(1);
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     host.release();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBeNull();
   });
   it('une erreur est affichée et le bouton redevient utilisable', async () => {
     const { fixture, host, button } = await setup();
@@ -52,7 +52,7 @@ describe('éléments communs', () => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
     expect(TestBed.inject(Ui).message()).toEqual({ text: 'Refus du serveur', error: true });
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBeNull();
   });
   it('la liste garde sa valeur quand les choix arrivent après', async () => {
     const { fixture, host, element } = await setup();

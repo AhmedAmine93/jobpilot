@@ -2,6 +2,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { CATEGORIES, STATUSES } from '../../../../../public/core.mjs';
 import { Api } from '../../core/api';
 import { Dialogs } from '../../core/dialogs';
+import { Drafts } from '../../core/drafts';
 import { editable } from '../../core/editable';
 import { chosen, Files, safeFilename } from '../../core/files';
 import { Payload } from '../../core/models';
@@ -101,6 +102,7 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
               ></textarea>
             </label>
             <div class="actions">
+              <jp-conflict [form]="edit" />
               <button class="btn primary" [jpAct]="save">Enregistrer les modifications</button>
               <button class="btn" [jpAct]="prepare">Préparer cette candidature</button>
             </div>
@@ -376,6 +378,19 @@ export class JobDialog {
       notes: text('notes'),
     };
   });
+  constructor() {
+    // Le CV ciblé et le courriel ne sont pas enregistrés tout seuls : on prévient avant de les perdre.
+    const drafts = inject(Drafts);
+    drafts.track(() => this.draft() !== this.keptDraft());
+    drafts.track(() =>
+      ['candidature', 'relance'].every((k) => this.message().body !== this.letterOf(k as Kind)['body']),
+    );
+  }
+  private readonly keptDraft = linkedSignal<string>(() => this.initial()['cv']);
+  private letterOf(kind: Kind): Payload {
+    return this.analysis()[kind === 'candidature' ? 'letter' : 'followup'];
+  }
+
   protected readonly facts = computed(() => {
     const j = this.job();
     return [
@@ -424,12 +439,17 @@ export class JobDialog {
     return this.api.get('/api/analysis/' + encodeURIComponent(this.id()), { profileId });
   }
 
+  private setDraft(cv: string): void {
+    this.draft.set(cv);
+    this.keptDraft.set(cv);
+  }
   protected readonly save = async (): Promise<void> => {
-    await this.store.updateJob(this.id(), this.edit());
+    await this.edit.save((value, base) => this.store.patchJob(this.id(), value, base));
+    await this.store.refresh();
     this.message().to = this.job()['contact'] || '';
     const previous = this.analysis();
     const next = await this.analyze(previous['profileId'] || '');
-    if (this.draft() === previous['cv']) this.draft.set(next['cv']);
+    if (this.draft() === previous['cv']) this.setDraft(next['cv']);
     this.analysis.set(next);
     this.ui.toast('Modifications enregistrées.');
   };
@@ -446,7 +466,7 @@ export class JobDialog {
     if (!this.ui.confirm(question)) return;
     const next = await this.analyze(profileId);
     this.analysis.set(next);
-    this.draft.set(next['cv']);
+    this.setDraft(next['cv']);
     this.message.set(compose(next['letter'], 'candidature', this.message().to));
     this.aiText.set('');
     this.ui.toast('Profil source sélectionné.');
@@ -461,6 +481,7 @@ export class JobDialog {
     };
     await this.api.post('/api/versions', body);
     await this.store.refresh();
+    this.keptDraft.set(this.draft());
     this.ui.toast('Version enregistrée.');
   };
   protected async generate(mode: 'analysis' | 'cv' | 'letter'): Promise<void> {
@@ -484,7 +505,7 @@ export class JobDialog {
     this.ui.toast('Candidature enregistrée comme envoyée.');
   };
   protected switchLetter(kind: Kind): void {
-    this.message.set(compose(this.analysis()[kind === 'candidature' ? 'letter' : 'followup'], kind, this.message().to));
+    this.message.set(compose(this.letterOf(kind), kind, this.message().to));
   }
   protected readonly mailto = (): void => {
     const m = this.message();

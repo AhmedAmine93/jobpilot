@@ -1,5 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Api } from '../../core/api';
+import { accepted, frozenMessage } from '../../core/contracts';
+import { Drafts } from '../../core/drafts';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
@@ -22,13 +24,12 @@ import { KIT } from '../../shared/kit';
           ></label>
           <button class="btn" [jpAct]="prepare">Préparer l’envoi</button>
           @if (prepared(); as p) {
-            @let mail = p['intent'].payload;
             <p class="notice">Autorisation valable 5 minutes. Vérifie le message figé ci-dessous avant d’envoyer.</p>
-            <p>{{ mail.to }}{{ mail.versionId ? ' · CV joint' : ' · Sans pièce jointe' }}</p>
+            <p>{{ p.to }}{{ p.versionId ? ' · CV joint' : ' · Sans pièce jointe' }}</p>
             <pre class="wrap"
-              >{{ mail.subject }}
+              >{{ p.subject }}
 
-{{ mail.body }}</pre>
+{{ p.body }}</pre>
             <button class="btn primary" [jpAct]="send">Autoriser l’envoi unique</button>
           }
         } @else {
@@ -71,32 +72,34 @@ export class ContactDraft {
     this.versions().map((v) => [v['id'] as string, v['label'] as string] as const),
   );
   protected readonly version = signal('');
-  protected readonly prepared = signal<Payload | null>(null);
+  protected readonly prepared = signal<ReturnType<typeof frozenMessage> | null>(null);
 
+  constructor() {
+    inject(Drafts).track(() => this.form().body !== this.draft()['body']);
+  }
   private call(operation: string, body: Payload): Promise<Payload> {
     return this.api.post('/api/watcher/' + operation, { ...body, profileId: this.store.profile().id, confirm: true });
   }
   protected readonly prepare = async (): Promise<void> => {
     const question = 'Confirme ce destinataire professionnel, cet objet et ce contenu. Aucun envoi à cette étape.';
     if (!this.ui.confirm(question)) return;
-    this.prepared.set(
-      await this.call('prepare/' + this.contact()['id'], {
-        ...this.form(),
-        accountId: this.account(),
-        expectedVersion: this.store.profile().version,
-        versionId: this.version() || undefined,
-      }),
-    );
+    const prepared = await this.call('prepare/' + this.contact()['id'], {
+      ...this.form(),
+      accountId: this.account(),
+      expectedVersion: this.store.profile().version,
+      versionId: this.version() || undefined,
+    });
+    this.prepared.set(frozenMessage({ ...prepared['intent'], id: prepared['id'] }));
   };
   protected readonly send = async (): Promise<void> => {
     if (!this.ui.confirm('Envoyer ce message unique au destinataire préparé ?')) return;
     const p = this.prepared()!;
-    const r = await this.call('execute/' + p['id'], { digest: p['intent'].digest });
+    const r = await this.call('execute/' + p.id, { digest: p.digest });
     await this.done()();
-    const accepted = r['state'] === 'accepted';
+    const sent = accepted(r);
     this.ui.toast(
-      accepted ? 'Accepté par le fournisseur (livraison non garantie).' : 'Envoi incertain : vérifier avant réessai.',
-      !accepted,
+      sent ? 'Accepté par le fournisseur (livraison non garantie).' : 'Envoi incertain : vérifier avant réessai.',
+      !sent,
     );
   };
   protected readonly record = async (): Promise<void> => {

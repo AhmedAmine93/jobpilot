@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Api } from '../../core/api';
+import { accepted, dossierAuthorization } from '../../core/contracts';
 import { Dialogs } from '../../core/dialogs';
 import { editable } from '../../core/editable';
 import { Files, safeFilename } from '../../core/files';
@@ -192,6 +193,7 @@ const parseQuestions = (text: string) =>
             Enregistre les corrections avant de valider. La validation crée une version CV et un PDF figé, mais ne
             transmet rien.
           </div>
+          <jp-conflict [form]="form" />
           <div class="actions"><button class="btn primary" [jpAct]="save">Enregistrer une révision</button></div>
           <label class="check"
             ><input type="checkbox" [(ngModel)]="reviewed" /> J’ai vérifié le CV, la lettre et toutes les réponses
@@ -321,10 +323,7 @@ export class DossierDialog {
       recipient: (s.recipient || '') as string,
       subject: s.subject as string,
       body: s.body as string,
-      answers: Object.fromEntries(s.answers.map((q: Payload) => [q['id'], q['answer'] || ''])) as Record<
-        string,
-        string
-      >,
+      answers: Object.fromEntries(s.answers.map((q: Payload) => [q['id'], q['answer'] || ''])),
       custom: s.customQuestions
         .map((q: Payload) => q['question'] + ' | ' + q['answer'].replace(/\r?\n/g, ' '))
         .join('\n') as string,
@@ -343,22 +342,21 @@ export class DossierDialog {
   }
 
   protected readonly activate = async (): Promise<void> => {
-    await this.api.post('/api/profiles/activate', { id: this.dossier()['profileId'] });
-    await this.store.refresh();
+    await this.store.activateProfile(this.dossier()['profileId']);
     await this.dialogs.dossier(this.dossier()['id']);
   };
   protected readonly save = async (): Promise<void> => {
-    const f = this.form();
     const trim = (record: Record<string, string>) =>
       Object.fromEntries(Object.entries(record).map(([k, v]) => [k, v.trim()]));
-    await this.show(
-      await this.api.patch(this.path(), {
+    const saved = await this.form.save((f) =>
+      this.api.patch(this.path(), {
         ...this.expected(),
         ...trim({ cv: f.cv, recipient: f.recipient, subject: f.subject, body: f.body }),
         answers: trim(f.answers),
         customQuestions: parseQuestions(f.custom),
       }),
     );
+    await this.show(saved);
     this.ui.toast('Révision enregistrée.');
   };
   protected readonly approve = async (): Promise<void> => {
@@ -401,16 +399,15 @@ export class DossierDialog {
     this.ui.toast('Apprentissage local mis à jour.');
   };
   protected readonly send = async (): Promise<void> => {
-    const a = await this.api.post(this.path() + '/authorize', { ...this.expected(), confirm: true });
-    const question = `Envoyer une seule fois depuis ${a['accountLabel']} à ${a['recipient']} ? Objet : ${a['subject']}. CV PDF validé joint. Aucun réessai automatique.`;
+    const request = this.api.post(this.path() + '/authorize', { ...this.expected(), confirm: true });
+    const a = dossierAuthorization(await request);
+    const question = `Envoyer une seule fois depuis ${a.accountLabel} à ${a.recipient} ? Objet : ${a.subject}. CV PDF validé joint. Aucun réessai automatique.`;
     if (!this.ui.confirm(question)) return;
-    const body = { authorizationId: a['authorizationId'], digest: a['digest'], confirm: true };
+    const body = { authorizationId: a.authorizationId, digest: a.digest, confirm: true };
     const result = await this.api.post(this.path() + '/send', body);
     await this.show(result);
-    this.ui.toast(
-      result['state'] === 'accepted' ? 'Envoi accepté par Outlook.' : 'Envoi incertain : vérifie les éléments envoyés.',
-      result['state'] !== 'accepted',
-    );
+    const sent = accepted(result);
+    this.ui.toast(sent ? 'Envoi accepté par Outlook.' : 'Envoi incertain : vérifie les éléments envoyés.', !sent);
   };
   protected async lift(finding: string): Promise<void> {
     const reason = this.ui.prompt('Pourquoi cette anomalie n’en est pas une ? (10 caractères minimum)');

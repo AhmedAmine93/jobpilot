@@ -40,5 +40,14 @@ label.field > :is(input, select, textarea) {
   font-weight: 400;
 }
 button[aria-busy='true'] {
+  opacity: 0.55;
   cursor: progress;
+}
+.blocking.overlay {
+  z-index: 40;
+}
+.blocking.dialog {
+  z-index: 41;
+  inset: 20vh 0 auto;
+  margin-inline: auto;
 }

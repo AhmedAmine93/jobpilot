@@ -20,6 +20,7 @@ documents/
 *.xlsx
 *.csv
 !docs/MATRICE_CONTROLES.csv
+!docs/MATRICE_ECRANS.csv
 *.zip
 *.log
 node_modules/

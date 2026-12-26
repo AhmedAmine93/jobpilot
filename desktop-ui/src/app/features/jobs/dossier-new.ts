@@ -67,7 +67,7 @@ export class DossierNew {
         /^Active le profil/.test(e.message) &&
         this.ui.confirm('Activer le profil « ' + profile.label + ' » et préparer le dossier ?');
       if (!activate) throw e;
-      await this.api.post('/api/profiles/activate', { id: profile.id });
+      await this.store.activateProfile(profile.id);
       return this.api.post('/api/applications', body);
     });
     await this.store.refresh();

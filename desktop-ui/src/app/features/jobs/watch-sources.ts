@@ -40,6 +40,7 @@ import { KIT } from '../../shared/kit';
         Recherche expérimentale : 2 pages et 10 fiches maximum par site, données JobPosting ou champs HTML explicites
         nécessaires. Respect des refus d’accès, aucune connexion automatique ni candidature.
       </p>
+      <jp-conflict [form]="sites" />
       <button class="btn primary" [jpAct]="saveBrowser">Enregistrer le mode navigateur</button>
     </section>
     <section jpPanel="France Travail · API Offres d’emploi">
@@ -84,6 +85,7 @@ import { KIT } from '../../shared/kit';
         >Un tableau par ligne : fournisseur:identifiant:nom affiché
         <textarea placeholder="greenhouse:identifiant:Entreprise" [(ngModel)]="boards().text"></textarea>
       </label>
+      <jp-conflict [form]="boards" />
       <button class="btn primary" [jpAct]="saveBoards">Enregistrer les sources</button>
       <p class="hint">
         Fournisseurs acceptés : greenhouse, lever, lever-eu. Les autres sites peuvent être ouverts via Portails d’emploi
@@ -119,6 +121,7 @@ import { KIT } from '../../shared/kit';
       @if (saved()['nextAttemptAfter']) {
         <p class="small">Prochain cycle au plus tôt : {{ saved()['nextAttemptAfter'] | moment }}</p>
       }
+      <jp-conflict [form]="schedule" />
       <button class="btn primary" [jpAct]="saveSchedule">Enregistrer la surveillance</button>
     </section>
   `,
@@ -141,7 +144,7 @@ export class WatchSources {
   protected readonly sites = editable(() => {
     const b = this.browser();
     return {
-      picked: Object.fromEntries(b['sites'].map((id: string) => [id, true])) as Record<string, boolean>,
+      picked: Object.fromEntries(b['sites'].map((id: string) => [id, true])),
       includeApis: !!(b['modeSaved'] && b['includeApis']),
     };
   });
@@ -155,41 +158,45 @@ export class WatchSources {
     return { enabled: !!s['enabled'], intervalHours: String(s['intervalHours']), batchSize: s['batchSize'] as number };
   });
 
-  private async send(url: string, body: Payload, message: string): Promise<void> {
-    await this.api.post('/api/watch/' + url, body);
+  private post(url: string, body: Payload): Promise<Payload> {
+    return this.api.post('/api/watch/' + url, body);
+  }
+  private async finish(request: Promise<unknown>, message: string): Promise<void> {
+    await request;
     await this.store.refresh();
     this.ui.toast(message);
   }
   protected readonly saveBrowser = async (): Promise<void> => {
-    const { picked, includeApis } = this.sites();
-    const sites = Object.keys(picked).filter((id) => picked[id]);
-    await this.send('browser', { sites, includeApis, authorized: this.authorized }, 'Mode navigateur enregistré.');
+    const request = this.sites.save(({ picked, includeApis }) => {
+      const sites = Object.keys(picked).filter((id) => picked[id]);
+      return this.post('browser', { sites, includeApis, authorized: this.authorized });
+    });
+    await this.finish(request, 'Mode navigateur enregistré.');
     this.authorized = false;
   };
   protected readonly saveFranceTravail = async (): Promise<void> => {
-    await this.send('france-travail', { ...this.ft }, 'France Travail configuré.');
+    await this.finish(this.post('france-travail', { ...this.ft }), 'France Travail configuré.');
     Object.assign(this.ft, { clientId: '', clientSecret: '', authorized: false });
   };
   protected readonly removeFranceTravail = async (): Promise<void> => {
     if (this.ui.confirm('Retirer les identifiants France Travail ?'))
-      await this.send('france-travail', { remove: true }, 'France Travail retiré.');
+      await this.finish(this.post('france-travail', { remove: true }), 'France Travail retiré.');
   };
   protected readonly saveBoards = (): Promise<void> =>
-    this.send('boards', { boards: this.boards().text }, 'Sources enregistrées.');
+    this.finish(
+      this.boards.save((f) => this.post('boards', { boards: f.text })),
+      'Sources enregistrées.',
+    );
   protected readonly saveSchedule = async (): Promise<void> => {
-    const { enabled, intervalHours, batchSize } = this.schedule();
+    const { enabled } = this.schedule();
     const question =
       'Autoriser les contrôles périodiques auprès des seules API configurées ? Aucun envoi de candidature ni appel IA.';
     if (enabled && !this.ui.confirm(question)) return;
-    await this.send(
-      'availability',
-      {
-        expectedVersion: this.saved()['version'],
-        enabled,
-        intervalHours: Number(intervalHours),
-        batchSize,
-        confirm: enabled,
-      },
+    const expectedVersion = this.saved()['version'];
+    await this.finish(
+      this.schedule.save((f) =>
+        this.post('availability', { ...f, expectedVersion, intervalHours: Number(f.intervalHours), confirm: enabled }),
+      ),
       enabled ? 'Surveillance activée.' : 'Surveillance désactivée.',
     );
   };

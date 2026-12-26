@@ -159,6 +159,7 @@ export class WorkshopFollowup {
         ><input type="checkbox" [(ngModel)]="consent" /> J’autorise explicitement une augmentation éventuelle des
         limites cloud.</label
       >
+      <jp-conflict [form]="form" />
       <button class="btn primary" [jpAct]="save">Enregistrer les limites</button>
       @for (s of r['stats']; track s.provider) {
         <p>
@@ -186,7 +187,9 @@ export class WorkshopBudget {
     };
   });
   protected readonly save = async (): Promise<void> => {
-    await this.api.post('/api/workshop/resources', { confirm: true, cloudConsent: this.consent, ...this.form() });
+    await this.form.save((f) =>
+      this.api.post('/api/workshop/resources', { confirm: true, cloudConsent: this.consent, ...f }),
+    );
     this.consent = false;
     await this.reload()();
   };

@@ -121,13 +121,18 @@ jobs:
       - run: npm ci --prefix desktop-ui
       - name: Vérifier le format
         run: npm run format:check --prefix desktop-ui
+      - run: npm run lint --prefix desktop-ui
       - run: npm run desktop:test
       - run: npm run build --prefix desktop-ui
       - name: Vérifier le service sous /app/ avec l'interface construite
         run: node --test tests/desktop-ui.test.mjs
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
-      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright install --with-deps chromium firefox
       - run: npm run test:desktop
+      - name: Mêmes parcours dans Firefox
+        env:
+          JOBPILOT_E2E_BROWSER: firefox
+        run: npm run test:desktop
   gate:
     name: Quality gate
     if: always()

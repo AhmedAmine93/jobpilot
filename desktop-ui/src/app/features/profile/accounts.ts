@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Api } from '../../core/api';
+import { accepted, frozenMessage } from '../../core/contracts';
+import { Drafts } from '../../core/drafts';
 import { Files } from '../../core/files';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
@@ -157,10 +159,10 @@ const newMessage = () => ({ to: '', subject: '', body: '', versionId: '' });
           <div class="notice">
             <div>
               <strong>Vérifie l’envoi exact</strong>
-              <p>{{ i['payload'].identity }} → {{ i['payload'].to }}</p>
-              <p>{{ i['payload'].subject }}</p>
-              <pre class="wrap">{{ i['payload'].body }}</pre>
-              <p>Version CV : {{ i['payload'].versionId || 'aucune' }}</p>
+              <p>{{ i.from }} → {{ i.to }}</p>
+              <p>{{ i.subject }}</p>
+              <pre class="wrap">{{ i.body }}</pre>
+              <p>Version CV : {{ i.versionId || 'aucune' }}</p>
               <button class="btn primary" [jpAct]="execute">Confirmer l’envoi réel</button>
             </div>
           </div>
@@ -189,13 +191,16 @@ export class Accounts {
   protected readonly messages = signal<Payload[]>([]);
   protected readonly attempts = signal<Payload[]>([]);
   protected readonly attachments = signal<{ message: string; files: Payload[] } | null>(null);
-  protected readonly intent = signal<Payload | null>(null);
+  protected readonly intent = signal<ReturnType<typeof frozenMessage> | null>(null);
   protected readonly versions = computed(() =>
     this.store
       .data()
       .versions.filter((v) => v.profile_id === this.store.profile().id)
       .map((v) => [v.id, v.label] as const),
   );
+  constructor() {
+    inject(Drafts).track(() => !!this.message.body.trim());
+  }
   private path(suffix = '', id = this.activeId()): string {
     return '/api/accounts/' + id + suffix;
   }
@@ -273,14 +278,14 @@ export class Accounts {
       confirm: true,
       expectedVersion: this.store.profile().version,
     };
-    this.intent.set(await this.api.post(this.path('/prepare'), body));
+    this.intent.set(frozenMessage(await this.api.post(this.path('/prepare'), body)));
   };
   protected readonly execute = async (): Promise<void> => {
     const i = this.intent()!;
     if (!this.ui.confirm('Envoyer réellement ce message exact au destinataire affiché ?')) return;
-    const r = await this.api.post(this.path('/execute'), { confirm: true, id: i['id'], digest: i['digest'] });
+    const r = await this.api.post(this.path('/execute'), { confirm: true, id: i.id, digest: i.digest });
     this.message = newMessage();
     await this.open(this.activeId());
-    this.ui.toast(r['notice']);
+    this.ui.toast(r['notice'], !accepted(r));
   };
 }

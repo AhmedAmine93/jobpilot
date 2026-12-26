@@ -39,6 +39,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
           <label class="field">Mots-clés<input [(ngModel)]="search().keywords" /></label>
           <label class="field">Localisation<input [(ngModel)]="search().location" /></label>
         </div>
+        <jp-conflict [form]="search" />
         <button class="btn" [jpAct]="saveSearch">Préparer les recherches</button>
       </section>
       <section jpPanel="Recherches à ouvrir">
@@ -284,7 +285,7 @@ export class Watcher {
     return true;
   }
   protected readonly saveSearch = async (): Promise<void> => {
-    await this.call('config', this.search());
+    await this.search.save((f) => this.call('config', f));
     await this.page.reload();
   };
   protected readonly addFeed = async (): Promise<void> => {

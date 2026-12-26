@@ -110,7 +110,7 @@ export class Ops {
       (i) => this.filter() === 'all' || (i['state'] === 'resolved') === (this.filter() === 'resolved'),
     ),
   );
-  protected readonly queue = computed(() => Object.entries(this.page.value()?.['queue'] ?? {}) as [string, number][]);
+  protected readonly queue = computed(() => Object.entries<number>(this.page.value()?.['queue'] ?? {}));
 
   protected async change(body: Payload): Promise<void> {
     await this.api.post('/api/ops/incidents', { ...body, confirm: true });

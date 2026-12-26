@@ -46,6 +46,7 @@ const totals = (x: Payload): string =>
           <label class="field">Zone<input [(ngModel)]="start().location" /></label>
         </div>
         <label class="field">Moteur<select [jpSelect]="modes" [(value)]="start().mode"></select></label>
+        <jp-conflict [form]="start" />
         <button class="btn primary" [jpAct]="onboard">Enregistrer et commencer</button>
         <h3>Checklist</h3>
         <div class="stack">
@@ -250,12 +251,9 @@ export class Pilotage {
 
   protected readonly onboard = async (): Promise<void> => {
     const p = this.store.profile();
-    await this.api.post('/api/onboarding', {
-      confirm: true,
-      profileId: p.id,
-      expectedVersion: p.version,
-      ...this.start(),
-    });
+    await this.start.save((f) =>
+      this.api.post('/api/onboarding', { confirm: true, profileId: p.id, expectedVersion: p.version, ...f }),
+    );
     await this.store.refresh();
     await this.page.reload();
     this.ui.toast('Configuration enregistrée.');

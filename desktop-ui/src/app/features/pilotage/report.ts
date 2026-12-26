@@ -156,7 +156,7 @@ export class Report {
 
   protected readonly page = live(() => this.api.get('/api/reporting'));
   protected readonly metrics = live(() => this.api.get('/api/reporting/metrics', this.filters));
-  protected readonly kpis = computed(() => Object.values(this.metrics.value()?.['metrics'] ?? {}) as Payload[]);
+  protected readonly kpis = computed(() => Object.values<Payload>(this.metrics.value()?.['metrics'] ?? {}));
   protected readonly gap = computed(() => {
     const r = this.metrics.value()?.['reconciliation'];
     return r ? r.missingEvents.length + r.missingDossiers.length : 0;

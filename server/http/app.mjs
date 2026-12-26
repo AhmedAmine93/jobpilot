@@ -65,6 +65,17 @@ export function createHttpServer({ routes, csrf, log, audit, profiles }) {
       // Un corps invalide est refusé avant toute route, même si celle-ci ne le lit pas.
       const hasBody = Number(req.headers["content-length"]) > 0 || req.headers["transfer-encoding"];
       if (hasBody && !["GET", "HEAD"].includes(req.method)) await body(req);
+      // Un onglet resté sur un autre profil ne lit ni n'écrit plus rien tant que l'utilisateur n'a pas choisi.
+      const expected = req.headers["x-jobpilot-profile"];
+      if (expected && p.startsWith("/api/") && !["/api/bootstrap", "/api/profiles/activate"].includes(p)) {
+        const { id, label } = profiles.active();
+        if (expected !== id)
+          return response(res, 409, {
+            code: "profile-changed",
+            activeLabel: label,
+            error: "Le profil actif a changé dans un autre onglet. Rien n’a été modifié.",
+          });
+      }
       for (const route of routes) {
         await route({ p, req, res, u });
         if (res.headersSent) return;

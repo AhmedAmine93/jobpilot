@@ -2,6 +2,7 @@ import { Component, computed, Directive, inject, input, model, Pipe, PipeTransfo
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { safeUrl } from '../../../../public/core.mjs';
+import { Editable } from '../core/editable';
 import { Live } from '../core/live';
 import { Job } from '../core/models';
 import { Ui } from '../core/ui';
@@ -41,7 +42,9 @@ export const today = (): string => new Date().toLocaleDateString('en-CA');
     type: 'button',
     '(click)': 'run()',
     '[attr.aria-busy]': 'busy() || null',
-    '[disabled]': 'busy() || disabled()',
+    // Pas de « disabled » pendant l'action : le clavier perdrait sa place.
+    '[attr.aria-disabled]': 'busy() || null',
+    '[disabled]': 'disabled()',
   },
 })
 export class Act {
@@ -71,9 +74,10 @@ export class Nav {
   private readonly router = inject(Router);
   private readonly ui = inject(Ui);
 
-  protected go(): void {
-    this.ui.close();
-    void this.router.navigate([this.jpNav()], { queryParams: this.jpQuery() });
+  protected async go(): Promise<void> {
+    const done = await this.router.navigate([this.jpNav()], { queryParams: this.jpQuery() });
+    // null : l'écran était déjà ouvert, il reste à fermer la fenêtre.
+    if (done === null) this.ui.dismiss();
   }
 }
 
@@ -214,7 +218,7 @@ export class OfferLink {
         <h2>{{ jpDialogHead() }}</h2>
         <p>{{ desc() }}</p>
       </div>
-      <button class="close" type="button" aria-label="Fermer" (click)="ui.close()">×</button>
+      <button class="close" type="button" aria-label="Fermer" (click)="ui.dismiss()">×</button>
     </div>
     <ng-content />`,
 })
@@ -240,9 +244,7 @@ export class Select {
   readonly jpSelect = input.required<readonly Choice[]>();
   readonly blank = input<string | null>(null);
   readonly value = model<string>('');
-  protected readonly choices = computed(() =>
-    this.jpSelect().map((c) => (typeof c === 'string' ? [c, c] : c) as readonly [string, string]),
-  );
+  protected readonly choices = computed(() => this.jpSelect().map((c) => (typeof c === 'string' ? [c, c] : c)));
 }
 
 /** Attente ou échec d'un chargement, avec un nouvel essai. */
@@ -283,9 +285,29 @@ export class Kpi {
   readonly value = input<string | number | null>();
 }
 
+/** Donnée modifiée ailleurs pendant la saisie : l'utilisateur choisit la version à garder. */
+@Component({
+  selector: 'jp-conflict',
+  template: `@if (form().conflict()) {
+    <div class="notice warn" role="alert">
+      <div class="stack">
+        <p>Cette fiche a été modifiée ailleurs pendant ta saisie. Rien n’a été écrasé.</p>
+        <div class="actions">
+          <button class="btn small-btn" type="button" (click)="form().keep()">Garder ma saisie</button>
+          <button class="btn small-btn" type="button" (click)="form().reset()">Reprendre la version enregistrée</button>
+        </div>
+      </div>
+    </div>
+  }`,
+})
+export class Conflict {
+  readonly form = input.required<Pick<Editable<unknown>, 'conflict' | 'keep' | 'reset'>>();
+}
+
 /** À importer dans chaque écran. */
 export const KIT = [
   FormsModule,
+  Conflict,
   Act,
   Nav,
   Head,

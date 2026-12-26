@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { Session } from './session';
 import { Store } from './store';
 import { Ui } from './ui';
 
@@ -7,6 +8,7 @@ import { Ui } from './ui';
 export class Poller {
   private readonly store = inject(Store);
   private readonly ui = inject(Ui);
+  private readonly session = inject(Session);
   private seen: Set<string> | null = null;
   private running = false;
   private started = false;
@@ -18,7 +20,7 @@ export class Poller {
     void this.tick();
   }
   async tick(): Promise<void> {
-    if (this.running || document.hidden) return;
+    if (this.running || document.hidden || this.session.displacedBy() !== null) return;
     this.running = true;
     try {
       await this.store.loadActivity();

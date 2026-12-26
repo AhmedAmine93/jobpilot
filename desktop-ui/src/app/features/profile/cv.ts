@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { CATEGORIES } from '../../../../../public/core.mjs';
 import { Api } from '../../core/api';
 import { editable } from '../../core/editable';
@@ -32,7 +32,7 @@ import { KIT } from '../../shared/kit';
         <textarea class="profile-editor" aria-label="Texte extrait" [(ngModel)]="text"></textarea>
         <div class="actions">
           <button class="btn primary" [jpAct]="apply">Utiliser ce texte</button>
-          <button class="btn" type="button" (click)="ui.close()">Fermer sans modifier</button>
+          <button class="btn" type="button" (click)="ui.dismiss()">Fermer sans modifier</button>
         </div>
       } @else {
         <div jpNotice="warn">{{ ex.error || 'Extraction impossible.' }}</div>
@@ -40,7 +40,7 @@ import { KIT } from '../../shared/kit';
           Tu peux toujours copier le texte du document dans le profil ou installer le moteur local, puis relancer
           l’extraction.
         </p>
-        <button class="btn" type="button" (click)="ui.close()">Fermer</button>
+        <button class="btn" type="button" (click)="ui.dismiss()">Fermer</button>
       }
     </div>
   `,
@@ -123,7 +123,8 @@ export class NewProfile {
     const { label, family, copy } = this.form;
     await this.api.post('/api/profiles', { label, family, copyFrom: copy ? this.store.profile().id : undefined });
     this.ui.close();
-    await this.store.refresh();
+    // Le serveur active le profil qu'il vient de créer.
+    await this.store.adoptProfile();
     this.ui.toast('Profil CV créé.');
   };
 }
@@ -206,6 +207,7 @@ export class VersionDialog {
         <label class="field">Localisation<input [(ngModel)]="form().location" /></label>
         <label class="field">Texte du CV<textarea class="profile-editor" [(ngModel)]="form().cv"></textarea></label>
         <div class="actions">
+          <jp-conflict [form]="form" />
           <button class="btn primary" [jpAct]="save">Enregistrer le CV</button>
           @if (p.hasOriginalPDF) {
             <button class="btn" [jpAct]="extract">Extraire à nouveau le PDF</button>
@@ -263,14 +265,14 @@ export class Cv {
     return !this.form.changed() || this.ui.confirm(question);
   }
   protected readonly save = async (): Promise<void> => {
-    await this.api.patch('/api/profile', { ...this.form(), expectedVersion: this.store.profile().version });
+    const expectedVersion = this.store.profile().version;
+    await this.form.save((f) => this.api.patch('/api/profile', { ...f, expectedVersion }));
     await this.store.refresh();
     this.ui.toast('CV mis à jour. Indices recalculés.');
   };
   protected async activate(id: string): Promise<void> {
     if (!this.mayLeave()) return;
-    await this.api.post('/api/profiles/activate', { id });
-    await this.store.refresh();
+    await this.store.activateProfile(id);
     this.ui.toast('Profil activé. Indices recalculés.');
   }
   protected readonly newProfile = (): void => {

@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
+import { keepDrafts } from './core/drafts';
 
 /** Chaque écran est chargé à sa première ouverture. */
-export const routes: Routes = [
+const screens: Routes = [
   // Pilotage
   { path: 'dashboard', loadComponent: () => import('./features/pilotage/dashboard').then((m) => m.Dashboard) },
   { path: 'command', loadComponent: () => import('./features/pilotage/command').then((m) => m.Command) },
@@ -49,5 +50,8 @@ export const routes: Routes = [
   { path: 'plugins', loadComponent: () => import('./features/system/plugins').then((m) => m.Plugins) },
   { path: 'ops', loadComponent: () => import('./features/system/ops').then((m) => m.Ops) },
   { path: 'settings', loadComponent: () => import('./features/system/settings').then((m) => m.Settings) },
+];
+export const routes: Routes = [
+  ...screens.map((route) => ({ ...route, canDeactivate: [keepDrafts] })),
   { path: '**', redirectTo: 'dashboard' },
 ];

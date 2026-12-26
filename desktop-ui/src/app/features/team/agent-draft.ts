@@ -75,7 +75,7 @@ import { KIT } from '../../shared/kit';
           <button class="btn danger" [jpAct]="dismiss">Écarter</button>
         }
         <button class="btn" [jpAct]="() => files.pdf('CV_' + d['company'], text())">Télécharger PDF</button>
-        <button class="btn" type="button" (click)="ui.close()">Fermer</button>
+        <button class="btn" type="button" (click)="ui.dismiss()">Fermer</button>
       </div>
     </div>
   `,

@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { accepted, dossierAuthorization, frozenMessage, replyApproval } from "../desktop-ui/src/app/core/contracts.ts";
+import { buildMatrix, matrixFile, missingFromAngular } from "../scripts/desktop-matrix.mjs";
+import { accounts, dossiers, replies } from "./helpers/send.mjs";
 import { startServer } from "./helpers/server.mjs";
 
 const built = fs.existsSync(new URL("../desktop-ui/dist/browser/index.html", import.meta.url));
@@ -42,4 +45,35 @@ test("Interface Angular : servie sous /app/ avec la même politique de sécurit�
   } finally {
     await server.stop();
   }
+});
+
+test("Contrats d'envoi : les vraies réponses du serveur sont acceptées, les incomplètes refusées", async () => {
+  const d = dossiers();
+  const dossier = d.approved();
+  const authorization = dossierAuthorization(d.repo.prepareSend(dossier.id, { ...d.expected(dossier), confirm: true }));
+  assert.equal(authorization.recipient, "recruteur@example.invalid");
+  const { authorizationId, digest } = authorization;
+  assert.equal(accepted(await d.repo.execute(dossier.id, { authorizationId, digest, confirm: true })), true);
+
+  const r = replies();
+  const draft = r.repo.create("m1");
+  const approval = replyApproval(r.repo.approval(draft.id, { expectedRevision: draft.revision, digest: draft.digest }));
+  assert.equal(approval.to_address, "recruteur@example.invalid");
+
+  const a = accounts();
+  const frozen = frozenMessage(a.repo.prepare("p1", a.id, a.message));
+  assert.deepEqual([frozen.to, frozen.versionId, frozen.from], [a.message.to, "v1", "personne@example.invalid"]);
+  assert.equal(accepted(await a.repo.execute("p1", a.id, frozen.id, { digest: frozen.digest, confirm: true })), true);
+
+  for (const broken of [null, {}, { ...authorization, recipient: "" }, { ...authorization, digest: 1 }])
+    assert.throws(() => dossierAuthorization(broken), /Réponse inattendue/);
+  assert.equal(accepted({ state: "uncertain" }), false);
+  assert.throws(() => accepted({ ok: true }), /rien n’a été confirmé/);
+});
+
+test("Équivalence : matrice des 36 écrans à jour, aucune API de l'ancienne interface oubliée", () => {
+  const matrix = buildMatrix();
+  assert.equal(matrix.match(/^"\w+";.*(accessibilité|scénario)";/gm).length, 36);
+  assert.equal(fs.readFileSync(matrixFile, "utf8").replaceAll("\r\n", "\n"), matrix, "relance desktop-matrix --write");
+  assert.deepEqual(missingFromAngular(), []);
 });

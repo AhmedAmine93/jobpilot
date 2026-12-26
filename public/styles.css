@@ -130,3 +130,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 }
 @media screen and (max-width:850px){.chat-split{grid-template-columns:1fr}}
 @media screen{.split{align-items:start}.split>.stack{align-content:start}label input[type=checkbox]{width:auto;display:block;margin-top:6px}}
+/* Contrastes WCAG AA (4,5:1), mesurés par l'audit de scripts/test-desktop.mjs. */
+:root{--green:#11684f}
+.pill{color:#4f6078}
+.top-search{color:#52647b}
+.top-search kbd{color:#5a6b82}
+body.dark{--green:#8fe3c5;--green-pale:#1c473d;--amber:#f3cb88;--amber-pale:#4a3a1d;--rose:#ffb6c4;--rose-pale:#522936}
+body.dark .pill:not(.green,.blue,.amber,.rose,.violet){color:#d3deed;background:#34465f}
+body.dark :is(.pill.blue,.mode-tag,.score.mid){color:#d5e2ff;background:#344a76}
+body.dark .preset-card.selected{background:#22385a}
+body.dark .jr-select{background:#1c2b42;color:var(--ink)}

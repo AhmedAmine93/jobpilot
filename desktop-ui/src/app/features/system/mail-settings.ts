@@ -181,17 +181,24 @@ export class MailSettings {
   });
 
   private async change(url: string, body: Payload, message: string): Promise<void> {
-    await this.api.post('/api/' + url, body);
-    await this.store.refresh();
-    if (message) this.ui.toast(message);
+    await this.finish(this.api.post('/api/' + url, body), message);
   }
-  private outlookBody(): Payload {
-    return { ...this.outlookForm(), clientId: this.outlookForm().clientId.trim() };
+  private async finish(request: Promise<unknown>, message: string): Promise<void> {
+    await request;
+    await this.store.refresh();
+    this.ui.toast(message);
+  }
+  private sendOutlook(): Promise<unknown> {
+    return this.outlookForm.save((f) => this.api.post('/api/outlook/config', { ...f, clientId: f.clientId.trim() }));
+  }
+  private async sendGmail(): Promise<void> {
+    await this.gmailForm.save((f) => this.api.post('/api/gmail/config', { ...f, clientSecret: this.secrets.gmail }));
+    this.secrets.gmail = '';
   }
   protected readonly saveOutlook = (): Promise<void> =>
-    this.change('outlook/config', this.outlookBody(), 'Configuration Outlook enregistrée.');
+    this.finish(this.sendOutlook(), 'Configuration Outlook enregistrée.');
   protected readonly connectOutlook = async (): Promise<void> => {
-    await this.api.post('/api/outlook/config', this.outlookBody());
+    await this.sendOutlook();
     location.href = (await this.api.post('/api/outlook/connect'))['url'];
   };
   protected readonly testOutlook = async (): Promise<void> => {
@@ -202,16 +209,9 @@ export class MailSettings {
       'Déconnecter Outlook et effacer les messages synchronisés ? Les messages importés manuellement et les candidatures seront conservés.';
     if (this.ui.confirm(question)) await this.change('outlook/disconnect', {}, 'Outlook déconnecté.');
   };
-  protected readonly saveGmail = async (): Promise<void> => {
-    await this.change(
-      'gmail/config',
-      { ...this.gmailForm(), clientSecret: this.secrets.gmail },
-      'Configuration Gmail enregistrée.',
-    );
-    this.secrets.gmail = '';
-  };
+  protected readonly saveGmail = (): Promise<void> => this.finish(this.sendGmail(), 'Configuration Gmail enregistrée.');
   protected readonly connectGmail = async (): Promise<void> => {
-    await this.api.post('/api/gmail/config', { ...this.gmailForm(), clientSecret: this.secrets.gmail });
+    await this.sendGmail();
     location.href = (await this.api.post('/api/gmail/connect'))['url'];
   };
   protected readonly disconnectGmail = async (): Promise<void> => {
@@ -219,11 +219,8 @@ export class MailSettings {
       await this.change('gmail/disconnect', {}, 'Gmail déconnecté.');
   };
   protected readonly saveImap = async (): Promise<void> => {
-    await this.change(
-      'imap/config',
-      { ...this.imapForm(), password: this.secrets.imap },
-      'Configuration IMAP enregistrée.',
-    );
+    const request = this.imapForm.save((f) => this.api.post('/api/imap/config', { ...f, password: this.secrets.imap }));
+    await this.finish(request, 'Configuration IMAP enregistrée.');
     this.secrets.imap = '';
   };
   protected readonly disconnectImap = async (): Promise<void> => {

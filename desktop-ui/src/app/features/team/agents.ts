@@ -116,6 +116,7 @@ const TONES: Record<string, string> = {
             </p>
           </div>
           <p class="hint">Les agents locaux ne modifient aucun CV source et ne déposent aucune candidature.</p>
+          <jp-conflict [form]="form" />
           <button class="btn primary" [jpAct]="save">Enregistrer</button>
         </section>
         <section jpPanel="Job Hunter">
@@ -432,7 +433,7 @@ export class Agents {
     const question =
       'Autoriser les reformulations automatiques par OpenAI avec ce plafond quotidien ? Le CV source et l’offre seront transmis au fournisseur et les appels peuvent être facturés.';
     if (more && !this.ui.confirm(question)) return;
-    await this.api.post('/api/agents/config', { ...f, cloudConsent: f.cloudReview });
+    await this.form.save((v) => this.api.post('/api/agents/config', { ...v, cloudConsent: v.cloudReview }));
     await this.page.reload();
     this.ui.toast('Planification enregistrée.');
   };

@@ -7,12 +7,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const { chromium } = await import("playwright");
+const playwright = await import("playwright");
+// JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit.
+const engine = playwright[process.env.JOBPILOT_E2E_BROWSER || "chromium"];
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.JOBPILOT_E2E_PORT || 4392);
 const base = "http://localhost:" + port;
 const menu = fs.readFileSync(path.join(root, "desktop-ui/src/app/core/menu.ts"), "utf8");
 const screens = [...menu.matchAll(/^\s+id: '(\w+)'/gm)].map((m) => m[1]);
+
+const axe = fs.readFileSync(path.join(root, "desktop-ui/node_modules/axe-core/axe.min.js"), "utf8");
 
 const server = spawn(process.execPath, ["server.mjs", "--demo"], {
   cwd: root,
@@ -28,14 +32,21 @@ let browser;
 let failed = 0;
 try {
   const executablePath = process.env.JOBPILOT_BROWSER_TEST_EXECUTABLE;
-  browser = await chromium.launch(executablePath ? { executablePath } : {});
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  browser = await engine.launch(executablePath ? { executablePath } : {});
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   let answer = "";
-  page.on("dialog", (d) => (d.type() === "prompt" ? d.accept(answer) : d.accept()));
+  const questions = [];
+  let refuse = false;
+  page.on("dialog", (d) => {
+    questions.push(d.message() || d.type());
+    if (refuse) return d.dismiss();
+    return d.type() === "prompt" ? d.accept(answer) : d.accept();
+  });
 
   const main = page.locator("main");
   const dialog = page.getByRole("dialog");
@@ -63,7 +74,7 @@ try {
       console.log("ok    " + name);
     } catch (error) {
       failed++;
-      console.log("ÉCHEC " + name + "\n      " + error.message.split("\n").slice(0, 4).join("\n      "));
+      console.log("ÉCHEC " + name + "\n      " + error.message.split("\n").filter(Boolean).slice(0, 8).join("\n      "));
     }
   };
 
@@ -76,6 +87,145 @@ try {
       assert.ok((await content.innerText()).trim().length >= 80, "écran vide");
       assert.equal(await main.getByRole("button", { name: "Réessayer" }).count(), 0, "chargement en échec");
     });
+
+  // Accessibilité : règles WCAG A et AA vérifiables automatiquement, défauts graves refusés.
+  const audit = async (name, target = page) => {
+    await target.evaluate(axe);
+    const { violations } = await target.evaluate(() =>
+      window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], resultTypes: ["violations"] }),
+    );
+    const serious = violations.filter((v) => ["serious", "critical"].includes(v.impact));
+    assert.deepEqual(
+      serious.map((v) => v.id + " : " + v.nodes.length + " × " + v.nodes[0].html.slice(0, 160)),
+      [],
+      name,
+    );
+  };
+  for (const theme of ["clair", "sombre"])
+    await step("accessibilité des écrans, thème " + theme, async () => {
+      if (theme === "sombre") await page.getByRole("button", { name: "Changer le thème" }).click();
+      const problems = [];
+      for (const screen of screens) {
+        await open(screen);
+        await audit(screen).catch((error) => problems.push(error.message.replace(/\s+/g, " ").slice(0, 700)));
+      }
+      if (theme === "sombre") await page.getByRole("button", { name: "Changer le thème" }).click();
+      assert.equal(problems.length, 0, problems.join("\n      "));
+    });
+  await step("accessibilité et clavier dans une fenêtre", async () => {
+    await open("jobs");
+    const opener = button("DBA SQL — exemple fictif");
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await dialog.waitFor();
+    for (const tab of ["Fiche & suivi", "CV & analyse", "Candidater / relancer", "Historique"]) {
+      await dialog.getByRole("tab", { name: tab }).click();
+      await audit(tab);
+    }
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press("Tab");
+      const inside = await page.evaluate(() => !!document.activeElement.closest("[role=dialog]"));
+      assert.ok(inside, "le clavier sort de la fenêtre");
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.equal(await opener.evaluate((e) => e === document.activeElement), true, "le focus revient au bouton");
+  });
+
+  // --- Onglets concurrents, conflits et pannes (revue A01 à A03) ---
+  const second = async (run) => {
+    const other = await context.newPage();
+    other.on("dialog", (d) => d.accept());
+    try {
+      await other.goto(base + "/app/#/cv");
+      await other.getByLabel("Titre").waitFor();
+      await run(other);
+    } finally {
+      await other.close();
+    }
+  };
+  await step("modifié dans un autre onglet : rien n’est écrasé, l’utilisateur choisit", async () => {
+    await open("cv");
+    await main.getByLabel("Titre").fill("Saisie du premier onglet");
+    await second(async (other) => {
+      await other.getByLabel("Titre").fill("Titre du second onglet");
+      await other.getByRole("button", { name: "Enregistrer le CV" }).click();
+      await other.getByText("CV mis à jour. Indices recalculés.").waitFor();
+    });
+    await button("Enregistrer le CV").click();
+    await main.getByRole("alert").waitFor();
+    assert.equal((await get("/api/bootstrap")).profile.headline, "Titre du second onglet");
+    assert.equal(await main.getByLabel("Titre").inputValue(), "Saisie du premier onglet");
+    await button("Garder ma saisie").click();
+    await button("Enregistrer le CV").click();
+    await toast("CV mis à jour.");
+    assert.equal((await get("/api/bootstrap")).profile.headline, "Saisie du premier onglet");
+    errors.length = 0; // Refus 409 attendu.
+  });
+  await step("profil changé dans un autre onglet : l’onglet se bloque et garde la saisie", async () => {
+    const first = (await get("/api/bootstrap")).profile;
+    await open("cv");
+    await main.getByLabel("Titre").fill("Saisie à garder");
+    await second(async (other) => {
+      await other.getByRole("button", { name: "+ Nouveau profil" }).click();
+      await other.getByLabel("Nom du profil *").fill("Profil concurrent");
+      await other.getByRole("button", { name: "Créer le profil" }).click();
+      await other.getByText("Profil CV créé.").waitFor();
+    });
+    await button("Enregistrer le CV").click();
+    const alert = page.getByRole("alertdialog");
+    await alert.getByText("« Profil concurrent »").first().waitFor();
+    await audit("profil changé");
+    await alert.getByRole("button", { name: /^Revenir à/ }).click();
+    await alert.waitFor({ state: "detached" });
+    assert.equal(await main.getByLabel("Titre").inputValue(), "Saisie à garder");
+    const now = await get("/api/bootstrap");
+    assert.equal(now.profile.id, first.id);
+    assert.equal(now.profile.headline, first.headline, "rien n’a été écrit pendant le blocage");
+    errors.length = 0; // Refus 409 attendus.
+  });
+  await step("quitter une saisie demande un accord, retour arrière compris", async () => {
+    await open("jobs");
+    await open("cv");
+    await main.getByLabel("Titre").fill("Saisie non enregistrée");
+    refuse = true;
+    questions.length = 0;
+    await page.locator('nav [data-nav="jobs"]').click();
+    await page.waitForTimeout(200);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    assert.equal(questions.length, 2);
+    assert.match(page.url(), /#\/cv$/);
+    assert.equal(await main.getByLabel("Titre").inputValue(), "Saisie non enregistrée");
+    refuse = false;
+    await open("jobs");
+    assert.equal(questions.length, 3);
+    await open("cv");
+    assert.notEqual(await main.getByLabel("Titre").inputValue(), "Saisie non enregistrée");
+  });
+  await step("serveur coupé : lecture réessayée, écriture jamais rejouée, saisie gardée", async () => {
+    await open("cv");
+    await main.getByLabel("Titre").fill("Pendant la panne");
+    let writes = 0;
+    await page.route("**/api/profile", (route) => {
+      writes++;
+      return route.abort();
+    });
+    await button("Enregistrer le CV").click();
+    await toast("JobPilot ne répond pas");
+    await page.waitForTimeout(800);
+    assert.equal(writes, 1);
+    assert.equal(await main.getByLabel("Titre").inputValue(), "Pendant la panne");
+    await page.unroute("**/api/profile");
+    await button("Enregistrer le CV").click();
+    await toast("CV mis à jour.");
+    errors.length = 0; // Coupure volontaire.
+  });
+  await step("aucune donnée du candidat dans le stockage du navigateur", async () => {
+    const stored = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+    assert.deepEqual(stored, ["jobpilot-theme"]);
+    assert.deepEqual(await context.cookies(), []);
+  });
 
   // --- Navigation ---
   await step("un ancien lien #settings ouvre le bon écran", async () => {
@@ -226,7 +376,7 @@ try {
       .getByRole("button", { name: "Activer" })
       .click();
     await toast("Profil activé.");
-    assert.equal((await get("/api/bootstrap")).profiles.length, 2);
+    assert.ok((await get("/api/bootstrap")).profiles.some((p) => p.label === "Second profil"));
   });
   await step("ajouter une compétence au profil", async () => {
     await open("candidate");

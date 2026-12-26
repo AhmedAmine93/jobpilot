@@ -254,13 +254,11 @@ export class Incidents {
       .slice(0, 500)
       .map((j) => [j.id, j.title + ' — ' + j.company] as const),
   );
-  protected readonly kinds = computed(() => Object.entries(this.page.value()?.['kinds'] ?? {}) as [string, string][]);
+  protected readonly kinds = computed(() => Object.entries<string>(this.page.value()?.['kinds'] ?? {}));
   private last(kind: string): Payload | undefined {
     return this.current()?.['entries'].findLast((e: Payload) => e['kind'] === kind)?.payload;
   }
-  protected readonly statements = computed(
-    () => Object.entries(this.last('meeting')?.['statements'] ?? {}) as [string, string][],
-  );
+  protected readonly statements = computed(() => Object.entries<string>(this.last('meeting')?.['statements'] ?? {}));
   protected readonly simulation = computed(() => this.last('simulation'));
   protected readonly notes = computed((): Payload[] =>
     (this.current()?.['entries'] ?? []).filter((e: Payload) => ['note', 'answer'].includes(e['kind'])),

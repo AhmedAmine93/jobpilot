@@ -53,6 +53,7 @@ const EMPTY = {
       Profil actif : {{ store.profile().label }} · version {{ store.profile().version }}. Les données sont déclaratives
       et restent séparées du CV source. Les qualifications visées ne sont pas des qualifications obtenues.
     </div>
+    <jp-conflict [form]="form" />
     <section jpPanel="Critères de recherche">
       <div class="split">
         <label class="field">Métiers / mots-clés<input maxlength="180" [(ngModel)]="c.target['keywords']" /></label>
@@ -217,7 +218,9 @@ export class CandidateScreen {
   }
   protected readonly save = async (): Promise<void> => {
     const p = this.store.profile();
-    await this.api.patch('/api/candidate', { profileId: p.id, expectedVersion: p.version, candidate: this.form() });
+    await this.form.save((candidate) =>
+      this.api.patch('/api/candidate', { profileId: p.id, expectedVersion: p.version, candidate }),
+    );
     await this.store.refresh();
     this.ui.toast('Profil enregistré.');
   };

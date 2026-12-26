@@ -3,8 +3,16 @@ import { utcSlot } from './calendar';
 import { parseCsv, toCsv } from './csv';
 import { filterOffers, NO_FILTER } from './filters';
 
-const job = (patch: Partial<Job>): Job =>
-  ({ id: 'x', title: '', company: '', category: '', location: '', status: 'À étudier', index: 0, ...patch }) as Job;
+const job = (patch: Partial<Job>): Job => ({
+  id: 'x',
+  title: '',
+  company: '',
+  category: '',
+  location: '',
+  status: 'À étudier',
+  index: 0,
+  ...patch,
+});
 
 describe('CSV des offres', () => {
   it('lit guillemets, séparateur, retours à la ligne et BOM', () => {

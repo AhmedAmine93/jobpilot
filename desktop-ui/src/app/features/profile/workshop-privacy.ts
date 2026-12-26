@@ -29,6 +29,7 @@ import { KIT } from '../../shared/kit';
       <label class="field"
         >Rétention des mails non associés (jours)<input type="number" [(ngModel)]="retention().days"
       /></label>
+      <jp-conflict [form]="retention" />
       <button class="btn" [jpAct]="saveRetention">Enregistrer la rétention</button>
       <label class="field"
         >Fournisseur<select [jpSelect]="['outlook', 'gmail', 'imap']" [(value)]="provider"></select
@@ -64,7 +65,7 @@ export class WorkshopPrivacy {
   }
   protected readonly saveRetention = async (): Promise<void> => {
     if (!this.ui.confirm('Enregistrer cette durée ? Rien ne sera supprimé automatiquement.')) return;
-    await this.api.post('/api/privacy/retention', { days: this.retention().days, confirm: true });
+    await this.retention.save(({ days }) => this.api.post('/api/privacy/retention', { days, confirm: true }));
     await this.reload()();
   };
   protected readonly prune = async (): Promise<void> => {
@@ -91,7 +92,7 @@ export class WorkshopPrivacy {
       label,
       confirm: true,
     });
-    await this.reload()();
+    await this.store.adoptProfile();
     this.ui.toast('Profil retiré.');
   };
 }

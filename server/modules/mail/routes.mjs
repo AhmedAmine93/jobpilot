@@ -1,4 +1,5 @@
 import { onlyKeys } from "../../http/validate.mjs";
+import { rememberReturn, returnLocation } from "../../shared/oauth-return.mjs";
 import { IMAP_HOSTS } from "../../../lib/mail-providers.mjs";
 import { ORIGIN } from "../../config.mjs";
 import { STATUSES, normalize } from "../../../public/core.mjs";
@@ -69,6 +70,8 @@ export function createMailRoutes(deps) {
         body,
         response,
         beforeSend: () => emergency?.assertReleased(),
+        rememberReturn,
+        returnLocation,
       })
     )
       return;
@@ -99,10 +102,14 @@ export function createMailRoutes(deps) {
       }
     }
     if (p === "/api/gmail/config" && req.method === "POST") return response(res, 200, gmail.configure(await body(req)));
-    if (p === "/api/gmail/connect" && req.method === "POST") return response(res, 200, gmail.connect());
+    if (p === "/api/gmail/connect" && req.method === "POST") {
+      const started = gmail.connect();
+      rememberReturn(req, started.url);
+      return response(res, 200, started);
+    }
     if (p === "/oauth/gmail/callback" && req.method === "GET") {
       await gmail.callback(u.searchParams);
-      res.writeHead(303, { Location: "/#mail", "Referrer-Policy": "no-referrer" });
+      res.writeHead(303, { Location: returnLocation(u.searchParams, "mail"), "Referrer-Policy": "no-referrer" });
       return res.end();
     }
     if (p === "/api/gmail/sync" && req.method === "POST") {
@@ -191,7 +198,9 @@ export function createMailRoutes(deps) {
         code_challenge_method: "S256",
         prompt: "select_account",
       });
-      return response(res, 200, { url: authority() + "/authorize?" + q });
+      const url = authority() + "/authorize?" + q;
+      rememberReturn(req, url);
+      return response(res, 200, { url });
     }
     if (p === "/oauth/callback" && req.method === "GET") {
       const state = u.searchParams.get("state"),
@@ -235,7 +244,7 @@ export function createMailRoutes(deps) {
       storeSecret("outlookToken", token);
       set("outlookAccount", data.mail || data.userPrincipalName || data.displayName);
       set("outlookAccountId", data.id);
-      res.writeHead(303, { Location: "/#mail", "Referrer-Policy": "no-referrer" });
+      res.writeHead(303, { Location: returnLocation(u.searchParams, "mail"), "Referrer-Policy": "no-referrer" });
       return res.end();
     }
     if (p === "/api/outlook/disconnect" && req.method === "POST") {

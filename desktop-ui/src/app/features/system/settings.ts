@@ -107,7 +107,7 @@ export class Settings {
     this.ui.toast('Sauvegarde téléchargée. Elle contient des données personnelles.');
   };
   protected readonly saveAi = async (): Promise<void> => {
-    await this.api.post('/api/ai/config', { key: this.key, model: this.aiForm().model });
+    await this.aiForm.save(({ model }) => this.api.post('/api/ai/config', { key: this.key, model }));
     this.key = '';
     await this.store.refresh();
     this.ui.toast('Configuration IA enregistrée.');

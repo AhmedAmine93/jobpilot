@@ -46,6 +46,7 @@ import { KIT } from '../../shared/kit';
       </div>
       <div jpNotice>Les distances non renseignées restent inconnues : aucun géocodage externe implicite.</div>
       <div class="actions">
+        <jp-conflict [form]="criteria" />
         <button class="btn primary" [jpAct]="saveCriteria">Enregistrer les critères</button>
         <button class="btn small-btn" jpNav="candidate">Créer une veille depuis le profil</button>
       </div>
@@ -59,6 +60,7 @@ import { KIT } from '../../shared/kit';
       <label class="field"
         >Certifications structurées (JSON)<textarea rows="5" [(ngModel)]="facts().certifications"></textarea>
       </label>
+      <jp-conflict [form]="facts" />
       <button class="btn primary" [jpAct]="confirmFacts">Confirmer les faits</button>
       <details>
         <summary>Référentiel de compétences</summary>
@@ -102,7 +104,7 @@ export class WorkshopEvidence {
     this.analysis.set(await this.api.get('/api/workshop/analysis', { jobId: this.job() }));
   };
   protected readonly saveCriteria = async (): Promise<void> => {
-    await this.api.post('/api/workshop/criteria', { ...this.expected(), ...this.criteria() });
+    await this.criteria.save((f) => this.api.post('/api/workshop/criteria', { ...this.expected(), ...f }));
     await this.reload()();
     this.ui.toast('Critères enregistrés.');
   };
@@ -110,7 +112,7 @@ export class WorkshopEvidence {
     const f = this.facts();
     const body = { languages: JSON.parse(f.languages), certifications: JSON.parse(f.certifications) };
     if (!this.ui.confirm('Confirme que les langues et certifications correspondent à tes acquis réels.')) return;
-    await this.api.post('/api/workshop/evidence', { ...this.expected(), ...body });
+    await this.facts.save(() => this.api.post('/api/workshop/evidence', { ...this.expected(), ...body }));
     await this.reload()();
     this.ui.toast('Faits enregistrés.');
   };

@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Api } from '../../core/api';
+import { accepted, replyApproval } from '../../core/contracts';
 import { editable } from '../../core/editable';
 import { Payload } from '../../core/models';
 import { Ui } from '../../core/ui';
@@ -57,7 +58,7 @@ export const REPLY_STATES: Record<string, [string, string]> = {
           <button class="btn danger" [jpAct]="discard">Écarter</button>
         }
         <button class="btn" [jpAct]="copy">Copier le texte</button>
-        <button class="btn" type="button" (click)="ui.close()">Fermer</button>
+        <button class="btn" type="button" (click)="ui.dismiss()">Fermer</button>
       </div>
     </div>
   `,
@@ -77,7 +78,8 @@ export class ReplyDialog {
   private readonly path = computed(() => '/api/replies/' + encodeURIComponent(this.draft()['id']));
 
   protected readonly save = async (): Promise<void> => {
-    this.draft.set(await this.api.patch(this.path(), { expectedRevision: this.draft()['revision'], ...this.form() }));
+    const expectedRevision = this.draft()['revision'];
+    this.draft.set(await this.form.save((f) => this.api.patch(this.path(), { expectedRevision, ...f })));
     this.done()();
     this.ui.toast('Brouillon enregistré.');
   };
@@ -93,20 +95,18 @@ export class ReplyDialog {
   protected readonly send = async (): Promise<void> => {
     if (this.form.changed()) throw new Error('Enregistre d’abord le texte modifié.');
     const d = this.draft();
-    const a = await this.api.post(this.path() + '/approval', { expectedRevision: d['revision'], digest: d['digest'] });
-    const question = `Envoyer le texte enregistré affiché à ${a['draft'].to_address} avec l’objet « ${a['draft'].subject} » depuis Outlook ?`;
+    const request = this.api.post(this.path() + '/approval', { expectedRevision: d['revision'], digest: d['digest'] });
+    const a = replyApproval(await request);
+    const question = `Envoyer le texte enregistré affiché à ${a.to_address} avec l’objet « ${a.subject} » depuis Outlook ?`;
     if (!this.ui.confirm(question)) return;
     const next = await this.api.post(this.path() + '/send', {
-      approvalId: a['approvalId'],
-      digest: a['draft'].digest,
+      approvalId: a.approvalId,
+      digest: a.digest,
       confirm: true,
     });
     this.draft.set(next);
     this.done()();
-    const accepted = next['state'] === 'accepted';
-    this.ui.toast(
-      accepted ? 'Envoi accepté par Outlook.' : 'Envoi incertain : vérifie les éléments envoyés.',
-      !accepted,
-    );
+    const sent = accepted(next);
+    this.ui.toast(sent ? 'Envoi accepté par Outlook.' : 'Envoi incertain : vérifie les éléments envoyés.', !sent);
   };
 }

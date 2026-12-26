@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Api } from '../../core/api';
 import { editable } from '../../core/editable';
 import { Payload } from '../../core/models';
@@ -44,6 +44,7 @@ import { KIT } from '../../shared/kit';
               }
             </div>
           </details>
+          <jp-conflict [form]="form" />
           <div class="actions"><button class="btn primary" [jpAct]="save">Enregistrer les préférences</button></div>
           <p class="hint">
             Les changements s’appliquent aux événements routés ensuite. Les événements masqués restent dans Activité.
@@ -99,10 +100,7 @@ export class Notifications {
       quietFrom: p.quietFrom as string,
       quietTo: p.quietTo as string,
       timezone: p.timezone as string,
-      enabled: Object.fromEntries(this.types().map((id) => [id, !p.mutedTypes.includes(id)])) as Record<
-        string,
-        boolean
-      >,
+      enabled: Object.fromEntries(this.types().map((id) => [id, !p.mutedTypes.includes(id)])),
     };
   });
   private readonly types = (): string[] => (this.store.notifications()?.['types'] ?? []).map((t: Payload) => t['id']);
@@ -119,13 +117,16 @@ export class Notifications {
     this.store.notifications.set(await this.api.post('/api/notifications/read', { ids }));
   };
   protected readonly save = async (): Promise<void> => {
-    const { enabled, digestMinutes, ...rest } = this.form()!;
-    const body = {
-      ...rest,
-      digestMinutes: Number(digestMinutes),
-      mutedTypes: this.types().filter((id) => !enabled[id]),
-    };
-    this.store.notifications.set(await this.api.patch('/api/notifications/preferences', body));
+    const saved = await this.form.save((form) => {
+      const { enabled, digestMinutes, ...rest } = form!;
+      const mutedTypes = this.types().filter((id) => !enabled[id]);
+      return this.api.patch('/api/notifications/preferences', {
+        ...rest,
+        digestMinutes: Number(digestMinutes),
+        mutedTypes,
+      });
+    });
+    this.store.notifications.set(saved);
     this.ui.toast('Préférences enregistrées.');
   };
 }

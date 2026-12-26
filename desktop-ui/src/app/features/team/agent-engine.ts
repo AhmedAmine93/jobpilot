@@ -55,6 +55,7 @@ export class ModelsDialog {
           OpenAI par jour (statistiques anonymisées par famille, pas de CV ni de mail).</label
         >
         <div class="actions">
+          <jp-conflict [form]="form" />
           <button class="btn primary" [jpAct]="save">Enregistrer le moteur</button>
           <button class="btn" [jpAct]="detect">Détecter les modèles locaux</button>
         </div>
@@ -151,7 +152,9 @@ export class AgentEngine {
     const question =
       'Autoriser le superviseur OpenAI à recevoir uniquement les indicateurs agrégés, au plus une fois par jour ? L’API peut être facturée.';
     if (strategy && !this.ui.confirm(question)) return;
-    await this.api.post('/api/inference/config', { ...f, context: Number(f.context), strategy, confirm: strategy });
+    await this.form.save((v) =>
+      this.api.post('/api/inference/config', { ...v, context: Number(v.context), strategy, confirm: strategy }),
+    );
     await this.done()();
     this.ui.toast('Moteur enregistré.');
   };
@@ -167,7 +170,7 @@ export class AgentEngine {
     const preset = this.preset().id;
     const question = 'Appliquer les limites et revenir au moteur de règles sans OpenAI ni Ollama automatiques ?';
     if (preset !== 'custom' && !this.ui.confirm(question)) return;
-    await this.api.post('/api/hardware/preset', { preset });
+    await this.preset.save(() => this.api.post('/api/hardware/preset', { preset }));
     await this.store.refresh();
     await this.hardware.reload();
     await this.done()();

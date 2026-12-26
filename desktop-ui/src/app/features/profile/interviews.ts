@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { CATEGORIES } from '../../../../../public/core.mjs';
 import { Api } from '../../core/api';
+import { Drafts } from '../../core/drafts';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
@@ -259,6 +260,9 @@ export class Interviews {
     return answer ? { answer: answer as Payload, question: this.question(answer.questionId) } : null;
   });
   protected readonly reply = linkedSignal(() => (this.next(), { choice: null as number | null, text: '' }));
+  constructor() {
+    inject(Drafts).track(() => this.reply().text.trim() !== '');
+  }
   protected due(at: string): boolean {
     return Date.parse(at) <= Date.now();
   }

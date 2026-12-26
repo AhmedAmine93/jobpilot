@@ -38,7 +38,7 @@ export function parseCsv(input: string): Record<string, string>[] {
 /** Écriture d'un CSV lisible par un tableur. Une cellule commençant par = + - @ est neutralisée. */
 export function toCsv(keys: readonly string[], rows: Record<string, unknown>[]): string {
   const cell = (value: unknown): string => {
-    const text = String(value ?? '');
+    const text = typeof value === 'object' ? '' : String((value as string | number | boolean | undefined) ?? '');
     return '"' + (/^[=+\-@]/.test(text) ? "'" + text : text).replace(/"/g, '""') + '"';
   };
   return '\ufeff' + [keys.join(';'), ...rows.map((r) => keys.map((k) => cell(r[k])).join(';'))].join('\r\n');

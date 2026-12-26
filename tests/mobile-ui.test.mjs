@@ -59,7 +59,7 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
  try{
   await import("../mobile/app.mjs");await new Promise(r=>setImmediate(r));
   assert.match(node("main").textContent,/Ton suivi en direct/);assert.match(node("main").textContent,/Offre détectée/);
-  await click("nav","Suivi");assert.match(node("main").textContent,/Offre fictive/);assert.match(node("main").textContent,/Retirée présumée/);
+  await click("nav","Offres");assert.match(node("main").textContent,/Offre fictive/);assert.match(node("main").textContent,/Retirée présumée/);
   await click("nav","Profil");assert.match(node("main").textContent,/Compétences/);assert.match(node("main").textContent,/Diplômes/);
   await click("main","Ajouter");
   const field=node("main").walk().find(e=>e.tagName==="LABEL"&&e.textContent==="Nom");assert.ok(field);
@@ -80,7 +80,7 @@ test("compagnon : écrans activité, suivi, profil, agents et compte sur DOM sim
   node("main").walk().find(x=>x.tagName==="TEXTAREA").value="Réponse test";await click("main","Enregistrer et voir le retour");assert.equal(interviewAnswered,true);assert.match(node("main").textContent,/Séance terminée/);
   await click("nav","Propositions");assert.match(node("main").textContent,/Proposition fictive/);await click("main","Ouvrir");assert.match(node("main").textContent,/Fixe annuel brut/);assert.match(node("main").textContent,/Message non envoyé/);
   await click("nav","Agents");assert.match(node("main").textContent,/File active/);assert.match(node("main").textContent,/Analyse des offres/);
-  await click("nav","Salle");await new Promise(r=>setImmediate(r));assert.match(node("main").textContent,/Salle des agents/);assert.match(node("main").textContent,/Transmission fictive/);assert.match(node("main").textContent,/2 \/ 10/);
+  await click("nav","Chat");await new Promise(r=>setImmediate(r));assert.match(node("main").textContent,/Salle des agents/);assert.match(node("main").textContent,/Transmission fictive/);assert.match(node("main").textContent,/2 \/ 10/);
   await click("nav","Compte");assert.match(node("main").textContent,/Appareil associé/);assert.match(node("main").textContent,/Déconnecter et révoquer/);assert.match(node("main").textContent,/Notifications push/);
  }finally{globalThis.setInterval=interval;}
 });

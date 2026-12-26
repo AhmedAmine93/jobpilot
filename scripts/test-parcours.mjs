@@ -76,7 +76,7 @@ try {
 
   await step("rechercher une offre", async () => {
     await open("jobs");
-    await page.getByRole("searchbox").or(page.locator("#job-search")).first().fill("DBA");
+    await main.getByRole("searchbox").or(page.locator("#job-search")).first().fill("DBA");
     await main.getByText("Support SQL — exemple fictif").waitFor({ state: "detached" });
     await main.getByText("DBA SQL — exemple fictif").first().waitFor();
   });

@@ -25,6 +25,7 @@ export class SealedDatabase {
   #image;
   #pageSize;
   #epoch = 0;
+  #silent = false;
   #seen;
   #probe;
   #readOnly;
@@ -59,10 +60,11 @@ export class SealedDatabase {
     return n + ":" + s;
   }
   /** Après chaque écriture hors transaction : seules les pages modifiées partent dans le journal. */
-  #persist(force = false) {
+  #persist() {
     if (this.#db.isTransaction || this.#readOnly) return;
     const mark = this.#mark();
-    if (!force && mark === this.#seen) return;
+    if (!this.#silent && mark === this.#seen) return;
+    this.#silent = false;
     const next = snapshot(this.#db),
       size = this.#pageSize,
       changed = [];
@@ -90,6 +92,10 @@ export class SealedDatabase {
     this.#key = Buffer.from(key);
     this.#journal = new PageJournal(this.#journal.file, this.#key, generation);
     this.#journal.start();
+  }
+  /** Image complète, chiffrée avec la même clé. */
+  copyTo(file) {
+    writeBase(file, this.#key, this.#image);
   }
   /** Change le contenu et la clé d'un seul coup : le fichier précédent reste entier jusqu'au renommage. */
   rewrite(change, key) {
@@ -120,7 +126,9 @@ export class SealedDatabase {
   }
   exec(sql) {
     this.#db.exec(sql);
-    this.#persist(/\bVACUUM\b/i.test(sql));
+    // Ces deux écritures ne changent aucun compteur de SQLite.
+    if (/\bVACUUM\b|\buser_version\s*=/i.test(sql)) this.#silent = true;
+    this.#persist();
   }
   prepare(sql) {
     let epoch = this.#epoch,

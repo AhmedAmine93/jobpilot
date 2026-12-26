@@ -137,6 +137,12 @@ jobs:
         env:
           JOBPILOT_TEST_OS_VAULT: '1'
         run: scripts/ci-keyring.sh node --test tests/recette-chiffrement.test.mjs
+      - name: Vrai disque plein (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/petit-disque"
+          sudo mount -t tmpfs -o "size=40m,uid=$(id -u)" tmpfs "$RUNNER_TEMP/petit-disque"
+          JOBPILOT_TEST_SMALL_DISK="$RUNNER_TEMP/petit-disque" node scripts/test-disk-full.mjs
       - name: Toute la suite sur une base chiffrée (Linux)
         if: runner.os == 'Linux'
         env:

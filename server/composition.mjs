@@ -82,6 +82,7 @@ export async function compose({ isListening }) {
   Object.assign(app, await createMobileService(app));
   Object.assign(app, createSystemService(app));
   Object.assign(app, createSupportService(app));
+  if (app.finishSchema()) app.audit.act("schema.migrated");
   if (DEMO) seedDemo(app);
   // L’ordre est celui de la résolution des routes.
   app.routes = [

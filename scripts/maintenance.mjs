@@ -6,6 +6,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { keyMode, loadMaster, moveKey } from "../lib/keys.mjs";
 import { osVaultWorks } from "../lib/os-vault.mjs";
+import { restoreCopy } from "../server/storage/schema.mjs";
 import { runtimeLock } from "../lib/runtime-lock.mjs";
 import { decryptBytes, encryptBytes } from "../lib/vault.mjs";
 import { hasData, openStorage, rotateKeys } from "../server/storage/open.mjs";
@@ -175,6 +176,11 @@ const COMMANDS = {
     console.log("Clé renouvelée, " + rotateKeys(root, { password: master }) + " valeur(s) rechiffrée(s)."),
   encrypt: () => encryption(true),
   decrypt: () => encryption(false),
+  "undo-update"() {
+    const { from, at, aside } = restoreCopy(root);
+    console.log("Base d'avant la mise à jour remise en place (schéma " + from + ", copie du " + at + ").");
+    console.log("La base remplacée est gardée dans " + aside + ". Démarre maintenant l'ancienne version.");
+  },
   "reset-password"() {
     setting("localPassword", null);
     console.log("Mot de passe local effacé. Choisis-en un nouveau dans Sécurité.");
@@ -191,8 +197,7 @@ try {
   COMMANDS[command]();
 } catch (e) {
   console.error(
-    "Maintenance refusée : " +
-      (e.code === "EEXIST" && e.path ? "Ce fichier existe déjà : " + e.path : e.message),
+    "Maintenance refusée : " + (e.code === "EEXIST" && e.path ? "Ce fichier existe déjà : " + e.path : e.message),
   );
   process.exitCode = 1;
 } finally {

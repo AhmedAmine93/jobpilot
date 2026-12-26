@@ -217,7 +217,7 @@ test("JP-315 : suivre un cabinet, puis s'y opposer bloque tous ses contacts, pr�
   assert.deepEqual(x.firms.list("p2"), []);
 });
 
-test("Guetteur par l'API : profil vérifié, source ajoutée puis retirée", { timeout: 30000 }, async (t) => {
+test("Guetteur par l'API : profil vérifié, source ajoutée puis retirée", { timeout: 90000 }, async (t) => {
   const server = await startServer();
   t.after(server.stop);
   const profileId = server.profile.id;

@@ -48,7 +48,7 @@ test("mobile : écoute privée explicite, HTTPS et configuration désactivée pa
 });
 
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
-test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuvé, push désactivé et révocation",{timeout:30000,skip:!openssl&&"OpenSSL absent : génération TLS de test indisponible"},async()=>{
+test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuvé, push désactivé et révocation",{timeout:90000,skip:!openssl&&"OpenSSL absent : génération TLS de test indisponible"},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-mobile-")),port=4390,mPort=4391,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
  const cert=path.join(dir,"fixture-cert.pem"),key=path.join(dir,"fixture-key.pem");
  const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"});assert.equal(gen.status,0);

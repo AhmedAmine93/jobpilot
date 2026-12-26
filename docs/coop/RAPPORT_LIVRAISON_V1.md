@@ -79,7 +79,7 @@ Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLE
 
 `npm run verify` enchaîne `npm test` et `doctor`, lancés séparément.
 
-Les 3 essais non applicables : le vrai antivirus, absent ici et essayé à part avec ClamAV ; le vrai coffre du système, essayé en CI sur les trois systèmes ; un contrôle réservé à la CI.
+Les 3 essais non applicables : le vrai antivirus, absent ici, essayé à part avec ClamAV et sous Windows en CI avec Microsoft Defender ; le vrai coffre du système, essayé en CI sur les trois systèmes ; un contrôle réservé à la CI.
 
 ### Réussis sur GitHub
 
@@ -92,6 +92,7 @@ Résultats détaillés, une ligne par contrôle et par système : [RECETTES.csv]
 - Trois essais du serveur et un parcours attendaient l'ancien comportement : liste des modules, sites cités, faux navigateur sans analyseur HTML, texte du refus d'un mot de passe.
 - Une première recette complète a donc fini en échec sur ce parcours. Elle a été relancée entière.
 - Sous Windows, l'essai « mise à jour coupée » a échoué une fois sur GitHub. Il lisait en lecture seule une base tuée en pleine écriture, ce que SQLite refuse. Cause reproduite, essai corrigé, données jamais en danger.
+- Sur le commit suivant, qui ne changeait que la documentation, trois essais Windows ont dépassé leur délai de 30 secondes. Ils en prennent d'ordinaire 8 à 19 : la machine de GitHub était lente ce jour-là. Le délai, qui sert seulement à repérer un blocage, passe à 90 secondes.
 
 ### Non exécutés
 

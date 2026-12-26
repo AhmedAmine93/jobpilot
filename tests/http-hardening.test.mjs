@@ -9,7 +9,7 @@ import net from "node:net";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 
-test("JP-128 : hôte, origine, CSRF, méthodes, limites, chemins et erreurs expurgées",{timeout:30000},async()=>{
+test("JP-128 : hôte, origine, CSRF, méthodes, limites, chemins et erreurs expurgées",{timeout:90000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-hardening-"));
  const probe=net.createServer();probe.listen(0,"localhost");await once(probe,"listening");const port=probe.address().port;await new Promise(r=>probe.close(r));
  const child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"0",JOBPILOT_PUSH:"0"},stdio:["ignore","pipe","pipe"]});

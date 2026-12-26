@@ -103,7 +103,7 @@ test("réponses : source modifiée, copie Gmail, envoi incertain et redémarrage
  assert.equal(a.list({eventType:"mail.reply.uncertain"}).events.length,2);db.close();
 });
 
-test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons privés",{timeout:30000},async()=>{
+test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons privés",{timeout:90000},async()=>{
  const fs=await import("node:fs"),os=await import("node:os"),path=await import("node:path"),{spawn}=await import("node:child_process"),{once}=await import("node:events");
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-operations-")),port=4389,origin="http://localhost:"+port;
  let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};

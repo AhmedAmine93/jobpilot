@@ -44,7 +44,7 @@ Un document à jour par sujet. Les fichiers de la dernière partie sont des arch
 - [Préparation d'une version](../RELEASE_PREPARATION.md)
 - [Résultats par version et par système](RECETTES.csv) : relevé des exécutions GitHub, une ligne par contrôle avec commit, date, commande et lien. Écrit par `node scripts/recette-ci.mjs <commit>`.
 - [Dernière recette complète sur un poste](RECETTE_COMPLETE.md) : écrite par `npm run recette`.
-- [Registre des tickets](coop/ASSIGNMENTS.csv), [cahier des charges](../CAHIER_DES_CHARGES_V5.md)
+- [Rapport des lots A à E](coop/RAPPORT_LOTS_A_E.md), [registre des tickets](coop/ASSIGNMENTS.csv), [cahier des charges](../CAHIER_DES_CHARGES_V5.md)
 
 ## Archives
 

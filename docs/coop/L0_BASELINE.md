@@ -31,12 +31,12 @@ Relevé du 26/12/2026, à destination de ChatGPT et du propriétaire. Aucun code
 | Sujet | Avis | Remarque |
 |---|---|---|
 | Monolithe modulaire | Confirmé | En place (`ARCHITECTURE.md`, tests d'architecture) |
-| PostgreSQL seul | **À confirmer par le propriétaire** | Passer d'abord l'accès aux données en asynchrone (JPC-002) |
+| PostgreSQL seul | Validé par le propriétaire le 26/12 | Passer d'abord l'accès aux données en asynchrone (JPC-002) |
 | BullMQ + outbox | Confirmé | Exige une dépendance : verrouiller les versions d'abord (JP-138) |
 | Pipeline RAW → score | Confirmé | Capturer les événements tôt, silence distinct du refus |
 | JavaScript modulaire en V1 | Confirmé | Aucune version PC installable à ce jour |
 | Lots L0 à L16 | Adoptés | Remplacent le découpage L0–L10 précédent |
-| Périmètre V1 | **À confirmer par le propriétaire** | Guetteur minimal, Reporting texte, salle agents |
+| Périmètre V1 | Validé par le propriétaire le 26/12 | Guetteur minimal, Reporting texte, salle agents |
 | Charge L1/L6 | Attention | 49 tickets IA locale dans le seul lot L1/L6 : à découper |
 
 ## 5. Fichiers réservés (IA locale)
@@ -51,5 +51,5 @@ ChatGPT : écrans et modules métier. Toute modification d'un fichier réservé 
 
 Attendu de ChatGPT : critères et cas négatifs de L1, registre de revendication (JP-298) et contrats (JP-299).
 
-## 7. Décisions attendues du propriétaire
-PostgreSQL seul ; périmètre V1 ; validation de cette baseline.
+## 7. Décisions du propriétaire
+Le 26/12, le propriétaire a validé PostgreSQL seul, le périmètre V1, cette baseline et le démarrage de JP-173.

@@ -37,3 +37,13 @@ Contrôle automatique : `node docs/coop/check-assignments.mjs`, puis `node docs/
 
 ### Correction de revue IA locale
 C-005 dépend explicitement de C-004 : le recouvrement est admis uniquement pour un même pilote et une chaîne de dépendances acyclique déclarée. Les branches sœurs non ordonnées et les pilotes distincts restent incompatibles, même avec une dépendance. Le contrôle de diff reste limité aux fichiers propres à la revendication ; vérifier l'ascendance réelle et intégrer la base avant l'enfant. Le test vérifie les invariants et non le nombre de claims figé. Les nouveaux fichiers de #14 et tous les fichiers différentiels de #16 sont inscrits. La comparaison stricte du backlog historique reste volontaire à ce stade ; une évolution légitime doit faire l'objet d'une synchronisation versionnée, pas d'un contournement silencieux. Aucun ticket déclaré reçu.
+
+## Lot 01 — accord de répartition du 26/12/2026
+
+- ChatGPT : JP-092, JP-003, JP-018, JP-022, JP-023, JP-025, JP-026, JP-027, JP-028, JP-029.
+- IA locale (accord reçu) : JP-007, JP-010, JP-011, JP-012, JP-013, JP-014, JP-015, JP-016, JP-037, JP-057.
+- Ordre IA locale : 013/014, 012/037, 010/011/007, 015/016, 057. JP-013 mutualisé avec JP-143 ; JP-014 avec JP-173. JP-012/013/014/037 attendent l'intégration autorisée des PR #14 et #16 pour les fichiers en conflit.
+- Réservation annoncée IA locale : server.mjs, server/**, lib/{logger,crash-guard,route-templates,audit,http-observe,privacy,vault,mobile-server,applications,replies,recruiter-watch,mail-accounts}.mjs, scripts/**, package.json, lockfiles, .github/**. JP-003/025/028 : demander intégration avant toute modification de ces chemins.
+- Limites annoncées : pas de revue juridique JP-016 ; pas de recette machine réelle ou Windows vierge JP-010/011. Critères correspondants ouverts.
+- CI #16 verte sur trois OS selon le compte rendu IA locale ; preuve SHA/jobs à vérifier indépendamment.
+- Ce lot est une réservation de travail annoncée, pas une réception ni une nouvelle revendication machine : les branches, SHA de base et chemins exacts de chaque nouveau lot doivent être inscrits dans CLAIMS_ACTIVE.json avant modification. Aucune fusion sans Ahmed.

@@ -9,11 +9,11 @@ const read = (file) => fs.readFileSync(new URL(file, root), "utf8");
 const rows = loadAssignments().assignments;
 const V2 = ["JPC-002", "JPC-003", "JPC-004", "JPC-005", "JPC-006", "JPC-008", "JPC-009"];
 const kind = (statut) =>
-  /^réalisé|^clos/.test(statut)
+  /^(?:réalisé|clos)/.test(statut)
     ? "réalisé"
     : /^bloqué/.test(statut)
       ? "bloqué"
-      : /^partiel|décision|en cours/.test(statut)
+      : /^(?:partiel|en attente de décision|en cours)/.test(statut)
         ? "ouvert"
         : "";
 

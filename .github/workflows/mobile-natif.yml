@@ -58,8 +58,9 @@ jobs:
         run: |
           plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw JobPilot/Info.plist | grep -qx false
           plutil -extract NSLocalNetworkUsageDescription raw JobPilot/Info.plist
-          ! plutil -extract NSMicrophoneUsageDescription raw JobPilot/Info.plist
-          ! plutil -extract NSFaceIDUsageDescription raw JobPilot/Info.plist
+          for refusee in NSMicrophoneUsageDescription NSFaceIDUsageDescription; do
+            if plutil -extract "$refusee" raw JobPilot/Info.plist; then echo "Autorisation imprévue : $refusee"; exit 1; fi
+          done
       - name: Construire
         working-directory: native-app/ios
         run: |

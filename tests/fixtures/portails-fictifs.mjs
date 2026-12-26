@@ -41,6 +41,8 @@ if (seen) {
     const url = new URL(input?.url ?? input),
       method = options.method ?? "GET";
     fs.appendFileSync(seen, method + " " + url.origin + url.pathname + "\n");
+    // Un portail lent laisse le temps à une autre demande de passer.
+    await new Promise((resolve) => setTimeout(resolve, Number(process.env.JOBPILOT_TEST_PORTAL_DELAY || 0)));
     if (url.pathname === "/connexion/oauth2/access_token")
       return json({ access_token: "jeton-fictif", expires_in: 900 });
     if (url.hostname === "api.francetravail.io") {

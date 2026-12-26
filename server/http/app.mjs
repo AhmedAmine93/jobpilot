@@ -95,6 +95,8 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
       // Un corps invalide est refusé avant toute route, même si celle-ci ne le lit pas.
       const hasBody = Number(req.headers["content-length"]) > 0 || req.headers["transfer-encoding"];
       if (hasBody && !["GET", "HEAD"].includes(req.method)) await body(req);
+      // Le profil a pu changer pendant que le corps arrivait : l'audit nomme celui qui est vraiment concerné.
+      if (res.auditActor?.profileId) res.auditActor.profileId = profiles.active().id;
       // Un onglet resté sur un autre profil ne lit ni n'écrit plus rien tant que l'utilisateur n'a pas choisi.
       const expected = req.headers["x-jobpilot-profile"];
       if (expected && p.startsWith("/api/") && !["/api/bootstrap", "/api/profiles/activate"].includes(p)) {

@@ -78,6 +78,85 @@ test("JP-234 : un modèle resté en mémoire est retiré avant d'en charger un a
   assert.ok(unloaded.every((m) => m === "petit" || m === "grand"));
 });
 
+test(
+  "JP-234 : délai dépassé pendant le retrait d'un modèle, la tâche s'arrête et la file repart",
+  { timeout: 5000 },
+  async () => {
+    // Retrait qui ne répond plus : le moteur local est bloqué sur l'ancien modèle.
+    let stuck = false,
+      called = 0;
+    const pool = inferencePool({ unload: () => (stuck ? new Promise(() => {}) : Promise.resolve()) });
+    const ask = (model, task, options = {}) => pool.run({ role: "cv", profileId: "p1", model, ...options }, task);
+    const slow = async () => {
+      await wait(5);
+      return 1;
+    };
+    await Promise.all([ask("ancien", slow), ask("ancien", slow)]);
+    // Un modèle reste en mémoire quand une autre demande l'attendait : on recrée ce cas.
+    const first = ask("ancien", slow),
+      second = ask("ancien", slow);
+    await first;
+    stuck = true;
+    const late = ask("nouveau", async () => called++, { maxSeconds: 0.05 });
+    await second;
+    await assert.rejects(late, (e) => e.code === "overload" && /Temps de calcul dépassé/.test(e.message));
+    assert.equal(called, 0, "le calcul ne part pas après son délai");
+    assert.equal(pool.busy(), false);
+    assert.equal((await ask("nouveau", async () => 7)).value, 7, "la demande suivante passe");
+  },
+);
+
+test(
+  "JP-234 : délai dépassé juste avant le calcul, un moteur qui ignore l'arrêt ne bloque pas la file",
+  { timeout: 5000 },
+  async () => {
+    const pool = inferencePool({ unload: () => wait(40) });
+    const ask = (model, task, options = {}) => pool.run({ role: "cv", profileId: "p1", model, ...options }, task);
+    const first = ask("ancien", () => wait(5)),
+      second = ask("ancien", () => wait(5));
+    await first;
+    // Le retrait dure plus longtemps que le délai, puis réussit.
+    const late = ask("nouveau", () => new Promise(() => {}), { maxSeconds: 0.01 });
+    await second;
+    await assert.rejects(Promise.race([late, wait(500).then(() => "file bloquée")]), /Temps de calcul dépassé/);
+    assert.equal((await ask("nouveau", async () => 7)).value, 7);
+  },
+);
+
+test(
+  "JP-234 : deux calculs en parallèle, un modèle demandé entre-temps n'est pas retiré pendant qu'il sert",
+  { timeout: 5000 },
+  async () => {
+    const using = new Map(),
+      wrong = [];
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const pool = inferencePool({
+      parallel: () => 2,
+      unload: async (model) => {
+        if (using.get(model)) wrong.push(model);
+        if (model === "a") await gate;
+      },
+    });
+    const ask = (model, ms = 5) =>
+      pool.run({ role: "cv", profileId: "p1", model }, async () => {
+        using.set(model, (using.get(model) || 0) + 1);
+        await wait(ms);
+        using.set(model, using.get(model) - 1);
+      });
+    // « a » et « b » restent en mémoire : d'autres demandes les attendaient.
+    await Promise.all([ask("a"), ask("b"), ask("a"), ask("b")]);
+    assert.deepEqual(pool.status().loaded.sort(), ["a", "b"]);
+    const c = ask("c"); // retire « a », puis « b »
+    await wait(5);
+    const b = ask("b", 60); // « b » sert de nouveau pendant ce temps
+    await wait(5);
+    release();
+    await Promise.all([b, c]);
+    assert.deepEqual(wrong, []);
+  },
+);
+
 test("JP-235 : surcharge ou temps dépassé pendant un calcul, arrêt puis place libre", async () => {
   let blocked = false;
   const pool = inferencePool({

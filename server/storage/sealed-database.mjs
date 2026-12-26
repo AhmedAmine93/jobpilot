@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -29,7 +30,10 @@ export class SealedDatabase {
   #seen;
   #probe;
   #readOnly;
+  #retryAt = 0;
   recovery;
+  /** Dernier tassement manqué, ou null. */
+  compaction = null;
 
   /** En lecture seule, le journal est relu sans être touché : possible pendant que JobPilot tourne. */
   constructor(folder, key, { readOnly = false } = {}) {
@@ -83,15 +87,41 @@ export class SealedDatabase {
     }
     this.#image = next;
     this.#seen = mark;
-    if (this.#journal.size > Math.max(COMPACT_AT, next.length / 2)) this.compact();
+    if (this.#journal.size > Math.max(COMPACT_AT, next.length / 2, this.#retryAt)) this.#tidy();
   }
-  /** Réécrit une base neuve. Le journal précédent devient inutile : il porte l'ancienne génération. */
+  /**
+   * Tassement de confort : l'écriture est déjà sûre, un échec ici ne la remet pas en cause.
+   * Nouvel essai quand le journal aura encore grossi, pas à chaque écriture.
+   */
+  #tidy() {
+    try {
+      this.compact();
+      this.#retryAt = 0;
+      this.compaction = null;
+    } catch (error) {
+      this.#retryAt = this.#journal.size + COMPACT_AT;
+      this.compaction = { failedAt: new Date().toISOString(), code: error.code ?? "internal" };
+    }
+  }
+  /**
+   * Réécrit une base neuve. Une erreur n'est levée que si l'ancienne est toujours en place : dès que la nouvelle l'a
+   * remplacée, l'ancien journal et l'ancienne clé ne servent plus, même si la suite échoue.
+   */
   compact(key = this.#key) {
-    const generation = writeBase(this.#file, key, this.#image);
+    const generation = randomBytes(16);
+    try {
+      writeBase(this.#file, key, this.#image, generation);
+    } catch (error) {
+      if (!error.placed) throw error;
+    }
     this.#journal.close();
     this.#key = Buffer.from(key);
     this.#journal = new PageJournal(this.#journal.file, this.#key, generation);
-    this.#journal.start();
+    try {
+      this.#journal.start();
+    } catch {
+      // La prochaine écriture l'ouvrira, ou sera refusée sans rien modifier.
+    }
   }
   /** Image complète, chiffrée avec la même clé. */
   copyTo(file) {

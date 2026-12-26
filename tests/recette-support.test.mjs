@@ -38,6 +38,11 @@ test("JP-254 : la maintenance propose une réparation réversible sans jamais l'
     }
     fs.writeFileSync(path.join(dir, "last-backup.json"), JSON.stringify({ date: "2026-12-25T10:00:00Z" }));
     assert.equal(get(maintenanceReport(base), "Sauvegarde").state, "ok");
+    // Base chiffrée dont le rangement attend de la place : signalé, sans prétendre à une perte.
+    base.db.compaction = { failedAt: "2026-12-26T10:00:00Z", code: "ENOSPC" };
+    const tidy = get(maintenanceReport(base), "Rangement de la base chiffrée");
+    assert.equal(tidy.state, "warning");
+    assert.ok(tidy.proposal);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

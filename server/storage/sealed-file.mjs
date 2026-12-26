@@ -70,12 +70,16 @@ export function writeDurably(file, parts) {
   }
   fs.closeSync(fd);
   fs.renameSync(temporary, file);
-  syncFolder(file);
+  try {
+    syncFolder(file);
+  } catch (error) {
+    // Le nouveau fichier est déjà en place : l'appelant ne doit plus compter sur l'ancien.
+    throw Object.assign(error, { placed: true });
+  }
 }
 
-export function writeBase(file, key, image) {
-  const generation = randomBytes(16),
-    pageSize = image.readUInt16BE(16) === 1 ? 65536 : image.readUInt16BE(16),
+export function writeBase(file, key, image, generation = randomBytes(16)) {
+  const pageSize = image.readUInt16BE(16) === 1 ? 65536 : image.readUInt16BE(16),
     header = Buffer.concat([BASE, generation, u32(pageSize), u64(image.length)]),
     own = generationKey(key, generation, "base");
   const chunks = [header];
@@ -170,6 +174,8 @@ export class PageJournal {
     this.size = this.header.length;
   }
   append(pages, changed, image, pageSize) {
+    // Pas encore ouvert depuis le dernier tassement, faute de place : nouvel essai avant d'écrire.
+    if (this.fd === null) this.start();
     const plain = Buffer.alloc(4 + changed.length * (4 + pageSize));
     plain.writeUInt32LE(pages, 0);
     changed.forEach((page, i) => {

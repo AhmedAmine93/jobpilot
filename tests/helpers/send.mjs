@@ -86,6 +86,7 @@ export function dossiers({ transport } = {}) {
     repo,
     calls,
     recorded,
+    profile,
     expected,
     approved,
     tick: time.tick,

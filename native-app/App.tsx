@@ -5,7 +5,7 @@ import {Alert,AppState,Button,ScrollView,Text,TextInput,View,StyleSheet,Platform
 import {CameraView,useCameraPermissions} from 'expo-camera';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
-import {call,cursor,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,Connection,EventItem,Feed} from './src/client';
+import {call,cursor,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,pairFromQR,Connection,EventItem,Feed} from './src/client';
 type Pair={requestId:string;claim:string;comparison:string;expiresAt:string};
 type Device={device:{scopes:string[]};profileLabel:string};
 type Draft={id:string;title:string;company:string;digest:string;text:string;stale:boolean};
@@ -61,7 +61,7 @@ export default function App(){
  <Text style={styles.title}>JobPilot</Text>
  {!!error&&<Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
  {!connection?<><Text style={styles.heading}>Associer un appareil</Text><Text>Active le HTTPS privé dans JobPilot sur le PC. Compare le code avant de confirmer l’appareil.</Text>
- {scan?<CameraView style={{height:260}} barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>{try{const u=new URL(data),s=new URLSearchParams(u.hash.slice(1)).get('pair');if(!s||!/^[A-Za-z0-9_-]{43}$/.test(s))throw Error('QR invalide');const h=privateOrigin(u.origin);setOrigin(h);setSecret(s);setScan(false);}catch(e){setError(message(e));setScan(false);}}}/>:<Button title="Scanner le QR" onPress={()=>run(async()=>{if(camera?.granted||(await requestCamera()).granted)setScan(true);else throw Error('Caméra refusée. Utilise le code manuel.');})}/>}
+ {scan?<CameraView style={{height:260}} barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>{try{const parsed=pairFromQR(data);setOrigin(parsed.origin);setSecret(parsed.secret);setScan(false);}catch(e){setError(message(e));setScan(false);}}}/>:<Button title="Scanner le QR" onPress={()=>run(async()=>{if(camera?.granted||(await requestCamera()).granted)setScan(true);else throw Error('Caméra refusée. Utilise le code manuel.');})}/>}
  {!pair?<><TextInput accessibilityLabel="Adresse HTTPS" style={styles.input} placeholder="https://pc.local:4376" autoCapitalize="none" value={origin} onChangeText={setOrigin}/><TextInput accessibilityLabel="Code temporaire" style={styles.input} secureTextEntry autoCapitalize="none" value={secret} onChangeText={setSecret}/><Button title="Demander l’association" disabled={busy} onPress={()=>run(pairRequest)}/></>:<><Text style={styles.title}>{pair.comparison}</Text><Text>Compare ce code sur le PC. Expire : {new Date(pair.expiresAt).toLocaleTimeString()}</Text><Button title="PC confirmé : connecter" disabled={busy} onPress={()=>run(pairClaim)}/><Button title="Annuler" onPress={()=>setPair(null)}/></>}</>:
  <><Text>{device?.profileLabel||'Connexion en attente'} · {last?'Dernière sync : '+last:'Aucune synchronisation'}</Text>
  {stale&&<Text accessibilityRole="alert" style={styles.error}>{last?'Hors ligne : ces informations sont peut-être obsolètes. Aucune action n’est enregistrée sans le PC.':'PC inaccessible. Aucune donnée n’est gardée sur ce téléphone ; la connexion reprend seule.'}</Text>}

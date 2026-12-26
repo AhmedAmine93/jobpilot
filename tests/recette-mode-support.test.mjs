@@ -77,7 +77,9 @@ test("JP-339 : sur le vrai serveur, tout est fermé au support sauf ses droits",
 
     // Chaque route connue, avec chaque méthode : seule la liste passe.
     const allowed = new Set(SUPPORT_RIGHTS.map((r) => r.method + " " + r.path));
-    const before = s.snapshot();
+    // Le routage des événements avance seul, en tâche de fond.
+    const stored = () => ({ ...s.snapshot(), room_settings: null });
+    const before = stored();
     for (const template of ROUTE_TEMPLATES) {
       if (template === "/api/support/session") continue;
       const path = template.replaceAll(":id", "x");
@@ -87,7 +89,7 @@ test("JP-339 : sur le vrai serveur, tout est fermé au support sauf ses droits",
         assert.deepEqual([r.status, r.data.code], [403, "support-mode"], method + " " + path);
       }
     }
-    assert.deepEqual(s.snapshot(), before, "aucun refus n’a modifié les données");
+    assert.deepEqual(stored(), before, "aucun refus n’a modifié les données");
 
     // Ce que voit le support ne cite ni candidat, ni offre, ni entreprise.
     for (const { method, path } of SUPPORT_RIGHTS.filter((r) => r.method === "GET")) {

@@ -6,7 +6,8 @@ dans() { k exec deployment/jobpilot -- node -e "$1"; }
 sain='fetch("http://127.0.0.1:4375/healthz").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'
 
 dans "$sain"
-echo "ok    service sain"
+dans 'fetch("http://127.0.0.1:4375/app/").then(r=>process.exit(r.ok?0:1))'
+echo "ok    service sain, interface Angular servie"
 
 # Une offre fictive, écrite par l'API puis relue après remplacement du conteneur.
 dans '

@@ -248,8 +248,11 @@ test(
     assert.notEqual(cut.status, 0);
     assert.notEqual(tree(root, [WORK]), before, "l'échange était bien commencé");
     await assert.rejects(install(archive(), backup(4), options), /coupée/);
-    const repaired = spawnSync(process.execPath, [path.join(root, WORK, "recover.mjs")], { encoding: "utf8" });
+    // Par un lien vers le dossier, comme /var sur macOS.
+    fs.symlinkSync(root, path.join(base, "lien"), "junction");
+    const repaired = spawnSync(process.execPath, [path.join(base, "lien", WORK, "recover.mjs")], { encoding: "utf8" });
     assert.equal(repaired.status, 0, repaired.stderr);
+    assert.match(repaired.stdout, /remise en place/);
     assert.equal(tree(root), before);
     assert.equal(count(), 3);
   },

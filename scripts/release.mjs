@@ -69,7 +69,7 @@ const COMMANDS = {
     console.log("Version " + manifest.version + ", " + manifest.files.length + " fichiers, commit " + manifest.commit);
   },
 };
-if (process.argv[1] === import.meta.filename) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   const [command, ...args] = process.argv.slice(2);
   try {
     if (!Object.hasOwn(COMMANDS, command) || !args[0]) throw Error("Commandes : " + Object.keys(COMMANDS).join(" / "));

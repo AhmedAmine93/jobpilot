@@ -135,7 +135,7 @@ export async function currentContracts() {
     await server.stop();
   }
 }
-if (process.argv[1] === import.meta.filename) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   const now = await currentContracts();
   fs.mkdirSync(folder, { recursive: true });
   for (const name of CONTRACTS) {

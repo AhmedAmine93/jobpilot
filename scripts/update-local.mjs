@@ -154,7 +154,7 @@ export function rollback({ root = ROOT, say = console.log } = {}) {
   return state.from;
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
   const [command, ...args] = process.argv.slice(2);
   try {
     if (command === "install") await install(...args);

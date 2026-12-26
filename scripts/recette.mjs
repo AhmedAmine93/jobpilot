@@ -11,6 +11,10 @@ const SUITES = [
   ["Parcours de la nouvelle interface", "npm run test:desktop"],
   ["Parcours de l'ancienne interface", "npm run test:parcours"],
   ["Collecte par navigateur, pages fictives", "npm run test:browser"],
+  ["Compagnon mobile en HTTPS, hors ligne et révocation", "npm run test:mobile"],
+  ["Service sous PM2 réel", "node scripts/test-pm2.mjs", null, "JOBPILOT_TEST_PM2"],
+  ["Alertes, Prometheus et Alertmanager réels", "node scripts/test-supervision.mjs", null, "JOBPILOT_TEST_PROMETHEUS"],
+  ["Disque plein réel", "node scripts/test-disk-full.mjs", null, "JOBPILOT_TEST_SMALL_DISK"],
   ["Dépendances, licences et alertes", "npm run audit:deps"],
 ];
 // Où chaque domaine demandé par JP-180 est vérifié.
@@ -29,7 +33,9 @@ const clean = (text) => text.replace(/\u001b\[[0-9;]*m/g, "");
 const git = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout.trim();
 
 const started = new Date();
-const rows = SUITES.map(([name, command, counts]) => {
+const rows = SUITES.map(([name, command, counts, needs]) => {
+  // Un outil absent se voit dans le journal : la suite n'est ni réussie, ni oubliée.
+  if (needs && !process.env[needs]) return { name, command, status: null, result: needs + " non défini" };
   const at = Date.now();
   console.log("→ " + name);
   const r = spawnSync(command, { shell: true, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -46,7 +52,8 @@ const rows = SUITES.map(([name, command, counts]) => {
   if (r.status) console.log(output.split("\n").slice(-25).join("\n"));
   return { name, command, status: r.status, seconds: Math.round((Date.now() - at) / 1000), result };
 });
-const failed = rows.filter((r) => r.status !== 0);
+const failed = rows.filter((r) => r.status);
+const skipped = rows.filter((r) => r.status === null);
 const text = `# Journal de recette complète
 
 Généré par \`npm run recette\`. Données fictives, aucun envoi réel, aucun appel payant.
@@ -54,11 +61,11 @@ Généré par \`npm run recette\`. Données fictives, aucun envoi réel, aucun a
 - Date : ${started.toISOString()}
 - Commit de départ : ${git("rev-parse", "HEAD")}${git("status", "--porcelain") ? " avec modifications non enregistrées" : ""}
 - Machine : ${os.platform()} ${os.arch()}, ${os.availableParallelism()} cœurs, Node ${process.version}
-- Résultat : ${failed.length ? failed.length + " suite(s) en échec" : "toutes les suites réussissent"}
+- Résultat : ${failed.length ? failed.length + " suite(s) en échec" : (skipped.length ? "suites lancées réussies, " + skipped.length + " non exécutée(s)" : "toutes les suites réussissent")}
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|
-${rows.map((r) => `| ${r.name} | \`${r.command}\` | ${r.status === 0 ? "réussie" : "échec (" + r.status + ")"} | ${r.result || "—"} | ${r.seconds} s |`).join("\n")}
+${rows.map((r) => `| ${r.name} | \`${r.command}\` | ${r.status === null ? "**non exécutée**" : r.status ? "échec (" + r.status + ")" : "réussie"} | ${r.result || "—"} | ${r.seconds == null ? "—" : r.seconds + " s"} |`).join("\n")}
 
 ## Où chaque domaine est vérifié
 

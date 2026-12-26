@@ -47,7 +47,9 @@ export function undo(root, { rename = fs.renameSync } = {}) {
   return state;
 }
 
-if (process.argv[1] === import.meta.filename && path.basename(process.argv[1]) === "recover.mjs") {
+// Le chemin tapé peut passer par un lien (/tmp ou /var sur macOS, lecteur monté) : on compare les chemins réels.
+const called = process.argv[1] && has(process.argv[1]) && fs.realpathSync(process.argv[1]);
+if (called === import.meta.filename && path.basename(called) === "recover.mjs") {
   const root = path.dirname(import.meta.dirname);
   try {
     const { from } = undo(root);

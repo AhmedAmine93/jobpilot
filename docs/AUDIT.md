@@ -5,11 +5,16 @@ version de l'application, état, identifiant de corrélation (`X-Request-Id`, le
 
 ## Ce qui est tracé
 
-- Toute requête API qui modifie (PC et mobile), plus `GET /api/backup`.
-- Le cycle des tâches d'agents (`task.queued`, `started`, `completed`, `failed`, `canceled`, etc.).
+- Observation : toute requête API qui modifie (PC et mobile), plus `GET /api/backup`. Aucune cible n'est
+  déduite de l'URL.
+- Actes métier : validation et envoi de dossier, réponses et prises de contact, décisions de brouillon,
+  profil créé, modifié ou supprimé, purge de mails, appareil associé ou révoqué. Ils sont écrits **dans la
+  même transaction** que la modification, avec la référence validée et la version de l'acte quand elle existe.
+  Si l'audit échoue, la modification est annulée.
+- Le cycle des tâches d'agents.
 
-`accepted` signifie que la requête a été acceptée, **pas** qu'un envoi a été livré. La livraison n'est pas
-tracée ici.
+Une tentative d'envoi déjà partie ne peut pas être annulée : l'état `started` est écrit avant l'appel au
+fournisseur. `accepted` ne veut **pas** dire livré.
 
 ## Contrôle et export
 
@@ -30,5 +35,6 @@ lignes : elles ne contiennent que des identifiants opaques.
 - Les lignes sont chaînées par SHA-256 et des triggers refusent modification et suppression. Quelqu'un qui
   contrôle le fichier peut néanmoins retirer les triggers et recalculer la chaîne ; la troncature de la fin
   n'est pas détectée. Il faudrait ancrer l'empreinte de tête hors de la base.
-- Si l'écriture d'audit échoue, l'opération n'est pas annulée : l'événement `audit.write_failed` est journalisé.
+- Pour les lignes d'observation HTTP et de tâches, un échec d'écriture n'annule pas l'opération.
+- La version n'est renseignée que pour les dossiers et la suppression de profil.
 - Aucune purge automatique.

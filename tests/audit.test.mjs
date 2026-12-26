@@ -5,6 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { auditLog } from "../lib/audit.mjs";
 import { observeRequest } from "../lib/http-observe.mjs";
 import { taskQueue } from "../lib/task-queue.mjs";
+import { activityRepository } from "../lib/activity.mjs";
+import { withRequest } from "../lib/logger.mjs";
 
 const entry = { actor: "local", profileId: "principal", action: "POST /api/jobs", state: "accepted" };
 
@@ -38,7 +40,7 @@ test("audit : écritures HTTP tracées avec leur résultat, lectures ordinaires 
   const base = "http://127.0.0.1:" + server.address().port;
   const ids = [];
   for (const [method, url] of [
-    ["POST", "/api/dossiers/0f9a1b2c-aaaa/approve?secret=abc"],
+    ["POST", "/api/jobs/secret1234/approve?secret=abc"],
     ["GET", "/api/jobs"],
     ["DELETE", "/api/refus"],
     ["GET", "/api/backup"],
@@ -52,12 +54,12 @@ test("audit : écritures HTTP tracées avec leur résultat, lectures ordinaires 
   assert.deepEqual(
     rows.map((r) => [r.action, r.state]),
     [
-      ["POST /api/dossiers/:id/approve", "accepted"],
-      ["DELETE /api/refus", "refused"],
+      ["POST /api/jobs/:id/approve", "accepted"],
+      ["DELETE /api/:id", "refused"],
       ["GET /api/backup", "accepted"],
     ],
   );
-  assert.equal(rows[0].target, "0f9a1b2c-aaaa");
+  assert.equal(rows[0].target, null);
   assert.equal(rows[0].request_id, ids[0]);
   assert.ok(!JSON.stringify(rows).includes("secret"));
   db.close();
@@ -81,5 +83,39 @@ test("audit : le cycle d'une tâche d'agent est attribué à l'agent", async () 
       ["agent", "cv", "task.failed", "failed"],
     ],
   );
+  db.close();
+});
+
+test("audit : un acte métier partage la transaction et porte la version de l'acte", () => {
+  const db = new DatabaseSync(":memory:");
+  const audit = auditLog(db);
+  const activity = activityRepository(db, { audit });
+  db.exec("CREATE TABLE dossier(state TEXT); INSERT INTO dossier VALUES('draft')");
+  const approve = () => {
+    db.exec("BEGIN");
+    try {
+      db.exec("UPDATE dossier SET state='approved'");
+      activity.emit("application.dossier.approved", {
+        actor: "candidate",
+        profileId: "principal",
+        entityKind: "job",
+        entityId: "job-1",
+        version: 3,
+      });
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  };
+  withRequest("req-1", approve, { actor: "mobile", actorId: "appareil-1" });
+  const [row] = audit.rows();
+  assert.deepEqual(
+    [row.actor, row.actor_id, row.target, row.target_version, row.state, row.request_id],
+    ["mobile", "appareil-1", "job-1", "3", "completed", "req-1"],
+  );
+  db.exec("UPDATE dossier SET state='draft'; DROP TABLE audit_log");
+  assert.throws(approve, /audit_log/);
+  assert.equal(db.prepare("SELECT state FROM dossier").get().state, "draft");
   db.close();
 });

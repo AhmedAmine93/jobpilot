@@ -11,9 +11,11 @@ try {
     throw Error("Commandes : verify / export <fichier>.");
   const db = new DatabaseSync(path.join(root, "jobpilot.sqlite"), { readOnly: true });
   const audit = auditLog(db, { readOnly: true });
-  const result = audit.verify();
+  // Une seule lecture : l’intégrité annoncée est celle des lignes exportées.
+  const entries = audit.rows();
+  const result = audit.verify(entries);
   if (command === "export")
-    fs.writeFileSync(target, JSON.stringify({ integrity: result, entries: audit.rows() }, null, 1), {
+    fs.writeFileSync(target, JSON.stringify({ integrity: result, entries }, null, 1), {
       mode: 0o600,
       flag: "wx",
     });

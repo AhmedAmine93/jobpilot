@@ -66,6 +66,12 @@ Le PC doit être allumé, accessible et le serveur actif. Les agents continuent 
 
 **Hors ligne.** Un bandeau signale que les informations affichées sont peut-être obsolètes. Aucune action n'est gardée pour plus tard : elle est refusée tout de suite. Après quinze minutes sans contact, les données quittent l'écran et la mémoire. Au retour du PC, l'écran ouvert est relu ; un texte non enregistré est conservé et le PC refuse un enregistrement sur une version dépassée. Une session révoquée ou expirée efface tout au premier contact. Une session se ferme après sept jours, ou trois jours sans contact.
 
+### Vérification de la reconnexion (web et application native)
+
+Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rendent la vue obsolète, comme une coupure réseau. La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
+
+Recettes ciblées, sans données réelles : `node --test tests/recette-mobile-natif.test.mjs tests/recette-mobile-qr-web.test.mjs tests/recette-mobile-vpn.test.mjs`. Le test TLS utilise loopback pour vérifier une identité VPN fictive et le refus d'une mauvaise identité ou d'une autorité inconnue ; il ne valide ni le routage VPN ni le pare-feu d'un vrai PC. Le DOM web et le coffre natif sont simulés pour les tests de régression.
+
 ## 5. Limites et contrôle de sécurité
 
 - HTTPS TLS 1.2+, origine/hôte vérifiés, routes dédiées, cookie `__Host-` Secure/HttpOnly/SameSite Strict, requêtes d'écriture avec origine exacte et en-tête spécifique, invitation et session hachées, limite de requêtes et confirmation PC. Les modèles et le compagnon ne peuvent pas augmenter leurs permissions. Références de conception : [OWASP Node.js Security](https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html) et [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).

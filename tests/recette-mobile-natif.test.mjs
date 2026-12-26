@@ -26,9 +26,9 @@ const answer = (t, status, body = {}) =>
 test("JP-150 : seuls l'adresse, le jeton et un curseur sont gardés, liés à ce téléphone déverrouillé", async () => {
   vault.options.length = 0;
   await client.remember({ origin, session });
-  await client.saveCursor(12);
+  await client.saveCursor(12, { origin, session });
   assert.deepEqual(await client.restore(), { origin, session });
-  assert.equal(await client.cursor(), 12);
+  assert.equal(await client.cursor({ origin, session }), 12);
   assert.deepEqual([...vault.kept.keys()], ["jobpilot.connection.v1", "jobpilot.cursor.v1"]);
   assert.ok(vault.options.length >= 5 && vault.options.every((o) => o?.keychainAccessible === "this-device"));
   await client.forget();
@@ -116,4 +116,51 @@ test("QR : adresse VPN privée, code exact et URL entière vérifiée avant asso
     h + "/#pair=abc",
     "https://100.128.1.2/#pair=" + secret,
   ]) assert.throws(() => client.pairFromQR(bad));
+});
+
+test("JP-150 : un 401 tardif de l'ancienne connexion ne révoque pas la nouvelle", async (t) => {
+  const old = { origin, session: "ancien-jeton-fictif" };
+  const current = { origin: "https://100.90.10.20:4376", session: "nouveau-jeton-fictif" };
+  await client.remember(old);
+  let release;
+  t.mock.method(globalThis, "fetch", () => new Promise(resolve => { release = resolve; }));
+  let ended = 0;
+  const off = client.onSessionEnded(() => ended++);
+  try {
+    const request = client.call(old.origin, "/api/v1/session", old.session);
+    await client.remember(current);
+    await client.saveCursor(42, current);
+    release(new Response("{}", { status: 401 }));
+    await assert.rejects(request, { status: 401 });
+    assert.deepEqual(await client.restore(), current);
+    assert.equal(await client.cursor(current), 42);
+    assert.equal(ended, 0);
+  } finally { off(); await client.forget(); }
+});
+
+test("JP-150/151 : une ancienne synchronisation ne peut pas réécrire le curseur d'une autre session", async () => {
+  const old = { origin, session: "ancien-jeton-fictif" };
+  const current = { origin, session: "nouveau-jeton-fictif" };
+  await client.remember(old);
+  await client.remember(current);
+  await client.saveCursor(4, current);
+  await client.saveCursor(999, old);
+  assert.equal(await client.cursor(current), 4);
+  await client.forget();
+  await client.saveCursor(10, current);
+  assert.equal(await client.cursor(current), null);
+  assert.equal(vault.kept.size, 0);
+});
+
+test("JP-151 : un curseur invalide est ignoré ; zéro est un curseur valide", async () => {
+  const current = { origin, session };
+  await client.remember(current);
+  try {
+    for (const bad of ["NaN", "Infinity", "-1", "3.5", "9007199254740992", "", "  "]) {
+      vault.kept.set("jobpilot.cursor.v1", bad);
+      assert.equal(await client.cursor(current), null, JSON.stringify(bad));
+    }
+    await client.saveCursor(0, current);
+    assert.equal(await client.cursor(current), 0);
+  } finally { await client.forget(); }
 });

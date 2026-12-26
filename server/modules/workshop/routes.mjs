@@ -240,15 +240,13 @@ export function createWorkshopRoutes(deps) {
         .sort((a, b) => String(b.received || "").localeCompare(String(a.received || "")));
       return response(res, 200, {
         threadId: m.threadId || null,
-        messages: messages
-          .slice(0, 40)
-          .map((r) => ({
-            id: r.id,
-            subject: r.subject,
-            received: r.received,
-            linkedJob: r.linkedJob || null,
-            category: r.category,
-          })),
+        messages: messages.slice(0, 40).map((r) => ({
+          id: r.id,
+          subject: r.subject,
+          received: r.received,
+          linkedJob: r.linkedJob || null,
+          category: r.category,
+        })),
         ambiguous: new Set(messages.map((r) => r.linkedJob).filter(Boolean)).size > 1,
       });
     }

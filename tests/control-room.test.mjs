@@ -55,3 +55,21 @@ test("Salle : rapport filtré, preuve bornée, pas de changement de profil ou de
  assert.throws(()=>room.ask("p",{role:"reporting",message:"rapport",filters:{...filters,profileId:"other"}}),{status:400});
  db.close();
 });
+
+test("Salle : journal corrompu, version inconnue et futur ne créent ni transmission ni activité fictive",()=>{
+ const {db,activity,room,setTime}=setup();
+ try{
+  setTime(new Date("2026-12-24T12:00:00.000Z"));room.snapshot("p");
+  const emit=()=>activity.emit("offer.analyzed",{profileId:"p",actor:"analyst",entityKind:"job",entityId:"fixture"});
+  const valid=emit();db.prepare("UPDATE career_activity SET occurred_at=? WHERE event_id=?").run("2026-12-24T10:00:00Z",valid);
+  for(const [field,value] of [["occurred_at","not-a-date"],["occurred_at","2026-12-24T13:00:00.000Z"],["schema_version",99],["event_type","__proto__"],["event_id","private@example.invalid"]]){
+   const id=emit();db.prepare("UPDATE career_activity SET occurred_at=? WHERE event_id=?").run("2026-12-24T11:00:00.000Z",id);
+   db.prepare("UPDATE career_activity SET "+field+"=? WHERE event_id=?").run(value,id);
+  }
+  const r=room.snapshot("p");
+  assert.equal(r.messages.filter(m=>m.kind==="handoff").length,1);
+  assert.equal(r.agents.find(a=>a.role==="analyst").last.at,"2026-12-24T10:00:00.000Z");
+  assert.doesNotMatch(JSON.stringify(r),/private@example|not-a-date|__proto__/);
+  assert.equal(room.snapshot("p").messages.length,r.messages.length);
+ }finally{db.close();}
+});

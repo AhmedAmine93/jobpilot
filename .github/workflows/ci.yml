@@ -89,10 +89,24 @@ jobs:
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7
+  parcours:
+    name: Parcours navigateur
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:parcours
   gate:
     name: Quality gate
     if: always()
-    needs: [quality, tests]
+    needs: [quality, tests, parcours]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -100,7 +114,9 @@ jobs:
         env:
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.tests.result }}
+          PARCOURS: ${{ needs.parcours.result }}
         run: |
           echo "Syntaxe et inventaire: $QUALITY"
           echo "Tests multi-OS: $TESTS"
-          test "$QUALITY" = success && test "$TESTS" = success
+          echo "Parcours navigateur: $PARCOURS"
+          test "$QUALITY" = success && test "$TESTS" = success && test "$PARCOURS" = success

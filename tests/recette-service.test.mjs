@@ -151,6 +151,7 @@ test("JP-137 : verrou d'un processus disparu repris, d'un processus vivant ou d'
   for (const [content, minutes] of [
     [lock(gone), 0],
     [lock(process.pid), 0], // conteneur relancé : même numéro, processus différent
+    [lock(process.ppid), os.uptime() / 60 + 5], // PC redémarré depuis : ce numéro a changé de propriétaire
     ["4242", 30], // ancienne version, silencieuse depuis trente minutes
     [lock(1, "autre-machine"), 30],
   ]) {
@@ -162,7 +163,7 @@ test("JP-137 : verrou d'un processus disparu repris, d'un processus vivant ou d'
   }
   for (const [content, minutes] of [
     [lock(process.ppid), 0],
-    [lock(process.ppid), 600], // vivant mais muet : jamais repris de force
+    [lock(process.ppid), Math.min(600, os.uptime() / 60)], // vivant mais muet : jamais repris de force
     [lock(1, "autre-machine"), 10],
     ["", 1],
   ]) {

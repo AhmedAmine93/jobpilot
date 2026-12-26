@@ -3,7 +3,7 @@
 Une ligne JSON par événement sur la sortie standard. Niveau : `JOBPILOT_LOG=info|warn|error|off` (défaut `info`).
 
 ```json
-{"ts":"2026-12-26T08:00:00.000Z","level":"warn","event":"http.request","requestId":"…","method":"GET","route":"/api/inconnu/:id","status":404,"durationMs":1}
+{"ts":"2026-12-26T08:00:00.000Z","level":"warn","event":"http.request","requestId":"…","method":"GET","route":"/api/:id/:id","status":404,"durationMs":1}
 ```
 
 | Événement | Contenu |
@@ -23,3 +23,10 @@ Docker Compose : 5 fichiers de 10 Mo. PM2 et systemd : rotation à configurer su
 
 ## Pas encore couvert par JP-173
 Export expurgé, traçage des pannes d'outbox, rotation PM2, lecture dans Loki (L5). Le ticket reste ouvert.
+
+## Routes et erreurs fatales
+
+- Seuls les mots de `lib/route-words.mjs` apparaissent dans `route` ; tout autre segment devient `:id`.
+- Une erreur fatale du serveur est journalisée (`process.crash` : nom, emplacement, code) puis le processus
+  s'arrête avec le code 1, sans afficher message ni pile. Sur un terminal interactif, le détail reste affiché.
+- La garantie porte sur ces journaux. Les autres sorties `console` du code ne sont pas couvertes.

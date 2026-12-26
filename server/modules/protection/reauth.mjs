@@ -10,7 +10,7 @@ const COMMON = new Set(
   fs
     .readFileSync(new URL("../../../lib/common-passwords.txt", import.meta.url), "utf8")
     .trim()
-    .split("\n"),
+    .split(/\r?\n/),
 );
 const mark = (text) => {
   let h = 0x811c9dc5;

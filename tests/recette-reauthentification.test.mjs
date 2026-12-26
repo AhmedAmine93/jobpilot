@@ -119,7 +119,10 @@ test("JP-117 : sur le vrai serveur, refus sans effet, puis passage avec l'accès
   );
   assert.ok(!(await call("GET", "/api/backup", { headers })).text.includes("localPassword"), "absent de l'export");
   assert.doesNotMatch(server.output(), /phrase locale/);
-  const db = fs.readdirSync(server.dir).map((n) => fs.readFileSync(path.join(server.dir, n)));
+  const db = fs
+    .readdirSync(server.dir)
+    .filter((n) => !n.endsWith("-shm")) // index partagé, verrouillé par SQLite sous Windows
+    .map((n) => fs.readFileSync(path.join(server.dir, n)));
   assert.ok(db.every((b) => !b.includes(PASSWORD)));
 });
 

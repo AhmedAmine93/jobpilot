@@ -45,7 +45,7 @@ test("JP-118 : un analyseur détourné ne lit, n'écrit, ne lance rien et ne voi
        ecrire: tried(() => fs.writeFileSync(${JSON.stringify(path.join(dir, "trace"))}, "x")),
        lancer: tried(() => { const r = spawnSync(process.execPath, ["-v"]); if (r.error) throw r.error; }),
        code: tried(() => new Function("return 1")()),
-       env: Object.keys(process.env).filter((k) => /JOBPILOT|TOKEN|SECRET|HOME/.test(k)),
+       env: Object.keys(process.env).filter((k) => /JOBPILOT|TOKEN|SECRET|^HOME$/.test(k)),
      }));`,
   );
   process.env.JOBPILOT_SECRET_FICTIF = "x";

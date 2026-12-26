@@ -6,7 +6,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { keyMode, loadMaster, moveKey } from "../lib/keys.mjs";
 import { osVaultWorks } from "../lib/os-vault.mjs";
-import { decryptBytes, encryptBytes, runtimeLock } from "../lib/vault.mjs";
+import { runtimeLock } from "../lib/runtime-lock.mjs";
+import { decryptBytes, encryptBytes } from "../lib/vault.mjs";
 import { hasData, openStorage, rotateKeys } from "../server/storage/open.mjs";
 import { isSealed } from "../server/storage/sealed-database.mjs";
 
@@ -191,7 +192,7 @@ try {
 } catch (e) {
   console.error(
     "Maintenance refusée : " +
-      (e.code === "EEXIST" ? "JobPilot est encore ouvert, ou le fichier existe déjà." : e.message),
+      (e.code === "EEXIST" && e.path ? "Ce fichier existe déjà : " + e.path : e.message),
   );
   process.exitCode = 1;
 } finally {

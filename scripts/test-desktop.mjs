@@ -3,7 +3,6 @@
 // Prérequis : npm run desktop:build puis npm run setup:browser
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -661,7 +660,7 @@ try {
       page.waitForEvent("download"),
       box.getByRole("link", { name: "Télécharger l’autorité" }).click(),
     ]);
-    const text = await readFile(await file.path(), "utf8");
+    const text = fs.readFileSync(await file.path(), "utf8");
     assert.match(text, /BEGIN CERTIFICATE/);
     assert.doesNotMatch(text, /PRIVATE/);
   });

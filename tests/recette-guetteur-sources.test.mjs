@@ -6,6 +6,7 @@ import { recruiterWatch } from "../lib/recruiter-watch.mjs";
 import {
   careerPosting,
   MANUAL_PLATFORMS,
+  PLATFORMS,
   publicationCollector,
   withoutPersonalData,
 } from "../server/modules/watch/publications.mjs";
@@ -30,7 +31,15 @@ function setup({ open, fetcher } = {}) {
     companyOpposed: (p, company) => firms.opposed(p, company),
   });
   firms = firmWatch(db, { watcher, demo: false, fetcher, clock });
-  const publications = publicationCollector(db, { watcher, activity, external: true, open, clock });
+  // Le lecteur Mastodon est suspendu dans l'application : ces essais l'activent pour continuer à le vérifier.
+  const publications = publicationCollector(db, {
+    watcher,
+    activity,
+    external: true,
+    open,
+    clock,
+    platforms: PLATFORMS,
+  });
   watcher.config("p1", { keywords: "Support SQL", location: "Paris" });
   return { db, watcher, firms, publications, tick: (ms) => (now += ms) };
 }
@@ -213,11 +222,30 @@ test("Guetteur par l'API : profil vérifié, source ajoutée puis retirée", { t
   t.after(server.stop);
   const profileId = server.profile.id;
   const post = (op, body) => server.call("POST", "/api/watcher/" + op, { body: { profileId, ...body } });
-  assert.equal((await post("source", { platform: "mastodon", auto: true, authorized: true })).status, 201);
+  const suspended = await post("source", { platform: "mastodon", auto: true, authorized: true });
+  assert.equal(suspended.status, 403, "conditions non relues : source suspendue");
+  assert.match(suspended.data.error, /suspendue/);
+  const careers = { platform: "careers", company: "Société fictive", url: "https://example.com/jobs" };
+  assert.equal((await post("source", { ...careers, auto: true, authorized: true })).status, 201);
   assert.equal((await post("source", { profileId: "autre", platform: "mastodon" })).status, 409);
   const view = (await server.call("GET", "/api/watcher")).data;
   assert.equal(view.sources.length, 1);
-  assert.equal(view.platforms.length, 3);
+  assert.deepEqual(
+    view.platforms.map((p) => p.id),
+    ["careers"],
+  );
   const removed = await post("delete-source/" + view.sources[0].id, { confirm: true });
   assert.deepEqual(removed.data.sources, []);
+});
+
+test("JP-018 : une source suspendue ne s'ajoute plus, et celle qui existait déjà n'est plus jamais ouverte", async () => {
+  let opened = 0;
+  const x = setup({ open: async () => (opened++, { visit: async () => ({ posts: [] }), close: async () => {} }) });
+  x.publications.add("p1", { platform: "piaille", auto: true, authorized: true });
+  const real = publicationCollector(x.db, { watcher: x.watcher, activity: {}, external: true, open: () => opened++ });
+  assert.deepEqual(await real.collect("p1"), { collected: 0, sources: 0 });
+  assert.equal(real.due("p1"), false);
+  assert.equal(opened, 0);
+  assert.match(real.list("p1")[0].suspended, /conditions/);
+  assert.throws(() => real.add("p1", { platform: "mastodon", auto: true, authorized: true }), /suspendue/);
 });

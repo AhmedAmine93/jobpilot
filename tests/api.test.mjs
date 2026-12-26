@@ -67,9 +67,9 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal((await req("/api/watch/boards","POST",{boards:"greenhouse:demo:Entreprise fictive"})).data.configured,true);
   assert.equal((await req("/api/watch/config","POST",{keywords:"SQL",maxExperience:3,minSalary:35000,contract:"CDI",strictUnknown:true})).data.maxExperience,3);
   assert.equal((await req("/api/watch/boards","POST",{boards:""})).data.configured,false);
-  assert.equal((await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false})).status,400);
-  assert.equal((await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false,authorized:true},false)).status,403);
-  const browserMode=await req("/api/watch/browser","POST",{sites:["hellowork"],includeApis:false,authorized:true});
+  assert.equal((await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false})).status,400);
+  assert.equal((await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false,authorized:true},false)).status,403);
+  const browserMode=await req("/api/watch/browser","POST",{sites:["francetravail"],includeApis:false,authorized:true});
   assert.equal(browserMode.status,200);assert.equal(browserMode.data.configured,true);assert.equal(browserMode.data.browser.includeApis,false);
   assert.equal((await req("/api/watch/config","POST",{auto:true,keywords:"SQL"})).status,200);
   assert.equal((await req("/api/watch/browser","POST",{sites:[],includeApis:false})).data.configured,false);

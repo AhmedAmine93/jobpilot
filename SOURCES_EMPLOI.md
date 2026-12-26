@@ -1,14 +1,35 @@
-# Sources d'emploi — JobPilot 1.9.0
+# Sources d'emploi
 
-## Recherche navigateur locale — priorité produit (2.6)
+## Ce que chaque site permet
 
-JobPilot propose un premier agent navigateur Playwright/Chromium, sans appel direct aux API de recrutement. Trois adaptateurs expérimentaux de pages publiques (HelloWork, France Travail, Welcome to the Jungle) sont proposés sur consentement explicite. Aucun site n'est activé par défaut. Les API ci-dessous restent optionnelles et les usages historiques sont conservés jusqu'à changement de configuration.
+Conditions lues le 26/12/2026. Ce relevé guide le produit ; ce n'est pas un avis juridique. Le même registre est affiché
+dans Atelier → Sources emploi, et un essai vérifie qu'il correspond au code (`tests/recette-collecte.test.mjs`, JP-018).
 
-Les accès réels et les conditions propres à chaque site doivent être vérifiés. Si une page ou une règle robots.txt interdit la collecte, l'agent s'arrête sans contournement. L'extraction est limitée aux métadonnées JobPosting des fiches ; l'absence de résultats n'est pas la preuve qu'il n'y a pas d'annonces. Voir [AVANCEMENT_V2_6.md](AVANCEMENT_V2_6.md).
+| Source | Lecture par JobPilot | Référence | Ce que dit le texte |
+|---|---|---|---|
+| France Travail | Oui : API sur autorisation ; site public sur ton accord | [Conditions, § 3.2](https://www.francetravail.fr/informations/informations-legales-et-conditio/conditions-generales-dutilisatio.html) | Offres réutilisables par l'API sous licence. Rien sur la lecture automatisée du site : préférer l'API. |
+| Adzuna | Oui : API avec ta clé | [Conditions de l'API](https://developer.adzuna.com/docs/terms_of_service) | Recherche d'emploi personnelle permise ; autre usage : accord écrit. |
+| Greenhouse, Lever | Oui : API publique du tableau d'une entreprise | Documentation des deux API | Lecture sans clé prévue pour les pages carrières. Connue par citation, page officielle à relire sur place. |
+| Annuaire des entreprises | Oui : API publique de l'État | — | Cabinets de recrutement seulement. |
+| Page carrières d'une entreprise | Oui : une adresse que tu donnes, sur ton accord | Conditions du site concerné | À toi de vérifier. `robots.txt` est toujours respecté. |
+| HelloWork | **Non : lecteur retiré** | [Conditions du groupe, art. 8.2](https://www.maformation.fr/cgu.html) | Extraction par logiciel interdite sans licence écrite. |
+| Welcome to the Jungle | **Non : lecteur retiré** | [Conditions, § 10](https://www.welcometothejungle.com/en/pages/terms) | Robots, scripts et extensions interdits. |
+| Indeed | **Non : lecteur retiré** | [Conditions, A § 3.5 et D § 21](https://fr.indeed.com/legal?hl=fr_FR) | Robots et outils d'IA interdits sans accord écrit ; candidatures automatisées aussi. |
+| LinkedIn | **Non** | [Aide, logiciels interdits](https://www.linkedin.com/help/linkedin/answer/a1341387) | Ni robot, ni extension. |
+| APEC | **Non** | Clause non trouvée | Non activée tant que les conditions ne sont pas lues. |
+| Mastodon | **Non : suspendue** | [Annonce des nouvelles conditions](https://blog.joinmastodon.org/2026/07/announcing-new-terms-of-service-for-our-servers/) | Chaque serveur a ses règles ; celles du 31/08/2026 n'ont pas été relues. |
 
-### Améliorations de navigation (2.7)
+Pour les sites fermés à la lecture automatique, il reste trois chemins : les alertes que tu reçois par mail, le lien que tu
+ouvres toi-même, et le texte de l'annonce que tu colles dans JobPilot. L'extension refuse aussi ces sites.
 
-Les trois sites expérimentaux restent en attente de recette autorisée réelle. Le moteur reconnaît désormais les microdonnées JobPosting ou des champs HTML visibles, explicitement libellés et non ambigus en complément de JSON-LD. Une page suivante n'est ouverte que si elle conserve la recherche initiale et progresse numériquement sur le même chemin. Le bilan par site et les événements de navigation distinguent la collecte partielle et les blocages. La localisation France/IDF reste indicative ; aucune promesse de couverture exhaustive. Voir [AVANCEMENT_V2_7.md](AVANCEMENT_V2_7.md).
+Les réglages qui citaient un site retiré ne l'ouvrent plus. JobPilot ne contourne ni CAPTCHA, ni connexion, ni limite.
+
+### Rouvrir une source
+
+1. Lire les conditions du site, ou obtenir son accord écrit.
+2. Mettre à jour la ligne du registre (`lib/recruitment-tools.mjs`) : adresse du texte, clause, date.
+3. Remettre le lecteur (`lib/browser-search.mjs` ou `server/modules/watch/publications.mjs`) avec ses essais.
+4. Faire un essai réel limité, avec ton accord, puis le noter dans la checklist.
 
 ## Configuration France Travail
 
@@ -29,7 +50,7 @@ Le connecteur utilise un POST OAuth2 client_credentials vers le point d'accès F
 | Adzuna France | API et compte personnel | Tests simulés, quota et autorisation à vérifier |
 | Greenhouse | API publique par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
 | Lever global / UE | API de postes par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
-| APEC, LinkedIn, HelloWork, Indeed, Welcome to the Jungle, autres portails | Alertes reçues (liens connus), import manuel ou ouverture externe | Aucune intégration de recherche automatisée de ces portails ; vérifier les règles d'utilisation de chaque site |
+| APEC, LinkedIn, HelloWork, Indeed, Welcome to the Jungle, autres portails | Alertes reçues (liens connus), import manuel ou ouverture externe | Aucune lecture automatisée ; voir le tableau du haut |
 | Autres sites d'entreprise, agrégateurs et portails sectoriels | Import manuel de données obtenues légitimement | Adaptateurs à construire selon accès autorisé |
 
 Pas de scraping derrière connexion ni contournement de CAPTCHA, pas de comptage garanti de candidats, pas de promesse de couverture exhaustive. Les sources sont isolées : une erreur sur l'une ne supprime pas les résultats valides des autres.

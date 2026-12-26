@@ -1,11 +1,13 @@
 // Recette de la collecte : fichiers d'offres, critères, sources déclarées, publications et passation à l'analyste.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { activityRepository } from "../lib/activity.mjs";
 import { filterOffer } from "../lib/criteria.mjs";
 import { recruiterWatch } from "../lib/recruiter-watch.mjs";
 import { SOURCE_REGISTRY } from "../lib/recruitment-tools.mjs";
+import { BROWSER_SITES, browserSettings } from "../lib/browser-search.mjs";
 import { zipStored } from "../lib/office-docs.mjs";
 import { startServer } from "./helpers/server.mjs";
 
@@ -103,7 +105,34 @@ test("JP-018 : chaque source déclare une méthode d'accès et un état ; aucune
     assert.doesNotMatch(status, /(?<!non )valid[ée]e?\b(?! pas)/, name);
   }
   const of = (name) => SOURCE_REGISTRY.find((s) => s.name.startsWith(name));
-  for (const name of ["APEC", "LinkedIn", "Indeed"]) assert.deepEqual(of(name).methods, ["alertes", "import manuel"]);
+  for (const name of ["APEC", "LinkedIn", "Indeed", "HelloWork", "Welcome to the Jungle"]) {
+    assert.equal(of(name).automatic, false, name);
+    assert.deepEqual(of(name).methods, ["alertes reçues par mail", "import manuel"], name);
+  }
+});
+
+test("JP-018 : le registre et le code disent la même chose : un site interdit n'a ni lecteur, ni accès par l'extension", () => {
+  const extension = readFileSync(new URL("../extension/popup.js", import.meta.url), "utf8");
+  const allowed = JSON.parse(extension.match(/const ALLOWED=(\[.*?\]);/)[1]);
+  const site = (url) => new URL(url).hostname.replace(/^(?:www|fr|candidat)\./, "");
+  for (const s of SOURCE_REGISTRY) {
+    if (s.terms) {
+      assert.match(s.terms, /^https:\/\//, s.name);
+      assert.ok(s.clause.length > 20, s.name + " : clause résumée");
+      assert.match(s.checked, /^\d{4}-\d{2}-\d{2}$/, s.name);
+    }
+    if (s.automatic) continue;
+    assert.ok(!BROWSER_SITES.some((b) => site(b.origin) === site(s.url)), s.name + " : lecteur automatique");
+    assert.ok(!allowed.some((h) => h.endsWith(site(s.url))), s.name + " : extension");
+  }
+  for (const b of BROWSER_SITES)
+    assert.ok(
+      SOURCE_REGISTRY.some((s) => s.automatic && s.url && site(s.url) === site(b.origin)),
+      b.name + " : lecteur sans accord au registre",
+    );
+  // Un ancien réglage qui citait un site retiré est refusé, pas accepté en silence.
+  for (const id of ["hellowork", "wttj", "indeed"])
+    assert.throws(() => browserSettings({ sites: [id], includeApis: true, authorized: true }), /invalide/, id);
 });
 
 test("JP-314 : publication triée : piste, à revoir, ancienne ou piégée ; provenance et doublon gardés", () => {

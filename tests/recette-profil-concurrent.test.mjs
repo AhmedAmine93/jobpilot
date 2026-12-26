@@ -130,7 +130,7 @@ test("JP-155/126 : une recherche en cours garde son profil, qui ne peut pas êtr
   const { server, first, second, activate } = await twoProfiles(t, {
     NODE_OPTIONS: "--import=" + stub,
     JOBPILOT_TEST_PORTALS: path.join(work, "portails.txt"),
-    JOBPILOT_TEST_PORTAL_DELAY: "700",
+    JOBPILOT_TEST_PORTAL_DELAY: "2500",
   });
   const send = async (url, body) => {
     const r = await server.call("POST", url, { body });
@@ -140,6 +140,7 @@ test("JP-155/126 : une recherche en cours garde son profil, qui ne peut pas êtr
   await send("/api/watch/browser", { sites: [], includeApis: true });
   await send("/api/watch/boards", { boards: "lever:exemple-fictif:Exemple Fictif Un" });
   await send("/api/watch/config", { id: "principale", keywords: "SQL", location: "", days: 14 });
+  await server.call("GET", "/api/backup"); // Choisit le mot de passe local avant la course.
   await activate(second.id);
   const search = server.call("POST", "/api/watch/search", { body: { id: "principale", import: true } });
   await new Promise((resolve) => setTimeout(resolve, 200));
@@ -149,7 +150,9 @@ test("JP-155/126 : une recherche en cours garde son profil, qui ne peut pas êtr
     server.call("DELETE", "/api/privacy/profile", {
       body: { profileId: second.id, label: preview.label, expectedVersion: preview.version, confirm: true },
     });
-  assert.equal((await remove()).status, 409, "attendre la fin de la recherche");
+  const early = await remove();
+  assert.equal(early.status, 409, early.text);
+  assert.match(early.data.error, /Attends la fin/);
   assert.equal((await search).status, 200);
   const db = openData(server.dir);
   const found = db.prepare("SELECT DISTINCT profile_id FROM career_activity WHERE event_type LIKE 'search.%'").all();

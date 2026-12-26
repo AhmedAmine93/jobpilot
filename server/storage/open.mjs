@@ -48,8 +48,9 @@ function dataUses(folder, master) {
 /** Ouvre la clé et la base, et termine ce qu'un arrêt brutal aurait laissé à moitié fait. */
 export function openStorage(folder, options = {}) {
   const hadKey = !!keyMode(folder);
-  // Installation neuve demandée chiffrée : le premier fichier écrit l'est déjà.
-  if (process.env.JOBPILOT_ENCRYPT === "1" && !hasData(folder)) {
+  // Installation neuve : chiffrée dès le premier fichier, sauf refus explicite. Une base existante n'est pas touchée.
+  const choice = process.env.JOBPILOT_ENCRYPT;
+  if ((choice === "1" || (options.sealNew && choice !== "0")) && !hasData(folder)) {
     const first = openDatabase(folder);
     first.exec("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     saveSetting(first, "databaseEncryption", { wanted: true });

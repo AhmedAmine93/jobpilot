@@ -8,8 +8,8 @@ import { onboardingInput } from "../../../lib/pilotage.mjs";
 
 // Profils, candidat et CV.
 export function createProfilesRoutes(deps) {
-  const { activity, agents, files, get, inference, pdfBusy, profiles, set, transaction, watchState, watches } = deps;
-  const strictDocuments = () => get("documentIsolation", {}).strict === true;
+  const { activity, agents, files, inference, pdfBusy, profiles, set, strictDocuments } = deps;
+  const { transaction, watchState, watches } = deps;
   return async function profilesRoutes({ p, req, res, u }) {
     if (p === "/api/onboarding" && req.method === "POST") {
       const b = await body(req),

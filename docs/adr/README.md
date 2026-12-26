@@ -9,5 +9,6 @@ Une fiche par décision durable : contexte, choix, conséquences. On n'efface pa
 | [0003](0003-garde-unique-des-envois.md) | Une seule garde avant chaque envoi | Acceptée |
 | [0004](0004-sqlite-puis-postgresql.md) | SQLite aujourd'hui, PostgreSQL ensuite | Acceptée, migration non faite |
 | [0005](0005-interface-angular.md) | Interface PC en Angular | Acceptée, ancienne interface encore présente |
-| [0006](0006-chiffrement-au-repos.md) | Chiffrement au repos sur SQLite, option réversible | Développée, activation par défaut à décider |
+| [0006](0006-chiffrement-au-repos.md) | Chiffrement au repos sur SQLite, option réversible | Acceptée, complétée par 0008 |
 | [0007](0007-versions-signees-et-migrations.md) | Versions signées hors ligne et migrations enregistrées | Développée, clé de publication à créer par Ahmed |
+| [0008](0008-protections-par-defaut.md) | Chiffrement, mot de passe et mode strict par défaut | Acceptée le 26 décembre 2026 |

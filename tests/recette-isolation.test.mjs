@@ -89,7 +89,19 @@ test("JP-118 : mode strict, un système sans isolation complète n'ouvre pas d'o
   const run = () =>
     runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", "console.log(1)"]]], { strict: true });
   if (level.network && level.files) assert.equal((await run()).trim(), "1");
-  else await assert.rejects(run, /mode strict/);
+  else await assert.rejects(run, { code: "NOT_ISOLATED", status: 409 });
+});
+
+test("JP-118 : par défaut, Windows refuse les outils qu'il n'isole pas ; ailleurs, le choix reste ouvert", async (t) => {
+  const server = await startServer();
+  t.after(server.stop);
+  const strict = async () => (await server.call("GET", "/api/protection")).data.documents.strict;
+  assert.equal(await strict(), process.platform === "win32");
+  for (const choice of [false, true]) {
+    const r = await server.call("POST", "/api/protection/documents", { body: { strict: choice } });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(await strict(), choice, "le choix de l'utilisateur l'emporte");
+  }
 });
 
 const word = (xml) => "<w:document><w:body><w:p><w:r><w:t>" + xml + "</w:t></w:r></w:p></w:body></w:document>";

@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { startServer } from "../tests/helpers/server.mjs";
 
 const playwright = await import("playwright");
 // JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit. JOBPILOT_E2E_ONLY : étapes dont le nom contient ce texte.
@@ -725,6 +726,38 @@ try {
     await box.getByRole("button", { name: "Enregistrer les limites" }).click();
     await open("ops");
     await panel("Limites du jour").getByText("envois : 0 / 7").waitFor();
+  });
+  await step("installation neuve : le mot de passe est choisi à la première action sensible, puis elle part", async () => {
+    // Un vrai serveur vide, sans mode démonstration : c'est là que le mot de passe est obligatoire.
+    const fresh = await startServer();
+    const tab = await browser.newPage();
+    try {
+      tab.on("dialog", (d) => d.accept());
+      await tab.goto(fresh.origin + "/app/#/settings");
+      await tab.getByRole("button", { name: "Sauvegarde JSON", exact: true }).click();
+      const box = tab.getByRole("dialog", { name: "Mot de passe local" });
+      await box.getByRole("heading", { name: "Choisis un mot de passe local" }).waitFor();
+      await audit("choix du mot de passe", tab);
+      const fill = async (first, again) => {
+        await box.getByLabel(/^Nécessaire pour exporter/).fill(first);
+        await box.getByLabel("Répète-le").fill(again);
+        await box.getByRole("button", { name: "Continuer" }).click();
+      };
+      await fill("phrase locale fictive", "une autre");
+      await box.getByRole("alert").filter({ hasText: "différents" }).waitFor();
+      await fill("qwertyuiop", "qwertyuiop");
+      await box.getByRole("alert").filter({ hasText: "trop courant" }).waitFor();
+      const download = tab.waitForEvent("download");
+      await fill("phrase locale fictive", "phrase locale fictive");
+      assert.match((await download).suggestedFilename(), /sauvegarde/);
+      await tab.goto(fresh.origin + "/app/#/security");
+      await tab.getByRole("button", { name: "Changer le mot de passe" }).waitFor();
+      assert.equal(await tab.getByRole("button", { name: "Retirer le mot de passe" }).count(), 0);
+      await tab.getByText("Chiffrés", { exact: true }).waitFor();
+    } finally {
+      await tab.close();
+      await fresh.stop();
+    }
   });
   await step("mode support : l'espace du candidat se ferme partout, seul son mot de passe le rouvre", async () => {
     const secret = "phrase locale fictive";

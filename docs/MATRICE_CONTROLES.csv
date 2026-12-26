@@ -35,7 +35,7 @@ Purge limitée aux types prévus,PC,Suppression de preuves,JP-126,tests/recette-
 Actions CI épinglées et en lecture seule,Dépôt,Chaîne d'approvisionnement,JP-140,tests/recette-documentation.test.mjs,JP-140 : chaque workflow
 Base et CV chiffrés avec clés séparées,PC,Lecture du disque,JP-123,tests/recette-chiffrement.test.mjs,JP-123
 "Clé dans le coffre du système, rotation reprise après coupure",PC,Vol ou perte de clé,JP-124,tests/recette-chiffrement.test.mjs,JP-124
-Mot de passe avant une action sensible,PC,Poste laissé ouvert,JP-117,tests/recette-reauthentification.test.mjs,JP-117 : sans mot de passe rien ne change
+Mot de passe avant une action sensible,PC,Poste laissé ouvert,JP-117,tests/recette-reauthentification.test.mjs,JP-117 : obligatoire avant toute action sensible
 "Documents lus sans fichier privé, écriture ni réseau",Contenus,Document piégé,JP-118,tests/recette-isolation.test.mjs,JP-118
 Accord retiré : traitement arrêté,Fournisseurs,Traitement non voulu,JP-145,tests/recette-consentements.test.mjs,JP-145 : retirer un accord
 Formulaire prérempli sans envoi,Envois,Dépôt non voulu,JP-149,tests/recette-preremplissage.test.mjs,JP-149
@@ -50,3 +50,9 @@ Alertes reçues avec un jeton,PC,Fausse alerte,JP-336,tests/recette-service.test
 Panne d'acheminement sans perte ni répétition,PC,Alerte perdue,JP-173,tests/recette-journaux.test.mjs,JP-173 : panne de l'outbox
 Rôle support limité à une liste fermée de routes,PC,Dépanneur qui lit la recherche d'emploi,JP-339,tests/recette-mode-support.test.mjs,"JP-339 : sur le vrai serveur, tout est fermé au support"
 "Base trop récente ou migration interrompue refusée, copie préalable gardée",PC,Perte de données à la mise à jour,JP-299,tests/recette-migrations.test.mjs,JP-166
+"Écriture sûre jamais annoncée comme échouée, rotation de clé sans perte",PC,Disque plein au mauvais moment,JP-166,tests/recette-chiffrement.test.mjs,JP-124/166 : rotation gênée à chaque étape
+Installation neuve chiffrée d'office,PC,Copie du fichier de base,JP-123,tests/recette-chiffrement.test.mjs,JP-123 : une installation neuve est chiffrée
+Outils PDF et image non isolés refusés par défaut sous Windows,Contenus,PDF piégé,JP-118,tests/recette-isolation.test.mjs,"JP-118 : par défaut, Windows refuse les outils"
+"Lecteur PDF intégré, borné, dans un processus sans droits",Contenus,PDF piégé,JP-130,tests/recette-lecteur-pdf.test.mjs,"JP-130 : bombe, boucles, imbrication"
+Adresse vérifiée puis utilisée telle quelle,Fournisseurs,DNS modifié entre le contrôle et la connexion,JP-147,tests/recette-jp316-jp320.test.mjs,JP-147/313 : la page d'un site choisi
+Profil contrôlé au moment d'agir et nommé dans l'audit,PC,Changement de profil pendant une demande,JP-155,tests/recette-profil-concurrent.test.mjs,JP-155 : profil changé pendant que le corps arrive

@@ -41,6 +41,7 @@ test("JP-155 : deux profils, identifiants croisés, compteurs, dossiers, version
   // Même CV pour le second profil : le cloisonnement ne dépend pas du contenu.
   const second = await ok("POST", "/api/profiles", { label: "Profil fictif B", cv });
   await activate(second.id);
+  await ok("GET", "/api/backup"); // Choisit le mot de passe local avant la photo des données.
   const before = server.snapshot();
   const path = "/api/applications/" + dossier.id;
   const expected = { expectedRevision: dossier.revision, digest: dossier.digest, confirm: true };

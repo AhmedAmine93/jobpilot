@@ -275,15 +275,15 @@ test("JP-143 : un arrêt brutal en plein envoi laisse un état incertain tracé 
 });
 
 // Vieillit des lignes par une seconde connexion : impossible, et c'est voulu, quand la base est chiffrée.
-const sealed = process.env.JOBPILOT_ENCRYPT === "1" && "base chiffrée : aucune autre connexion possible";
-test("JP-126 : purge prévisualisée, limitée aux types prévus, preuves conservées", { skip: sealed }, async (t) => {
-  const server = await startServer();
+test("JP-126 : purge prévisualisée, limitée aux types prévus, preuves conservées", async (t) => {
+  const server = await startServer({ JOBPILOT_ENCRYPT: "0" });
   t.after(server.stop);
   const call = (method, url, body) => server.call(method, url, { body });
   await call("POST", "/api/room/ask", { role: "reporting", message: "bilan" });
   const db = new DatabaseSync(path.join(server.dir, "jobpilot.sqlite"));
   db.exec("PRAGMA busy_timeout=3000; UPDATE room_messages SET occurred_at='2020-01-01T00:00:00.000Z'");
   db.close();
+  await call("GET", "/api/backup"); // Choisit le mot de passe local avant la photo des données.
   const preview = (await call("GET", "/api/privacy/purge")).data;
   assert.ok(preview.counts.roomMessages >= 2);
   assert.match(preview.kept, /conservés comme preuves/);

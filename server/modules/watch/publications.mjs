@@ -4,7 +4,7 @@ import { fail } from "../../http/respond.mjs";
 import { normalize } from "../../../public/core.mjs";
 import { openPublicSite, parsedJobs } from "../../../lib/browser-search.mjs";
 import { plainText } from "../../../lib/plain-text.mjs";
-import { publicIPv4 } from "../../../lib/public-feeds.mjs";
+import { fetchPublicPage } from "../../../lib/public-feeds.mjs";
 
 // Collecte de publications publiques par le navigateur local. Une plateforme = un adaptateur ci-dessous.
 // Pas de compte, pas de contournement : une page qui demande une connexion ou un CAPTCHA arrête la source.
@@ -71,14 +71,17 @@ export function careerPosting(url, doc, company) {
     text: "Nous recrutons : " + plain(job.title).slice(0, 300) + "\n" + plain(job.description),
   };
 }
-async function assertPublicHost(host, resolve) {
-  const addresses = await resolve(host).catch(() => []);
-  if (!addresses.length || addresses.some((ip) => !publicIPv4(ip))) throw Error("Destination privée ou inconnue.");
-}
-
 export function publicationCollector(
   db,
-  { watcher, activity, external, open = openPublicSite, resolve = dns.resolve4, clock = Date.now },
+  {
+    watcher,
+    activity,
+    external,
+    open = openPublicSite,
+    resolve = dns.resolve4,
+    page = fetchPublicPage,
+    clock = Date.now,
+  },
 ) {
   db.exec(`CREATE TABLE IF NOT EXISTS watch_publication_sources(id TEXT PRIMARY KEY,profile_id TEXT NOT NULL,
     platform TEXT NOT NULL,url TEXT NOT NULL,company TEXT NOT NULL,auto INTEGER NOT NULL,last_attempt INTEGER,
@@ -170,8 +173,7 @@ export function publicationCollector(
       const u = URL.canParse(value) ? new URL(value) : null;
       return u?.origin === start.origin && !u.username ? u : null;
     };
-    await assertPublicHost(start.hostname, resolve);
-    const site = await open(start.origin, { permit, check: (u) => assertPublicHost(u.hostname, resolve) });
+    const site = await open(start.origin, { permit, transport: (u) => page(u, { resolve }) });
     const found = [];
     try {
       const first = await site.visit(start.href);

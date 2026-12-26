@@ -368,6 +368,29 @@ test("JP-123/166 : tassement impossible après une écriture déjà sûre, aucun
   }
 });
 
+test(
+  "JP-123 : une installation neuve est chiffrée, une ancienne reste comme elle est",
+  { timeout: 60000 },
+  async (t) => {
+    const env = { ...process.env };
+    delete process.env.JOBPILOT_ENCRYPT;
+    t.after(() => Object.assign(process.env, env));
+    const dir = folder(t),
+      other = folder(t);
+    const first = await startServer({ JOBPILOT_DATA: dir });
+    assert.equal((await first.call("GET", "/api/protection")).data.encryption.active, true);
+    await first.stop();
+    assert.ok(fs.existsSync(path.join(dir, SEALED)));
+    assert.ok(!fs.existsSync(path.join(dir, "jobpilot.sqlite")), "jamais de base en clair, même au premier démarrage");
+    // Refus explicite, puis redémarrage sans rien préciser : la base déjà là décide.
+    await (await startServer({ JOBPILOT_DATA: other, JOBPILOT_ENCRYPT: "0" })).stop();
+    const again = await startServer({ JOBPILOT_DATA: other });
+    assert.equal((await again.call("GET", "/api/protection")).data.encryption.active, false);
+    await again.stop();
+    assert.ok(!fs.existsSync(path.join(other, SEALED)));
+  },
+);
+
 test("JP-124/166 : rotation gênée à chaque étape, l'ancienne clé ou la nouvelle ouvre toujours les données", (t) => {
   for (const step of [1, 2, 3, 4]) {
     const dir = folder(t);

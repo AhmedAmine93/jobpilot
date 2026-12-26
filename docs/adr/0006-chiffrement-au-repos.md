@@ -15,4 +15,4 @@
 - Perdre la clé rend les données illisibles. L'écran et la documentation le disent avant l'activation, et une sauvegarde est exigée.
 - PostgreSQL ne pourra pas lire ce format : sa migration repartira de la base déchiffrée et choisira son propre chiffrement (disque ou colonnes). Des colonnes chiffrées ne seraient pas lisibles par les procédures stockées.
 
-**Reste à décider par Ahmed.** L'activer par défaut pour les nouvelles installations ou la laisser en option.
+**Décidé ensuite.** Actif par défaut pour les nouvelles installations : [ADR 0008](0008-protections-par-defaut.md).

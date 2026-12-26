@@ -16,6 +16,7 @@ documents/
 .env.*
 !.env.example
 *.pdf
+!tests/fixtures/pdf/*.pdf
 *.docx
 *.xlsx
 *.csv

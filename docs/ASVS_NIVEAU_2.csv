@@ -15,7 +15,7 @@ V1.3.2,1,Conforme,Ni eval ni Function ; la politique CSP les interdit,server/htt
 V1.3.3,2,Conforme,"Bornes, types et caractères de contrôle vérifiés avant usage",server/http/respond.mjs lib/audit.mjs
 V1.3.4,2,Conforme,Aucun SVG reçu accepté ni servi,server/http/app.mjs
 V1.3.5,2,Conforme,Markdown et CSS reçus ne sont jamais interprétés,lib/plain-text.mjs
-V1.3.6,2,Partiel,Adresses fixes ou publiques vérifiées ; un changement DNS entre la vérification et la visite d'une page carrière reste possible,lib/browser-search.mjs
+V1.3.6,2,Conforme,"Hôtes fixes, ou adresse publique vérifiée puis utilisée telle quelle ; aucune redirection suivie",lib/public-feeds.mjs tests/recette-jp316-jp320.test.mjs
 V1.3.7,2,Conforme,Aucun gabarit construit depuis une entrée,desktop-ui/src/app/app.ts
 V1.3.8,2,Sans objet,Pas de Java,
 V1.3.9,2,Sans objet,Pas de memcache,
@@ -121,10 +121,10 @@ V7.3.1,2,Conforme,Trois jours sans contact,lib/mobile-pairing.mjs tests/recette-
 V7.3.2,2,Conforme,Sept jours au plus,lib/mobile-pairing.mjs
 V7.4.1,1,Conforme,Révocation immédiate en base,tests/recette-mobile-sessions.test.mjs
 V7.4.2,1,Conforme,Profil retiré : ses appareils sont refusés,lib/mobile-pairing.mjs
-V7.4.3,2,Partiel,Changer le mot de passe ferme les accès du PC ; les téléphones se révoquent à part,server/modules/protection/reauth.mjs
+V7.4.3,2,Conforme,Changer le mot de passe ferme les accès du PC et propose de déconnecter téléphones et autres PC,tests/recette-reauthentification.test.mjs
 V7.4.4,2,Conforme,Déconnexion visible sur le mobile,mobile/index.html
 V7.4.5,2,Conforme,Liste et révocation des appareils sur le PC,lib/mobile-pairing.mjs
-V7.5.1,2,Partiel,"Mot de passe demandé pour comptes, clés et appareils quand il est activé",server/modules/protection/reauth.mjs
+V7.5.1,2,Conforme,"Mot de passe obligatoire pour comptes, clés, appareils, export et suppression",tests/recette-reauthentification.test.mjs
 V7.5.2,2,Conforme,Liste et révocation des appareils sur le PC,lib/mobile-pairing.mjs
 V7.6.1,2,Sans objet,Aucune session fédérée,
 V7.6.2,2,Conforme,Association confirmée sur le PC,lib/mobile-pairing.mjs
@@ -212,7 +212,7 @@ V14.1.2,2,Conforme,Quatre niveaux et leurs exigences,docs/PROTECTION_DES_DONNEES
 V14.2.1,1,Partiel,"Secrets jamais dans l'URL ; des identifiants d'offres et une recherche de mots peuvent y figurer, sur la boucle locale",lib/route-templates.mjs
 V14.2.2,2,Conforme,Aucun cache serveur ; Redis reçoit des agrégats,lib/ops-runtime.mjs
 V14.2.3,2,Conforme,Ni traceur ni télémétrie,PRIVACY.md
-V14.2.4,2,Partiel,Contrôles en place ; le chiffrement de la base est une option,server/storage/sealed-database.mjs
+V14.2.4,2,Conforme,Contrôles en place ; base chiffrée par défaut pour une installation neuve,server/storage/sealed-database.mjs tests/recette-chiffrement.test.mjs
 V14.3.1,1,Conforme,Clear-Site-Data à la déconnexion,lib/mobile-server.mjs tests/recette-mobile-sessions.test.mjs
 V14.3.2,2,Conforme,no-store,server/http/respond.mjs lib/mobile-server.mjs
 V14.3.3,2,Conforme,Seul le thème est gardé dans le navigateur,desktop-ui/src/app/app.ts mobile/sw.js

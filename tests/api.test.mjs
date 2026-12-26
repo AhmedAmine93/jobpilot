@@ -9,12 +9,14 @@ import {once} from "node:events";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {createCvPdf} from "../lib/cv-pdf.mjs";
+import {guardedFetch} from "./helpers/server.mjs";
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test("base initialement vide, import local, suivi persistant et sécurité",{timeout:30000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-test-")),port=4376,origin="http://localhost:"+port;
  let child,csrf;const start=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:root,env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed to start");})]);};
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
- const req=async(u,method="GET",body,valid=true)=>{const r=await fetch(origin+u,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
+ const guarded=guardedFetch(origin);
+ const req=async(u,method="GET",body,valid=true)=>{const r=await guarded(origin+u,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   await start();let r=await req("/api/bootstrap");assert.equal(r.status,200);csrf=r.data.csrf;assert.equal(r.data.jobs.length,0);assert.equal(r.data.demo,false);assert.equal(r.data.profile.cv,"");assert.equal(r.data.outlook.connected,false);
   assert.equal(r.data.watch.availabilitySchedule.enabled,false);

@@ -1354,7 +1354,8 @@
     "system": "string",
     "systemReady": "boolean"
    },
-   "password": "boolean"
+   "password": "boolean",
+   "passwordRequired": "boolean"
   },
   "GET /api/queue": {
    "counts": {},

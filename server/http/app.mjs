@@ -111,9 +111,11 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
       const locked = reauth?.missing(req.method, p, req.headers["x-jobpilot-unlock"]);
       if (locked)
         return response(res, 403, {
-          code: "password-required",
+          code: reauth.enabled() ? "password-required" : "password-to-create",
           action: locked,
-          error: "Ton mot de passe local est demandé pour " + locked + ".",
+          error: reauth.enabled()
+            ? "Ton mot de passe local est demandé pour " + locked + "."
+            : "Choisis d’abord un mot de passe local : il est demandé pour " + locked + ".",
         });
       for (const route of routes) {
         await route({ p, req, res, u });

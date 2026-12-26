@@ -46,7 +46,8 @@ export const sensitiveAction = (method, path) =>
 const hash = (password, salt) => scryptSync(password, salt, 32, COST);
 const digest = (token) => createHash("sha256").update(token).digest();
 
-export function reauthentication({ get, set, audit = null, words = () => [], clock = Date.now }) {
+/** `required` : sans mot de passe, une action sensible attend qu'il soit choisi. Faux en démonstration seulement. */
+export function reauthentication({ get, set, audit = null, words = () => [], clock = Date.now, required = true }) {
   // En mémoire seulement : un redémarrage ferme toutes les fenêtres d'accès.
   const open = new Map();
   let failures = 0,
@@ -84,6 +85,7 @@ export function reauthentication({ get, set, audit = null, words = () => [], clo
   }
   function removePassword({ current }) {
     if (!enabled()) return;
+    if (required) fail("Le mot de passe local est obligatoire : tu peux le changer, pas le retirer.", 409);
     check(current);
     set("localPassword", null);
     open.clear();
@@ -103,8 +105,8 @@ export function reauthentication({ get, set, audit = null, words = () => [], clo
     typeof token === "string" && token.length === 43 && open.get(digest(token).toString("hex")) > clock();
   /** Nom de l'action si le mot de passe est encore à demander, sinon null. */
   function missing(method, path, token) {
-    const what = enabled() && sensitiveAction(method, path);
+    const what = (enabled() || required) && sensitiveAction(method, path);
     return what && !unlocked(token) ? what : null;
   }
-  return { enabled, verify: check, setPassword, removePassword, unlock, lock: () => open.clear(), missing };
+  return { enabled, required, verify: check, setPassword, removePassword, unlock, lock: () => open.clear(), missing };
 }

@@ -13,7 +13,7 @@ export const COMMANDS = {
   "Syntaxe, workflows et inventaire": "node scripts/ci-syntax.mjs ; npm run audit:deps",
   "Tests Node 24": "npm test ; npm run doctor",
   "Chiffrement, coffre et isolation":
-    "node --test tests/recette-isolation.test.mjs tests/recette-chiffrement.test.mjs ; npm test (base chiffrée)",
+    "node --test tests/recette-isolation.test.mjs tests/recette-chiffrement.test.mjs ; npm test (base en clair)",
   "Parcours navigateur": "npm run test:parcours ; npm run test:mobile",
   "Interface Angular": "npm run desktop:test ; npm run test:browser ; npm run test:desktop (Chromium et Firefox)",
   "Quality gate": "tous les contrôles précédents",

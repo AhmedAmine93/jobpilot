@@ -47,3 +47,7 @@ lignes : elles ne contiennent que des identifiants opaques.
 Le PDF est mis de côté (`.suppression`) puis détruit après la validation en base. Au démarrage, il est restauré
 si le profil existe encore, détruit sinon. En cas d'échec, le fichier reste en place, l'événement
 `privacy.file_pending` est journalisé et la reprise a lieu au démarrage suivant.
+
+## Refus répétés
+
+Chaque écriture refusée laisse une ligne. Au-delà de 200 refus en rafale, puis un par seconde, les suivants ne vont que dans le journal technique : une page étrangère qui insiste ne peut pas remplir un journal qui ne s’efface pas. Les refus de mot de passe et les actes métier sont toujours gardés.

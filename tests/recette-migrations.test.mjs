@@ -89,11 +89,11 @@ test("JP-166 : coupée à n'importe quel moment, la mise à jour reprend sans pe
   for (const delay of [40, 70, 90, 110, 130, 150, 170, 190, 220, 260]) {
     const child = spawn(process.execPath, ["server.mjs"], {
       cwd: root,
-      env: { ...process.env, ...PLAIN, PORT: "0", JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_LOG: "off" },
-      stdio: ["ignore", "ignore", "pipe"],
+      env: { ...process.env, ...PLAIN, PORT: "0", JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_LOG: "error" },
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let trouble = "";
-    child.stderr.on("data", (chunk) => (trouble += chunk));
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (trouble += chunk));
     const gone = once(child, "exit");
     await new Promise((resolve) => setTimeout(resolve, delay));
     assert.equal(child.exitCode, null, "arrêté avant la coupure, à " + delay + " ms : " + trouble);

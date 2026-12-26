@@ -34,12 +34,14 @@ const MAX_ACTIVE = 48;
 export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, counters, health, support }) {
   // Bien au-dessus de l'usage de l'interface : arrête une page ou un script qui s'emballe.
   const limited = rateLimiter({ perMinute: API_PER_MINUTE, burst: API_PER_MINUTE / 2 });
+  // Le journal d'audit ne s'efface pas : il garde une rafale de refus, puis un par seconde.
+  const refusals = rateLimiter({ perMinute: 60, burst: 200 });
   let active = 0;
   return http.createServer(
     { maxHeaderSize: 8192, requestTimeout: 30000, headersTimeout: 10000, keepAliveTimeout: 5000 },
     (req, res) => {
       const actor = support?.session.role() ?? "local";
-      const context = { log, audit, counters, actor, profileId: audit && profiles.active().id };
+      const context = { log, audit, counters, refusals, actor, profileId: audit && profiles.active().id };
       return observeRequest(req, res, context, async () => {
         active++;
         try {

@@ -81,7 +81,13 @@ jobs:
           NODE_OPTIONS: --import=./scripts/ci-network-guard.mjs
         run: |
           mkdir -p .ci-reports
-          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.ci-reports/junit.xml --test-reporter=lcov --test-reporter-destination=.ci-reports/lcov.info tests/*.test.mjs
+          reports=(--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.ci-reports/junit.xml)
+          # Couverture mesurée sous Linux seulement. Des essais tuent exprès un processus : sous Windows, son relevé de
+          # couverture reste parfois vide et Node annonce alors un échec, même quand tous les essais réussissent.
+          if [ "$RUNNER_OS" = Linux ]; then
+            reports+=(--experimental-test-coverage --test-reporter=lcov --test-reporter-destination=.ci-reports/lcov.info)
+          fi
+          node --test "${reports[@]}" tests/*.test.mjs
       - name: Diagnostic d'installation
         if: always()
         shell: bash

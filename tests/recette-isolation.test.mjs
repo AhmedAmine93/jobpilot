@@ -31,7 +31,7 @@ test("Outils présents dans l'environnement qui les exige", { skip: !required &&
 });
 
 test("JP-118 : un analyseur détourné ne lit, n'écrit, ne lance rien et ne voit aucun secret d'environnement", async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-hostile-")),
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "jp-hostile-"))), // macOS : /var est un lien
     secret = path.join(os.homedir(), ".jobpilot-temoin-" + process.pid);
   t.after(() => (fs.rmSync(dir, { recursive: true }), fs.rmSync(secret, { force: true })));
   fs.writeFileSync(secret, "PRIVE");
@@ -50,7 +50,7 @@ test("JP-118 : un analyseur détourné ne lit, n'écrit, ne lance rien et ne voi
   );
   process.env.JOBPILOT_SECRET_FICTIF = "x";
   t.after(() => delete process.env.JOBPILOT_SECRET_FICTIF);
-  const r = spawnSync(process.execPath, isolatedNode(script, [fs.realpathSync(dir)]), { encoding: "utf8", env: {} });
+  const r = spawnSync(process.execPath, isolatedNode(script, [dir]), { encoding: "utf8", env: {} });
   assert.deepEqual(JSON.parse(r.stdout), {
     lire: "ERR_ACCESS_DENIED",
     ecrire: "ERR_ACCESS_DENIED",
@@ -135,7 +135,7 @@ test(
       runTools(
         Buffer.from("x"),
         "a.txt",
-        () => [[process.execPath, ["-e", "for(;;)process.stdout.write('a'.repeat(9999))"]]],
+        () => [[process.execPath, ["-e", "for(;;)require('fs').writeSync(1,'a'.repeat(9999))"]]],
         { maxOutput: 100000 },
       ),
       /trop de texte/,

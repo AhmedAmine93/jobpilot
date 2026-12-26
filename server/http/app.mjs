@@ -5,7 +5,7 @@ import { errorFields } from "../../lib/logger.mjs";
 import { observeRequest } from "../../lib/http-observe.mjs";
 import { demoForbidden } from "../../lib/demo.mjs";
 import { DEMO, ORIGIN, PORT, ROOT } from "../config.mjs";
-import { fail, redactError, response } from "./respond.mjs";
+import { body, fail, redactError, response } from "./respond.mjs";
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -49,6 +49,9 @@ export function createHttpServer({ routes, csrf, log, audit, profiles }) {
       }
       if (DEMO && demoForbidden(p, req.method))
         fail("Fonction externe désactivée en démonstration. Utilise uniquement les exemples fictifs.", 403);
+      // Un corps invalide est refusé avant toute route, même si celle-ci ne le lit pas.
+      const hasBody = Number(req.headers["content-length"]) > 0 || req.headers["transfer-encoding"];
+      if (hasBody && !["GET", "HEAD"].includes(req.method)) await body(req);
       for (const route of routes) {
         await route({ p, req, res, u });
         if (res.headersSent) return;

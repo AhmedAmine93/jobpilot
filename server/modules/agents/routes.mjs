@@ -1,3 +1,4 @@
+import { onlyKeys } from "../../http/validate.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { dispatchScopedMessage, validateAgentRequest } from "../../../lib/agent-scope.mjs";
 
@@ -78,7 +79,10 @@ export function createAgentsRoutes(deps) {
     }
     if (p === "/api/agents/status" && req.method === "GET") return response(res, 200, agents.status());
     if (p === "/api/agents/config" && req.method === "POST") {
-      const b = await body(req);
+      const b = onlyKeys(
+        await body(req),
+        ..."auto intervalHours maxDrafts minScore targetCoverage cloudReview cloudDailyLimit cloudConsent".split(" "),
+      );
       const settings = agents.configure(b);
       set("hardwarePreset", "custom");
       return response(res, 200, { settings });

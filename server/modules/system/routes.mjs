@@ -1,3 +1,4 @@
+import { onlyKeys } from "../../http/validate.mjs";
 import { DATA } from "../../config.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { hardwareInfo } from "../../../lib/hardware.mjs";
@@ -19,7 +20,10 @@ export function createSystemRoutes(deps) {
       if (agents.busy() || inference.status().busy) fail("Attends la fin du cycle.", 409);
       return response(res, 202, benchmark.start(await body(req)));
     }
-    if (p === "/api/hardware/benchmark" && req.method === "DELETE") return response(res, 200, benchmark.stop());
+    if (p === "/api/hardware/benchmark" && req.method === "DELETE") {
+      if (req.headers["content-length"] > 0) onlyKeys(await body(req));
+      return response(res, 200, benchmark.stop());
+    }
     if (p === "/api/hardware" && req.method === "GET")
       return response(res, 200, { ...hardwareInfo({ dataDir: DATA }), selected: get("hardwarePreset", "custom") });
     if (p === "/api/hardware/preset" && req.method === "POST") {
@@ -28,12 +32,17 @@ export function createSystemRoutes(deps) {
     }
     if (p === "/api/inference/config" && req.method === "POST") {
       if (agents.busy()) fail("Attends la fin du cycle.", 409);
-      const result = inference.configure(await body(req));
+      const result = inference.configure(
+        onlyKeys(await body(req), "mode", "model", "localLimit", "context", "strategy", "confirm"),
+      );
       set("hardwarePreset", "custom");
       if (result.settings.mode !== "rules" && agents.settings().cloudReview) agents.configure({ cloudReview: false });
       return response(res, 200, result);
     }
-    if (p === "/api/inference/models" && req.method === "POST")
+    if (p === "/api/inference/models" && req.method === "POST") {
+      // Le corps est validé avant tout appel à Ollama.
+      if (Object.keys(await body(req)).length) fail("Aucun paramètre attendu.");
       return response(res, 200, { models: await inference.models() });
+    }
   };
 }

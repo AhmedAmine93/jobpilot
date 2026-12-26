@@ -13,7 +13,7 @@ Référence : OWASP ASVS 5.0.0, niveaux 1 et 2, 253 exigences. Détail, note et 
 | Non conforme | 2 |
 | Sans objet | 61 |
 
-Le niveau 2 n'est donc **pas atteint**. Huit points partiels et une non-conformité ont été corrigés le 26/12/2026, avec un essai négatif pour chacun : rendu de l'ancienne interface, antivirus du système, mots de passe divulgués, destinations réseau, filtres hors des adresses, motif des refus dans les journaux, audit dans une base authentifiée.
+Le niveau 2 n'est donc **pas atteint**. Le 26/12/2026, huit points partiels ont été corrigés, et l'absence d'antivirus ramenée de non conforme à partielle. Chaque correction a un essai négatif : rendu de l'ancienne interface, antivirus du système, mots de passe divulgués, destinations réseau, filtres hors des adresses, motif des refus dans les journaux, audit dans une base authentifiée.
 
 ## Risques résiduels
 

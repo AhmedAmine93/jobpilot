@@ -16,6 +16,9 @@ const DAY = 86400000;
 /** Une vraie connexion TLS, avec ou sans l'autorité : rend l'erreur ou « ok ». */
 async function connect(server, options) {
   const listener = https.createServer(server, (req, res) => res.end("ok"));
+  // Une poignée de main refusée n'est pas une connexion HTTP : sous Windows elle resterait ouverte deux minutes.
+  const sockets = new Set();
+  listener.on("connection", (socket) => sockets.add(socket));
   listener.listen(0, "127.0.0.1");
   await once(listener, "listening");
   const result = await new Promise((resolve) =>
@@ -26,7 +29,7 @@ async function connect(server, options) {
       })
       .on("error", (e) => resolve(e.code + " " + e.message)),
   );
-  listener.closeAllConnections();
+  for (const socket of sockets) socket.destroy();
   await new Promise((resolve) => listener.close(resolve));
   return result;
 }

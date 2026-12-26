@@ -14,9 +14,9 @@ import { KIT } from '../../shared/kit';
   template: `
     <section jpPanel="Confidentialité et données privées">
       <div jpNotice>
-        Les confirmations ci-dessous ne remplacent pas les permissions des fournisseurs. Déconnecte les comptes dans
-        Paramètres. Le stockage de la base n’est pas intégralement chiffré ; utilise le coffre et les sauvegardes
-        chiffrées hors application.
+        « Retirer » arrête tout de suite le traitement, tâches automatiques comprises ; retirer l’accord du compagnon
+        révoque les appareils. « Lu » n’autorise aucun appel à lui seul. Pense aussi à retirer l’application chez le
+        fournisseur. Le chiffrement de la base se règle dans Sécurité.
       </div>
       @for (n of notices(); track n.kind) {
         <div [jpRow]="n.text" [detail]="n.decision">

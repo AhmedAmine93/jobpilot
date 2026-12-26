@@ -17,6 +17,7 @@ function setup() {
     get: (k) => values.get(k) ?? null,
     set: (k, v) => values.set(k, v),
     audit: { act: (a) => acts.push(a) },
+    words: () => ["Personne", "Fictive"],
     clock: () => now,
   });
   return { reauth, values, acts, tick: (ms) => (now += ms) };
@@ -26,6 +27,8 @@ test("JP-117 : sans mot de passe rien ne change ; défini, il est exigé et jama
   const x = setup();
   assert.equal(x.reauth.missing("GET", "/api/backup"), null);
   assert.throws(() => x.reauth.setPassword({ password: "court" }), /10 caractères/);
+  for (const password of ["qwertyuiop", "JobPilot2026", "aaaaaaaaaaaa", "Personnefictive1"])
+    assert.throws(() => x.reauth.setPassword({ password }), /trop courant/, password);
   x.reauth.setPassword({ password: PASSWORD });
   assert.ok(!JSON.stringify([...x.values]).includes(PASSWORD));
   assert.match(x.reauth.missing("GET", "/api/backup"), /exporter/);
@@ -53,7 +56,7 @@ test("JP-117 : accès de cinq minutes, propre à un onglet, fermé à la demande
   x.reauth.lock();
   assert.ok(x.reauth.missing("GET", "/api/backup", again));
   const last = x.reauth.unlock({ password: PASSWORD }).token;
-  x.reauth.setPassword({ current: PASSWORD, password: "nouvelle phrase fictive" });
+  x.reauth.setPassword({ current: PASSWORD, password: "nouvelle phrase locale" });
   assert.ok(x.reauth.missing("GET", "/api/backup", last));
 });
 

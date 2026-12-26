@@ -13,6 +13,7 @@ export function createWorkshopService(deps) {
     audit: deps.audit,
     log: deps.log,
     readFile: deps.files.read,
+    onRevoked: (kind) => deps.consentRevoked?.(kind),
   });
   const workspaceTimer = setInterval(() => {
     try {

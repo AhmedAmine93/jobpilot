@@ -8,6 +8,7 @@ export function response(res, status, payload, headers = {}) {
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
     "Cross-Origin-Resource-Policy": "same-origin",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     ...headers,
   });
   res.end(JSON.stringify(payload));

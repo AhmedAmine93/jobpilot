@@ -93,6 +93,7 @@ export function createMailService(deps) {
     return mailState.refreshInFlight;
   }
   async function graph(endpoint, opts = {}) {
+    deps.privacy.assertAllowed("mail");
     return graphRequest(endpoint, opts, { token: () => outlookToken(), refresh: () => outlookToken(true) });
   }
   const mailById = (id) => {
@@ -246,6 +247,7 @@ export function createMailService(deps) {
     ],
   });
   async function syncCalendar(provider) {
+    deps.privacy.assertAllowed("mail");
     if (mailState.calendarSyncBusy) fail("Une consultation calendrier est déjà en cours.", 409);
     if (!["outlook", "google"].includes(provider)) fail("Fournisseur calendrier inconnu.");
     if (provider === "outlook" && (!oauthConfig().calendar || !get("outlookToken")))
@@ -312,6 +314,7 @@ export function createMailService(deps) {
     };
   };
   async function syncImap() {
+    deps.privacy.assertAllowed("mail");
     if (mailState.imapBusy) fail("Synchronisation IMAP déjà en cours.", 409);
     const c = secrets("imapConfig");
     if (!c) fail("Configure IMAP dans Paramètres.", 401);

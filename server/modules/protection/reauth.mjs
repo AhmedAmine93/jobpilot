@@ -1,8 +1,23 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import fs from "node:fs";
 import { fail } from "../../http/respond.mjs";
 
 // Mot de passe local : redemandé avant une action qui expose, efface ou ouvre l'accès à tes données.
-const COST = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+const COST = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
+// Empreintes tronquées de 2 958 mots de passe très courants de dix caractères ou plus (SecLists, licence MIT).
+const COMMON = new Set(
+  fs
+    .readFileSync(new URL("../../../lib/common-passwords.txt", import.meta.url), "utf8")
+    .trim()
+    .split("\n"),
+);
+/** Mots évidents ici : le nom de l'application et ceux du profil. */
+function tooObvious(password, words) {
+  const low = password.toLowerCase();
+  if (COMMON.has(createHash("sha256").update(low).digest("hex").slice(0, 10)) || new Set(low).size < 5) return true;
+  const rest = ["jobpilot", ...words].reduce((text, word) => text.replaceAll(word.toLowerCase(), ""), low);
+  return rest.length < 6;
+}
 const WINDOW = 5 * 60000,
   FREE_TRIES = 5;
 
@@ -25,7 +40,7 @@ export const sensitiveAction = (method, path) =>
 const hash = (password, salt) => scryptSync(password, salt, 32, COST);
 const digest = (token) => createHash("sha256").update(token).digest();
 
-export function reauthentication({ get, set, audit = null, clock = Date.now }) {
+export function reauthentication({ get, set, audit = null, words = () => [], clock = Date.now }) {
   // En mémoire seulement : un redémarrage ferme toutes les fenêtres d'accès.
   const open = new Map();
   let failures = 0,
@@ -54,6 +69,8 @@ export function reauthentication({ get, set, audit = null, clock = Date.now }) {
     if (enabled()) check(current);
     if (typeof password !== "string" || password.length < 10 || password.length > 200)
       fail("Choisis un mot de passe de 10 caractères au moins.");
+    if (tooObvious(password, words()))
+      fail("Ce mot de passe est trop courant ou contient ton nom : choisis une phrase.");
     const salt = randomBytes(16);
     set("localPassword", { salt: salt.toString("base64"), hash: hash(password, salt).toString("base64") });
     open.clear();
@@ -73,6 +90,7 @@ export function reauthentication({ get, set, audit = null, clock = Date.now }) {
     const token = randomBytes(32).toString("base64url");
     for (const [key, until] of open) if (until <= clock()) open.delete(key);
     open.set(digest(token).toString("hex"), clock() + WINDOW);
+    audit?.act("protection.unlocked");
     return { token, seconds: WINDOW / 1000 };
   }
   const unlocked = (token) =>

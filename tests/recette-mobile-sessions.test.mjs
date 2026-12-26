@@ -185,6 +185,8 @@ test(
     const out = await x.phone("POST", "/api/v1/logout", { cookie: q.cookie });
     assert.equal(out.status, 200);
     assert.match(out.cookie, /=$/);
+    assert.match(out.headers["clear-site-data"], /"cache".*"storage"/);
+    assert.match(out.headers["strict-transport-security"], /max-age=31536000/);
     assert.equal((await session(q.cookie)).status, 401);
   },
 );
@@ -197,7 +199,11 @@ test("JP-156 : expiration à échéance fixe, y compris après rotation ; aucun 
   const request = pairing.request({ secret: invite.secret, deviceLabel: "Fictif" });
   pairing.confirm({ id: request.requestId, comparison: request.comparison, confirm: true });
   const { session } = pairing.claim({ requestId: request.requestId, claim: request.claim });
-  now += 6 * 86400000;
+  // Un téléphone utilisé tous les deux jours reste associé, sans jamais repousser l'échéance de sept jours.
+  for (let i = 0; i < 3; i++) {
+    now += 2 * 86400000;
+    pairing.authenticate(session);
+  }
   const next = pairing.rotate(session);
   assert.ok(next.seconds <= 86400);
   assert.throws(() => pairing.rotate(session), { status: 401 });
@@ -205,4 +211,18 @@ test("JP-156 : expiration à échéance fixe, y compris après rotation ; aucun 
   for (const secret of [session, next.session]) assert.ok(!stored.includes(secret));
   now += 86400001;
   assert.throws(() => pairing.authenticate(next.session), { status: 401 });
+});
+
+test("JP-151 : trois jours sans contact ferment la session, avant même l'échéance", () => {
+  const db = new DatabaseSync(":memory:");
+  let now = Date.parse("2026-12-26T10:00:00Z");
+  const pairing = mobilePairing(db, { clock: () => now });
+  const invite = pairing.invite({ profileId: "p1", scopes: ["activity"], confirm: true });
+  const request = pairing.request({ secret: invite.secret, deviceLabel: "Fictif" });
+  pairing.confirm({ id: request.requestId, comparison: request.comparison, confirm: true });
+  const { session } = pairing.claim({ requestId: request.requestId, claim: request.claim });
+  now += 3 * 86400000 - 1000;
+  assert.equal(pairing.authenticate(session).label, "Fictif");
+  now += 3 * 86400000;
+  assert.throws(() => pairing.authenticate(session), { status: 401 });
 });

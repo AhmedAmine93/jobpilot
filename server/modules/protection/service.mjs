@@ -6,8 +6,12 @@ import { isolationStatus } from "../../../lib/sandbox.mjs";
 import { reauthentication } from "./reauth.mjs";
 
 // Protection des données sur ce PC : mot de passe local, chiffrement, garde de la clé, isolation des documents.
-export function createProtectionService({ audit, get, set, storage }) {
-  const reauth = reauthentication({ get, set, audit });
+export function createProtectionService(deps) {
+  const { audit, get, set, storage } = deps;
+  // Les profils sont créés après ce module : leurs noms sont lus au moment de choisir le mot de passe.
+  const words = () =>
+    (deps.profiles?.all() || []).flatMap((p) => p.name.split(/\s+/)).filter((w) => w.length > 2 && w.length < 30);
+  const reauth = reauthentication({ get, set, audit, words });
   let vaultReady = null;
   function status() {
     vaultReady ??= !DEMO && osVaultWorks();

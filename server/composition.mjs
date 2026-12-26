@@ -47,6 +47,15 @@ export async function compose({ isListening }) {
   Object.assign(app, createWorkshopService(app));
   // La file est créée plus tard par le module agents.
   Object.assign(app, createWatchService({ ...app, queue: { paused: () => app.queue.paused() } }));
+  // Un accord retiré coupe les automatismes et les accès déjà ouverts, tout de suite.
+  app.consentRevoked = (kind) => {
+    if (kind === "cloud") {
+      app.agents.configure({ cloudReview: false });
+      if (!app.inference.status().busy) app.inference.configure({ strategy: false });
+    }
+    if (kind === "mobile")
+      for (const device of app.pairing.devices()) if (!device.revoked) app.pairing.revoke(device.id);
+  };
   // La garde (Qualité, incidents) dépend des dossiers : elle est branchée juste après.
   app.guard = { assertExternal: (context) => app.externalGuard(context) };
   Object.assign(app, createApplicationsService(app));

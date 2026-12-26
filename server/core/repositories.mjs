@@ -17,6 +17,8 @@ import { watchRepository } from "../../lib/watch-presets.mjs";
 
 // Dépôts partagés par plusieurs domaines.
 export function createRepositories(deps) {
+  // Les accords sont lus au moment d'agir : le module qui les garde est créé plus tard.
+  const allowed = (kind) => deps.privacy?.allowed(kind) !== false;
   const { db, get, seal, secrets, set, unseal } = deps;
   const benchmark = localBenchmark();
   const profiles = profileRepository(db, { get, set, dataDir: DATA });
@@ -32,6 +34,7 @@ export function createRepositories(deps) {
     profiles,
     origin: ORIGIN,
     disabled: DEMO,
+    assertAllowed: () => deps.privacy?.assertAllowed("mail"),
     activity,
     attachment: (profileId, versionId) => {
       if (typeof versionId !== "string" || versionId.length > 100) fail("Version invalide.");
@@ -69,7 +72,7 @@ export function createRepositories(deps) {
     ...(DEMO ? { fetcher: noEngine } : {}),
     get,
     set,
-    cloudCredentials: () => secrets("ai"),
+    cloudCredentials: () => (allowed("cloud") ? secrets("ai") : null),
     resource: resources,
     plan: inferencePlan,
     approved: components.requireModel,

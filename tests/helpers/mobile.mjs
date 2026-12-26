@@ -75,6 +75,7 @@ export async function startMobile() {
               status: res.statusCode,
               data,
               text,
+              headers: res.headers,
               cookie: res.headers["set-cookie"]?.[0]?.split(";")[0] || null,
             });
           });

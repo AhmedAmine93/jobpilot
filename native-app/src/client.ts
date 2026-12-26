@@ -58,6 +58,10 @@ export async function call<T>(origin:string,path:string,session?:string,method='
  if(response.status===401&&session)await revokeIfCurrent({origin:host,session});
  if(!response.ok&&response.status!==202){const e=Object.assign(Error(response.status===401&&session?'Session expirée ou révoquée. Associe de nouveau ce téléphone.':'Requête refusée ('+response.status+').'),{status:response.status});throw e;}
  return await response.json() as T;
+ }catch(e){
+  if(method!=='GET'&&!(typeof e==='object'&&e!==null&&'status' in e))
+   throw Error('Résultat inconnu : le PC a peut-être reçu la demande. Vérifie son état avant de réessayer ; aucune action métier n’est rejouée automatiquement.');
+  throw e;
  }finally{clearTimeout(timer);}
 }
 export function restore():Promise<Connection|null>{

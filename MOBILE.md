@@ -70,6 +70,8 @@ Le PC doit être allumé, accessible et le serveur actif. Les agents continuent 
 
 Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rendent la vue obsolète, comme une coupure réseau. La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
 
+Les requêtes du compagnon web utilisent un délai d'abandon de 15 secondes, lecture de la réponse comprise, comme le client natif. Une interruption d'écriture ne permet pas de savoir si le PC l'a reçue : vérifier son état avant de réessayer. Aucune action métier n'est rejouée automatiquement ; le web refuse les écritures quand une session est signalée hors ligne. Les redirections sont refusées. La reconnexion manuelle et automatique du web partagent une seule tentative ; une réponse d'une ancienne session ne modifie pas la nouvelle.
+
 Recettes ciblées, sans données réelles : `node --test tests/recette-mobile-natif.test.mjs tests/recette-mobile-qr-web.test.mjs tests/recette-mobile-vpn.test.mjs`. Le test TLS utilise loopback pour vérifier une identité VPN fictive et le refus d'une mauvaise identité ou d'une autorité inconnue ; il ne valide ni le routage VPN ni le pare-feu d'un vrai PC. Le DOM web et le coffre natif sont simulés pour les tests de régression.
 
 ## 5. Limites et contrôle de sécurité

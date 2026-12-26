@@ -42,7 +42,7 @@ export function createAgentsService(deps) {
       try {
         return room.consume(profile, role);
       } catch {
-        console.warn("Salle agents : réception des transmissions indisponible.");
+        deps.log.warn("agents.room.unavailable");
         return 0;
       }
     },
@@ -68,6 +68,7 @@ export function createAgentsService(deps) {
   // A single local worker executes persisted tasks, never external writes.
   const taskScope = () => ({ profileId: profiles.active().id, profileVersion: profiles.active().version });
   const queue = taskQueue(db, {
+    log: deps.log,
     snapshot: taskScope,
     current: taskScope,
     resource: resources.pressure,

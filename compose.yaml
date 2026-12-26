@@ -2,6 +2,8 @@ services:
   jobpilot:
     build: .
     init: true
+    # Rétention des journaux : 5 fichiers de 10 Mo.
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "5"}}
     restart: unless-stopped
     ports:
       - "127.0.0.1:4375:4375"

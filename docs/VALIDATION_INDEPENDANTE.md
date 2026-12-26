@@ -8,10 +8,10 @@ Référence : OWASP ASVS 5.0.0, niveaux 1 et 2, 253 exigences. Détail, note et 
 
 | Statut | Nombre |
 |---|---|
-| Conforme selon l'auto-évaluation | 164 |
+| Conforme selon l'auto-évaluation | 165 |
 | Partiel | 24 |
 | Non conforme | 3 |
-| Sans objet | 62 |
+| Sans objet | 61 |
 
 Les trois non-conformités : aucun antivirus (5.4.3), aucun second facteur (6.3.3), aucun envoi des journaux vers un système distinct (16.4.3). Les deux dernières découlent du choix « tout reste sur le PC ».
 

@@ -3,6 +3,7 @@
 // Prérequis : npm run desktop:build puis npm run setup:browser
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -647,6 +648,22 @@ try {
       .first()
       .waitFor();
     await button("Analyser maintenant").click();
+  });
+  await step("compagnon mobile : créer le certificat et télécharger l'autorité", async () => {
+    await open("mobile");
+    const box = panel("Certificat et confiance du téléphone");
+    // Une machine sans réseau privé ne peut pas en créer : le bouton est alors inactif.
+    if (await box.getByRole("button", { name: "Créer le certificat" }).isDisabled()) return;
+    await box.getByRole("button", { name: "Créer le certificat" }).click();
+    await toast("Certificat créé.");
+    await box.getByText(/^https:\/\/[\d.]+:4376$/).waitFor();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      box.getByRole("link", { name: "Télécharger l’autorité" }).click(),
+    ]);
+    const text = await readFile(await file.path(), "utf8");
+    assert.match(text, /BEGIN CERTIFICATE/);
+    assert.doesNotMatch(text, /PRIVATE/);
   });
   await step("mot de passe local : activer, refuser, confirmer, puis exporter et retirer", async () => {
     await open("security");

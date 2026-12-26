@@ -40,3 +40,6 @@ Mot de passe avant une action sensible,PC,Poste laissé ouvert,JP-117,tests/rece
 Accord retiré : traitement arrêté,Fournisseurs,Traitement non voulu,JP-145,tests/recette-consentements.test.mjs,JP-145 : retirer un accord
 Formulaire prérempli sans envoi,Envois,Dépôt non voulu,JP-149,tests/recette-preremplissage.test.mjs,JP-149
 Session mobile fermée sans contact,Téléphone,Appareil oublié,JP-151,tests/recette-mobile-sessions.test.mjs,trois jours sans contact
+Autorité du compagnon limitée à l'adresse du PC,Téléphone,Usurpation de site,JP-132,tests/recette-certificat-mobile.test.mjs,JP-132 : la racine créée
+Certificat expiré ou public refusé,Téléphone,Interception,JP-132,tests/recette-certificat-mobile.test.mjs,JP-132 : certificat expiré refusé
+"Jeton natif lié au téléphone, effacé à la révocation",Téléphone,Vol de session,JP-150,tests/recette-mobile-natif.test.mjs,JP-150/151 : session révoquée

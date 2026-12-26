@@ -13,6 +13,7 @@ export function createApplicationsService(deps) {
     event,
     get,
     graph,
+    guard,
     jobById,
     legacySending,
     oauthConfig,
@@ -28,6 +29,7 @@ export function createApplicationsService(deps) {
       : null;
   const applications = applicationRepository(db, {
     predictive,
+    guard,
     jobById,
     allJobs,
     requireProfile: profiles.requireProfile,

@@ -177,6 +177,8 @@ export async function createMobileService(deps) {
         career: mobileCareer,
         queue,
         room,
+        reporting: deps.reporting,
+        incidents: deps.incidents,
         workers,
         hardware: () => ({
           ...hardwareInfo({ dataDir: DATA }),

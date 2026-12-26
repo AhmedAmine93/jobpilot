@@ -7,8 +7,14 @@ import { createWorkshopService } from "./modules/workshop/service.mjs";
 import { createWatchService } from "./modules/watch/service.mjs";
 import { createApplicationsService } from "./modules/applications/service.mjs";
 import { createAgentsService } from "./modules/agents/service.mjs";
+import { createAssuranceService } from "./modules/assurance/service.mjs";
+import { createReportingService } from "./modules/reporting/service.mjs";
+import { createSupportService } from "./modules/support/service.mjs";
 import { createMobileService } from "./modules/mobile/service.mjs";
 import { createSystemService } from "./modules/system/service.mjs";
+import { createAssuranceRoutes } from "./modules/assurance/routes.mjs";
+import { createReportingRoutes } from "./modules/reporting/routes.mjs";
+import { createSupportRoutes } from "./modules/support/routes.mjs";
 import { createMailRoutes } from "./modules/mail/routes.mjs";
 import { createPlanningRoutes } from "./modules/planning/routes.mjs";
 import { createMobileRoutes } from "./modules/mobile/routes.mjs";
@@ -38,10 +44,15 @@ export async function compose({ isListening }) {
   Object.assign(app, createWorkshopService(app));
   // La file est créée plus tard par le module agents.
   Object.assign(app, createWatchService({ ...app, queue: { paused: () => app.queue.paused() } }));
+  // La garde (Qualité, incidents) dépend des dossiers : elle est branchée juste après.
+  app.guard = { assertExternal: (context) => app.externalGuard(context) };
   Object.assign(app, createApplicationsService(app));
   Object.assign(app, createAgentsService(app));
+  Object.assign(app, createAssuranceService(app));
+  Object.assign(app, createReportingService(app));
   Object.assign(app, await createMobileService(app));
   Object.assign(app, createSystemService(app));
+  Object.assign(app, createSupportService(app));
   if (DEMO) seedDemo(app);
   // L’ordre est celui de la résolution des routes.
   app.routes = [
@@ -57,6 +68,9 @@ export async function compose({ isListening }) {
     createApplicationsRoutes,
     createCareerRoutes,
     createJobsRoutes,
+    createAssuranceRoutes,
+    createReportingRoutes,
+    createSupportRoutes,
   ].map((create) => create(app));
   return app;
 }

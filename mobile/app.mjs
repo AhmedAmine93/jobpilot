@@ -1,9 +1,9 @@
 import {mountRoom} from "../public/room-ui.mjs";
 const $=id=>document.getElementById(id),main=$("main"),nav=$("nav"),connection=$("connection");
-const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,online:false,lastSync:null,epoch:0};
+const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,lastSync:null,epoch:0};
 let roomDispose=null;
 let pair=null,pairTimer=null,polling=false,messageTimer=null;
-const roles={hunter:"Recherche d’offres",availability:"Surveillance des annonces",analyst:"Analyse des offres",cv:"Adaptation des CV",mail:"Analyse des mails",skills:"Compétences & certifications",performance:"Analyse des résultats",daily:"Orchestrateur",candidate:"Candidat",connector:"Connecteur",system:"Système",calendar:"Agenda",reply:"Réponses",application:"Dossiers de candidature",interview:"Interview Coach",negotiation:"Négociation"};
+const roles={hunter:"Recherche d’offres",availability:"Surveillance des annonces",analyst:"Analyse des offres",cv:"Adaptation des CV",mail:"Analyse des mails",skills:"Compétences & certifications",performance:"Analyse des résultats",daily:"Orchestrateur",candidate:"Candidat",connector:"Connecteur",system:"Système",calendar:"Agenda",reply:"Réponses",application:"Dossiers de candidature",interview:"Interview Coach",negotiation:"Négociation",quality:"Contrôle Qualité",antifraud:"Anti-arnaque",reporting:"Reporting",security:"Cybersécurité",watcher:"Guetteur"};
 const taskLabels={queued:"En attente",running:"En cours",succeeded:"Terminée",failed:"Échec",interrupted:"Interrompue",canceled:"Annulée"};
 const scopes={activity:"Activité",career:"Offres & suivi",profile:"Profil",control:"Agents",approvals:"Validation des CV",applications:"Validation locale des dossiers",learning:"Suivi de la formation",interview:"Entraînement aux entretiens",negotiation:"Propositions en lecture seule"};
 const date=v=>v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"—";
@@ -11,7 +11,7 @@ function el(tag,props={},...children){const e=document.createElement(tag);for(co
 const card=(...c)=>el("section",{class:"card"},c),txt=(v,cls="")=>el("p",{class:cls},v),pill=(v,cls="")=>el("span",{class:"pill "+cls},v),actions=(...c)=>el("div",{class:"actions"},c),heading=(v,desc)=>el("div",{},el("h1",{},v),txt(desc,"muted"));
 function message(v){$("message").textContent=v;$("message").hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$("message").hidden=true,5000);}
 function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");}
-function clearPrivate(){roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
+function clearPrivate(){roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
  let r;try{r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",headers:method==="GET"?{}:{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"},...(payload===undefined?{}:{body:JSON.stringify(payload)})});}catch{status(false);throw Error("PC inaccessible. Aucune action hors ligne n’est enregistrée.");}
  const v=await r.json();if(!r.ok){const e=Error(v.error||"Requête non aboutie.");e.status=r.status;if(r.status===401&&state.device){clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");}throw e;}status(true);return v;
@@ -28,11 +28,12 @@ function scheduleClaim(){clearTimeout(pairTimer);pairTimer=setTimeout(async()=>{
  const current=pair;try{const r=await api("pair/claim","POST",{requestId:current.requestId,claim:current.claim});if(pair!==current)return;if(r.pending)return scheduleClaim();pair=null;await startSession();}catch(e){if(pair!==current)return;if(e.status===401){pair=null;renderPair(e.message);}else if(e.status===429||!e.status){scheduleClaim();}else{pair=null;renderPair(e.message);}}},3000);}
 function stat(n,label){return el("div",{class:"stat"},el("strong",{},String(n)),el("span",{},label));}
 function row(title,sub,extra=null,cls=""){return el("div",{class:"row "+cls},el("div",{},el("strong",{},title),txt(sub,"muted")),extra);}
+const scopeOf=id=>["room","reporting","incidents"].includes(id)?"control":id;
 function renderNav(){
- nav.hidden=false;const items=[["activity","◈","Accueil"],["career","⌕","Offres"],["control","◉","Agents"],["room","✉","Chat"],["profile","◉","Profil"],["approvals","✓","CV"],["applications","▣","Dossiers"],["learning","◇","Formation"],["interview","◆","Entretiens"],["negotiation","€","Propositions"],["account","⚙","Compte"]];
+ nav.hidden=false;const items=[["activity","◈","Accueil"],["career","⌕","Offres"],["control","◉","Agents"],["room","✉","Chat"],["profile","◉","Profil"],["approvals","✓","CV"],["applications","▣","Dossiers"],["learning","◇","Formation"],["interview","◆","Entretiens"],["negotiation","€","Propositions"],["reporting","▥","Reporting"],["incidents","⚠","Incidents"],["account","⚙","Compte"]];
  const tab=([id,symbol,label],action=()=>{state.more=false;return navigate(id);})=>{const b=button(label,action);b.replaceChildren(el("span",{class:"nav-symbol","aria-hidden":"true"},symbol),label);return b;};
  const entry=item=>{const b=tab(item);if(item[0]===state.view)b.setAttribute("aria-current","page");return b;};
- const allowed=items.filter(([id])=>id==="account"||state.device.scopes.includes(id==="room"?"control":id));
+ const allowed=items.filter(([id])=>id==="account"||state.device.scopes.includes(scopeOf(id)));
  const main4=["activity","career","control","room"],rest=allowed.filter(([id])=>!main4.includes(id));
  const sheet=el("div",{class:"nav-sheet",id:"nav-sheet"},rest.map(entry));sheet.hidden=!state.more;
  const more=tab(["more","⊞","Plus"],()=>{state.more=!state.more;renderNav();});more.setAttribute("aria-expanded",String(!!state.more));more.setAttribute("aria-controls","nav-sheet");
@@ -196,9 +197,20 @@ function negotiationPage(){
 }
 function accountPage(){const d=state.device;main.replaceChildren(heading("Appareil associé",d.label),card(el("h2",{},"Permissions"),d.scopes.map(s=>row(scopes[s]||s,"Accordée depuis le PC")),txt("Expiration : "+date(d.expiresAt),"muted"),txt("Pour modifier les permissions, révoque puis associe de nouveau l’appareil sur le PC.","muted")),pushPanel(),card(el("h2",{},"Confidentialité"),txt("Le compagnon ne conserve aucun CV, mail, profil ou journal dans le stockage applicatif. Les informations affichées en mémoire sont effacées à la déconnexion. Hors ligne, aucune action n’est rejouée."),txt("Pour installer : utilise le menu du navigateur et l’option d’ajout à l’écran d’accueil lorsqu’elle est proposée. Les builds natifs ne sont pas inclus."),button("Déconnecter et révoquer",async()=>{if(!confirm("Révoquer la session de cet appareil ?"))return;await api("logout","POST",{});clearPrivate();renderPair("Appareil révoqué.");},"danger")));}
 function roomPage(){const root=el("div");main.replaceChildren(root);const epoch=state.epoch;roomDispose=mountRoom(root,{api,active:()=>state.epoch===epoch&&state.view==="room"});}
-function render(){if(!state.device)return;roomDispose?.();roomDispose=null;renderNav();({activity:activityPage,career:careerPage,profile:profilePage,approvals:approvalsPage,applications:applicationsPage,learning:learningPage,interview:interviewPage,negotiation:negotiationPage,control:agentsPage,room:roomPage,account:accountPage}[state.view]||activityPage)();}
+function reportingPage(){
+ const input=el("input",{maxlength:240,autocomplete:"off",placeholder:"Ex. Candidatures cette semaine"});
+ const send=async text=>{if(!text.trim())return;await api("reporting/ask","POST",{message:text});await navigate("reporting");};
+ main.replaceChildren(heading("Reporting","Questions et réponses sur les données de ton PC."),...state.reporting.turns.slice(-20).map(t=>card(el("strong",{},t.message),txt(t.answer.text),...t.answer.facts.map(f=>txt(f.type+" — "+f.text,"muted")),t.answer.options.length?actions(...t.answer.options.map(o=>button(o,()=>send(o)))):null,el("small",{},date(t.at)))),card(el("label",{class:"field"},"Ta question",input),actions(button("Envoyer",()=>send(input.value),"primary"),button("Bilan",()=>send("Bilan")))));
+}
+function incidentsPage(){
+ const d=state.incident;
+ if(!d)return main.replaceChildren(heading("Incidents","Le plan correctif et la reprise se décident sur le PC."),card(state.incidents.incidents.length?state.incidents.incidents.map(i=>row(i.label,i.title+" · "+i.company,button(i.state==="open"?"Ouvrir":"Relire",async()=>{state.incident=await api("incidents/"+encodeURIComponent(i.id));render();}))):txt("Aucun incident.","muted")));
+ const text=el("textarea",{maxlength:1000,rows:3});
+ main.replaceChildren(heading(d.label,d.title+" · "+d.company),card(txt(d.minutes,"minutes")),...(d.state==="open"?[card(el("label",{class:"field"},"Ta remarque pour la réunion",text),actions(button("Consigner",async()=>{state.incident=await api("incidents/"+encodeURIComponent(d.id)+"/say","POST",{expectedVersion:d.version,text:text.value});render();},"primary")))]:[]),actions(button("Retour",()=>navigate("incidents"))));
+}
+function render(){if(!state.device)return;roomDispose?.();roomDispose=null;renderNav();({activity:activityPage,career:careerPage,profile:profilePage,approvals:approvalsPage,applications:applicationsPage,learning:learningPage,interview:interviewPage,negotiation:negotiationPage,control:agentsPage,room:roomPage,reporting:reportingPage,incidents:incidentsPage,account:accountPage}[state.view]||activityPage)();}
 async function navigate(view){
- if(!state.device||view!=="account"&&!state.device.scopes.includes(view==="room"?"control":view))return;
+ if(!state.device||view!=="account"&&!state.device.scopes.includes(scopeOf(view)))return;
  if(state.view==="profile"&&view!=="profile"&&state.dirty&&!confirm("Quitter le profil sans enregistrer ?"))return;
  if(state.view==="profile"&&view!=="profile"){state.profile=null;state.dirty=false;}
  if(state.view==="approvals"&&view!=="approvals"&&state.draft){if(!confirm("Quitter le brouillon sans enregistrer ?"))return;state.draft=null;state.draftText="";state.prepared=null;}
@@ -210,6 +222,8 @@ async function navigate(view){
  if(view==="negotiation"){const r=await api("negotiation");if(epoch!==state.epoch||!state.device)return;state.negotiation=r;state.proposal=null;}
  if(view==="interview"){const r=await api("interviews");if(epoch!==state.epoch||!state.device)return;state.interviews=r;}
  if(view==="learning"){const r=await api("learning");if(epoch!==state.epoch||!state.device)return;state.learning=r;}
+ if(view==="reporting"){const r=await api("reporting");if(epoch!==state.epoch||!state.device)return;state.reporting=r;}
+ if(view==="incidents"){const r=await api("incidents");if(epoch!==state.epoch||!state.device)return;state.incidents=r;state.incident=null;}
  if(view==="activity")await refreshActivity();if(view==="account")state.push=await api("push");if(view==="approvals")await refreshApprovals();if(view==="applications"){const packets=await api("applications");if(epoch!==state.epoch||!state.device)return;state.applications=packets.dossiers;state.application=null;}if(view==="career")state.career=await api("career");if(view==="control")state.queue=await api("agents");if(view==="profile"&&!state.profile){state.profile=await api("profile");state.dirty=false;}
  if(epoch!==state.epoch||!state.device)return;state.view=view;render();window.scrollTo(0,0);
 }

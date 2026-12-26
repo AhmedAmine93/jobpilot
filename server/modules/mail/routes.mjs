@@ -42,6 +42,7 @@ export function createMailRoutes(deps) {
     mailState,
     oauth,
     oauthConfig,
+    outreachGuard,
     patchJob,
     profiles,
     putMail,
@@ -351,6 +352,7 @@ export function createMailRoutes(deps) {
         fail("Destinataire, objet et texte requis");
       const kind = b.kind === "relance" ? "relance" : "candidature";
       if (applications.busy() || legacySending.has(j.id)) fail("Un envoi est déjà en cours.", 409);
+      outreachGuard?.(profiles.active().id, j);
       if (
         kind === "candidature" &&
         (applications.findJob(j.id) ||

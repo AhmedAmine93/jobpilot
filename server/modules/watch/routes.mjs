@@ -17,6 +17,7 @@ export function createWatchRoutes(deps) {
     db,
     franceTravail,
     get,
+    outreachGuard,
     profiles,
     publicWatch,
     runWatch,
@@ -71,6 +72,7 @@ export function createWatchRoutes(deps) {
       if (op === "block") return response(res, 200, watcher.block(id, ref, b));
       if (op === "reverify") return response(res, 200, watcher.reverify(id, ref, b));
       if (op === "draft") return response(res, 200, watcher.draft(id, ref));
+      if (["prepare", "execute"].includes(op)) outreachGuard(id);
       if (op === "prepare") return response(res, 201, watcher.prepareEmail(id, ref, b));
       if (op === "execute") return response(res, 200, await watcher.executeEmail(id, ref, b));
       if (op === "record") return response(res, 201, watcher.record(id, ref, b));

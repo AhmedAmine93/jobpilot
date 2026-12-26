@@ -1,5 +1,6 @@
 // Offline only: stop JobPilot before running this command.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {createHash,randomUUID} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
@@ -39,6 +40,8 @@ function backup(file){
  }
  const data=Buffer.from(JSON.stringify({format:"jobpilot-runtime-1",date:new Date().toISOString(),files}));
  fs.writeFileSync(out,encryptBytes(data,password,"backup"),{mode:0o600,flag:"wx"});
+ // Date seule, pour que l’agent Maintenance puisse rappeler une sauvegarde trop ancienne.
+ fs.writeFileSync(path.join(root,"last-backup.json"),JSON.stringify({date:new Date().toISOString()}),{mode:0o600});
  console.log("Sauvegarde chiffrée créée, "+files.length+" fichiers.");
 }
 function restore(file,preview){
@@ -56,13 +59,27 @@ function restore(file,preview){
   fs.renameSync(stage,root);console.log("Restauration déposée dans un nouveau runtime. L'ancien n'a pas été modifié.");
  }finally{if(fs.existsSync(stage))fs.rmSync(stage,{recursive:true,force:true});}
 }
+// Exercice de reprise : restauration réelle dans un dossier temporaire, puis effacement.
+function drill(file){
+ if(!file)throw Error("Chemin de sauvegarde requis.");
+ const started=Date.now(),data=unpack(path.resolve(file)),stage=fs.mkdtempSync(path.join(os.tmpdir(),"jobpilot-drill-"));
+ try{
+  for(const f of data.files)fs.writeFileSync(path.join(stage,f.name),f.bytes,{mode:0o600,flag:"wx"});
+  integrity(stage);
+  const db=new DatabaseSync(path.join(stage,"jobpilot.sqlite"),{readOnly:true});let jobs;
+  try{jobs=db.prepare("SELECT COUNT(*) AS n FROM jobs").get().n;}finally{db.close();}
+  const age=Math.max(0,Math.floor((Date.now()-Date.parse(data.date))/86400000));
+  console.log("Exercice réussi en "+(Date.now()-started)+" ms : "+jobs+" offre(s), sauvegarde de "+age+" jour(s). Rien n'a été installé.");
+ }finally{fs.rmSync(stage,{recursive:true,force:true});}
+}
 let unlock;
 try{
  if(["backup","protect","rotate"].includes(command)){if(!fs.existsSync(root))throw Error("Runtime absent.");unlock=runtimeLock(root);}
  if(command==="backup")backup(target);
  else if(command==="preview")restore(target,true);
  else if(command==="restore")restore(target,false);
+ else if(command==="drill")drill(target);
  else if(command==="protect"){protectKey(root,process.env.JOBPILOT_MASTER_PASSWORD);console.log("Coffre protégé.");}
  else if(command==="rotate"){changePassword(root,process.env.JOBPILOT_MASTER_PASSWORD,process.env.JOBPILOT_NEW_MASTER_PASSWORD);console.log("Mot de passe maître renouvelé.");}
- else throw Error("Commandes : backup / preview / restore / protect / rotate.");
+ else throw Error("Commandes : backup / preview / drill / restore / protect / rotate.");
 }catch(e){console.error("Maintenance refusée : "+e.message);process.exitCode=1;}finally{unlock?.();}

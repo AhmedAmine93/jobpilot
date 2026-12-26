@@ -1,0 +1,59 @@
+import { incidentRepository } from "../../../lib/incidents.mjs";
+import { assessOffer } from "../../../lib/offer-risk.mjs";
+import { qualityRepository } from "../../../lib/quality-review.mjs";
+
+// Contrôle Qualité, anti-arnaque et incidents : une seule garde pour tous les actes externes de candidature.
+export function createAssuranceService(deps) {
+  const { activity, allJobs, applications, calendar, db, jobById, profiles, room, transaction } = deps;
+  const transmitted = () => [
+    ...applications.list().map((d) => ({ jobId: d.jobId, title: d.title, company: d.company, state: d.state })),
+    ...allJobs()
+      .filter((j) => j.appliedAt)
+      .map((j) => ({ jobId: j.id, title: j.title, company: j.company, state: "recorded" })),
+  ];
+  const quality = qualityRepository(db, {
+    jobById,
+    requireProfile: profiles.requireProfile,
+    transmitted,
+    activity,
+  });
+  const incidents = incidentRepository(db, {
+    profiles,
+    jobById,
+    dossiers: (id) => applications.list(id),
+    suspend: applications.suspend,
+    inspect: (id) => quality.inspect(applications.context(id)),
+    room,
+    calendar,
+    // Même chemin que l'écran Profil : version, validation et événement.
+    updateTarget: (id, profile, target) =>
+      transaction(() => {
+        const next = profiles.updateCandidate(id, {
+          expectedVersion: profile.version,
+          candidate: { ...profile.candidate, target },
+        });
+        activity.emit("profile.updated", {
+          actor: "candidate",
+          profileId: id,
+          entityKind: "profile",
+          entityId: id,
+          dedup: next.version,
+        });
+        return next;
+      }),
+    activity,
+  });
+  const externalGuard = (context) => {
+    incidents.assertClear(context.dossier.profileId, context.dossier.jobId);
+    quality.assertClear(context);
+  };
+  // Envois sans dossier (Outlook direct, prise de contact) : incident ouvert ou annonce très risquée.
+  const outreachGuard = (profileId, job = null) => {
+    incidents.assertClear(profileId, job?.id || "");
+    if (job && assessOffer(job).level === "high")
+      throw Object.assign(Error("Annonce signalée par l’anti-arnaque : passe par un dossier et lève l’anomalie."), {
+        status: 409,
+      });
+  };
+  return { quality, incidents, externalGuard, outreachGuard };
+}

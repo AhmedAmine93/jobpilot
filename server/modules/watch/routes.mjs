@@ -1,3 +1,4 @@
+import { agentMailView } from "../../../lib/mail-security.mjs";
 import { onlyKeys } from "../../http/validate.mjs";
 import { DEMO } from "../../config.mjs";
 import { alertDecision, alertQueue } from "../../../lib/pilotage.mjs";
@@ -17,6 +18,7 @@ export function createWatchRoutes(deps) {
     db,
     franceTravail,
     get,
+    outreachGuard,
     profiles,
     publicWatch,
     runWatch,
@@ -43,6 +45,14 @@ export function createWatchRoutes(deps) {
         rows = alertQueue(mails, decisions);
       set("alertDecisions", alertDecision(rows, decisions, b));
       return response(res, 200, { ok: true });
+    }
+    if (p === "/api/watcher/replies" && req.method === "GET") {
+      const id = profiles.active().id;
+      const messages = accounts
+        .list(id)
+        .flatMap((a) => accounts.messages(id, a.id, null))
+        .map((m) => ({ ...agentMailView(m), address: m.address }));
+      return response(res, 200, { replies: watcher.replies(id, messages) });
     }
     if (p === "/api/watcher" && req.method === "GET") {
       const q = watcher.list(profiles.active().id);
@@ -71,6 +81,7 @@ export function createWatchRoutes(deps) {
       if (op === "block") return response(res, 200, watcher.block(id, ref, b));
       if (op === "reverify") return response(res, 200, watcher.reverify(id, ref, b));
       if (op === "draft") return response(res, 200, watcher.draft(id, ref));
+      if (["prepare", "execute"].includes(op)) outreachGuard(id);
       if (op === "prepare") return response(res, 201, watcher.prepareEmail(id, ref, b));
       if (op === "execute") return response(res, 200, await watcher.executeEmail(id, ref, b));
       if (op === "record") return response(res, 201, watcher.record(id, ref, b));

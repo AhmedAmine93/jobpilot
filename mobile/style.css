@@ -63,3 +63,4 @@ body.dark nav button[aria-current=page]{background:#526da658;color:#c5d8ff}
 body.dark .nav-sheet{background:#16243af7;border-color:var(--border)}
 body.dark :is(.info,.cv-review){background:#1c2b42;color:var(--ink)}
 @media(max-width:500px){nav{overflow:visible;justify-content:space-around}nav>button{flex:1 1 0;min-width:0}}
+.minutes{white-space:pre-wrap;overflow-wrap:anywhere}

@@ -120,9 +120,13 @@ body.dark .aurora-hero p{color:#e2ecff}
 .bubble.mine{justify-self:end;border-radius:20px 20px 5px 20px;background:linear-gradient(135deg,#5873e6,#4662d5);color:#fff}
 .bubble small{display:block;margin-top:4px;font-size:11px;color:inherit;opacity:.75}
 .chat-form{display:flex;gap:8px}
+.bubble .fact{margin:8px 0 0;font-size:13px}.bubble details{margin-top:8px}.bubble details small{overflow-wrap:anywhere}
+.filter-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;align-items:end}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .chat-split{grid-template-columns:minmax(200px,.45fr) minmax(0,1fr)}
 .flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:20px 0}
 .flow-node{display:grid;gap:3px;min-width:120px;padding:13px;border-radius:17px;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
 .flow-arrow{color:var(--accent);font-size:20px;font-weight:700}
 }
 @media screen and (max-width:850px){.chat-split{grid-template-columns:1fr}}
+@media screen{.split{align-items:start}.split>.stack{align-content:start}label input[type=checkbox]{width:auto;display:block;margin-top:6px}}

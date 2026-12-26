@@ -15,6 +15,7 @@ export function createAgentsRoutes(deps) {
       if (op === "ask") return response(res, 200, room.ask(id, b));
       if (op === "convene") return response(res, 201, room.convene(id, b));
       if (op === "close") return response(res, 200, room.close(id, b));
+      if (op === "note") return response(res, 200, room.note(id, b));
     }
     if (p === "/api/queue" && req.method === "GET") return response(res, 200, queue.status());
     if (p === "/api/queue/config" && req.method === "PATCH") {

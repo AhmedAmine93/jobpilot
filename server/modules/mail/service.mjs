@@ -2,6 +2,7 @@ import { ORIGIN } from "../../config.mjs";
 import { agentMailView, secureMail, secureStoredMail } from "../../../lib/mail-security.mjs";
 import { calendarRepository, outlookBusy } from "../../../lib/calendar.mjs";
 import { clean, fail, redactError } from "../../http/respond.mjs";
+import { errorFields } from "../../../lib/logger.mjs";
 import { gmailService, imapInbox } from "../../../lib/mail-providers.mjs";
 import { graphRequest, inboxPages } from "../../../lib/outlook.mjs";
 import { now } from "../../shared/dates.mjs";
@@ -294,7 +295,9 @@ export function createMailService(deps) {
     try {
       calendar.reminders();
       notifications.route();
-    } catch {}
+    } catch (e) {
+      deps.log?.error("outbox.route_failed", errorFields(e));
+    }
   }, 5000);
   noticeTimer.unref();
   const imapStatus = () => {

@@ -7,6 +7,8 @@ COPY --chown=node:node server ./server
 COPY --chown=node:node public ./public
 COPY --chown=node:node mobile ./mobile
 COPY --chown=node:node scripts ./scripts
+COPY --chown=node:node docs ./docs
+COPY --chown=node:node *.md ./
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 4375 9464

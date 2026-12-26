@@ -100,7 +100,9 @@
         "server/modules/agents/service.mjs",
         "server/modules/mobile/service.mjs",
         "server/modules/workshop/service.mjs",
-        "tests/audit.test.mjs"
+        "tests/audit.test.mjs",
+        "lib/mail-accounts.mjs",
+        "lib/recruiter-watch.mjs"
       ]
     }
   ]

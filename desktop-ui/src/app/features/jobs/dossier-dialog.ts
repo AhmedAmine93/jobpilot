@@ -9,6 +9,7 @@ import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT, today } from '../../shared/kit';
 import { Prediction } from './prediction';
+import { Prefill } from './prefill';
 
 export const DOSSIER_STATES: Record<string, [string, string]> = {
   draft: ['À vérifier', 'amber'],
@@ -39,7 +40,7 @@ const parseQuestions = (text: string) =>
 
 @Component({
   selector: 'jp-dossier-dialog',
-  imports: [KIT, Prediction],
+  imports: [KIT, Prediction, Prefill],
   template: `
     @let d = dossier();
     @let s = d['snapshot'];
@@ -243,6 +244,9 @@ const parseQuestions = (text: string) =>
               </div>
             }
           </div>
+        }
+        @if (mine() && d['state'] === 'approved' && !d['stale']) {
+          <jp-prefill [path]="path()" [offer]="s.job.url" />
         }
         @if (mine() && (d['state'] === 'approved' || d['state'] === 'uncertain')) {
           <div class="subsection">

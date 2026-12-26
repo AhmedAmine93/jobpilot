@@ -1,9 +1,10 @@
 import { agentContext } from "../../../lib/agent-contracts.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
+import { onlyKeys } from "../../http/validate.mjs";
 
 // Candidatures et estimation.
 export function createApplicationsRoutes(deps) {
-  const { agents, applications, predictive, profiles, requiredJob } = deps;
+  const { agents, applications, prefill, predictive, profiles, requiredJob } = deps;
   const ownProfile = (profile) => {
     if (profile.id !== profiles.active().id)
       fail("Active le profil « " + profile.label + " » pour modifier ou envoyer ce dossier.", 403);
@@ -53,6 +54,17 @@ export function createApplicationsRoutes(deps) {
           "X-Content-Type-Options": "nosniff",
         });
         return res.end(pdf);
+      }
+      if (op === "prefill" && req.method === "GET") return response(res, 200, prefill.status(id));
+      if (op === "prefill" && req.method === "POST")
+        return response(res, 200, await prefill.preview(id, onlyKeys(await body(req), "url", "authorized")));
+      if (op === "prefill-fill" && req.method === "POST")
+        return response(res, 200, await prefill.fill(id, onlyKeys(await body(req), "digest", "confirm")));
+      if (op === "prefill-release" && req.method === "POST")
+        return response(res, 200, prefill.release(id, onlyKeys(await body(req), "confirm")));
+      if (op === "prefill-close" && req.method === "POST") {
+        onlyKeys(await body(req));
+        return response(res, 200, await prefill.close());
       }
       if (req.method === "PATCH" && !op) return response(res, 200, applications.edit(id, await body(req)));
       if (req.method === "POST" && ["regenerate", "reopen", "approve", "record", "authorize", "send"].includes(op)) {

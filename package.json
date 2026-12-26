@@ -19,6 +19,7 @@
     "verify": "npm test && npm run doctor",
     "setup:browser": "npm install --no-save --package-lock=false playwright@1.57.0 && npx playwright install chromium",
     "test:browser": "node scripts/test-browser.mjs",
+    "test:extension": "node scripts/test-extension.mjs",
     "test:parcours": "node scripts/test-parcours.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",
     "setup:push": "npm install --no-save --package-lock=false --ignore-scripts web-push@3.6.7",

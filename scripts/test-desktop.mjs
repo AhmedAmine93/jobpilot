@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { startServer } from "../tests/helpers/server.mjs";
 
 const playwright = await import("playwright");
-// JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit. JOBPILOT_E2E_ONLY : étapes dont le nom contient ce texte.
+// JOBPILOT_E2E_BROWSER : chromium (par défaut), firefox ou webkit. JOBPILOT_E2E_ONLY : étapes dont le nom contient ce texte (« | » pour plusieurs).
 const engine = playwright[process.env.JOBPILOT_E2E_BROWSER || "chromium"];
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.JOBPILOT_E2E_PORT || 4392);
@@ -67,7 +67,8 @@ try {
     await main.locator("h1").first().waitFor();
   };
   const step = async (name, run) => {
-    if (process.env.JOBPILOT_E2E_ONLY && !name.includes(process.env.JOBPILOT_E2E_ONLY)) return;
+    if (process.env.JOBPILOT_E2E_ONLY && !process.env.JOBPILOT_E2E_ONLY.split("|").some((x) => name.includes(x)))
+      return;
     errors.length = 0;
     try {
       await start();
@@ -269,6 +270,18 @@ try {
     await button("Ajouter à ma base", dialog).click();
     await dialog.getByRole("heading", { name: "Poste de parcours" }).waitFor();
     assert.ok((await get("/api/bootstrap")).jobs.some((j) => j.title === "Poste de parcours"));
+  });
+  await step("comparer le CV ciblé au CV source", async () => {
+    await open("jobs");
+    await button("Poste de parcours").click();
+    await dialog.getByRole("tab", { name: /CV/ }).click();
+    const changes = dialog.locator("jp-changes");
+    await changes.locator("summary").click();
+    await changes.getByText("OBJECTIF : Poste de parcours").waitFor();
+    await dialog.getByLabel("CV ciblé").fill("Une seule ligne");
+    await changes.getByText("Une seule ligne").waitFor();
+    assert.ok((await changes.locator(".pill.rose").count()) >= 1, "les lignes retirées sont montrées");
+    await page.keyboard.press("Escape");
   });
   await step("mettre à jour le suivi d’une offre", async () => {
     await open("jobs");
@@ -555,6 +568,31 @@ try {
     await panel("Carnet des recruteurs").locator(".pill", { hasText: "Opposition" }).waitFor();
     assert.equal((await get("/api/watcher")).contacts[0].blocked, true);
   });
+  await step("corriger un contact, exporter le carnet puis effacer", async () => {
+    await open("watcher");
+    const form = panel("Enregistrer un canal professionnel");
+    await form.getByLabel("Entreprise").fill("Société corrigée");
+    await form.getByLabel("Fonction professionnelle").fill("RH");
+    await form.getByLabel("Page où le canal est publié").fill("https://example.com/rh");
+    await form.getByLabel(/^Adresse unique/).fill("contact@example.com");
+    await button("Enregistrer le contact").click();
+    await button("Préparer un contact").first().waitFor();
+    await open("contacts");
+    const row = main.locator(".task-card", { hasText: "Société corrigée" });
+    await button("Corriger", row).click();
+    await main.getByLabel("Fonction professionnelle").fill("Directrice du recrutement");
+    await button("Enregistrer la correction").click();
+    await main.getByText("Directrice du recrutement").waitFor();
+    const [file] = await Promise.all([page.waitForEvent("download"), button("Exporter en CSV").click()]);
+    const csv = fs.readFileSync(await file.path(), "utf8");
+    assert.match(csv, /"Société corrigée";"";"Directrice du recrutement"/);
+    await button("Effacer", row).click();
+    await main.getByText("Société corrigée").waitFor({ state: "detached" });
+    // Le contact opposé, effacé lui aussi, ne laisse que l'empreinte de son canal.
+    await button("Effacer").first().click();
+    await main.getByText("Aucun contact enregistré.").waitFor();
+    assert.deepEqual((await get("/api/watcher")).contacts, []);
+  });
   await step("ajouter une page carrières, suivre un cabinet puis s'y opposer", async () => {
     await open("watcher");
     const pages = panel("Pages publiques lues par le navigateur");
@@ -727,38 +765,41 @@ try {
     await open("ops");
     await panel("Limites du jour").getByText("envois : 0 / 7").waitFor();
   });
-  await step("installation neuve : le mot de passe est choisi à la première action sensible, puis elle part", async () => {
-    // Un vrai serveur vide, sans mode démonstration : c'est là que le mot de passe est obligatoire.
-    const fresh = await startServer();
-    const tab = await browser.newPage();
-    try {
-      tab.on("dialog", (d) => d.accept());
-      await tab.goto(fresh.origin + "/app/#/settings");
-      await tab.getByRole("button", { name: "Sauvegarde JSON", exact: true }).click();
-      const box = tab.getByRole("dialog", { name: "Mot de passe local" });
-      await box.getByRole("heading", { name: "Choisis un mot de passe local" }).waitFor();
-      await audit("choix du mot de passe", tab);
-      const fill = async (first, again) => {
-        await box.getByLabel(/^Nécessaire pour exporter/).fill(first);
-        await box.getByLabel("Répète-le").fill(again);
-        await box.getByRole("button", { name: "Continuer" }).click();
-      };
-      await fill("phrase locale fictive", "une autre");
-      await box.getByRole("alert").filter({ hasText: "différents" }).waitFor();
-      await fill("qwertyuiop", "qwertyuiop");
-      await box.getByRole("alert").filter({ hasText: "trop courant" }).waitFor();
-      const download = tab.waitForEvent("download");
-      await fill("phrase locale fictive", "phrase locale fictive");
-      assert.match((await download).suggestedFilename(), /sauvegarde/);
-      await tab.goto(fresh.origin + "/app/#/security");
-      await tab.getByRole("button", { name: "Changer le mot de passe" }).waitFor();
-      assert.equal(await tab.getByRole("button", { name: "Retirer le mot de passe" }).count(), 0);
-      await tab.getByText("Chiffrés", { exact: true }).waitFor();
-    } finally {
-      await tab.close();
-      await fresh.stop();
-    }
-  });
+  await step(
+    "installation neuve : le mot de passe est choisi à la première action sensible, puis elle part",
+    async () => {
+      // Un vrai serveur vide, sans mode démonstration : c'est là que le mot de passe est obligatoire.
+      const fresh = await startServer();
+      const tab = await browser.newPage();
+      try {
+        tab.on("dialog", (d) => d.accept());
+        await tab.goto(fresh.origin + "/app/#/settings");
+        await tab.getByRole("button", { name: "Sauvegarde JSON", exact: true }).click();
+        const box = tab.getByRole("dialog", { name: "Mot de passe local" });
+        await box.getByRole("heading", { name: "Choisis un mot de passe local" }).waitFor();
+        await audit("choix du mot de passe", tab);
+        const fill = async (first, again) => {
+          await box.getByLabel(/^Nécessaire pour exporter/).fill(first);
+          await box.getByLabel("Répète-le").fill(again);
+          await box.getByRole("button", { name: "Continuer" }).click();
+        };
+        await fill("phrase locale fictive", "une autre");
+        await box.getByRole("alert").filter({ hasText: "différents" }).waitFor();
+        await fill("qwertyuiop", "qwertyuiop");
+        await box.getByRole("alert").filter({ hasText: "trop courant" }).waitFor();
+        const download = tab.waitForEvent("download");
+        await fill("phrase locale fictive", "phrase locale fictive");
+        assert.match((await download).suggestedFilename(), /sauvegarde/);
+        await tab.goto(fresh.origin + "/app/#/security");
+        await tab.getByRole("button", { name: "Changer le mot de passe" }).waitFor();
+        assert.equal(await tab.getByRole("button", { name: "Retirer le mot de passe" }).count(), 0);
+        await tab.getByText("Chiffrés", { exact: true }).waitFor();
+      } finally {
+        await tab.close();
+        await fresh.stop();
+      }
+    },
+  );
   await step("mode support : l'espace du candidat se ferme partout, seul son mot de passe le rouvre", async () => {
     const secret = "phrase locale fictive";
     await open("security");
@@ -772,7 +813,9 @@ try {
     await other.locator("main").getByText("exemple fictif").first().waitFor();
 
     await open("assist");
-    await panel("Mode support").getByLabel(/^Ton mot de passe local/).fill(secret);
+    await panel("Mode support")
+      .getByLabel(/^Ton mot de passe local/)
+      .fill(secret);
     await button("Ouvrir le mode support").click();
     await page.getByText("JobPilot · mode support").waitFor();
     for (const [tab, heading] of [

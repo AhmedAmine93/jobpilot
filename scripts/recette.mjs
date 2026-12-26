@@ -11,6 +11,7 @@ const SUITES = [
   ["Parcours de la nouvelle interface", "npm run test:desktop"],
   ["Parcours de l'ancienne interface", "npm run test:parcours"],
   ["Collecte par navigateur, pages fictives", "npm run test:browser"],
+  ["Extension navigateur, portails fictifs", "npm run test:extension"],
   ["Compagnon mobile en HTTPS, hors ligne et révocation", "npm run test:mobile"],
   ["Service sous PM2 réel", "node scripts/test-pm2.mjs", null, "JOBPILOT_TEST_PM2"],
   ["Alertes, Prometheus et Alertmanager réels", "node scripts/test-supervision.mjs", null, "JOBPILOT_TEST_PROMETHEUS"],

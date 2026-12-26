@@ -192,6 +192,7 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium firefox
       - run: npm run test:browser
+      - run: npm run test:extension
       - run: npm run test:desktop
       - name: Mêmes parcours dans Firefox
         env:

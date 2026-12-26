@@ -8,7 +8,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { startServer } from "./helpers/server.mjs";
 
-test("JP-170 : de la recherche à la relance, sans dépôt ni envoi", { timeout: 90000 }, async (t) => {
+test("JP-170/074 : de la recherche à la relance, sans dépôt ni envoi", { timeout: 90000 }, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "jp-parcours-"));
   const log = path.join(work, "portails.txt");
   const stub = pathToFileURL(path.join(import.meta.dirname, "fixtures/portails-fictifs.mjs")).href;
@@ -139,6 +139,26 @@ test("JP-170 : de la recherche à la relance, sans dépôt ni envoi", { timeout:
   for (const act of ["application.dossier.approved", "application.dossier.recorded"])
     assert.ok(trail.includes(act), act);
   assert.ok(!trail.includes("application.dossier.sending"), "aucun envoi");
+  // Chaque étape a laissé sa trace : qui, quoi, quand.
+  const { events } = await get("/api/activity?limit=200");
+  const steps = events.map((e) => e.actor + " " + e.event_type);
+  let at = -1;
+  for (const step of [
+    "hunter search.started",
+    "connector offer.discovered",
+    "hunter search.completed",
+    "analyst cv.analysis.completed",
+    "application application.dossier.prepared",
+    "candidate application.dossier.approved",
+    "candidate application.dossier.recorded",
+    "hunter offer.availability.unavailable",
+  ]) {
+    const next = steps.indexOf(step);
+    assert.ok(next > at, step + " à sa place");
+    at = next;
+  }
+  for (const e of events) assert.ok(e.entity_kind && Date.parse(e.occurred_at) && e.schemaVersion === 1, e.event_type);
+  assert.match(events.find((e) => e.event_type === "application.dossier.recorded").summary, /non vérifié/);
   const pdf = await s.call("GET", "/api/applications/" + d.id + "/pdf");
   assert.match(pdf.text, /^%PDF/);
   assert.match(d.pdfSha256, /^[0-9a-f]{64}$/);

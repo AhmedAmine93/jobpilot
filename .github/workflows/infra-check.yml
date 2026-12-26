@@ -56,7 +56,12 @@ jobs:
             sleep 2
           done
           printf 'user = "admin:%s"\n' "$(cat infra/secrets/grafana_password)" > /tmp/grafana.curl
-          curl -fsS -K /tmp/grafana.curl http://127.0.0.1:3000/api/dashboards/uid/jobpilot-ops | grep -q 'Âge du battement'
+          # Grafana répond avant d'avoir chargé ses tableaux.
+          for _ in $(seq 1 30); do
+            if curl -fsS -K /tmp/grafana.curl http://127.0.0.1:3000/api/dashboards/uid/jobpilot-ops | grep -q 'Âge du battement'; then tableau=ok; break; fi
+            sleep 2
+          done
+          test "${tableau:-}" = ok
           for _ in $(seq 1 30); do
             if curl -fsS -K /tmp/grafana.curl 'http://127.0.0.1:3000/api/datasources/proxy/uid/jobpilot-prometheus/api/v1/query?query=jobpilot_heartbeat_age_seconds' | grep -q '"value"'; then collecte=ok; break; fi
             sleep 2

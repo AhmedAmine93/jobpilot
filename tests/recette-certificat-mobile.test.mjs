@@ -120,12 +120,17 @@ test("JP-132 : renouvellement trente jours avant la fin, avec la même autorité
 
 test("JP-132 : du bouton au canal HTTPS, clés chiffrées et jamais renvoyées", { timeout: 40000 }, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-cert-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let server;
+  // Dans cet ordre : Windows refuse d'effacer une base ouverte, et un serveur oublié bloquerait toute la suite.
+  t.after(async () => {
+    await server?.stop();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
   const probe = net.createServer().listen(0, "127.0.0.1");
   await once(probe, "listening");
   const { port } = probe.address();
   await new Promise((resolve) => probe.close(resolve));
-  let server = await startServer({ JOBPILOT_DATA: dir });
+  server = await startServer({ JOBPILOT_DATA: dir });
   assert.equal((await server.call("GET", "/api/mobile/authority")).status, 404);
   const made = await server.call("POST", "/api/mobile/certificate", {
     body: { confirm: true, host: "127.0.0.1", port },
@@ -137,7 +142,6 @@ test("JP-132 : du bouton au canal HTTPS, clés chiffrées et jamais renvoyées",
     if (fs.statSync(path.join(dir, name)).isFile())
       assert.ok(!fs.readFileSync(path.join(dir, name)).includes("PRIVATE KEY"), name);
   server = await startServer({ JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "1" });
-  t.after(() => server.stop());
   const authority = await server.call("GET", "/api/mobile/authority");
   assert.match(authority.text, /BEGIN CERTIFICATE/);
   assert.doesNotMatch(authority.text, /PRIVATE/);

@@ -1,3 +1,4 @@
+import { onlyKeys } from "../../http/validate.mjs";
 import { IMAP_HOSTS } from "../../../lib/mail-providers.mjs";
 import { ORIGIN } from "../../config.mjs";
 import { STATUSES, normalize } from "../../../public/core.mjs";
@@ -80,8 +81,14 @@ export function createMailRoutes(deps) {
       res.writeHead(303, { Location: "/#mail", "Referrer-Policy": "no-referrer" });
       return res.end();
     }
-    if (p === "/api/gmail/sync" && req.method === "POST") return response(res, 200, await gmail.sync());
-    if (p === "/api/gmail/disconnect" && req.method === "POST") return response(res, 200, gmail.disconnect());
+    if (p === "/api/gmail/sync" && req.method === "POST") {
+      onlyKeys(await body(req));
+      return response(res, 200, await gmail.sync());
+    }
+    if (p === "/api/gmail/disconnect" && req.method === "POST") {
+      onlyKeys(await body(req));
+      return response(res, 200, gmail.disconnect());
+    }
     if (p === "/api/imap/config" && req.method === "POST") {
       if (mailState.imapBusy) fail("Attends la fin de la synchronisation IMAP.", 409);
       const b = await body(req),
@@ -208,6 +215,7 @@ export function createMailRoutes(deps) {
       return res.end();
     }
     if (p === "/api/outlook/disconnect" && req.method === "POST") {
+      onlyKeys(await body(req));
       if (
         mailState.syncBusy ||
         mailState.refreshInFlight ||
@@ -229,7 +237,10 @@ export function createMailRoutes(deps) {
       const { data } = await graph("/me?$select=id,displayName,mail,userPrincipalName");
       return response(res, 200, { ok: true, account: data.mail || data.userPrincipalName || data.displayName });
     }
-    if (p === "/api/outlook/sync" && req.method === "POST") return response(res, 200, await syncMail());
+    if (p === "/api/outlook/sync" && req.method === "POST") {
+      onlyKeys(await body(req));
+      return response(res, 200, await syncMail());
+    }
     if (p === "/api/mail" && req.method === "GET") {
       if (profiles.active().id !== "principal") return response(res, 200, { messages: [], lastSync: null });
       const jobs = allJobs();
@@ -345,6 +356,12 @@ export function createMailRoutes(deps) {
         fail("Dossier ou candidature déjà existant : utilise le dossier ou vérifie le suivi.", 409);
       if (kind === "relance" && !j.appliedAt)
         fail("Enregistre d’abord la candidature initiale avant de relancer.", 409);
+      // Après un échec ou un arrêt en plein envoi, jamais de nouvelle tentative sans vérification humaine.
+      if (
+        b.checkedPrevious !== true &&
+        db.prepare("SELECT id FROM sends WHERE job_id=? AND kind=? AND status<>'accepté' LIMIT 1").get(j.id, kind)
+      )
+        fail("Tentative précédente non confirmée : vérifie les éléments envoyés avant de relancer.", 409);
       if (db.prepare("SELECT id FROM sends WHERE id=?").get(sendId))
         fail("Envoi déjà tenté : vérifie les éléments envoyés avant toute nouvelle tentative", 409);
       const message = {

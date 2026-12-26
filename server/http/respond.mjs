@@ -29,7 +29,11 @@ export function clean(v, max = 10000) {
     .trim()
     .slice(0, max);
 }
+const parsed = new WeakMap();
+
+// Le corps n’est lu qu’une fois : le serveur le valide, puis la route le relit.
 export async function body(req) {
+  if (parsed.has(req)) return parsed.get(req);
   if ((req.headers["content-type"] || "").split(";")[0] !== "application/json") fail("JSON requis.", 415);
   if (Number(req.headers["content-length"] || 0) > 6_000_000) fail("Requête trop volumineuse", 413);
   let size = 0,
@@ -47,5 +51,6 @@ export async function body(req) {
   }
   if (!v || typeof v !== "object" || Array.isArray(v)) fail("Objet JSON requis.");
   rejectForbiddenKeys(v);
+  parsed.set(req, v);
   return v;
 }

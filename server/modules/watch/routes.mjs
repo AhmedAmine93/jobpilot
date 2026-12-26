@@ -1,3 +1,4 @@
+import { onlyKeys } from "../../http/validate.mjs";
 import { DEMO } from "../../config.mjs";
 import { alertDecision, alertQueue } from "../../../lib/pilotage.mjs";
 import { boardSettings } from "../../../lib/sources.mjs";
@@ -86,7 +87,7 @@ export function createWatchRoutes(deps) {
     if (p === "/api/watch/boards" && req.method === "POST") {
       if (watchState.watchBusy || watchState.healthBusy)
         fail("Attends la fin de la recherche ou de la vérification.", 409);
-      const b = await body(req),
+      const b = onlyKeys(await body(req), "boards"),
         boards = boardSettings(b.boards);
       set("boards", boards);
       if (!watchConfigured()) watches.disableAll();

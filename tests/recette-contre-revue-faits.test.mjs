@@ -422,3 +422,28 @@ test("A08 : ce que le candidat a déclaré ailleurs dans son profil compte comme
   // Une ligne ambiguë du CV source, reprise telle quelle, n'est pas une invention du dossier.
   assert.deepEqual(facts(inspect("cv", "", { cv: "Camille Test\nSQL\nJe jongle avec Kubernetes" })), []);
 });
+
+test("A08 : un dossier que JobPilot vient de préparer n'est jamais arrêté par son propre contrôle des faits", () => {
+  const cvs = [
+    "CV\nTechnicien support applicatif N2/N3\nSQL, PL/SQL, Oracle, ITIL (certifié 2022)\nMastère Big Data",
+    "CV\nAngular, Node.js, .NET, React Native, Oracle JET\nJe souhaite apprendre Python\nNotions de Docker\nJe jongle avec Linux",
+    "CV\nFive years of SQL\nCurrently learning Kubernetes\nNo experience with SAP",
+  ];
+  const titles = [
+    "Développeur senior Java",
+    "Expert Kubernetes confirmé",
+    "Consultant ITSM / RUN",
+    "Master 2 : stage Python",
+  ];
+  const description =
+    "Java, C#, Kubernetes, Docker, Python, SAP, tests et ITIL exigés. Expert, dix ans d'expérience, Master.";
+  for (const cv of cvs)
+    for (const title of titles)
+      for (const company of ["Oracle France", "Docker Senior Services", "Société Fictive"])
+        for (const name of ["Camille Test", "Git Java", "Candidat"]) {
+          const job = jobOf(description, { title, company }),
+            profile = profileOf(cv, { name });
+          const findings = inspectDossier({ dossier: {}, snapshot: proposal(job, profile), job, profile }).findings;
+          assert.deepEqual(facts(findings), [], [title, company, name].join(" | "));
+        }
+});

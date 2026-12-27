@@ -5,52 +5,88 @@
 ## Règles communes
 
 - Refus par défaut : un rôle, un outil, un emprunt ou une destination absent de ces tables est refusé et noté.
-- Profil : celui de la session, figé avec sa version au départ de la tâche. Le droit est relu avant chaque étape et avant chaque sortie réseau.
+- Profil d'une tâche : celui de la session, figé avec sa version au départ. Le droit est relu avant chaque étape et avant chaque sortie réseau.
+- Un outil lancé depuis un écran travaille sur le profil que cet écran nomme. Candidat, certifications, formation, entretiens, propositions et suggestions acceptent un autre profil du même PC, par exemple pour comparer deux CV.
 - Un outil emprunté garde les limites de son propriétaire. L'appelant et l'appelé doivent tous deux avoir le droit. Une étape n'en lance pas une autre.
 - Une réponse de modèle, un mail, une annonce ou un CV ne peut ajouter ni rôle, ni outil, ni destination.
 
 ## Rôle × outil × ressource × action × destination
 
-| Rôle | Outil | Emprunté à | Action | Lit | Écrit | Destinations |
-| --- | --- | --- | --- | --- | --- | --- |
-| watcher | `scanPublications` | — | réseau | publications, réglages du Guetteur | publications | Page publique, Navigateur, Mastodon, Annuaire public |
-| predictive | `score` | — | lecture | offre, profil actif | — | — |
-| predictive | `modelStatus` | — | lecture | mesures du modèle | — | — |
-| hunter | `hunt` | — | réseau | recherche enregistrée | offres | Greenhouse, Lever, France Travail, Adzuna, Navigateur |
-| hunter | `checkAvailability` | availability | réseau | références des offres | état des offres | Greenhouse, Lever, France Travail |
-| availability | `checkAvailability` | — | réseau | références des offres | état des offres | Greenhouse, Lever, France Travail |
-| analyst | `rank` | — | lecture | offres, profil actif | journal | — |
-| cv | `rank` | analyst | lecture | offres, profil actif | journal | — |
-| cv | `prepare` | — | brouillon | offres, CV du profil actif | brouillons de CV | — |
-| cv | `refineLocal` | — | modèle local | extraits du CV, offre | brouillons de CV | Ollama local |
-| cv | `refineCloud` | — | payant | extraits du CV, offre | brouillons de CV | OpenAI |
-| mail | `mailReport` | — | lecture | compteurs de la messagerie du profil | — | — |
-| skills | `skillsReport` | — | lecture | offres, compétences du profil actif | — | — |
-| skills | `planLearning` | — | brouillon | compétences du profil actif | plan de formation | — |
-| performance | `performance` | — | lecture | statuts de suivi | — | — |
-| interview | `prepareInterview` | — | brouillon | offre, profil actif | séances d’entretien | — |
-| interview | `reviewAnswer` | — | brouillon | réponse saisie | séances d’entretien | — |
-| negotiation | `compareOffers` | — | lecture | propositions du profil | — | — |
-| negotiation | `prepareNegotiation` | — | brouillon | propositions du profil | brouillons de négociation | — |
-| reply | `prepare` | — | brouillon | message choisi | brouillons de réponse | — |
-| application | `plan` | — | lecture | offres, critères du profil actif | — | — |
-| application | `prepare` | — | brouillon | offre, CV du profil actif | dossiers | — |
-| calendar | `check` | — | lecture | disponibilités | — | — |
-| calendar | `sync` | — | réseau | disponibilités | créneaux occupés | Google, Microsoft |
-| quality | `inspectDossier` | — | lecture | dossier du profil actif | — | — |
-| antifraud | `assessOffer` | — | lecture | offre | — | — |
-| maintenance | `inspectServices` | — | lecture | état des services | — | — |
-| diagnostic | `explainFailures` | — | lecture | codes d’erreur | — | — |
-| documentation | `searchDocs` | — | lecture | documentation livrée | — | — |
-| security | `watchAudit` | — | lecture | journal d’audit sans contenu | alertes | — |
-| daily | `rank` | analyst | lecture | offres, profil actif | journal | — |
-| daily | `prepare` | cv | brouillon | offres, CV du profil actif | brouillons de CV | — |
-| daily | `refineLocal` | cv | modèle local | extraits du CV, offre | brouillons de CV | Ollama local |
-| daily | `refineCloud` | cv | payant | extraits du CV, offre | brouillons de CV | OpenAI |
-| daily | `mailReport` | mail | lecture | compteurs de la messagerie du profil | — | — |
-| daily | `skillsReport` | skills | lecture | offres, compétences du profil actif | — | — |
-| daily | `performance` | performance | lecture | statuts de suivi | — | — |
-| daily | `supervise` | — | payant | totaux par famille de métier | ordre de traitement | OpenAI |
+| Rôle | Outil | Emprunté à | Action | Lit | Écrit | Destinations | Transmis |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| watcher | `scanPublications` | — | réseau | publications, réglages du Guetteur, contacts recruteurs | publications | Page publique, Navigateur, Mastodon, Annuaire public | adresses des pages suivies |
+| predictive | `score` | — | lecture | offres, profil actif, résultats de candidature, contacts recruteurs | — | — | — |
+| predictive | `modelStatus` | — | lecture | résultats de candidature | — | — | — |
+| hunter | `hunt` | — | réseau | offres | offres, derniers états | Greenhouse, Lever, France Travail, Adzuna, Navigateur | mots-clés et critères de la recherche |
+| hunter | `checkAvailability` | availability | réseau | offres | offres | Greenhouse, Lever, France Travail | référence publique de l’annonce |
+| availability | `checkAvailability` | — | réseau | offres | offres | Greenhouse, Lever, France Travail | référence publique de l’annonce |
+| analyst | `rank` | — | lecture | offres, profil actif | — | — | — |
+| cv | `rank` | analyst | lecture | offres, profil actif | — | — | — |
+| cv | `prepare` | — | brouillon | offres, profil actif, brouillons de CV | brouillons de CV | — | — |
+| cv | `refineLocal` | — | modèle local | offres, profil actif, brouillons de CV | brouillons de CV, compteurs d’appels IA | Ollama local | extraits du CV, texte de l’offre |
+| cv | `refineCloud` | — | payant | offres, profil actif, brouillons de CV, compteurs d’appels IA | brouillons de CV, compteurs d’appels IA | OpenAI | extraits du CV, texte de l’offre |
+| mail | `mailReport` | — | lecture | messagerie | — | — | — |
+| skills | `skillsReport` | — | lecture | offres, profil actif, certifications | — | — | — |
+| skills | `planLearning` | — | brouillon | offres, profil actif, certifications, plan de formation | plan de formation | — | — |
+| performance | `performance` | — | lecture | offres | — | — | — |
+| interview | `prepareInterview` | — | brouillon | offres, profil actif, séances d’entretien | séances d’entretien | — | — |
+| interview | `reviewAnswer` | — | brouillon | offres, séances d’entretien | séances d’entretien | — | — |
+| negotiation | `compareOffers` | — | lecture | propositions | — | — | — |
+| negotiation | `prepareNegotiation` | — | brouillon | propositions, brouillons de négociation | brouillons de négociation | — | — |
+| reply | `prepare` | — | brouillon | messagerie, brouillons de réponse | brouillons de réponse | — | — |
+| application | `plan` | — | lecture | offres, profil actif, dossiers, envois passés, résultats de candidature, contacts recruteurs | — | — | — |
+| application | `prepare` | — | brouillon | offres, profil actif, dossiers, envois passés, résultats de candidature, contacts recruteurs | dossiers | — | — |
+| calendar | `check` | — | lecture | disponibilités | — | — | — |
+| calendar | `sync` | — | réseau | disponibilités | disponibilités | Google, Microsoft | période à lire |
+| quality | `inspectDossier` | — | lecture | offres, profil actif, dossiers, constats de qualité | — | — | — |
+| antifraud | `assessOffer` | — | lecture | offres | — | — | — |
+| maintenance | `inspectServices` | — | lecture | file des tâches, appareils associés | appareils associés | — | — |
+| diagnostic | `explainFailures` | — | lecture | file des tâches | — | — | — |
+| documentation | `searchDocs` | — | lecture | documentation livrée | — | — | — |
+| security | `watchAudit` | — | lecture | alertes de sécurité | — | — | — |
+| daily | `rank` | analyst | lecture | offres, profil actif | — | — | — |
+| daily | `prepare` | cv | brouillon | offres, profil actif, brouillons de CV | brouillons de CV | — | — |
+| daily | `refineLocal` | cv | modèle local | offres, profil actif, brouillons de CV | brouillons de CV, compteurs d’appels IA | Ollama local | extraits du CV, texte de l’offre |
+| daily | `refineCloud` | cv | payant | offres, profil actif, brouillons de CV, compteurs d’appels IA | brouillons de CV, compteurs d’appels IA | OpenAI | extraits du CV, texte de l’offre |
+| daily | `mailReport` | mail | lecture | messagerie | — | — | — |
+| daily | `skillsReport` | skills | lecture | offres, profil actif, certifications | — | — | — |
+| daily | `performance` | performance | lecture | offres | — | — | — |
+| daily | `supervise` | — | payant | compteurs d’appels IA | compteurs d’appels IA, derniers états | OpenAI | totaux par famille de métier |
+
+Tous lisent en plus un socle commun : `cv_profiles`, `settings`, `privacy_consents`, `resource_egress`, `career_queue_config`, `career_queue_profile_pauses` (profil actif, réglages, accords, plafonds, pauses). Tous écrivent le journal : `career_activity`, `career_activity_outbox`, `agent_trace`.
+
+## Ce que recouvre chaque donnée
+
+Un essai fait tourner les outils et relève les tables vraiment lues et écrites : une table absente d'ici le fait échouer, un droit déclaré mais jamais utilisé aussi.
+
+| Donnée | Tables |
+| --- | --- |
+| offres | `jobs`, `events` |
+| profil actif | `cv_profiles` |
+| certifications | `certifications`, `certification_profile_progress`, `certification_link_reviews` |
+| plan de formation | `career_learning_plans` |
+| brouillons de CV | `agent_drafts` |
+| compteurs d’appels IA | `agent_cloud_calls`, `resource_ai_calls`, `inference_calls` |
+| dossiers | `career_applications`, `career_application_revisions` |
+| envois passés | `sends` |
+| résultats de candidature | `predictive_outcomes` |
+| contacts recruteurs | `recruiter_contacts`, `recruiter_outreach` |
+| publications | `recruiter_publications`, `recruiter_feeds`, `watch_publication_sources`, `watch_firms` |
+| réglages du Guetteur | `recruiter_watch_settings` |
+| messagerie | `mails`, `mailbox_accounts`, `mailbox_messages` |
+| brouillons de réponse | `career_reply_drafts` |
+| disponibilités | `career_calendar_blocks`, `career_calendar_snapshots` |
+| séances d’entretien | `career_interviews` |
+| propositions | `negotiation_offers`, `negotiation_preferences` |
+| brouillons de négociation | `negotiation_drafts` |
+| constats de qualité | `quality_resolutions` |
+| file des tâches | `career_tasks` |
+| appareils associés | `mobile_devices`, `mobile_invites` |
+| alertes de sécurité | `security_alerts` |
+| derniers états | `settings` |
+| documentation livrée | fichiers livrés |
+
+Limite : la mesure s'arrête à la table. `cv_profiles` porte le CV et l'identité : un outil qui n'y cherche que l'identifiant du profil actif apparaît comme les autres.
 
 ## Durée maximale d'une tâche
 

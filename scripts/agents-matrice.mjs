@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTRACTS } from "../lib/agent-contracts.mjs";
-import { HUMAN_ONLY, maxSeconds, ruleFor } from "../lib/agent-permissions.mjs";
+import { COMMON, HUMAN_ONLY, maxSeconds, RESOURCES, ruleFor } from "../lib/agent-permissions.mjs";
 import { confinement } from "../lib/confinement.mjs";
 
 const list = (items) => items.join(", ") || "—";
@@ -23,6 +23,7 @@ export function matrix() {
         list(rule.reads),
         list(rule.writes),
         list(rule.network),
+        rule.sends || "—",
       ];
     }),
   );
@@ -45,13 +46,30 @@ export function matrix() {
 ## Règles communes
 
 - Refus par défaut : un rôle, un outil, un emprunt ou une destination absent de ces tables est refusé et noté.
-- Profil : celui de la session, figé avec sa version au départ de la tâche. Le droit est relu avant chaque étape et avant chaque sortie réseau.
+- Profil d'une tâche : celui de la session, figé avec sa version au départ. Le droit est relu avant chaque étape et avant chaque sortie réseau.
+- Un outil lancé depuis un écran travaille sur le profil que cet écran nomme. Candidat, certifications, formation, entretiens, propositions et suggestions acceptent un autre profil du même PC, par exemple pour comparer deux CV.
 - Un outil emprunté garde les limites de son propriétaire. L'appelant et l'appelé doivent tous deux avoir le droit. Une étape n'en lance pas une autre.
 - Une réponse de modèle, un mail, une annonce ou un CV ne peut ajouter ni rôle, ni outil, ni destination.
 
 ## Rôle × outil × ressource × action × destination
 
-${table(["Rôle", "Outil", "Emprunté à", "Action", "Lit", "Écrit", "Destinations"], tools)}
+${table(["Rôle", "Outil", "Emprunté à", "Action", "Lit", "Écrit", "Destinations", "Transmis"], tools)}
+
+Tous lisent en plus un socle commun : ${COMMON.reads.map((x) => "`" + x + "`").join(", ")} (profil actif, réglages, accords, plafonds, pauses). Tous écrivent le journal : ${COMMON.writes.map((x) => "`" + x + "`").join(", ")}.
+
+## Ce que recouvre chaque donnée
+
+Un essai fait tourner les outils et relève les tables vraiment lues et écrites : une table absente d'ici le fait échouer, un droit déclaré mais jamais utilisé aussi.
+
+${table(
+  ["Donnée", "Tables"],
+  Object.entries(RESOURCES).map(([label, tables]) => [
+    label,
+    tables.map((x) => "`" + x + "`").join(", ") || "fichiers livrés",
+  ]),
+)}
+
+Limite : la mesure s'arrête à la table. \`cv_profiles\` porte le CV et l'identité : un outil qui n'y cherche que l'identifiant du profil actif apparaît comme les autres.
 
 ## Durée maximale d'une tâche
 

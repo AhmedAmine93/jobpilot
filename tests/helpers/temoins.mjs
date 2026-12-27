@@ -17,6 +17,7 @@ export function bench(t, env = {}) {
   const set = (value) => fs.writeFileSync(path.join(box, "reglages.json"), JSON.stringify(value));
   const file = path.join(box, "demandes.jsonl");
   return {
+    box,
     marks,
     set,
     env: { NODE_OPTIONS: "--import=" + stub, JOBPILOT_TEST_FOURNISSEURS: box, ...env },

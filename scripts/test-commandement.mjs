@@ -70,7 +70,11 @@ try {
       };
       note();
       window.before = Object.keys(window.seen).map(Number);
-      new MutationObserver(note).observe(document.querySelector("main"), { subtree: true, childList: true, characterData: true });
+      new MutationObserver(note).observe(document.querySelector("main"), {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
     });
   const rows = () => page.locator("[data-seq]").evaluateAll((all) => all.map((r) => Number(r.dataset.seq)));
   const events = async () => (await s.ok("GET", "/api/command/timeline?limit=200")).events;
@@ -88,7 +92,9 @@ try {
       window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], resultTypes: ["violations"] }),
     );
     assert.deepEqual(
-      violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id + " " + v.nodes[0].html.slice(0, 120)),
+      violations
+        .filter((v) => ["serious", "critical"].includes(v.impact))
+        .map((v) => v.id + " " + v.nodes[0].html.slice(0, 120)),
       [],
       name,
     );
@@ -106,12 +112,19 @@ try {
     await wait(2500);
     const { seen, before } = await page.evaluate(() => ({ seen: window.seen, before: window.before }));
     const sent = (await events()).filter((e) => !before.includes(e.seq));
-    const delays = sent.filter((e) => seen[e.seq]).map((e) => seen[e.seq][0] - Date.parse(e.at)).sort((x, y) => x - y);
+    const delays = sent
+      .filter((e) => seen[e.seq])
+      .map((e) => seen[e.seq][0] - Date.parse(e.at))
+      .sort((x, y) => x - y);
     assert.ok(sent.length >= 100, sent.length + " événements");
     assert.equal(delays.length, sent.length, "événements jamais affichés : " + (sent.length - delays.length));
     const shown = await rows();
     assert.equal(new Set(shown).size, shown.length, "ligne en double");
-    assert.deepEqual(shown, [...shown].sort((x, y) => y - x), "ordre");
+    assert.deepEqual(
+      shown,
+      [...shown].sort((x, y) => y - x),
+      "ordre",
+    );
     const p95 = at(delays, 0.95);
     assert.ok(p95 <= 2000, "p95 " + p95 + " ms");
     return `${sent.length} événements · p50 ${at(delays, 0.5)} ms · p95 ${p95} ms · max ${delays.at(-1)} ms · 0 doublon`;
@@ -148,25 +161,32 @@ try {
     b.set({});
   });
 
-  await step("connexion coupée : vue déclarée périmée après deux battements, puis reprise sans trou ni doublon", async () => {
-    await open();
-    await page.route("**/api/command/timeline*", (route) => route.abort());
-    const from = Date.now();
-    await live.getByText("Vue périmée").waitFor();
-    const late = Date.now() - from;
-    assert.ok(late <= 5000, late + " ms");
-    await s.ok("POST", "/api/queue/tasks", { agent: "analyst" });
-    await settled();
-    const last = (await events()).at(-1).seq;
-    assert.ok(!(await rows()).includes(last));
-    await page.unroute("**/api/command/timeline*");
-    await page.locator(`[data-seq="${last}"]`).waitFor({ timeout: 20000 });
-    await live.getByText("En direct").waitFor();
-    const shown = await rows();
-    assert.equal(new Set(shown).size, shown.length);
-    assert.deepEqual(shown.slice(0, 10), Array.from({ length: 10 }, (_, i) => last - i), "aucun trou");
-    return "périmée affichée après " + late + " ms";
-  });
+  await step(
+    "connexion coupée : vue déclarée périmée après deux battements, puis reprise sans trou ni doublon",
+    async () => {
+      await open();
+      await page.route("**/api/command/timeline*", (route) => route.abort());
+      const from = Date.now();
+      await live.getByText("Vue périmée").waitFor();
+      const late = Date.now() - from;
+      assert.ok(late <= 5000, late + " ms");
+      await s.ok("POST", "/api/queue/tasks", { agent: "analyst" });
+      await settled();
+      const last = (await events()).at(-1).seq;
+      assert.ok(!(await rows()).includes(last));
+      await page.unroute("**/api/command/timeline*");
+      await page.locator(`[data-seq="${last}"]`).waitFor({ timeout: 20000 });
+      await live.getByText("En direct").waitFor();
+      const shown = await rows();
+      assert.equal(new Set(shown).size, shown.length);
+      assert.deepEqual(
+        shown.slice(0, 10),
+        Array.from({ length: 10 }, (_, i) => last - i),
+        "aucun trou",
+      );
+      return "périmée affichée après " + late + " ms";
+    },
+  );
 
   await step("onglet suspendu : aucune lecture ; au retour, tout est rattrapé", async () => {
     await open();
@@ -207,7 +227,10 @@ try {
       if (theme === "sombre") await page.getByRole("button", { name: "Changer le thème" }).click();
       await audit(theme);
       if (process.env.JOBPILOT_CAPTURES)
-        await page.screenshot({ path: path.join(process.env.JOBPILOT_CAPTURES, "commandement-" + theme + ".png"), fullPage: true });
+        await page.screenshot({
+          path: path.join(process.env.JOBPILOT_CAPTURES, "commandement-" + theme + ".png"),
+          fullPage: true,
+        });
       if (theme === "sombre") await page.getByRole("button", { name: "Changer le thème" }).click();
     });
 
@@ -221,35 +244,41 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
   });
 
-  await step("arrêt d'urgence depuis l'écran : confirmé, plus aucune sortie, fonctions locales disponibles", async () => {
-    b.set({ muet: ["api.openai.com"] });
-    await s.ok("POST", "/api/jobs", {
-      title: "DBA fictif",
-      company: "Société Fictive",
-      category: "Bases de données",
-      description: "SQL et Oracle exigés.",
-      url: "https://example.invalid/dba",
-    });
-    await s.ok("POST", "/api/queue/tasks", { agent: "cv" });
-    await main.getByText("Reformulation OpenAI · depuis").waitFor();
-    await button("Tout arrêter").click();
-    await page.getByRole("status").filter({ hasText: "Arrêt confirmé : 1 tâche(s) arrêtée(s)" }).waitFor();
-    const from = Date.now();
-    await main.getByText("aucun envoi ni aucune sortie réseau").waitFor();
-    if (process.env.JOBPILOT_CAPTURES)
-      await page.screenshot({ path: path.join(process.env.JOBPILOT_CAPTURES, "commandement-arret.png") });
-    b.set({});
-    await s.server.call("POST", "/api/agents/run", { body: { agent: "cv" } });
-    await wait(1500);
-    assert.deepEqual(b.requests().filter((r) => !r.arret && r.service !== "ollama" && r.at > from), []);
-    assert.equal((await s.server.call("POST", "/api/cv/pdf", { body: { text: "CV fictif" } })).status, 200);
-    // La levée demande le mot de passe local : ce chemin est dans test-desktop.mjs.
-    await s.ok("POST", "/api/emergency/release", { confirm: true });
-    await button("Actualiser").click();
-    await button("Tout arrêter").waitFor();
-    await button("Reprendre la file").click();
-    await button("Suspendre la file").waitFor();
-  });
+  await step(
+    "arrêt d'urgence depuis l'écran : confirmé, plus aucune sortie, fonctions locales disponibles",
+    async () => {
+      b.set({ muet: ["api.openai.com"] });
+      await s.ok("POST", "/api/jobs", {
+        title: "DBA fictif",
+        company: "Société Fictive",
+        category: "Bases de données",
+        description: "SQL et Oracle exigés.",
+        url: "https://example.invalid/dba",
+      });
+      await s.ok("POST", "/api/queue/tasks", { agent: "cv" });
+      await main.getByText("Reformulation OpenAI · depuis").waitFor();
+      await button("Tout arrêter").click();
+      await page.getByRole("status").filter({ hasText: "Arrêt confirmé : 1 tâche(s) arrêtée(s)" }).waitFor();
+      const from = Date.now();
+      await main.getByText("aucun envoi ni aucune sortie réseau").waitFor();
+      if (process.env.JOBPILOT_CAPTURES)
+        await page.screenshot({ path: path.join(process.env.JOBPILOT_CAPTURES, "commandement-arret.png") });
+      b.set({});
+      await s.server.call("POST", "/api/agents/run", { body: { agent: "cv" } });
+      await wait(1500);
+      assert.deepEqual(
+        b.requests().filter((r) => !r.arret && r.service !== "ollama" && r.at > from),
+        [],
+      );
+      assert.equal((await s.server.call("POST", "/api/cv/pdf", { body: { text: "CV fictif" } })).status, 200);
+      // La levée demande le mot de passe local : ce chemin est dans test-desktop.mjs.
+      await s.ok("POST", "/api/emergency/release", { confirm: true });
+      await button("Actualiser").click();
+      await button("Tout arrêter").waitFor();
+      await button("Reprendre la file").click();
+      await button("Suspendre la file").waitFor();
+    },
+  );
 
   await step("autre profil activé ailleurs : la lecture s'arrête ; après rechargement, rien du premier", async () => {
     await open();

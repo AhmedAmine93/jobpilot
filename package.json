@@ -12,6 +12,8 @@
     "desktop:build": "npm ci --prefix desktop-ui && npm run build --prefix desktop-ui",
     "desktop:test": "npm test --prefix desktop-ui -- --watch=false",
     "test:desktop": "node scripts/test-desktop.mjs",
+    "test:commandement": "node scripts/test-commandement.mjs",
+    "agents:matrice": "node scripts/agents-matrice.mjs",
     "benchmark:desktop": "node scripts/benchmark-desktop.mjs",
     "matrix:desktop": "node scripts/desktop-matrix.mjs --write",
     "doctor": "node scripts/doctor.mjs",

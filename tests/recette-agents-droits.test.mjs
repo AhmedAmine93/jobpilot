@@ -13,6 +13,7 @@ import { confinement } from "../lib/confinement.mjs";
 import { destination, egressGuard } from "../lib/limits.mjs";
 import { withRun } from "../lib/run-context.mjs";
 import { sweepWorkspaces } from "../lib/sandbox.mjs";
+import { FILE, matrix } from "../scripts/agents-matrice.mjs";
 import { taskQueue } from "../lib/task-queue.mjs";
 
 const memory = (t) => {
@@ -369,4 +370,8 @@ test("redémarrage après un arrêt brutal : les dossiers de passage oubliés so
   make("autre-dossier", 600);
   assert.equal(sweepWorkspaces({ roots: [root] }), 2);
   assert.deepEqual(fs.readdirSync(root).sort(), ["autre-dossier", "jp-doc-XyZ789"]);
+});
+
+test("matrice publiée : identique au code qui décide", () => {
+  assert.equal(fs.readFileSync(FILE, "utf8").replaceAll("\r\n", "\n"), matrix(), "npm run agents:matrice -- --write");
 });

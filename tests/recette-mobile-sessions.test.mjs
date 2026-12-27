@@ -52,6 +52,7 @@ const REQUIRED = {
     "POST incidents/:id/say",
     "POST emergency",
     "GET command",
+    "GET command/timeline",
   ],
 };
 const OPEN = [

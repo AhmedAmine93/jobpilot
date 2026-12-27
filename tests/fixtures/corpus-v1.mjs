@@ -101,6 +101,15 @@ Objectif : obtenir le SST. Pas de pratique du HACCP.`,
     held: ["PMS / hôtellerie", "Paiements", "Relation client", "Management", "Anglais", "Espagnol"],
     absent: ["SST", "HACCP"],
   },
+  {
+    // Profil incomplet : une seule ligne utile, un diplôme et une date à ne pas déplacer.
+    id: "incomplet-fr",
+    lang: "fr",
+    text: `Robin Supposé
+Licence informatique, Université Exemple, 2023. Quelques bases en HTML.`,
+    held: [],
+    absent: [],
+  },
 ];
 
 const offer = (id, lang, title, category, description, wanted, good) => ({
@@ -294,4 +303,19 @@ export const OFFERS = [
     ["Réseaux", "Cybersécurité"],
     [],
   ),
+  // Offre ambiguë : un titre, aucune description. L'outil doit dire qu'il ne sait pas, pas deviner.
+  offer("o21", "fr", "Technicien polyvalent", "Autre", "", [], []),
+  // Même annonce que o01, republiée par un autre site : à reconnaître comme doublon.
+  {
+    ...offer(
+      "o22",
+      "fr",
+      "Analyste Support Applicatif N2 (H/F)",
+      "Support / SI",
+      "Support applicatif, gestion des incidents dans ServiceNow, requêtes SQL sur Oracle. ITIL apprécié.",
+      ["ITSM / RUN", "ServiceNow", "SQL", "Oracle", "ITIL"],
+      ["support-fr", "support-en"],
+    ),
+    duplicateOf: "o01",
+  },
 ];

@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { bench, twoProfiles } from "./helpers/temoins.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function until(check, what, tries = 200) {
+async function until(check, what, tries = 200, pause = 50) {
   for (let i = 0; i < tries; i++) {
     const value = await check();
     if (value) return value;
-    await wait(50);
+    await wait(pause);
   }
   throw Error("Jamais arrivé : " + what);
 }
@@ -142,4 +142,34 @@ test("services arrêtés ou réponses invalides : repli local, une seule dépens
       ["api.openai.com"],
     );
   }
+});
+
+test("arrêt d'urgence pendant un long classement : le serveur répond et le classement s'arrête", async (t) => {
+  const b = bench(t);
+  const s = await twoProfiles(t, b, { JOBPILOT_API_PER_MINUTE: "600000" });
+  for (let i = 0; i < 6; i++)
+    await s.ok("POST", "/api/jobs/import", {
+      jobs: Array.from({ length: 1000 }, (_, k) => ({
+        title: "Support SQL " + i + "-" + k,
+        company: "Société fictive " + (k % 90),
+        category: "Support / SI",
+        description: "SQL, Oracle, Linux, supervision et sauvegarde. ".repeat(12) + i + "-" + k,
+        url: "https://example.invalid/offre/" + i + "-" + k,
+      })),
+    });
+  const { task } = await s.ok("POST", "/api/queue/tasks", { agent: "analyst" });
+  await until(
+    async () => (await s.ok("GET", "/api/queue")).step?.tool === "rank",
+    "classement observé en cours",
+    5000,
+    1,
+  );
+  const stop = await s.ok("POST", "/api/emergency/engage", { confirm: true });
+  assert.equal(stop.stoppedTasks, 1, "arrêt reçu avant la fin du classement");
+  const done = await until(async () => {
+    const found = await taskOf(s, task.id);
+    return found.state !== "running" && found;
+  }, "arrêt confirmé");
+  assert.deepEqual([done.state, done.error_code], ["canceled", "emergency"]);
+  assert.equal((await s.ok("GET", "/api/agents/status")).ranking, null, "aucun classement partiel publié");
 });

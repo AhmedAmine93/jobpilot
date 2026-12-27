@@ -12,7 +12,7 @@ test("corpus : annotations complètes, deux langues, aucune donnée réelle", ()
     assert.ok(OFFERS.filter((o) => o.lang === lang).length >= 6, "offres " + lang);
   }
   const ids = new Set(CVS.map((c) => c.id));
-  for (const o of OFFERS) assert.ok(o.wanted.length && o.good.every((id) => ids.has(id)), o.id);
+  for (const o of OFFERS) assert.ok((o.wanted.length || !o.description) && o.good.every((id) => ids.has(id)), o.id);
   for (const c of CVS)
     assert.ok(
       c.absent.every((s) => !c.held.includes(s)),
@@ -25,7 +25,13 @@ test("corpus : annotations complètes, deux langues, aucune donnée réelle", ()
 test("corpus : aucune compétence ajoutée, extraction et classement au niveau mesuré", (t) => {
   const m = measure();
   t.diagnostic(JSON.stringify({ ...m, errors: undefined }));
-  assert.deepEqual(m.errors.added, [], "240 textes préparés : rien que le CV de départ n'affirme");
+  assert.deepEqual(m.errors.added, [], m.texts.n + " textes préparés : rien que le CV de départ n'affirme");
+  assert.deepEqual(m.errors.moved, [], "années et diplômes inchangés");
+  // Limite connue et voulue : une annonce republiée ailleurs, sans identifiant ni adresse commune, reste en double.
+  // Deux offres différentes ne sont jamais fondues en une seule.
+  assert.equal(m.duplicates.wrongMerge, 0);
+  assert.deepEqual(m.errors.duplicates, [["o22", "o01"]], "cas défavorable toujours signalé");
+  assert.equal(m.unclear.declared, m.unclear.offers, "une offre sans description est annoncée comme incomplète");
   for (const c of m.errors.cvs) {
     const { absent } = CVS.find((x) => x.id === c.id);
     assert.deepEqual(

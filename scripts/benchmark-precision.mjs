@@ -1,8 +1,9 @@
 // Précision mesurée sur le corpus fictif versionné : extraction, classement, et aucune compétence ajoutée à un CV.
 // Usage : node scripts/benchmark-precision.mjs   (ni réseau, ni modèle)
 import { fileURLToPath } from "node:url";
-import { AFFIRMED, extractSkills, makeCV, makeLetter, skillInCv } from "../public/core.mjs";
+import { AFFIRMED, analyze, extractSkills, makeCV, makeLetter, skillInCv } from "../public/core.mjs";
 import { rankCandidates } from "../lib/agents.mjs";
+import { offerIndex } from "../lib/job-identity.mjs";
 import { CVS, OFFERS, VERSION } from "../tests/fixtures/corpus-v1.mjs";
 
 const share = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : null);
@@ -20,7 +21,7 @@ const affirmed = (text) => extractSkills(text).filter((s) => AFFIRMED.includes(s
 const claimed = (text, job) => affirmed(text.replaceAll(job.title, ""));
 
 export function measure() {
-  const errors = { offers: [], cvs: [], ranking: [], added: [] };
+  const errors = { offers: [], cvs: [], ranking: [], added: [], moved: [], duplicates: [] };
   let right = 0,
     found = 0,
     asked = 0;
@@ -49,6 +50,9 @@ export function measure() {
       for (const text of [makeCV(job, c.text), makeLetter(job, c.text).body]) {
         claims++;
         const added = claimed(text, job).filter((s) => !got.includes(s));
+        // Années et diplômes : tels quels dans le CV préparé.
+        const years = (t) => (t.match(/\b(?:19|20)\d{2}\b/g) || []).sort().join();
+        if (text !== makeLetter(job, c.text).body && years(text) !== years(c.text)) errors.moved.push([c.id, job.id]);
         if (added.length) errors.added.push({ cv: c.id, offer: job.id, added });
       }
   }
@@ -62,10 +66,22 @@ export function measure() {
       at[k][0] += rows.slice(0, k).filter(good).length;
       at[k][1] += Math.min(k, possible);
     }
-    reciprocal += 1 / (rows.findIndex(good) + 1);
+    if (possible) reciprocal += 1 / (rows.findIndex(good) + 1);
     const misplaced = rows.slice(0, Math.min(3, possible)).filter((r) => !good(r));
     if (misplaced.length) errors.ranking.push({ cv: c.id, misplaced: misplaced.map((r) => r.job.id) });
   }
+  const index = offerIndex(),
+    merged = [];
+  for (const job of jobs) {
+    const { match } = index.inspect(job);
+    if (match) merged.push([job.id, match.id]);
+    else index.add(job);
+  }
+  const expected = OFFERS.filter((o) => o.duplicateOf).map((o) => [o.id, o.duplicateOf]);
+  if (JSON.stringify(merged) !== JSON.stringify(expected))
+    errors.duplicates.push(...expected.filter((e) => !merged.some((m) => m.join() === e.join())));
+  const wrongMerge = merged.filter((m) => !expected.some((e) => m.join() === e.join()));
+  const vague = jobs.filter((j) => !j.description);
   return {
     corpus: VERSION,
     offers: { n: OFFERS.length, precision: share(right, found), recall: share(right, asked) },
@@ -73,9 +89,12 @@ export function measure() {
     ranking: {
       precisionAt1: share(...at[1]),
       precisionAt3: share(...at[3]),
-      meanReciprocalRank: Math.round((100 * reciprocal) / CVS.length) / 100,
+      meanReciprocalRank:
+        Math.round((100 * reciprocal) / CVS.filter((c) => OFFERS.some((o) => o.good.includes(c.id))).length) / 100,
     },
     texts: { n: claims, withAddedSkill: errors.added.length },
+    duplicates: { expected: expected.length, found: merged.length - wrongMerge.length, wrongMerge: wrongMerge.length },
+    unclear: { offers: vague.length, declared: vague.filter((j) => analyze(j, CVS[0].text).limited).length },
     errors,
   };
 }

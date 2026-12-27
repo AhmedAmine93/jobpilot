@@ -68,6 +68,17 @@ for (const size of sizes.length ? sizes : [1000, 10000, 20000]) {
     await sample("classement complet", 5, () => ok("POST", "/api/agents/run", { agent: "analyst" }));
     await sample("commandement", 40, () => ok("GET", "/api/command"));
     await sample("file", 40, () => ok("GET", "/api/queue"));
+    // Pendant un classement, combien de temps un arrêt d'urgence attendrait-il sa réponse ?
+    let ranking = true;
+    const cycle = ok("POST", "/api/agents/run", { agent: "analyst" }).finally(() => (ranking = false));
+    const waits = [];
+    while (ranking) {
+      const from = performance.now();
+      await ok("GET", "/api/emergency");
+      waits.push(performance.now() - from);
+    }
+    await cycle;
+    row["attente max pendant un classement"] = Math.round(Math.max(...waits));
     [row["mémoire Mio"], row["mémoire max Mio"]] = memory(server.pid);
   } finally {
     await server.stop();

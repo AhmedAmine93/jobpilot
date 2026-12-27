@@ -40,7 +40,7 @@ Un document à jour par sujet. Les archives, en bas, décrivent ce qui était vr
 
 ## Livrer et prouver
 
-- [Rapport de livraison V1](coop/RAPPORT_LIVRAISON_V1.md), [ce qu'Ahmed doit faire](CHECKLIST_AHMED.md)
+- [Rapport de livraison V1](coop/RAPPORT_LIVRAISON_V1.md), [rapport de stabilisation](coop/RAPPORT_STABILISATION_V1.md), [ce qu'Ahmed doit faire](CHECKLIST_AHMED.md)
 - [Notes de version, brouillon](NOTES_VERSION_V1.md), [signer et publier](MISES_A_JOUR.md)
 - [Intégration continue](../CI_CD.md), [protection des branches](PROTECTION_BRANCHES.md)
 - [Recette de l'interface](RECETTE_INTERFACE.md), [écrans et leur couverture](MATRICE_ECRANS.csv)

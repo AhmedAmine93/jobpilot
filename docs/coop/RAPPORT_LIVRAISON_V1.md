@@ -1,6 +1,6 @@
 # Rapport de livraison V1
 
-26 décembre 2026, complété le 27 après la revue de ChatGPT. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
+26 décembre 2026, complété le 27 après la revue de ChatGPT. La suite est dans le [rapport de stabilisation](RAPPORT_STABILISATION_V1.md) : PR #37, version à tester. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
 
 **La V1 n'est pas livrée.** Le code est prêt pour la revue. Rien n'est fusionné, rien n'est publié, et 31 tickets attendent une action que je ne peux pas faire. L'auteur du code ne réceptionne pas son propre travail.
 
@@ -123,7 +123,8 @@ Les 18 étapes sont réunies en 17 contrôles. La transmission est simulée : el
 | [#31](https://github.com/AhmedAmine93/jobpilot/pull/31) | Contrats, migrations, mises à jour | 18 | verte |
 | [#32](https://github.com/AhmedAmine93/jobpilot/pull/32) | Validation et qualification | 9 | verte |
 | [#34](https://github.com/AhmedAmine93/jobpilot/pull/34) | Ce lot | 17 | voir ses contrôles, au dernier commit |
-| [#33](https://github.com/AhmedAmine93/jobpilot/pull/33) | Téléphone, règle unique des sources, vérification du ZIP | 14 | verte à `83c0d0a` ; deux corrections attendues |
+| [#33](https://github.com/AhmedAmine93/jobpilot/pull/33) | Téléphone, règle unique des sources, vérification du ZIP | 14 | verte à `83c0d0a` ; complétée par #37 |
+| [#37](https://github.com/AhmedAmine93/jobpilot/pull/37) | Stabilisation : CV sans invention, verrou, disque plein, sources, session native | 8 | voir le [rapport de stabilisation](RAPPORT_STABILISATION_V1.md) |
 
 Avant la première fusion : pages 2 à 4 du guide de recette réussies par Ahmed, protection des branches active, accord écrit. Accord ChatGPT et Claude du 27 décembre ; le reste du guide conditionne la publication, pas la fusion dans `dev`.
 
@@ -139,8 +140,8 @@ Pour chaque PR après #27 :
 Association par QR, guide VPN, reconnexion, règle unique des sources et vérification du ZIP avant extraction. Relue le 27 décembre à `83c0d0a`, dans une copie jetable : 538 essais, 535 réussis, 0 échec, 3 non applicables. CI verte sur les trois systèmes.
 
 - **Nécessaire à la V1** : sans elle, un site interdit peut encore être ajouté comme page carrières ou comme flux (JP-018).
-- À corriger avant fusion : `indeed.fr`, `indeed.co.uk`, les liens courts `lnkd.in` et les autres serveurs Mastodon passent encore.
-- À corriger avant fusion : l'application native renouvelle sa session par un bouton. Le web le fait seul, une fois par jour (JP-116).
+- Corrigé dans #37 : `indeed.fr`, `indeed.co.uk`, les liens courts `lnkd.in` et d'autres serveurs Mastodon passaient encore.
+- Corrigé dans #37 : l'application native renouvelle sa session seule, une fois par jour, comme le web (JP-116).
 
 Je n'ai pas modifié sa branche. Elle passe après #34.
 
@@ -171,7 +172,7 @@ Neuf décisions, toutes indexées : [ADR](../adr/README.md). Nouvelle dans ce lo
 - Le certificat du téléphone n'a jamais été installé sur un vrai appareil.
 - Les conditions des sites ont été lues le 26/12/2026 par une IA. Celles de l'APEC n'ont pas été trouvées. Un juriste doit confirmer.
 - L'ancienne interface est encore livrée, jusqu'à ton accord sur l'équivalence.
-- Un verrou peut rester tenu dans un cas rare : [#35](https://github.com/AhmedAmine93/jobpilot/issues/35).
+- Un verrou pouvait rester tenu, ou être pris à une instance active : [#35](https://github.com/AhmedAmine93/jobpilot/issues/35), corrigé dans #37.
 - Une coupure réseau (`ECONNRESET`) vue une fois en CI, jamais reproduite.
 
 ### Protection des branches

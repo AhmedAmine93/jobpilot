@@ -144,7 +144,7 @@ const parseQuestions = (text: string) =>
             <small>Index CV (indicatif)</small><strong>{{ s.analysis.index }} / 100</strong>
           </div>
           <div class="detail">
-            <small>Compétences du CV reconnues</small
+            <small>Thèmes communs CV / offre</small
             ><strong>{{ s.analysis.matched.join(', ') || 'Aucune identifiée' }}</strong>
           </div>
           <div class="detail">

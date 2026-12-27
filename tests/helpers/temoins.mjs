@@ -29,8 +29,8 @@ export function bench(t, env = {}) {
 }
 
 /** Serveur avec deux profils remplis ; A est actif au retour. */
-export async function twoProfiles(t, b, env = {}) {
-  const server = await startServer({ ...b.env, ...env });
+export async function twoProfiles(t, b, env = {}, start = startServer) {
+  const server = await start({ ...b.env, ...env });
   t.after(server.stop);
   const ok = async (method, url, body) => {
     const r = await server.call(method, url, { body });

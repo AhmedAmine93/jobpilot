@@ -4,6 +4,7 @@ import {
   maintenanceReport,
   securityAgent,
 } from "../../../lib/support-agents.mjs";
+import { errorFields } from "../../../lib/logger.mjs";
 import { DATA, ROOT, VERSION } from "../../config.mjs";
 import { supportSession } from "./session.mjs";
 
@@ -24,7 +25,11 @@ export function createSupportService(deps) {
     maintenanceReport({
       db,
       dataDir: DATA,
-      diagnostics: await diagnostics(),
+      // La maintenance sert quand quelque chose ne va pas : un contrôle en panne n'enlève pas les autres.
+      diagnostics: await diagnostics().catch((e) => {
+        deps.log.warn("support.diagnostics_failed", errorFields(e));
+        return null;
+      }),
       queue: queue.status(),
       outbox: activity.health(),
     });

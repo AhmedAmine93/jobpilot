@@ -107,7 +107,7 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
   await use("POST", "/api/calendar/check", { start: "2027-01-04T10:00:00Z", end: "2027-01-04T10:30:00Z" });
   await use("POST", "/api/calendar/sync", { provider: "google", confirm: true });
   await use("POST", "/api/replies", { mailId: s.mail.id });
-  for (const name of ["maintenance", "diagnostic", "security"]) await use("GET", "/api/support/" + name);
+  for (const name of ["maintenance", "diagnostic", "security"]) await s.ok("GET", "/api/support/" + name);
   await use("POST", "/api/support/ask", { question: "Comment faire une sauvegarde ?" });
 
   const seen = {},

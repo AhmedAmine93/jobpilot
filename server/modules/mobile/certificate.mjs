@@ -6,14 +6,20 @@ import { fail } from "../../http/respond.mjs";
 
 const DAY = 86400000,
   RENEW = 30 * DAY;
-const addresses = () => [
-  ...new Set(
-    Object.values(os.networkInterfaces())
-      .flat()
-      .filter((i) => i.family === "IPv4" && !i.internal && privateBind(i.address))
-      .map((i) => i.address),
-  ),
-];
+/** Adresses privées de ce PC, ou null si le système refuse de les donner (bac à sable, conteneur restreint). */
+function readAddresses() {
+  let cards;
+  try {
+    cards = os.networkInterfaces();
+  } catch {
+    return null;
+  }
+  const usable = Object.values(cards)
+    .flat()
+    .filter((i) => i.family === "IPv4" && !i.internal && privateBind(i.address));
+  return [...new Set(usable.map((i) => i.address))];
+}
+const addresses = () => readAddresses() ?? [];
 
 // Certificat du compagnon : créé ici, gardé chiffré, renouvelé sans rien refaire sur le téléphone.
 export function mobileCertificate({ secrets, storeSecret, audit, clock = Date.now }) {
@@ -47,7 +53,8 @@ export function mobileCertificate({ secrets, storeSecret, audit, clock = Date.no
   function view() {
     const tls = saved();
     if (!tls) return null;
-    const root = new X509Certificate(tls.authority.cert);
+    const root = new X509Certificate(tls.authority.cert),
+      here = readAddresses();
     return {
       host: tls.host,
       origin: "https://" + tls.authority.host + ":" + tls.port,
@@ -55,8 +62,8 @@ export function mobileCertificate({ secrets, storeSecret, audit, clock = Date.no
       authority: root.subject.replace(/^CN=/, ""),
       authorityExpiresAt: new Date(expires(tls.authority.cert)).toISOString(),
       fingerprint: root.fingerprint256,
-      // L'adresse a changé (autre réseau, box redémarrée) : le certificat ne correspond plus.
-      moved: !tls.host.startsWith("127.") && !addresses().includes(tls.host),
+      // L'adresse a changé (autre réseau, box redémarrée) : le certificat ne correspond plus. Illisible : on n'en sait rien.
+      moved: !tls.host.startsWith("127.") && here !== null && !here.includes(tls.host),
     };
   }
   return { create, renew, config, view, addresses, authority: () => saved()?.authority.cert || null };

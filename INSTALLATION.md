@@ -159,7 +159,7 @@ PORT=4390 npm start
 | La page ne s'ouvre pas | Utilise exactement `localhost`, pas l'adresse du PC |
 | `/app/` affiche une erreur | Interface non construite : `npm run desktop:build` |
 | « Clé absente » ou « clé étrangère » | N'efface rien. Voir [perte de la clé](docs/SAUVEGARDE_REPRISE.md) |
-| Un verrou `.jobpilot.lock` bloque | Il est repris seul si son processus a disparu. S'il vient d'un autre PC, vérifie que rien n'y tourne, puis efface-le |
+| Un verrou `.jobpilot.lock` bloque | JobPilot tourne sans doute déjà : ferme l'autre fenêtre. Après une coupure, le verrou est repris seul. S'il vient d'un autre PC, vérifie que rien n'y tourne, puis efface-le. Ne touche pas à `.jobpilot.garde` |
 | Mot de passe local oublié | `npm run maintenance -- reset-password`, JobPilot arrêté |
 | Autre erreur | **Assistance → Diagnostic**, puis les [runbooks](docs/RUNBOOKS.md) |
 

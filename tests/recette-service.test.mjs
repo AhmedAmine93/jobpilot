@@ -144,7 +144,8 @@ test("JP-137 : verrou d'un processus disparu repris, d'un processus vivant ou d'
     },
     lock = (pid, host = os.hostname()) => JSON.stringify({ pid, host, id: "x" });
   const release = runtimeLock(dir);
-  assert.throws(() => put("x") || runtimeLock(dir), { code: "EEXIST" }, "ancien format, récent");
+  assert.throws(() => runtimeLock(dir), { code: "EEXIST" }, "déjà tenu par ce processus");
+  put("x");
   release();
   assert.ok(fs.existsSync(file), "un verrou qui n'est plus le nôtre n'est pas effacé");
   const gone = spawnSync(process.execPath, ["-e", "0"]).pid;
@@ -171,7 +172,7 @@ test("JP-137 : verrou d'un processus disparu repris, d'un processus vivant ou d'
     assert.throws(() => runtimeLock(dir), { code: "EEXIST", message: /déjà ouvert/ }, content);
     assert.equal(fs.readFileSync(file, "utf8"), content);
   }
-  assert.deepEqual(fs.readdirSync(dir), [".jobpilot.lock"], "aucun reste");
+  assert.deepEqual(fs.readdirSync(dir).sort(), [".jobpilot.garde", ".jobpilot.lock"], "aucun reste");
 });
 
 test("JP-137 : boucle de démarrages réelle, l'interface s'ouvre mais la file attend", { timeout: 90000 }, async (t) => {

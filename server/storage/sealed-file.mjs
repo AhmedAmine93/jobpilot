@@ -61,7 +61,9 @@ export function writeDurably(file, parts) {
   const temporary = file + ".new";
   const fd = fs.openSync(temporary, "w", 0o600);
   try {
-    for (const part of parts) fs.writeSync(fd, part);
+    // Sur un disque qui se remplit, le système écrit moins que demandé et ne signale rien : on insiste jusqu'à l'erreur.
+    for (const part of parts)
+      for (let done = 0; done < part.length;) done += fs.writeSync(fd, part, done, part.length - done);
     fs.fsyncSync(fd);
   } catch (error) {
     fs.closeSync(fd);

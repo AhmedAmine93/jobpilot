@@ -11,6 +11,7 @@ import { runtimeLock } from "../lib/runtime-lock.mjs";
 import { decryptBytes, encryptBytes } from "../lib/vault.mjs";
 import { hasData, openStorage, rotateKeys } from "../server/storage/open.mjs";
 import { isSealed } from "../server/storage/sealed-database.mjs";
+import { writeDurably } from "../server/storage/sealed-file.mjs";
 
 const [command, target] = process.argv.slice(2);
 const root = path.resolve(process.env.JOBPILOT_DATA || "runtime"),
@@ -70,6 +71,7 @@ function backup(file) {
   if (!file) throw Error("Chemin de sauvegarde requis.");
   const out = path.resolve(file);
   if (out.startsWith(root + path.sep)) throw Error("Place la sauvegarde hors du runtime.");
+  if (fs.existsSync(out)) throw Object.assign(Error("Fichier existant."), { code: "EEXIST", path: out });
   inspect(root);
   const files = [];
   let size = 0;
@@ -86,7 +88,8 @@ function backup(file) {
   // Une clé restée dans le coffre du système ne suivrait pas sur un autre PC : elle voyage dans l'archive chiffrée.
   if (keyMode(root) === "system") add("local.key", loadMaster(root));
   const data = Buffer.from(JSON.stringify({ format: "jobpilot-runtime-1", date: new Date().toISOString(), files }));
-  fs.writeFileSync(out, encryptBytes(data, password, "backup"), { mode: 0o600, flag: "wx" });
+  // Le nom définitif n'apparaît qu'une fois tout écrit sur le support : un fichier tronqué passerait pour une sauvegarde.
+  writeDurably(out, [encryptBytes(data, password, "backup")]);
   // Date seule, pour que l’agent Maintenance puisse rappeler une sauvegarde trop ancienne.
   fs.writeFileSync(path.join(root, "last-backup.json"), JSON.stringify({ date: new Date().toISOString() }), {
     mode: 0o600,

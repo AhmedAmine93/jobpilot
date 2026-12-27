@@ -241,3 +241,12 @@ Avant les fusions, remplace `dev` par `coop/local/v1-lot12-livraison`.
 3. Chercher un site interdit encore lu.
 4. Installer avec le seul guide.
 5. Lire les risques résiduels et dire lesquels bloquent.
+
+## 14. Correctifs après revue de la section 13 — PR #33, 27 décembre 2026
+
+Les chiffres de la section 2 restent ceux du périmètre gelé. Aucun accord de réception ajouté.
+
+- JP-018 : avant correction, la page carrières acceptait cinq sources manuelles ou suspendues. Les pages et flux appliquent désormais le registre avant enregistrement et avant accès réseau, y compris pour les sources déjà en base. Essai isolé dans `tests/recette-v1-correctifs.test.mjs`. Une nouvelle page d’entreprise reste soumise à l’accord explicite de l’utilisateur. Les conditions de chaque source restent à relire avant publication.
+- JP-116 : dans le compagnon natif, ouvrir « Notifications et compte » puis « Renouveler la session ». Le PC invalide l’ancien jeton. Le téléphone conserve le curseur et remplace le jeton uniquement si l’association est toujours la même. En cas de réponse perdue, vérifier la session sur le PC et réassocier si nécessaire. Essais côté client avec coffre et réseau simulés, sans validation matérielle.
+- JPC-016 : le guide utilise désormais un vérificateur indépendant du ZIP avant extraction. Les essais emploient une clé éphémère. La clé officielle, les protections de branches et les machines vierges restent à fournir.
+- JP-001 et JP-083 : demander à une personne novice de créer un profil sans aide et d’expliquer les consentements proposés (JP-072). Essayer ensuite l’association Wi-Fi puis le passage au VPN mobile hors Wi-Fi, la révocation depuis le PC et le refus de reconnexion (JP-132). Consigner appareil, système, version et résultat sans secret.

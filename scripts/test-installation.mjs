@@ -11,7 +11,8 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildRelease, verifyRelease } from "../lib/release.mjs";
+import { prepareInstall } from "./prepare-install.mjs";
+import { buildRelease } from "../lib/release.mjs";
 import { SCHEMA_VERSION } from "../server/storage/schema.mjs";
 import { collect } from "./release.mjs";
 
@@ -60,12 +61,7 @@ try {
   assert.equal(digest(make()), digest(zip));
   step("archive fabriquée deux fois, identique à l'octet près : " + Math.round(zip.length / 1024) + " Kio");
 
-  const { files, manifest } = verifyRelease(zip, [publicKey.export({ type: "spki", format: "pem" })]);
-  for (const [name, bytes] of [...files, ["RELEASE.json", JSON.stringify(manifest)]]) {
-    const file = path.join(download, name);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, bytes);
-  }
+  const { files } = prepareInstall(zip, download, [publicKey.export({ type: "spki", format: "pem" })]);
   // Le script d'installation du compte, comme le ferait un utilisateur.
   fs.mkdirSync(path.join(home, "AppData"), { recursive: true });
   const installer = () =>

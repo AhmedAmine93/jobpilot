@@ -12,7 +12,8 @@ function setup() {
   const jobs = new Map(
     Array.from({ length: 40 }, (_, i) => ["j" + i, { id: "j" + i, title: "DBA", description: "SQL Terraform " + i }]),
   );
-  let time = Date.parse("2026-12-20T10:00:00Z");
+  let time = Date.parse("2026-12-20T10:00:00Z"),
+    halted = false;
   const options = {
     profiles: { requireProfile: () => profile },
     jobById: (id) => jobs.get(id),
@@ -20,6 +21,7 @@ function setup() {
     unseal: (v) => JSON.parse(v),
     activity,
     clock: () => time,
+    halted: () => halted,
   };
   let queue = distributedWorkers(db, options);
   const enroll = () => queue.enroll("p1", { confirm: true, label: "Worker fictif" });
@@ -34,6 +36,7 @@ function setup() {
     queue: () => queue,
     restart: () => (queue = distributedWorkers(db, options)),
     tick: (ms) => (time += ms),
+    halt: (value) => (halted = value),
     state: (id) => db.prepare("SELECT state,attempt FROM distributed_tasks WHERE id=?").get(id),
     notifications: () => activity.list({ eventType: "offer.analyzed" }).events.length,
   };
@@ -61,6 +64,18 @@ test("JP-176 : claim perdu, redémarrage, complete perdu et rejeu : une seule é
   );
   assert.equal(f.notifications(), 1);
   assert.equal(f.state(id).state, "done");
+  f.db.close();
+});
+
+test("JP-122 : arrêt d'urgence ou pause : un autre PC ne reçoit plus rien, et la tâche attend", () => {
+  const f = setup();
+  const worker = f.enroll();
+  const { id } = f.enqueue("j0");
+  f.halt(true);
+  assert.deepEqual(f.queue().claim(worker.token), { task: null });
+  assert.deepEqual({ ...f.state(id) }, { state: "queued", attempt: 0 });
+  f.halt(false);
+  assert.equal(f.queue().claim(worker.token).task.id, id);
   f.db.close();
 });
 

@@ -1,6 +1,8 @@
 import { agentEngine } from "../../../lib/agents.mjs";
 import { clean } from "../../http/respond.mjs";
 import { controlRoom } from "../../../lib/control-room.mjs";
+import { setDirectRun } from "../../../lib/agent-contracts.mjs";
+import { createRun } from "../../../lib/agent-runtime.mjs";
 import { now } from "../../shared/dates.mjs";
 import { randomUUID } from "node:crypto";
 import { taskQueue } from "../../../lib/task-queue.mjs";
@@ -9,6 +11,7 @@ import { taskQueue } from "../../../lib/task-queue.mjs";
 export function createAgentsService(deps) {
   const {
     activity,
+    agentTrace,
     aiText,
     allJobs,
     availabilityConfig,
@@ -81,6 +84,24 @@ export function createAgentsService(deps) {
       role === "availability" ? runAvailabilityCycle() : agents.run(role, input, trigger),
     busy: () => agents.busy() || watchState.watchBusy || watchState.healthBusy,
     activity,
+    trace: agentTrace.record,
+    halted: () => deps.emergencyActive(),
+  });
+  // Un agent appelé depuis un écran passe par les mêmes droits. Seuls un refus et une sortie
+  // réseau laissent une ligne : une lecture locale n'agit sur rien, et la base chiffrée s'écrit en entier à chaque ligne.
+  setDirectRun((role) => {
+    const { profileId, profileVersion } = taskScope();
+    return createRun({
+      role,
+      profileId,
+      still: () => {
+        const at = taskScope();
+        return at.profileId === profileId && at.profileVersion === profileVersion ? null : "profile_changed";
+      },
+      trace: (row) => {
+        if (row.decision === "refused" || row.target) agentTrace.record(row);
+      },
+    });
   });
   const room = controlRoom(db, { queue });
   room.materialize(profiles.active().id);
@@ -96,7 +117,7 @@ export function createAgentsService(deps) {
   }, 1000);
   workerTimer.unref();
   const agentTimer = setInterval(() => {
-    if (queue.paused()) return;
+    if (queue.paused() || queue.profilePaused(profiles.active().id)) return;
     const next = watches.due()[0],
       last = get("watchLastRun");
     if (

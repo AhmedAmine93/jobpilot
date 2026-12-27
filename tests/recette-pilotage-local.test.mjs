@@ -109,6 +109,7 @@ test("JP-094 : deux profils donnent deux recherches et deux analyses différente
   t.after(s.stop);
   const ok = client(s);
   const define = async (id, cv, keywords, skill) => {
+    await ok("POST", "/api/profiles/activate", { id });
     await ok("PATCH", "/api/profile", { id, cv });
     const { version, candidate } = await ok("GET", "/api/candidate?profileId=" + id);
     const value = {
@@ -132,6 +133,7 @@ test("JP-094 : deux profils donnent deux recherches et deux analyses différente
   });
   const results = {};
   for (const [id, version] of Object.entries(versions)) {
+    await ok("POST", "/api/profiles/activate", { id });
     const search = await ok("POST", "/api/candidate/search", { profileId: id, expectedVersion: version });
     const a = await ok("GET", "/api/analysis/" + jobId + "?profileId=" + id);
     results[id] = {

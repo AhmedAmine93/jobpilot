@@ -337,8 +337,12 @@ export function createMailService(deps) {
       mailState.imapBusy = false;
     }
   }
+  // Rien d'automatique ne part pendant un arrêt d'urgence, ni pour un profil en pause. Un essai refusé marquerait
+  // le compte en erreur pour rien. Ces trois boîtes appartiennent au profil principal.
+  const quiet = () => deps.emergencyActive() || deps.queue?.profilePaused("principal");
   const otherMailTimer = setInterval(
     () => {
+      if (quiet()) return;
       if (gmail.status().auto && gmail.status().connected) gmail.sync().catch(() => {});
       if (imapStatus().auto && imapStatus().configured) syncImap().catch(() => {});
     },
@@ -347,7 +351,7 @@ export function createMailService(deps) {
   otherMailTimer.unref();
   const timer = setInterval(
     () => {
-      if (oauthConfig().auto && get("outlookToken")) syncMail().catch(() => {});
+      if (!quiet() && oauthConfig().auto && get("outlookToken")) syncMail().catch(() => {});
     },
     5 * 60 * 1000,
   );

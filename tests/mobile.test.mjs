@@ -67,7 +67,11 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   for(let i=0;i<30;i++){const m=(await admin("/api/mobile/status")).data;if(m.enabled)return;await new Promise(r=>setTimeout(r,100));}throw Error("TLS absent");
  };
  async function pair(scopes,profileId="principal"){
+  // CR-04 : une invitation se crée depuis le profil qu'elle ouvre.
+  const activate=async id=>assert.equal((await admin("/api/profiles/activate","POST",{id})).status,200),back=(await admin("/api/bootstrap")).data.profile.id;
+  if(profileId!==back)await activate(profileId);
   const inv=(await admin("/api/mobile/invite","POST",{confirm:true,profileId,scopes})).data;assert.ok(inv.secret);
+  if(profileId!==back)await activate(back);
   assert.equal((await mobile("/api/v1/pair/request","POST",{secret:inv.secret,deviceLabel:"Fixture"},{auth:false,originHeader:"https://evil.invalid"})).status,403);
   const r=(await mobile("/api/v1/pair/request","POST",{secret:inv.secret,deviceLabel:"Fixture"},{auth:false})).data;
   assert.ok(r.claim);assert.equal((await mobile("/api/v1/pair/claim","POST",{requestId:r.requestId,claim:r.claim},{auth:false})).status,202);
@@ -183,7 +187,9 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   assert.equal((await mobile(learnPath,"PATCH",move,{intent:false})).status,403);
   const moved=await mobile(learnPath,"PATCH",move);assert.equal(moved.status,200);assert.equal(moved.data.progress.find(x=>x.id==="oracle-sql").progress,55);
   assert.equal((await mobile(learnPath,"PATCH",move)).status,409);
+  await admin("/api/profiles/activate","POST",{id:other.id});
   assert.equal((await admin("/api/learning?profileId="+other.id)).data.plan,null);
+  await admin("/api/profiles/activate","POST",{id:"principal"});
   const answerMove={expectedRevision:1,questionId:iq.id,value:iq.kind==="quiz"?0:"Réponse d’entraînement fictive."};
   assert.equal((await mobile(interviewPath+"/answer","POST",{...answerMove,profileId:other.id})).status,400);
   assert.equal((await mobile(interviewPath+"/answer","POST",answerMove,{intent:false})).status,403);

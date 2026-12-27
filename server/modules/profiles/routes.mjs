@@ -66,6 +66,7 @@ export function createProfilesRoutes(deps) {
         res,
         201,
         transaction(() => {
+          if (b.copyFrom) profiles.own(b.copyFrom);
           const q = profiles.create(b);
           activity.emit("profile.created", {
             actor: "candidate",
@@ -90,7 +91,7 @@ export function createProfilesRoutes(deps) {
         res,
         200,
         transaction(() => {
-          const q = profiles.update(b.id, b);
+          const q = profiles.update(profiles.own(b.id).id, b);
           activity.emit("profile.updated", {
             actor: "candidate",
             profileId: q.id,

@@ -200,6 +200,7 @@ jobs:
       - run: npm run test:browser
       - run: npm run test:extension
       - run: npm run test:desktop
+      - run: npm run test:commandement
       - name: Mêmes parcours dans Firefox
         env:
           JOBPILOT_E2E_BROWSER: firefox

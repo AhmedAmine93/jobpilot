@@ -252,6 +252,8 @@ try {
     server.profile.id = other.data.id;
     await pair(tab, ["activity", "profile"]);
     server.profile.id = before;
+    // Une invitation se crée depuis le profil qu'elle ouvre : la suite se passe de nouveau dans le premier.
+    await server.call("POST", "/api/profiles/activate", { body: { id: before } });
     assert.match(await tab.locator("body").innerText(), /Second profil fictif/);
     assert.doesNotMatch(await text(), /Second profil fictif/);
     const refused = await tab.evaluate(() => fetch("/api/v1/career").then((r) => r.status));

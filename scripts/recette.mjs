@@ -9,6 +9,7 @@ const SUITES = [
   ["Interface Angular, unités", "npm run desktop:test", /(Tests)\s+(\d+) passed/g],
   ["Qualité du code Angular", "npm run lint --prefix desktop-ui"],
   ["Parcours de la nouvelle interface", "npm run test:desktop"],
+  ["Commandement : délai, arrêt, coupure, deux profils", "npm run test:commandement"],
   ["Parcours de l'ancienne interface", "npm run test:parcours"],
   ["Collecte par navigateur, pages fictives", "npm run test:browser"],
   ["Extension navigateur, portails fictifs", "npm run test:extension"],

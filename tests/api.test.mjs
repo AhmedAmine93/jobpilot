@@ -125,8 +125,9 @@ test("base initialement vide, import local, suivi persistant et sécurité",{tim
   assert.equal(upload.data.extraction.ok,true);assert.match(upload.data.extraction.text,/SQL et qualité/);assert.equal((await req("/api/bootstrap")).data.profile.cv,otherCv); // no silent replacement
   assert.equal((await req("/api/profile","PATCH",{id:pid,cv:upload.data.extraction.text})).status,200);
   assert.equal((await fetch(origin+"/api/cv/original?profileId="+pid)).status,200);
-  assert.equal((await fetch(origin+"/api/cv/original?profileId=principal")).status,404);
+  assert.equal((await fetch(origin+"/api/cv/original?profileId=principal")).status,403); // CR-04 : profil non actif
   assert.equal((await req("/api/profiles/activate","POST",{id:"principal"})).status,200);
+  assert.equal((await fetch(origin+"/api/cv/original?profileId=principal")).status,404);
   assert.equal((await req("/api/bootstrap")).data.profile.cv,cv);
   await stop();await start();r=await req("/api/bootstrap");assert.equal(r.data.jobs.length,1);assert.equal(r.data.jobs[0].status,"Entretien");assert.equal(r.data.jobs[0].availability,"Non confirmée");assert.equal(r.data.jobs[0].health.history.length,1);assert.equal(r.data.watch.availabilitySchedule.version,2);assert.equal(r.data.watch.availabilitySchedule.enabled,false);assert.equal(r.data.profile.name,"Candidat fictif");
   assert.equal(r.data.profiles.length,2);assert.equal(r.data.versions.length,2);

@@ -92,7 +92,12 @@ export async function startMobile(env = {}) {
   }
   // Association complète : invitation, demande, confirmation sur le PC, retrait de la session.
   async function pair(scopes, profileId = "principal") {
+    // CR-04 : une invitation se crée depuis le profil qu'elle ouvre.
+    const activate = (id) => server.call("POST", "/api/profiles/activate", { body: { id } });
+    const back = (await server.call("GET", "/api/bootstrap")).data.profile.id;
+    if (profileId !== back) await activate(profileId);
     const invite = await server.call("POST", "/api/mobile/invite", { body: { confirm: true, profileId, scopes } });
+    if (profileId !== back) await activate(back);
     const request = await phone("POST", "/api/v1/pair/request", {
       body: { secret: invite.data.secret, deviceLabel: "Téléphone fictif" },
     });

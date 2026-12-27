@@ -201,11 +201,20 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
               La version locale ajoute une synthèse ciblée au CV source. Elle ne modifie pas les dates ni les
               expériences. Relis et corrige avant envoi.
             </p>
-            @if (a['profileId'] === store.profile().id) {
+            @if (mine()) {
               <jp-changes [before]="store.profile().cv" [after]="draft()" />
+            } @else {
+              <div jpNotice="warn">
+                Tu compares avec « {{ a['profileLabel'] }} », qui n’est pas le profil actif. Active-le pour enregistrer
+                une version, préparer un dossier ou utiliser l’IA.
+              </div>
             }
             <div class="actions">
-              <button class="btn primary" [jpAct]="saveVersion">Enregistrer cette version</button>
+              @if (mine()) {
+                <button class="btn primary" [jpAct]="saveVersion">Enregistrer cette version</button>
+              } @else {
+                <button class="btn primary" [jpAct]="activate">Activer ce profil</button>
+              }
               <button class="btn" [jpAct]="() => files.save(cvName() + '.txt', draft())">Télécharger TXT</button>
               <button class="btn" [jpAct]="() => files.pdf(cvName(), draft())">Télécharger PDF</button>
               <button class="btn" [jpAct]="() => files.print(draft())">Imprimer</button>
@@ -223,8 +232,12 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
               }
             </p>
             <div class="actions">
-              <button class="btn" [disabled]="!store.aiReady()" [jpAct]="() => generate('analysis')">Analyse IA</button>
-              <button class="btn" [disabled]="!store.aiReady()" [jpAct]="() => generate('cv')">CV IA ciblé</button>
+              <button class="btn" [disabled]="!store.aiReady() || !mine()" [jpAct]="() => generate('analysis')">
+                Analyse IA
+              </button>
+              <button class="btn" [disabled]="!store.aiReady() || !mine()" [jpAct]="() => generate('cv')">
+                CV IA ciblé
+              </button>
               <button class="btn ghost" jpNav="settings">Configurer</button>
             </div>
             @if (aiText()) {
@@ -272,7 +285,9 @@ const compose = (letter: Payload, kind: Kind, to: string) => ({
               >
                 Relance
               </button>
-              <button class="btn" [disabled]="!store.aiReady()" [jpAct]="() => generate('letter')">Lettre IA</button>
+              <button class="btn" [disabled]="!store.aiReady() || !mine()" [jpAct]="() => generate('letter')">
+                Lettre IA
+              </button>
             </div>
             <div class="stack">
               <label class="field"
@@ -421,7 +436,7 @@ export class JobDialog {
   protected readonly versions = computed(() =>
     this.store
       .data()
-      .versions.filter((v) => v.job_id === this.id())
+      .versions.filter((v) => v.job_id === this.id() && v.profile_id === this.store.profile().id)
       .map(
         (v) => [v.id, `${v.profile_label} — ${v.label} · ${new Date(v.created).toLocaleDateString('fr-FR')}`] as const,
       ),
@@ -430,6 +445,13 @@ export class JobDialog {
     () => this.store.data()['outlook'].connected && this.store.data()['outlook'].send,
   );
   protected readonly cvName = computed(() => 'CV_' + safeFilename(this.job().company));
+
+  /** Le CV affiché est celui du profil actif. Sinon c'est une comparaison : elle se lit, et n'écrit rien. */
+  protected readonly mine = computed(() => this.analysis()['profileId'] === this.store.profile().id);
+  protected readonly activate = async (): Promise<void> => {
+    await this.store.activateProfile(this.analysis()['profileId']);
+    this.ui.toast('Profil activé.');
+  };
 
   protected coverageText(c: Payload): string {
     return {

@@ -3,12 +3,14 @@ import { antivirus } from "../../../lib/antivirus.mjs";
 import { fail } from "../../http/respond.mjs";
 import { keyMode, moveKey } from "../../../lib/keys.mjs";
 import { osVault, osVaultWorks } from "../../../lib/os-vault.mjs";
-import { isolationStatus } from "../../../lib/sandbox.mjs";
+import { isolationStatus, sweepWorkspaces } from "../../../lib/sandbox.mjs";
 import { reauthentication } from "./reauth.mjs";
 
 // Protection des données sur ce PC : mot de passe local, chiffrement, garde de la clé, isolation des documents.
 export function createProtectionService(deps) {
   const { audit, get, set, storage } = deps;
+  const swept = sweepWorkspaces();
+  if (swept) deps.log?.info("documents.workspaces_swept", { count: swept });
   // Les profils sont créés après ce module : leurs noms sont lus au moment de choisir le mot de passe.
   const words = () =>
     (deps.profiles?.all() || []).flatMap((p) => p.name.split(/\s+/)).filter((w) => w.length > 2 && w.length < 30);

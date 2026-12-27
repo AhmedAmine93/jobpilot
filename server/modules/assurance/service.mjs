@@ -48,11 +48,21 @@ export function createAssuranceService(deps) {
     activity,
   });
   const emergency = emergencyStop(db, { queue, activity, get, set });
-  const command = commandCenter(db, { room, queue, resources, emergency, incidents });
+  const command = commandCenter(db, {
+    room,
+    queue,
+    resources,
+    emergency,
+    incidents,
+    outgoing: deps.egress.usage,
+    trace: deps.agentTrace,
+  });
   const sends = sendQuota(db, { limit: () => resources.settings().sendsPerDay });
   // Commun à tous les envois, réponses comprises : arrêt d'urgence et plafond du jour.
   const sendGuard = (profileId) => {
     emergency.assertReleased();
+    if (queue.profilePaused(profileId))
+      throw Object.assign(Error("Profil en pause : reprends-le dans Commandement avant tout envoi."), { status: 423 });
     sends.assertRoom(profileId);
   };
   const externalGuard = (context) => {

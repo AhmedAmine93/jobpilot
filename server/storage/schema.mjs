@@ -15,6 +15,11 @@ export const MIGRATIONS = Object.freeze([
     name: "Démarrages du service, compteurs réseau, origine des incidents, registre des migrations",
     owner: "system",
   },
+  {
+    version: 3,
+    name: "Propriétaire des cycles d’agents, arrêt demandé d’une tâche, chronologie des agents",
+    owner: "agents",
+  },
 ]);
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 

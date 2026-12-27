@@ -29,5 +29,6 @@ test("JP-200 : compteurs d'agent limités au profil actif, profil imposé par la
   const second = await ok("POST", "/api/profiles", { label: "Profil fictif B", cv: "CV fictif B" });
   await ok("POST", "/api/profiles/activate", { id: second.id });
   assert.equal((await ask()).data.result.events, 0);
-  assert.equal((await ask({ profileId: "principal" })).status, 400);
+  assert.equal((await ask({ profileId: "principal" })).status, 403);
+  assert.equal((await ask({ profileId: second.id })).status, 400, "même le sien : le profil vient de la session");
 });

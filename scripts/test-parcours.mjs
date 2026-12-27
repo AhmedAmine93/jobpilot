@@ -115,6 +115,26 @@ try {
     await main.getByRole("button", { name: "Ouvrir", exact: true }).first().waitFor();
   });
 
+  await step("comparer avec le CV d’un autre profil se lit, puis se travaille en l’activant", async () => {
+    await open("cv");
+    await page.getByRole("button", { name: "+ Nouveau profil" }).click();
+    await dialog.locator("#new-profile-label").fill("Second profil");
+    await dialog.locator("#copy-profile").check();
+    await dialog.getByRole("button", { name: /Créer/ }).click();
+    await main.locator(".preset-card, .task-card").filter({ hasText: "CV fictif" }).getByRole("button", { name: "Activer" }).first().click();
+    await page.getByText("Profil activé").first().waitFor();
+    await open("jobs");
+    await main.getByRole("button", { name: "Poste de parcours" }).first().click();
+    await dialog.getByRole("button", { name: "CV & analyse" }).click();
+    page.once("dialog", (d) => d.accept());
+    await dialog.locator(".task-card").filter({ hasText: "Second profil" }).getByRole("button", { name: "Utiliser" }).click();
+    await dialog.getByText("Tu compares avec « Second profil »").waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Enregistrer cette version" }).count(), 0);
+    await dialog.getByRole("button", { name: "Activer ce profil" }).click();
+    await dialog.getByRole("button", { name: "Enregistrer cette version" }).click();
+    await page.getByText("Version enregistrée.").waitFor();
+  });
+
   await step("modifier le CV et le relire après rechargement", async () => {
     await open("cv");
     await page.locator("#cv-headline").fill("Intitulé modifié par le parcours");

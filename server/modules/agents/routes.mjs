@@ -17,10 +17,13 @@ export function createAgentsRoutes(deps) {
       if (op === "close") return response(res, 200, room.close(id, b));
       if (op === "note") return response(res, 200, room.note(id, b));
     }
-    if (p === "/api/queue" && req.method === "GET") return response(res, 200, queue.status());
+    if (p === "/api/queue" && req.method === "GET") return response(res, 200, queue.status(profiles.active().id));
     if (p === "/api/queue/config" && req.method === "PATCH") {
-      const b = await body(req);
-      return response(res, 200, queue.setPaused(b.paused));
+      const b = onlyKeys(await body(req), "paused", "profilePaused"),
+        id = profiles.active().id;
+      if ("profilePaused" in b) queue.setProfilePaused(id, b.profilePaused);
+      else queue.setPaused(b.paused);
+      return response(res, 200, queue.status(id));
     }
     if (p === "/api/queue/tasks" && req.method === "POST") {
       const b = validateAgentRequest(await body(req));
@@ -32,8 +35,8 @@ export function createAgentsRoutes(deps) {
     if (p.startsWith("/api/queue/tasks/") && req.method === "POST") {
       const [id, op] = p.slice("/api/queue/tasks/".length).split("/");
       const b = await body(req);
-      if (op === "cancel") return response(res, 200, queue.cancel(id));
-      if (op === "retry") return response(res, 202, queue.retry(id, b.confirm));
+      if (op === "cancel") return response(res, 200, queue.cancel(id, profiles.active().id));
+      if (op === "retry") return response(res, 202, queue.retry(id, b.confirm, profiles.active().id));
     }
     if (p === "/api/agents/message" && req.method === "POST") {
       const b = await body(req);

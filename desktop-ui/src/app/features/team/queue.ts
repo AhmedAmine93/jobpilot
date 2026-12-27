@@ -2,27 +2,8 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Ui } from '../../core/ui';
+import { REASONS, ROLES, STATES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
-
-const STATES: Record<string, [string, string]> = {
-  queued: ['En attente', 'amber'],
-  running: ['En cours', 'blue'],
-  succeeded: ['Terminée', 'green'],
-  failed: ['Échec', 'rose'],
-  interrupted: ['Interrompue', 'amber'],
-  canceled: ['Annulée', 'amber'],
-};
-const ROLES: Record<string, string> = {
-  hunter: 'Job Hunter',
-  availability: 'Surveillance des annonces',
-  analyst: 'Job Analyst',
-  cv: 'CV Optimizer',
-  mail: 'Mail Analyst',
-  skills: 'Compétences & certifications',
-  performance: 'Performance',
-  daily: 'Cycle complet',
-  watcher: 'Guetteur',
-};
 
 @Component({
   selector: 'jp-queue',
@@ -45,7 +26,7 @@ const ROLES: Record<string, string> = {
       <div [jpNotice]="q['paused'] ? 'warn' : ''">
         {{
           q['paused']
-            ? 'File suspendue : les tâches déjà en cours peuvent se terminer. Les tâches en attente sont conservées.'
+            ? 'File suspendue : la tâche en cours finit son travail local, sans nouvelle sortie réseau. Les tâches en attente sont conservées.'
             : 'La file reprend les tâches en attente après redémarrage. Une tâche interrompue est signalée et nécessite une reprise manuelle. Aucune action d’envoi n’est placée dans cette file.'
         }}
       </div>
@@ -70,8 +51,10 @@ const ROLES: Record<string, string> = {
                     </td>
                     <td>
                       <span class="pill" [class]="states[t.state]?.[1]">{{ states[t.state]?.[0] ?? t.state }}</span>
-                      @if (t.error_code) {
-                        <span class="job-company">Code : {{ t.error_code }}</span>
+                      @if (t.state === 'running' && t.stop_requested_at) {
+                        <span class="job-company">Arrêt demandé, pas encore confirmé</span>
+                      } @else if (t.error_code) {
+                        <span class="job-company">{{ reasons[t.error_code] ?? 'code ' + t.error_code }}</span>
                       }
                     </td>
                     <td>{{ t.created_at | moment }}</td>
@@ -79,6 +62,8 @@ const ROLES: Record<string, string> = {
                     <td>
                       @if (t.state === 'queued') {
                         <button class="btn small-btn danger" [jpAct]="() => cancel(t.id)">Annuler</button>
+                      } @else if (t.state === 'running' && !t.stop_requested_at) {
+                        <button class="btn small-btn danger" [jpAct]="() => stop(t.id)">Arrêter</button>
                       } @else if ((t.state === 'failed' || t.state === 'interrupted') && t.attempt < 3) {
                         <button class="btn small-btn" [jpAct]="() => retry(t.id)">Nouvelle tentative</button>
                       }
@@ -102,6 +87,7 @@ export class Queue {
   private readonly ui = inject(Ui);
   protected readonly states = STATES;
   protected readonly roles = ROLES;
+  protected readonly reasons = REASONS;
   protected readonly page = live(() => this.api.get('/api/queue'));
 
   constructor() {
@@ -115,6 +101,11 @@ export class Queue {
   };
   protected async cancel(id: string): Promise<void> {
     if (!this.ui.confirm('Annuler cette tâche en attente ?')) return;
+    await this.api.post('/api/queue/tasks/' + encodeURIComponent(id) + '/cancel');
+    await this.page.reload();
+  }
+  protected async stop(id: string): Promise<void> {
+    if (!this.ui.confirm('Arrêter cette tâche ? Le travail déjà enregistré est gardé.')) return;
     await this.api.post('/api/queue/tasks/' + encodeURIComponent(id) + '/cancel');
     await this.page.reload();
   }

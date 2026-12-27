@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { fail } from "../../http/respond.mjs";
+import { outgoing } from "../../../lib/agent-runtime.mjs";
 import { fillForm, mapFields, planDigest, PORTALS, portalOf, readForm, sameSite } from "../../../lib/form-prefill.mjs";
 
 const MINUTES = 60000,
@@ -40,12 +41,21 @@ export function applicationPrefill({ applications, profiles, guard, audit = null
     guard.assertExternal({ dossier, snapshot: dossier.snapshot });
     return dossier;
   }
+  /** L'arrêt d'urgence recoupe le réseau de la fenêtre, sans effacer ce que le candidat y a écrit. */
+  function arm(state) {
+    state.pass?.done();
+    state.pass = outgoing("Portail");
+    state.pass.signal.addEventListener("abort", () => (state.locked = true), { once: true });
+  }
   /** Ouvre une page du portail. Tant que « locked » est vrai, seules les lectures du portail passent. */
   async function open(portal, { visible }) {
+    const state = { locked: true, blocked: 0 };
+    arm(state);
     let browser;
     try {
       browser = await launch({ headless: !visible });
     } catch (error) {
+      state.pass.done();
       fail(
         error.status === 503
           ? error.message
@@ -53,7 +63,8 @@ export function applicationPrefill({ applications, profiles, guard, audit = null
         503,
       );
     }
-    const state = { browser, locked: true, blocked: 0 };
+    state.browser = browser;
+    browser.on?.("disconnected", () => state.pass.done());
     try {
       const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block", locale: "fr-FR" });
       await context.routeWebSocket("**/*", (ws) => (state.locked ? ws.close() : ws.connectToServer()));
@@ -115,7 +126,7 @@ export function applicationPrefill({ applications, profiles, guard, audit = null
       fail("Le formulaire ou le dossier a changé depuis l’aperçu. Rien n’a été rempli.", 409);
     }
     const refused = await fillForm(state.page, plan.fields, applications.pdf(id));
-    session = { id: randomUUID(), dossierId: id, plan, state, refused, released: false, until: clock() + SESSION_LIFE };
+    session = { id: randomUUID(), dossierId: id, plan, state, refused, until: clock() + SESSION_LIFE };
     const own = session;
     session.timer = setTimeout(() => void (session === own && close()), SESSION_LIFE);
     session.timer.unref?.();
@@ -135,8 +146,8 @@ export function applicationPrefill({ applications, profiles, guard, audit = null
     if (b.confirm !== true) fail("Confirme que tu as relu le formulaire rempli.");
     const dossier = ready(id);
     if (dossier.digest !== session.plan.dossierDigest) fail("Le dossier a changé : recommence l’aperçu.", 409);
+    arm(session.state);
     session.state.locked = false;
-    session.released = true;
     audit?.act("application.prefill.released", {
       profileId: dossier.profileId,
       target: id,
@@ -146,10 +157,10 @@ export function applicationPrefill({ applications, profiles, guard, audit = null
   }
   function status(id) {
     if (!session || session.dossierId !== id) return { open: false };
-    const { plan, released, refused, state, until } = session;
+    const { plan, refused, state, until } = session;
     return {
       open: true,
-      released,
+      released: !state.locked,
       refused,
       portal: plan.portal,
       url: plan.url,

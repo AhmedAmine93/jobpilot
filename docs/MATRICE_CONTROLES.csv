@@ -70,3 +70,20 @@ Appel sortant refusé vers toute adresse hors liste,Réseau,Fuite de données ve
 Site qui interdit la lecture automatisée jamais ouvert,Sources,Non-respect des conditions d'un site,JP-018,tests/recette-collecte.test.mjs,"JP-018 : le registre et le code disent la même chose"
 Source suspendue jamais relue même si elle était enregistrée,Sources,Ancien réglage qui survit à une interdiction,JP-018,tests/recette-guetteur-sources.test.mjs,"JP-018 : une source suspendue ne s'ajoute plus"
 Mesures sans donnée personnelle,Supervision,Donnée privée dans Prometheus,JPC-007,tests/recette-observabilite.test.mjs,"JPC-007 : les mesures ne contiennent que des nombres"
+Rôle × outil × destination refusés par défaut,Modèle,Élévation de droits d'un agent,JP-157,tests/recette-agents-droits.test.mjs,matrice : refus par défaut pour chaque couple
+Droit relu au moment de la sortie réseau,Réseau,Droit perdu après le lancement,JP-157,tests/recette-agents-droits.test.mjs,sortie réseau d'un agent : seulement les destinations
+Délégation limitée aux droits communs,Modèle,Détournement par un autre agent,JP-119,tests/recette-agents-droits.test.mjs,délégation : un agent appelé n'a que les droits communs
+Témoins privés absents de chaque canal interdit,PC,Fuite entre profils ou vers un service,JP-161,tests/recette-agents-temoins.test.mjs,témoins de deux profils
+Tâche en cours arrêtée et confirmée par le serveur,Envois,Perte de contrôle,JP-122,tests/recette-agents-arret.test.mjs,arrêt d'urgence pendant un cycle
+Arrêt entendu pendant un long calcul,PC,Serveur bloqué au mauvais moment,JP-122,tests/recette-agents-arret.test.mjs,arrêt d'urgence pendant un long classement
+Pause d'un profil,PC,Travail non voulu,JP-122,tests/recette-agents-droits.test.mjs,pause d'un profil : ses tâches attendent
+Chronologie sans contenu libre et bornée au profil,PC,Donnée privée dans un journal,JP-233,tests/recette-agents-droits.test.mjs,chronologie : numéros sans trou par profil
+Confinement affiché tel qu'il est sur ce système,PC,Fausse promesse de protection,JP-117,tests/recette-agents-droits.test.mjs,confinement : l'état affiché est celui de ce système
+Fenêtre de portail recoupée par l'arrêt d'urgence,Envois,Dépôt après l'arrêt,JP-122,tests/recette-preremplissage.test.mjs,"JP-122 : arrêt d'urgence, fenêtre déjà débloquée"
+Offre modifiée pendant un classement,Contenus,Compteurs et liste incohérents,JP-027,tests/recette-agents-classement.test.mjs,CR-01 : un changement à n'importe quelle pause
+Aucun brouillon pour une offre close,Envois,Candidature à une offre archivée,JP-101,tests/recette-agents-classement.test.mjs,"CR-02 : offre archivée pendant le classement"
+Matrice des permissions comparée aux accès observés,Modèle,Droit réel non déclaré,JP-157,tests/recette-agents-ressources.test.mjs,CR-03 : aucun outil ne lit ni n'écrit
+Verrou posé déjà rempli,PC,Redémarrage refusé après une coupure,JP-137,tests/recette-verrou.test.mjs,"CR-05, JP-166 : coupée à chaque instant de la pose du verrou"
+Requête nommant un autre profil que l'actif,PC,Lecture ou écriture entre profils,JP-155,tests/recette-profil-nomme.test.mjs,CR-04 : profil A actif
+Exceptions de comparaison et de suppression,PC,Trace ou suppression chez le mauvais profil,JP-155,tests/recette-profil-nomme.test.mjs,"CR-04, exception 2 : supprimer un profil exige de le nommer"
+Diagnostic sur un système restreint,PC,Maintenance indisponible quand on en a besoin,JP-254,tests/recette-diagnostic-restreint.test.mjs,CR-03 : cartes réseau illisibles

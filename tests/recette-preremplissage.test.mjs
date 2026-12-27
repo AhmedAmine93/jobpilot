@@ -1,6 +1,7 @@
 // Recette JP-149 : préremplissage d'un portail. Pages et personne fictives, aucun réseau.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { cutOutgoing } from "../lib/agent-runtime.mjs";
 import { mapFields, portalOf, sameSite } from "../lib/form-prefill.mjs";
 import { applicationPrefill } from "../server/modules/applications/prefill.mjs";
 
@@ -208,4 +209,21 @@ test("JP-149 : formulaire changé, dossier modifié, aperçu périmé ou arrêt 
   x = setup();
   x.change({ stale: true });
   await assert.rejects(x.prefill.preview("d1", look), /Valide/);
+});
+
+test("JP-122 : arrêt d'urgence, fenêtre déjà débloquée : son réseau est recoupé, la saisie reste, un nouvel accord est exigé", async () => {
+  const x = setup(),
+    plan = await x.prefill.preview("d1", look);
+  await x.prefill.fill("d1", { digest: plan.digest, confirm: true });
+  const window = x.opened[1];
+  x.prefill.release("d1", { confirm: true });
+  assert.equal(await x.send(window, "POST", URL_), "passe");
+  for (let i = 0; i < 2; i++) {
+    cutOutgoing();
+    assert.equal(await x.send(window, "POST", URL_), "bloqué", "envoi du formulaire après l'arrêt");
+    assert.deepEqual([window.closed, x.prefill.status("d1").released], [false, false]);
+    x.prefill.release("d1", { confirm: true });
+    assert.equal(await x.send(window, "POST", URL_), "passe");
+  }
+  await x.prefill.close();
 });

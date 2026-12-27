@@ -29,7 +29,8 @@ async function holder(t, dir) {
        catch (e) { console.log(e.code === "EEXIST" ? "refusé" : "erreur " + e.message); }`,
       dir,
     ],
-    { stdio: ["pipe", "pipe", "inherit"] },
+    // Tué pendant qu'il écrit son relevé de couverture, il laisserait un fichier vide qui fait échouer toute la suite.
+    { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, NODE_V8_COVERAGE: "" } },
   );
   const gone = once(child, "exit");
   t.after(() => child.kill("SIGKILL"));

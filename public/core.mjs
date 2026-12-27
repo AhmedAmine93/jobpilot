@@ -25,7 +25,7 @@ const DENIED=[
  [/\bpas (?:encore )?(?:d(?:e |u |es |')|a l'aise|familie[rs]|forme|habitue)/g,"juste après"],
  [/\b(?:no|zero|without(?: any)?) (?:\w+ )?(?:experience|knowledge|skills?|practice|idea)\b|\b(?:never|not) (?:yet )?(?:used|worked|practi[cs]ed|learned|learnt|familiar|proficient|comfortable|administered)\b|\b(?:do|did|have|am|can|could)(?: not|n't)\b|\b(?:not an?|know nothing|connais pas)\b|\bunfamiliar\b|\bi (?:still )?lack\b|\bhave yet to\b/g,"après"],
  [/[(:]?\s*\b(?:non|pas|jamais|not|never) (?:encore |yet )?(?:maitris|pratiqu|utilis|acquis|connu|used|known|practi[cs]ed|mastered)\w*|[:,(–-]\s*(?:non|no|none|n ?\/ ?a|connais pas|aucune?|nulle?|jamais|never|pas encore|not yet|zero|0)\s*\)?\s*$|\b(?:niveau )?0 ?\/ ?(?:5|10|20|100)\b|\bniveau 0\b/g,"liste"],
- [/\bne (?:fait|font) pas partie\b|\bne figure\w* pas\b|\bn'a jamais ete\b|\bne m'est pas\b|^[\s•*-]*no \w+\s*$|\bm'est (?:inconnue?|etrangere?)\b/g,"liste"],
+ [/\bne (?:fait|font) pas partie\b|\bne figure\w* pas\b|\bn'a jamais ete\b|\btrop (?:complique|complexe|difficile)|\bne m'est pas\b|^[\s•*-]*no \w+\s*$|\bm'est (?:inconnue?|etrangere?)\b/g,"liste"],
 ];
 // Un souhait n'est pas un acquis : la compétence reste un écart à combler.
 const WISHED=[
@@ -40,7 +40,7 @@ const WISHED=[
  [/\b(?:en reconversion|reconversion (?:vers|dans|en)|(?:m'orienter|me reorienter|evoluer) (?:vers|dans|en))\b/g,"après"],
 ];
 const RESERVED=[
- [/\b(?:notions?|initiation|sensibilisation|decouverte|lacunes?|rudiments?)\b|\bdebutante? (?:en|sur|avec)\b|\bbases (?:en|sur)\b|\b(?:quelques|bonnes|petites) bases d(?:e |u |')(?!donnees)|\bje debute\b|\b(?:basic|some|little|limited) (?:knowledge|understanding|experience)\b|\bbeginner (?:in|at)\b|\bnew to\b/g,"après"],
+ [/\b(?:notions?|initiation|sensibilisation|decouverte|lacunes?|rudiments?)(?=\s*:|\s+[a-z])|\bdebutante? (?:en|sur|avec)\b|\bbases (?:en|sur)\b|\b(?:quelques|bonnes|petites) bases d(?:e |u |')(?!donnees)|\bje debute\b|\b(?:basic|some|little|limited) (?:knowledge|understanding|experience)\b|\bbeginner (?:in|at)\b|\bnew to\b/g,"après"],
  [/\b(?:tres |trop )?peu (?:d(?:e |')|pratique|utilise)|\b(?:faible|petit)e? (?:niveau|experience|connaissance|pratique)\b|\bniveau (?:faible|moyen|elementaire|basique|scolaire|debutant) (?:en|sur)\b/g,"après"],
  [/\b(?:je |j')(?:souhait\w*|aimerais|voudrais|desire|espere|(?:re)?cherche|reve)\b(?![^.]{0,80}\b(?:mon|ma|mes)\b)|\brecherche (?:actuellement )?(?:d(?:e |'))?(?:une? |mon )?(?:poste|emploi|alternance|stage|cdi|cdd|mission|contrat|apprentissage|formation|opportunites?)\b/g,"après"],
  [/\binteressee?s? par\b|\battiree?s? par\b|\bcurieu(?:x|ses?) d(?:e |')|\binterested in\b|\bcurious about\b/g,"après"],
@@ -56,14 +56,14 @@ const RESERVED=[
 const DOUBT=/\b(?:novices?|inexperi\w*|inexperienced|ignoran\w*|incompeten\w*|enrolled|taking an? \w+ course|limited|to be acquired|reste a|me manque|i'd (?:like|love)|tentee? par|inconnue?|nulle?s?|serait utile|entendu parler|a construire|aspirante?s?|aspiring|futurs?|futures?|prochaine?(?:s|ment)?|bientot|soon|upcoming|prevue?s?|scheduled|planned|envisagee?s?|voulu|hate|intention|envie|interessee?s?|interested|survolee?s?|exposure|absente?s?|manquante?s?|missing|non remplie?s?|to-do|besoin de pratique\w*|would (?:love|like)|hoping|etudie|studying|to be trained|jamais|never|not (?:yet|my)|pas encore|apprendre|decouvrir|me former|sans connaitre|en apprentissage|en formation|a venir|beginner|debutante?|rarement|rarely|started learning)\b|\b(?:notions?|scolaire|basique|basic)\s*$|^\s*(?:ouverte? a|open to)\b/;
 const DONE=/\b(?:permis d'apprendre|fait (?:apprendre|decouvrir)|livre|obtenu|reussi|valide|suivie?s?|en production|depuis|ans|annees|years|built|taught)\b/;
 // Rien ne dit une pratique : un goût, l'outil d'une autre équipe, une formation dont on ignore l'issue, une note inconnue.
-const VAGUE=/\b(?:passionnee?s?|curiosite|attrait|appetence|gout|allergi\w*|refuse|exclue?s?|complique|would be|mes collegues|my colleagues|(?:autre|equipe) (?:equipe|voisine)|another team|self-study|autodidacte)\b/;
+const VAGUE=/\b(?:passionnee?s?|curiosite|attrait|appetence|gout|allergi\w*|refuse|exclue?s?|would be|mes collegues|my colleagues|(?:autre|equipe) (?:equipe|voisine)|another team|self-study|autodidacte)\b/;
 const TRAINING=/\b(?:(?:auto)?formation|certification|mooc|(?<!en )cours|tutoriels?|tutos?|bootcamp|training|course|apprentissage)\b/;
-const GIVEN=/\b(?:suivie?s?|validee?s?|obtenue?s?|obtained|completed|passed|reussie?s?|acquise?s?|terminee?s?|donnee?s?|dispensee?s?|animee?s?|taught|given|(?:19|20)\d\d|\d+ ?h|de debutants?|des utilisateurs|interne)\b/;
+const GIVEN=/\b(?:suivie?s?|validee?s?|obtenue?s?|obtained|completed|passed|reussie?s?|acquise?s?|terminee?s?|donnee?s?|dispensee?s?|animee?s?|animation|format(?:eur|rice)|en production|quotidien\w*|ans|taught|given|(?:19|20)\d\d|\d+ ?h|de debutants?|des utilisateurs|interne)\b/;
 const NOT_GIVEN=/\bnon (?:suivi|valid|obtenu|termin|acquis)/;
 const GRADE=/^\s*(?:(?:tres )?bon\w*|avance\w*|expert\w*|confirme\w*|courant\w*|maitris\w*|pratiqu\w*|operationnel\w*|autonom\w*|intermediaire|professionnel\w*|natif|oui|yes|advanced|good|strong|fluent|intermediate|proficient|native|[abc][12]\b|\d)/;
 // Une phrase à la première personne n'affirme que si ses mots le disent (« Je jongle avec … ») ; une question n'affirme rien.
 const FIRST=/\b(?:je |j'|i |i'm|i've)/;
-const ASSERTS=/\b(?:j'ai|je suis|i am|i'm|i've|i have|mon|ma|mes|my|experience|expert|specialist|certifi|diplom|maitris|connai|pratiqu|utilis|develop|ger|administr|realis|travaill|cod|programm|configur|deploi|deploy|exploit|anim|assur|redig|ecri|conc|cree|encadr|pilot|mainten|maintien|enseign|install|optimis|automatis|test|analys|trait|support|use|know|work|buil|manag|led |writ|wrote|run |ran |teach)/;
+const ASSERTS=/\b(?:j'ai|je suis|i am|i'm|i've|i have|mon|ma|mes|my|experience|expert|specialist|certifi|diplom|maitris|connai|pratiqu|utilis|develop|ger|administr|realis|travaill|cod|programm|configur|deploi|deploy|exploit|anim|assur|redig|ecri|conc|cree|encadr|pilot|mainten|maintien|enseign|install|optimis|automatis|test|analys|trait|support|use|know|work|buil|manag|led |writ|wrote|run |ran |teach|interv|particip|contribu)/;
 const HEADER=/^[\s•*-]*(?:(?:competences?|connaissances?|technologies|formations?|skills?) )?(?:(souhaite\w*|manquante?s?|a acquerir|a apprendre|a developper|visee?s?|missing|to learn|desired(?: skills?)?)|notions?|en cours d(?:e |')\w+|centres? d'interets?|loisirs|hobbies|interests)\s*(:|$)/i;
 const BARE=new Set(normalizedDict.flatMap(([,terms])=>terms));
 /** Début de l'énumération qui précède : seulement des noms seuls, « SQL au quotidien » l'arrête. */
@@ -97,8 +97,12 @@ function cvContext(cv){
    ranges.push([start+begin,start+to,kind]);
   }
   let from=start;
-  for(const part of clause.split(",")){if(DOUBT.test(part)&&!DONE.test(part))ranges.push([from,from+part.length,"reserved"]);from+=part.length+1;}
-  if(VAGUE.test(clause)||TRAINING.test(clause)&&(!GIVEN.test(clause)||NOT_GIVEN.test(clause)))ranges.push([start,end,"unclear"]);
+  for(const part of clause.split(",")){
+   if(DOUBT.test(part)&&!DONE.test(part))ranges.push([from,from+part.length,"reserved"]);
+   if(VAGUE.test(part))ranges.push([from,from+part.length,"unclear"]);
+   from+=part.length+1;
+  }
+  if(TRAINING.test(clause)&&(!GIVEN.test(clause)||NOT_GIVEN.test(clause)))ranges.push([start,end,"unclear"]);
   // « Python : bof » : après un nom seul, une note courte doit être reconnue pour compter.
   const note=/^([^:,]{1,40}):([^:,]*)$/.exec(clause);
   if(note&&BARE.has(normalize(note[1]))&&!GRADE.test(note[2])&&normalize(note[2]).split(" ").length<3&&!normalizedDict.some(([,terms])=>terms.some(t=>(" "+normalize(note[2])+" ").includes(" "+t+" "))))ranges.push([start,end,"unclear"]);

@@ -1,7 +1,7 @@
 // Contre-revue du 27 décembre 2026, A01 et A08 (JP-027, 028, 033, 035, 216) : dans le doute, rien n'est affirmé.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyze, makeLetter, normalize, skillInCv } from "../public/core.mjs";
+import { AFFIRMED, analyze, extractSkills, makeLetter, normalize, skillInCv } from "../public/core.mjs";
 import { proposal } from "../lib/applications.mjs";
 import { createCvPdf } from "../lib/cv-pdf.mjs";
 import { assembleEvidence, evidenceInput } from "../lib/inference.mjs";
@@ -278,6 +278,72 @@ test("A01 : un souhait explicite ne gonfle pas le classement ; un simple doute n
     Docker: "cité avec réserve, à confirmer",
     Linux: "cité sans affirmation claire, à confirmer",
   });
+});
+
+// « ligne => compétences incertaines » : la prudence s'arrête à elles, le reste de la ligne est repris.
+const ORDINARY = lines(`
+Langages : JavaScript, TypeScript, Python, Java, PL/SQL
+Bases de données : Oracle, PostgreSQL, MongoDB, Redis
+Cloud : AWS, Azure, GCP (notions) => GCP
+DevOps : Docker, Kubernetes, Git, PM2
+Alternance de 3 ans : support N2/N3 et développement Angular, Node.js, Oracle
+Formation d’ingénieur, Python et SQL en production
+Formateur full stack : JavaScript, Node.js, React
+Formateur en développement web et Python, 2026
+Animation de cours JavaScript et React pour adultes
+Mastère Big Data et IA : Python, Spark, SQL
+Projet de fin d’études : prédiction en Python
+Projet : application Angular et API REST
+Certification Oracle SQL (2022)
+Certifications : Oracle SQL, ITIL 4
+Certifié ITIL 4 et AWS Cloud Practitioner
+ITIL v4 (certification obtenue en 2022)
+Migration d’Oracle vers PostgreSQL
+Support aux utilisateurs, objectif de SLA tenu à 98 %
+Suivi des SLA et KPI dans Power BI
+Mise en place de Grafana et Prometheus, sans interruption
+Automatisation des tests avec Selenium et Playwright
+Je suis intervenu sur Oracle, SQL et Linux
+J’interviens sur Oracle et SQL
+Je participe aux recettes et j’écris les requêtes SQL
+Mon rôle : support Oracle et SQL
+Passionné de développement, 5 ans d’Angular
+Autodidacte, j’utilise Docker et Linux tous les jours
+Très bonne maîtrise de SQL et Excel
+Bonnes connaissances en Linux et Docker
+Connaissances solides de SAP et ITIL
+Aisance avec Jira et ServiceNow
+À l’aise avec Jira et ServiceNow
+Ouvert aux nouvelles technologies, pratique de React et Node.js
+Gestion d’un parc Linux ; prochaine étape du projet : Kubernetes => Kubernetes
+Responsable de la formation interne sur Excel
+Formation continue suivie : Power BI, 2023
+Anglais courant, allemand scolaire => Allemand
+Allemand : A2
+English: fluent, German: basic => Allemand
+Five years with Oracle and SQL
+Responsible for AWS and Docker deployments
+Trained in ITIL and ServiceNow
+Python training completed in 2023
+I have worked with Oracle, SQL and Linux
+Développeur full stack JavaScript, React et Node.js recherchant de nouveaux défis
+Recherche d’alternance pendant mes études ; stage React et MongoDB chez Fictif
+Stage de 6 mois : e-commerce React, Node.js, MongoDB
+Projets personnels : Python, Docker, agents LLM
+Référent ITIL, conduite du changement
+Aucun retard de livraison sur les projets Angular
+Docker (notions), SQL, Python (notions) => Docker,Python
+Python (initiation), SQL => Python
+Docker : notions, SQL : avancé => Docker
+Java, Docker (débutante), SQL avancé => Docker
+Anglais courant, espagnol notions, allemand courant => Espagnol`);
+test("A01 : les lignes ordinaires d'un CV ne perdent rien, une réserve ne déborde pas sur ses voisines", () => {
+  for (const row of ORDINARY) {
+    const [line, doubtful = ""] = row.split(" => "),
+      affirmed = extractSkills(line).filter((s) => AFFIRMED.includes(skillInCv(line, s).state));
+    const expected = extractSkills(line).filter((s) => !doubtful.split(",").includes(s));
+    assert.deepEqual(affirmed, expected, line);
+  }
 });
 
 test("A01 : un CV réaliste garde ses compétences ; seules les mentions incertaines sont retirées de l'accroche", () => {

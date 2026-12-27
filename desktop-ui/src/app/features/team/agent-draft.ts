@@ -13,7 +13,11 @@ import { KIT } from '../../shared/kit';
     @let d = draft();
     <div [jpDialogHead]="d['label']" [desc]="d['profileLabel'] + ' · ' + d['company']"></div>
     <div class="dialog-body stack">
-      @if (d['stale']) {
+      @if (d['closed']) {
+        <div jpNotice="warn">
+          Cette offre n’est plus à traiter : elle a été archivée, retirée ou déjà suivie. Écarte ce brouillon.
+        </div>
+      } @else if (d['stale']) {
         <div jpNotice="warn">
           Attention : l’offre ou le CV source a changé depuis la création. Génère un nouveau brouillon ou relis et
           valide explicitement.

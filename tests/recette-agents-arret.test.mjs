@@ -129,6 +129,26 @@ test("profil figé pendant un cycle : ni changement, ni modification ; l'autre p
   assert.deepEqual([mine.drafts, mine.logs, mine.pending], [[], [], 0]);
 });
 
+test("CR-02 : offre archivée depuis l'interface, son brouillon n'est plus à jour et ne coûte rien", async (t) => {
+  const b = bench(t);
+  const s = await twoProfiles(t, b);
+  await s.ok("POST", "/api/agents/config", { minScore: 20 });
+  const made = await s.ok("POST", "/api/agents/run", { agent: "cv" });
+  const url = "/api/agents/drafts/" + made.result.ids[0];
+  assert.deepEqual([(await s.ok("GET", url)).stale, (await s.ok("GET", url)).closed], [false, false]);
+  await s.ok("PATCH", "/api/jobs/" + s.job.id, { status: "Archivée" });
+  const { stale, closed, text } = await s.ok("GET", url);
+  assert.deepEqual([stale, closed], [true, true]);
+  const refused = await s.server.call("POST", url + "/approve", { body: { confirm: true, text } });
+  assert.deepEqual([refused.status, /plus à traiter/.test(refused.data.error)], [409, true]);
+  await s.ok("POST", "/api/agents/config", CLOUD);
+  const next = await s.ok("POST", "/api/agents/run", { agent: "cv" });
+  assert.deepEqual([next.result.created, next.result.cloud.attempted, b.requests().length], [0, 0, 0]);
+  // La reformulation à la demande est refusée aussi.
+  assert.ok((await s.server.call("POST", url + "/rewrite", { body: { confirm: true } })).status >= 400);
+  assert.deepEqual(b.requests(), []);
+});
+
 test("services arrêtés ou réponses invalides : repli local, une seule dépense comptée, aucun autre fournisseur", async (t) => {
   for (const settings of [{ refus: ["api.openai.com"] }, { reponse: { openai: "pas du JSON" } }]) {
     const b = bench(t);

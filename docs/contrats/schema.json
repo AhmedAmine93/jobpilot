@@ -38,6 +38,7 @@
   "career_learning_plans": "lib/learning.mjs",
   "career_notifications": "lib/notifications.mjs",
   "career_queue_config": "lib/task-queue.mjs",
+  "career_queue_profile_pauses": "lib/task-queue.mjs",
   "career_reply_approvals": "lib/replies.mjs",
   "career_reply_drafts": "lib/replies.mjs",
   "career_tasks": "lib/task-queue.mjs",
@@ -282,6 +283,10 @@
   "career_queue_config": {
    "id": "INTEGER PK",
    "paused": "INTEGER NOT NULL"
+  },
+  "career_queue_profile_pauses": {
+   "at": "TEXT NOT NULL",
+   "profile_id": "TEXT PK"
   },
   "career_reply_approvals": {
    "digest": "TEXT NOT NULL",

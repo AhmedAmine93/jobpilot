@@ -61,6 +61,7 @@
   "/api/certifications/:id/review-link",
   "/api/chat",
   "/api/command",
+  "/api/command/timeline",
   "/api/components/approve",
   "/api/components/revoke",
   "/api/configuration",
@@ -216,6 +217,7 @@
   "/api/v1/approvals/:id/prepare",
   "/api/v1/career",
   "/api/v1/command",
+  "/api/v1/command/timeline",
   "/api/v1/emergency",
   "/api/v1/events",
   "/api/v1/events/read",
@@ -773,6 +775,12 @@
    "total": "number"
   },
   "GET /api/command": {
+   "acts": {
+    "sending": "number",
+    "sent": "number",
+    "uncertain": "number",
+    "waiting": "number"
+   },
    "agents": [
     {
      "done24h": "number",
@@ -783,6 +791,7 @@
      },
      "failed24h": "number",
      "label": "string",
+     "last": "null",
      "proof": "null",
      "role": "string",
      "state": "string",
@@ -799,6 +808,20 @@
     }
    ],
    "asOf": "string",
+   "confinement": {
+    "families": [
+     {
+      "detail": "string",
+      "fallback": "string",
+      "id": "string",
+      "label": "string",
+      "level": "string"
+     }
+    ],
+    "isolation": "string",
+    "platform": "string"
+   },
+   "connectors": [],
    "emergency": {
     "active": "boolean",
     "at": "null"
@@ -819,8 +842,10 @@
    "queue": {
     "counts": {},
     "paused": "boolean",
-    "pending": "number"
-   }
+    "pending": "number",
+    "profilePaused": "boolean"
+   },
+   "running": "null"
   },
   "GET /api/configuration": {
    "checks": [],
@@ -1365,6 +1390,7 @@
   "GET /api/queue": {
    "counts": {},
    "paused": "boolean",
+   "profilePaused": "boolean",
    "resource": {
     "blocked": "boolean",
     "disk": {

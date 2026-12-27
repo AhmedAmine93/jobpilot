@@ -117,7 +117,7 @@ export function createAgentsService(deps) {
   }, 1000);
   workerTimer.unref();
   const agentTimer = setInterval(() => {
-    if (queue.paused()) return;
+    if (queue.paused() || queue.profilePaused(profiles.active().id)) return;
     const next = watches.due()[0],
       last = get("watchLastRun");
     if (

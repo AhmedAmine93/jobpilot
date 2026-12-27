@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-319 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+321 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -211,6 +211,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/agents/run` | POST |
 | `/api/agents/status` | GET |
 | `/api/command` | GET |
+| `/api/command/timeline` | GET |
 | `/api/inference/config` | POST |
 | `/api/inference/engine` | GET |
 | `/api/inference/measure` | POST |
@@ -377,6 +378,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/v1/approvals/:id/prepare` | POST |
 | `/api/v1/career` | GET |
 | `/api/v1/command` | GET |
+| `/api/v1/command/timeline` | GET |
 | `/api/v1/emergency` | POST |
 | `/api/v1/events` | GET |
 | `/api/v1/events/read` | POST |
@@ -432,7 +434,7 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/calendar` | blocks, freshMinutes, snapshots, sources |
 | `GET /api/candidate` | candidate, profileId, version |
 | `GET /api/certifications` | certifications, described, family, hasCv, hasProfileData, profileId, profileLabel, profileVersion, skills, total |
-| `GET /api/command` | agents, ai, asOf, emergency, notice, openIncidents, pressure, queue |
+| `GET /api/command` | acts, agents, ai, asOf, confinement, connectors, emergency, notice, openIncidents, pressure, queue, running |
 | `GET /api/configuration` | checks, history, sections |
 | `GET /api/diagnostics` | checkedAt, checks, ready |
 | `GET /api/emergency` | active, at |
@@ -448,7 +450,7 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/pilotage` | alerts, benchmark, hardware, onboarded, tracking |
 | `GET /api/privacy/purge` | counts, cutoff, kept |
 | `GET /api/protection` | documents, encryption, key, password, passwordRequired |
-| `GET /api/queue` | counts, paused, resource, running, step, tasks |
+| `GET /api/queue` | counts, paused, profilePaused, resource, running, step, tasks |
 | `GET /api/replies` | drafts |
 | `GET /api/reporting` | settings, turns |
 | `GET /api/reporting/metrics` | asOf, filters, lastEventAt, metrics, omittedEvents, reconciliation, unknownCompatibility |

@@ -5,10 +5,21 @@ import { onlyKeys } from "../../http/validate.mjs";
 
 // Qualité, anti-arnaque et incidents du profil actif.
 export function createAssuranceRoutes(deps) {
-  const { applications, command, emergency, incidents, profiles, quality, requiredJob } = deps;
+  const { agentTrace, applications, command, emergency, incidents, profiles, quality, requiredJob } = deps;
   return async function assuranceRoutes({ p, req, res, u }) {
     const profileId = profiles.active().id;
     if (p === "/api/command" && req.method === "GET") return response(res, 200, command(profileId));
+    if (p === "/api/command/timeline" && req.method === "GET")
+      return response(
+        res,
+        200,
+        agentTrace.list({
+          profileId,
+          cursor: u.searchParams.get("cursor"),
+          role: u.searchParams.get("role"),
+          limit: Number(u.searchParams.get("limit") ?? 100),
+        }),
+      );
     if (p === "/api/emergency" && req.method === "GET") return response(res, 200, emergency.status());
     if (p === "/api/emergency/engage" && req.method === "POST")
       return response(res, 200, emergency.engage(await body(req)));

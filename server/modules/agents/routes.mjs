@@ -19,9 +19,11 @@ export function createAgentsRoutes(deps) {
     }
     if (p === "/api/queue" && req.method === "GET") return response(res, 200, queue.status(profiles.active().id));
     if (p === "/api/queue/config" && req.method === "PATCH") {
-      const b = await body(req);
-      queue.setPaused(b.paused);
-      return response(res, 200, queue.status(profiles.active().id));
+      const b = onlyKeys(await body(req), "paused", "profilePaused"),
+        id = profiles.active().id;
+      if ("profilePaused" in b) queue.setProfilePaused(id, b.profilePaused);
+      else queue.setPaused(b.paused);
+      return response(res, 200, queue.status(id));
     }
     if (p === "/api/queue/tasks" && req.method === "POST") {
       const b = validateAgentRequest(await body(req));

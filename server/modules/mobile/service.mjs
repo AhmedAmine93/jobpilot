@@ -58,7 +58,14 @@ export async function createMobileService(deps) {
     });
     return { ...hardwareInfo({ dataDir: DATA }), selected: preset };
   }
-  const workers = distributedWorkers(db, { profiles, jobById, seal, unseal, activity });
+  const workers = distributedWorkers(db, {
+    profiles,
+    jobById,
+    seal,
+    unseal,
+    activity,
+    halted: (id) => deps.emergencyActive() || queue.paused() || queue.profilePaused(id),
+  });
   const distributedTimer = setInterval(() => {
     try {
       workers.maintain();
@@ -188,6 +195,7 @@ export async function createMobileService(deps) {
         incidents: deps.incidents,
         emergency: deps.emergency,
         command: deps.command,
+        timeline: deps.agentTrace.list,
         watcher: phoneWatcher({ watcher, accounts, profiles, db, guard: deps.outreachGuard, disabled: DEMO }),
         workers,
         hardware: () => ({
@@ -223,7 +231,8 @@ export async function createMobileService(deps) {
   );
   certificateTimer.unref();
   const pushTimer = setInterval(() => {
-    if (companion?.status().enabled) {
+    // Pendant un arrêt d'urgence, les notifications attendent : elles passent par un service extérieur.
+    if (companion?.status().enabled && !deps.emergencyActive()) {
       mobilePush.tick().catch(() => {});
       nativePush.tick().catch(() => {});
     } else

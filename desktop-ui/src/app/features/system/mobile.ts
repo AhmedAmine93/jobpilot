@@ -40,6 +40,37 @@ const SCOPES: Record<string, string> = {
           }}
         </div>
       }
+      <section jpPanel="Connexion locale ou distante">
+        <p>
+          Pour utiliser JobPilot hors de chez toi, connecte le PC et le téléphone au même VPN privé (par exemple
+          Tailscale). Choisis ensuite l’adresse IPv4 du VPN et crée le certificat pour cette adresse. Le même VPN doit
+          rester actif, y compris à domicile.
+        </p>
+        <p class="hint">
+          Une seule interface est écoutée. Changer d’adresse ou de nom peut nécessiter un nouveau certificat et une
+          nouvelle association. Ne redirige aucun port sur ta box et n’utilise pas de tunnel public.
+        </p>
+        @if (vpnAddresses().length) {
+          <p>
+            Adresses compatibles avec le réseau VPN 100.64.0.0/10 : {{ vpnAddresses().join(', ') }}. Vérifie laquelle
+            est celle de Tailscale avant de la sélectionner.
+          </p>
+        } @else {
+          <p class="hint">
+            Aucune adresse 100.64.0.0/10 détectée. Si tu utilises Tailscale, active-le sur le PC puis actualise. Un autre
+            VPN peut utiliser une adresse privée classique.
+          </p>
+        }
+        @if (m['enabled'] && m['origin']) {
+          <button class="btn" [jpAct]="() => ui.copy(m['origin'], 'Adresse HTTPS copiée.')">
+            Copier l’adresse de connexion
+          </button>
+        }
+        <p class="hint">
+          Le canal actif sur ce PC ne prouve pas que le téléphone peut le joindre. Vérifie la connexion en Wi-Fi puis en
+          4G/5G. Ne contourne jamais un avertissement de certificat.
+        </p>
+      </section>
       <section jpPanel="Certificat et confiance du téléphone">
         @if (m['ownFiles']) {
           <p class="hint">Certificat fourni par tes propres fichiers TLS : son renouvellement est à ta charge.</p>
@@ -100,8 +131,8 @@ const SCOPES: Record<string, string> = {
             <div>
               <strong>Invitation temporaire · expire {{ i['expiresAt'] | moment }}</strong>
               <p>
-                Sur le téléphone, ouvre cette adresse HTTPS et saisis le code. Ne le partage qu’avec ton propre
-                appareil.
+                Sur le téléphone, scanne le QR avec l’appareil photo ou avec JobPilot natif, ou ouvre cette adresse HTTPS
+                et saisis le code. Ne le partage qu’avec ton propre appareil.
               </p>
               <p>
                 <strong>{{ m['origin'] }}</strong>
@@ -111,7 +142,7 @@ const SCOPES: Record<string, string> = {
                 Copier le code
               </button>
               @if (i['qr']) {
-                <p><img width="240" height="240" alt="Code QR temporaire pour le compagnon natif" [src]="i['qr']" /></p>
+                <p><img width="240" height="240" alt="Code QR temporaire pour le compagnon web ou natif" [src]="i['qr']" /></p>
               }
             </div>
           </div>
@@ -200,6 +231,12 @@ export class Mobile {
   protected host = '';
   protected hostname = '';
   protected readonly page = live(() => this.api.get('/api/mobile/status'));
+  protected readonly vpnAddresses = computed(() =>
+    ((this.page.value()?.['addresses'] ?? []) as string[]).filter((address) => {
+      const [a, b] = address.split('.').map(Number);
+      return a === 100 && b >= 64 && b <= 127;
+    }),
+  );
   protected readonly profile = signal(this.store.profile().id);
   protected readonly profiles = computed(() =>
     (this.page.value()?.['profiles'] ?? []).map((p: Payload) => [p['id'] as string, p['label'] as string] as const),

@@ -32,6 +32,8 @@ const RESERVED=[
  [/[(:–-]\s*(?:notions?|bases(?! de donnees)|debutant\w*|scolaire|basics?|beginner)\b/,"avant"],
 ];
 const WISHED=/^[\s•*-]*(?:(?:competences?|connaissances?|technologies|skills?) )?(?:souhaite\w*|a acquerir|a apprendre|a developper|visee?s?|notions?|en cours d(?:e |')\w+|to learn|desired(?: skills?)?)\s*(:|$)/i;
+// Entre deux mots d'une même expression : quelques signes, jamais une fin de phrase. Le point de « Node.js » passe.
+const GAP=/^(?:[^a-z0-9+#.;!?•]{1,8}|\.)$/;
 const cvContexts=new Map();
 /** Prépare un CV une fois : texte sans accents mais de même longueur, et passages niés ou dits avec réserve. */
 function cvContext(cv){
@@ -57,7 +59,10 @@ function cvContext(cv){
   else if(section)ranges.push([at,at+line.length,"reserved"]);
   at+=line.length+1;
  }
- context={source,flat,ranges,known:new Map()};
+ // Chaque mot avec sa place : une expression du CV se cherche mot à mot, sans construire de motif à partir d'un texte.
+ const words=[...flat.matchAll(/[a-z0-9+#]+/g)].map(m=>({text:m[0],from:m.index,to:m.index+m[0].length})),places=new Map();
+ words.forEach((w,i)=>{if(!places.has(w.text))places.set(w.text,[]);places.get(w.text).push(i);});
+ context={source,flat,ranges,words,places,known:new Map()};
  if(cvContexts.size>100)cvContexts.clear();cvContexts.set(cv,context);return context;
 }
 /**
@@ -65,16 +70,18 @@ function cvContext(cv){
  * « reserved » (souhaitée, en cours, notions), « denied » ou « absent ». Seules les deux premières peuvent être citées.
  */
 export function skillInCv(cv,skill){
- const {source,flat,ranges,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
+ const {source,flat,ranges,words,places,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
  const label=normalize(skill),parts=skill.split("/").map(normalize),said=[];let state="absent";
  for(const term of new Set([label,...(termsOf.get(skill)||[]).map(normalize)])){
   if(!term)continue;
-  const pattern=term.split(" ").map(w=>w.replaceAll("+","\\+")).join("(?:[^a-z0-9+#.;!?•]{1,8}|\\.(?=\\S))");
-  for(const m of flat.matchAll(new RegExp("(?<![a-z0-9+#])"+pattern+"(?![a-z0-9+#])","g"))){
-   const kinds=ranges.filter(([from,to])=>m.index>=from&&m.index<to).map(r=>r[2]);
+  const wanted=term.split(" ");
+  for(const i of places.get(wanted[0])||[]){
+   const found=words.slice(i,i+wanted.length);
+   if(found.length<wanted.length||!found.every((w,k)=>w.text===wanted[k]&&(!k||GAP.test(flat.slice(found[k-1].to,w.from)))))continue;
+   const at=found[0].from,kinds=ranges.filter(([from,to])=>at>=from&&at<to).map(r=>r[2]);
    if(kinds.length){if(state!=="reserved")state=kinds.includes("denied")?"denied":"reserved";continue;}
-   const longer=LONGER.exec(flat.slice(m.index,m.index+40)),begin=/(?:^|[^a-z0-9+#])\.$/.test(flat.slice(Math.max(0,m.index-2),m.index))?m.index-1:m.index; // « .NET »
-   said.push({words:source.slice(begin,m.index+(longer||m)[0].length).replace(/\s+/g," "),same:!longer&&(term===label||parts.includes(term)||SPELLINGS.has(term)),exact:!longer&&term===label});
+   const longer=LONGER.exec(flat.slice(at,at+40)),begin=/(?:^|[^a-z0-9+#])\.$/.test(flat.slice(Math.max(0,at-2),at))?at-1:at; // « .NET »
+   said.push({words:source.slice(begin,longer?at+longer[0].length:found.at(-1).to).replace(/\s+/g," "),same:!longer&&(term===label||parts.includes(term)||SPELLINGS.has(term)),exact:!longer&&term===label});
   }
  }
  // D'abord le nom même, puis l'expression la plus longue ; un titre en capitales seulement à défaut d'une phrase.

@@ -45,9 +45,17 @@ if (
     throw Error(
       "Usage : node scripts/prepare-install.mjs archive.zip nouveau-dossier",
     );
-  if (fs.statSync(archive).size > 200 * 1048576)
-    throw Error("Archive trop volumineuse.");
-  const { manifest } = prepareInstall(fs.readFileSync(archive), destination);
+  // Ouverte une seule fois : le fichier mesuré est bien celui qui est lu, même si quelqu'un le remplace entre-temps.
+  const file = fs.openSync(archive, "r");
+  let zip;
+  try {
+    if (fs.fstatSync(file).size > 200 * 1048576)
+      throw Error("Archive trop volumineuse.");
+    zip = fs.readFileSync(file);
+  } finally {
+    fs.closeSync(file);
+  }
+  const { manifest } = prepareInstall(zip, destination);
   console.log(
     "Signature et empreintes vérifiées. Version " +
       manifest.version +

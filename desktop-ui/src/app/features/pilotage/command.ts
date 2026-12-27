@@ -62,56 +62,42 @@ const AGENTS: Record<string, [string, string]> = {
             }
             <p class="hint" role="status">{{ stopped() }}</p>
           </section>
-          <section jpPanel="File et ressources">
-            <div jpRow="File" [detail]="d['queue'].pending + ' tâche(s) en cours ou en attente'">
-              <span class="pill" [class]="d['queue'].paused || d['queue'].profilePaused ? 'amber' : 'green'">{{
-                d['queue'].paused ? 'Suspendue' : d['queue'].profilePaused ? 'Profil en pause' : 'Active'
-              }}</span>
-            </div>
-            <div jpRow="Incidents ouverts" detail="Suspendent les envois concernés">
-              <strong class="score">{{ d['openIncidents'] }}</strong>
-            </div>
-            <div
-              jpRow="Machine"
-              [detail]="d['pressure'].freeMiB + ' Mio libres · charge ' + d['pressure'].loadPerCore + ' par cœur'"
-            >
-              <span class="pill" [class]="d['pressure'].blocked ? 'rose' : 'green'">{{
-                d['pressure'].blocked ? 'Saturée' : 'Disponible'
-              }}</span>
-            </div>
-            @for (x of d['ai']; track x.provider) {
-              <div
-                [jpRow]="x.provider + (x.paid ? ' (payant)' : ' (local)')"
-                [detail]="
-                  x.calls + ' appel(s) aujourd’hui · jetons déclarés : ' + (x.declaredTokens ?? 'non communiqué')
-                "
-              ></div>
-            }
-            <div class="actions">
-              <button class="btn" [jpAct]="toggleQueue">
-                {{ d['queue'].paused ? 'Reprendre la file' : 'Suspendre la file' }}
-              </button>
-              <button class="btn" [jpAct]="toggleProfile">
-                {{ d['queue'].profilePaused ? 'Reprendre ce profil' : 'Mettre ce profil en pause' }}
-              </button>
-              <button class="btn" [jpAct]="page.reload">Actualiser</button>
-            </div>
-            <p class="hint">
-              La pause du profil retient ses tâches et ses envois ; les autres profils continuent. {{ d['notice'] }}
-            </p>
-          </section>
         </div>
-        <section jpPanel="Agents">
-          @for (agent of d['agents']; track agent.label) {
-            <div [jpRow]="agent.label" [detail]="proof(agent)">
-              <div class="actions">
-                <span class="pill" [class]="state(agent)[1]">{{ state(agent)[0] }}</span>
-                @if (agent.task && agent.state !== 'working') {
-                  <button class="btn small-btn" [jpAct]="() => cancel(agent.task)">Annuler</button>
-                }
-              </div>
-            </div>
+        <section jpPanel="File et ressources">
+          <div jpRow="File" [detail]="d['queue'].pending + ' tâche(s) en cours ou en attente'">
+            <span class="pill" [class]="d['queue'].paused || d['queue'].profilePaused ? 'amber' : 'green'">{{
+              d['queue'].paused ? 'Suspendue' : d['queue'].profilePaused ? 'Profil en pause' : 'Active'
+            }}</span>
+          </div>
+          <div jpRow="Incidents ouverts" detail="Suspendent les envois concernés">
+            <strong class="score">{{ d['openIncidents'] }}</strong>
+          </div>
+          <div
+            jpRow="Machine"
+            [detail]="d['pressure'].freeMiB + ' Mio libres · charge ' + d['pressure'].loadPerCore + ' par cœur'"
+          >
+            <span class="pill" [class]="d['pressure'].blocked ? 'rose' : 'green'">{{
+              d['pressure'].blocked ? 'Saturée' : 'Disponible'
+            }}</span>
+          </div>
+          @for (x of d['ai']; track x.provider) {
+            <div
+              [jpRow]="x.provider + (x.paid ? ' (payant)' : ' (local)')"
+              [detail]="x.calls + ' appel(s) aujourd’hui · jetons déclarés : ' + (x.declaredTokens ?? 'non communiqué')"
+            ></div>
           }
+          <div class="actions">
+            <button class="btn" [jpAct]="toggleQueue">
+              {{ d['queue'].paused ? 'Reprendre la file' : 'Suspendre la file' }}
+            </button>
+            <button class="btn" [jpAct]="toggleProfile">
+              {{ d['queue'].profilePaused ? 'Reprendre ce profil' : 'Mettre ce profil en pause' }}
+            </button>
+            <button class="btn" [jpAct]="page.reload">Actualiser</button>
+          </div>
+          <p class="hint">
+            La pause du profil retient ses tâches et ses envois ; les autres profils continuent. {{ d['notice'] }}
+          </p>
         </section>
       </div>
       <section jpPanel="Chronologie" class="section" [flush]="true">
@@ -123,7 +109,13 @@ const AGENTS: Record<string, [string, string]> = {
           <p class="notice warn">{{ feed.missed() }} événement(s) effacé(s) avant d’avoir été lus.</p>
         }
         @if (events().length) {
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Chronologie des agents">
+          <div
+            class="table-wrap"
+            [style.max-height.px]="460"
+            tabindex="0"
+            role="region"
+            aria-label="Chronologie des agents"
+          >
             <table class="table" id="command-timeline">
               <thead>
                 <tr>
@@ -169,34 +161,48 @@ const AGENTS: Record<string, [string, string]> = {
         </p>
       </section>
       <div class="split">
-        <section jpPanel="Actes vers l’extérieur">
-          <div jpRow="Attendent ton accord" detail="Dossiers et réponses préparés, rien n’est parti">
-            <strong class="score">{{ d['acts'].waiting }}</strong>
-          </div>
-          <div jpRow="Envoi en cours" detail="Ne peut plus être rappelé">
-            <strong class="score">{{ d['acts'].sending }}</strong>
-          </div>
-          <div jpRow="Transmis" detail="Acceptés par la messagerie ou déclarés par toi">
-            <strong class="score">{{ d['acts'].sent }}</strong>
-          </div>
-          <div jpRow="Résultat inconnu" detail="Vérifie tes messages envoyés : JobPilot ne renvoie jamais seul">
-            <strong class="score" [class.low]="d['acts'].uncertain">{{ d['acts'].uncertain }}</strong>
-          </div>
-          @for (c of d['connectors']; track c.name) {
-            <div [jpRow]="c.name" [detail]="connector(c)">
-              @if (c.last) {
-                <span class="pill" [class]="states[c.last.state]?.[1]">{{ states[c.last.state]?.[0] }}</span>
-              }
+        <section jpPanel="Agents">
+          @for (agent of d['agents']; track agent.label) {
+            <div [jpRow]="agent.label" [detail]="proof(agent)">
+              <div class="actions">
+                <span class="pill" [class]="state(agent)[1]">{{ state(agent)[0] }}</span>
+                @if (agent.task && agent.state !== 'working') {
+                  <button class="btn small-btn" [jpAct]="() => cancel(agent.task)">Annuler</button>
+                }
+              </div>
             </div>
           }
         </section>
-        <section jpPanel="Protection sur ce PC">
-          @for (f of d['confinement'].families; track f.id) {
-            <div [jpRow]="f.label" [detail]="f.detail + ' Sinon : ' + f.fallback.toLowerCase() + '.'">
-              <span class="pill">{{ f.level }}</span>
+        <div class="stack">
+          <section jpPanel="Actes vers l’extérieur">
+            <div jpRow="Attendent ton accord" detail="Dossiers et réponses préparés, rien n’est parti">
+              <strong class="score">{{ d['acts'].waiting }}</strong>
             </div>
-          }
-        </section>
+            <div jpRow="Envoi en cours" detail="Ne peut plus être rappelé">
+              <strong class="score">{{ d['acts'].sending }}</strong>
+            </div>
+            <div jpRow="Transmis" detail="Acceptés par la messagerie ou déclarés par toi">
+              <strong class="score">{{ d['acts'].sent }}</strong>
+            </div>
+            <div jpRow="Résultat inconnu" detail="Vérifie tes messages envoyés : JobPilot ne renvoie jamais seul">
+              <strong class="score" [class.low]="d['acts'].uncertain">{{ d['acts'].uncertain }}</strong>
+            </div>
+            @for (c of d['connectors']; track c.name) {
+              <div [jpRow]="c.name" [detail]="connector(c)">
+                @if (c.last) {
+                  <span class="pill" [class]="states[c.last.state]?.[1]">{{ states[c.last.state]?.[0] }}</span>
+                }
+              </div>
+            }
+          </section>
+          <section jpPanel="Protection sur ce PC">
+            @for (f of d['confinement'].families; track f.id) {
+              <div [jpRow]="f.label" [detail]="f.detail + ' Sinon : ' + f.fallback + '.'">
+                <span class="pill">{{ f.level }}</span>
+              </div>
+            }
+          </section>
+        </div>
       </div>
     } @else {
       <jp-wait [source]="page" />

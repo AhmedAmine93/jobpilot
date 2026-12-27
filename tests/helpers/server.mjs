@@ -132,6 +132,7 @@ export async function startServer(env = {}) {
   return {
     call,
     port,
+    pid: child.pid,
     origin,
     csrf,
     profile: boot.data.profile,

@@ -101,3 +101,19 @@ test("JP-150 : permissions minimales, sauvegarde du téléphone exclue, trafic e
     .join("\n");
   assert.doesNotMatch(code, /AsyncStorage|FileSystem|SQLite|console\.(?:log|warn|error)|MMKV/);
 });
+
+test("QR : adresse VPN privée, code exact et URL entière vérifiée avant association", () => {
+  const secret = "A".repeat(43);
+  const h = "https://100.90.10.20:4376";
+  assert.deepEqual(client.pairFromQR(h + "/#pair=" + secret), { origin: h, secret });
+  for (const bad of [
+    "http://100.90.10.20:4376/#pair=" + secret,
+    "https://example.org/#pair=" + secret,
+    "https://u:p@100.90.10.20:4376/#pair=" + secret,
+    h + "/autre#pair=" + secret,
+    h + "/?q=1#pair=" + secret,
+    h + "/#pair=" + secret + "&pair=" + secret,
+    h + "/#pair=abc",
+    "https://100.128.1.2/#pair=" + secret,
+  ]) assert.throws(() => client.pairFromQR(bad));
+});

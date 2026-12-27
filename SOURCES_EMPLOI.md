@@ -5,6 +5,10 @@
 Conditions lues le 26/12/2026. Ce relevé guide le produit ; ce n'est pas un avis juridique. Le même registre est affiché
 dans Atelier → Sources emploi, et un essai vérifie qu'il correspond au code (`tests/recette-collecte.test.mjs`, JP-018).
 
+Une source interdite l'est partout : page carrières, flux, autres pays (`indeed.fr`, `indeed.co.uk`), liens courts et
+anciens réglages. Une seule règle décide, `lib/source-policy.mjs`, avant tout accès réseau. Sa limite : un serveur Mastodon
+inconnu, ouvert ailleurs que sur le fil d'un compte, dépend de ta confirmation.
+
 | Source | Lecture par JobPilot | Référence | Ce que dit le texte |
 |---|---|---|---|
 | France Travail | Oui : API sur autorisation ; site public sur ton accord | [Conditions, § 3.2](https://www.francetravail.fr/informations/informations-legales-et-conditio/conditions-generales-dutilisatio.html) | Offres réutilisables par l'API sous licence. Rien sur la lecture automatisée du site : préférer l'API. |

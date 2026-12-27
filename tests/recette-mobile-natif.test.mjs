@@ -236,3 +236,33 @@ test("JP-116 : rotation refusée ou interrompue sans rejeu, révocation sur 401"
   assert.equal(await client.restore(), null);
   assert.equal(fetcher.mock.callCount(), 3);
 });
+
+test("JP-116 : renouvellement seul, une fois par jour, sans insister après un refus", async (t) => {
+  const day = 86400000,
+    c = { origin, session };
+  await client.remember(c, 1000);
+  let status = 200,
+    n = 0;
+  const fetcher = t.mock.method(globalThis, "fetch", async () => Response.json({ session: "jeton-" + ++n }, { status }));
+  assert.equal(await client.rotateDaily(c, 1000 + day - 1), null, "association du jour");
+  assert.equal(fetcher.mock.callCount(), 0);
+  const second = await client.rotateDaily(c, 1000 + day);
+  assert.deepEqual(second, { origin, session: "jeton-1" });
+  assert.deepEqual(await client.restore(), second);
+  assert.equal(await client.rotateDaily(second, 1000 + day + 60000), null, "déjà fait aujourd'hui");
+  // Le PC refuse : nouvelle tentative une heure plus tard, pas à chaque synchronisation.
+  status = 429;
+  const later = 1000 + 2 * day + 60000;
+  await assert.rejects(client.rotateDaily(second, later), { status: 429 });
+  assert.equal(await client.rotateDaily(second, later + 30000), null);
+  assert.equal(fetcher.mock.callCount(), 2);
+  status = 200;
+  const third = await client.rotateDaily(second, later + 3600000);
+  assert.equal(third.session, "jeton-3");
+  // Association gardée par une version d'avant : la date manque, le renouvellement est dû.
+  vault.kept.set("jobpilot.connection.v1", JSON.stringify(c));
+  assert.equal((await client.rotateDaily(c, later + 9 * 3600000)).session, "jeton-4");
+  await client.forget();
+  const app = fs.readFileSync(new URL("../native-app/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /rotateDaily\(connection\)/, "appelé après une synchronisation réussie");
+});

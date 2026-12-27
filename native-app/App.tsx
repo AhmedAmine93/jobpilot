@@ -5,7 +5,7 @@ import {Alert,AppState,Button,ScrollView,Text,TextInput,View,StyleSheet,Platform
 import {CameraView,useCameraPermissions} from 'expo-camera';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
-import {call,cursor,rotateSession,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,pairFromQR,Connection,EventItem,Feed} from './src/client';
+import {call,cursor,rotateSession,rotateDaily,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,pairFromQR,Connection,EventItem,Feed} from './src/client';
 type Pair={requestId:string;claim:string;comparison:string;expiresAt:string};
 type Device={device:{scopes:string[]};profileLabel:string};
 type Draft={id:string;title:string;company:string;digest:string;text:string;stale:boolean};
@@ -33,6 +33,9 @@ export default function App(){
   synced.current=Date.now();setStale(false);setRateLimited(false);
   // Après une coupure, l'onglet ouvert est relu : ce qui a changé sur le PC remplace l'affichage.
   if(cut.current){cut.current=false;setReview(null);if(!draft&&!['activity','room','watcher'].includes(tab))setData(await api('/api/v1/'+tab));}
+  // Un refus n'empêche rien : la session actuelle reste valable et la prochaine tentative attend une heure.
+  const next=await rotateDaily(connection).catch(()=>null);
+  if(next&&generation===epoch.current){epoch.current++;setConnection(next);}
  }
  async function sync(){
   if(lock.current||AppState.currentState!=='active')return;

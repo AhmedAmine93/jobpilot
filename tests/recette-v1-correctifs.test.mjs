@@ -38,6 +38,16 @@ test("JP-018 : pages, flux et anciennes sources interdits avant tout accès rés
     "https://mastodon.social/jobs",
     "https://piaille.fr/jobs",
     "https://facebook.com/jobs",
+    // Mêmes sociétés, autres pays, liens courts et anciennes adresses du groupe.
+    "https://www.indeed.fr/jobs",
+    "https://www.indeed.co.uk/jobs",
+    "https://be.linkedin.com/jobs",
+    "https://lnkd.in/abc",
+    "https://www.regionsjob.com/emploi",
+    // Autres serveurs Mastodon : fil d'un compte ou d'un mot-clé, page ou flux.
+    "https://mamot.fr/tags/emploi",
+    "https://social.example.org/@recruteur",
+    "https://social.example.org/@recruteur.rss",
   ];
   for (const url of urls) {
     assert.throws(() => pages.add("p", { ...page, url }), { status: 403 }, url);
@@ -53,6 +63,8 @@ test("JP-018 : pages, flux et anciennes sources interdits avant tout accès rés
       status: 403,
     });
   }
+  for (const url of ["https://notindeed.com/jobs", "https://blog.entreprise.example/tags/recrutement"])
+    assert.ok(pages.add(url, { ...page, url }), "un site d'entreprise reste permis : " + url);
   const url = "https://entreprise.example/jobs";
   pages.add("p", { ...page, url });
   watcher.addFeed("p", { ...feed, url });

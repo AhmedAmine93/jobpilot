@@ -159,7 +159,7 @@ test(
 );
 
 test(
-  "JP-134 : une sauvegarde interrompue ne laisse jamais un fichier qui en a l'air",
+  "JP-125 : une sauvegarde interrompue ne laisse jamais un fichier qui en a l'air",
   { timeout: 90000 },
   async (t) => {
     const { dir, start } = workspace(t, "jp-coupee-");

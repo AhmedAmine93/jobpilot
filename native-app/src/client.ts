@@ -67,12 +67,12 @@ export async function call<T>(origin:string,path:string,session?:string,method='
 export function restore():Promise<Connection|null>{
  return withVault(async()=>{const c=await storedConnection();if(!c)await erase();return c;});
 }
-export function remember(c:Connection){
+export function remember(c:Connection,now=Date.now()){
  return withVault(async()=>{
   const origin=privateOrigin(c.origin);
   if(!c.session)throw Error('Session non fournie.');
   await SecureStore.deleteItemAsync(CURSOR,VAULT);
-  await SecureStore.setItemAsync(KEY,JSON.stringify({origin,session:c.session}),VAULT);
+  await SecureStore.setItemAsync(KEY,JSON.stringify({origin,session:c.session,renewed:now}),VAULT);
  });
 }
 export function forget(){return withVault(erase);}
@@ -95,7 +95,7 @@ export function saveCursor(value:number,expected:Connection):Promise<boolean>{
 
 // L'appel réseau reste hors du verrou : une révocation ou une nouvelle association
 // peut prendre la main pendant l'attente. Ne remplacer que le jeton encore courant.
-export async function rotateSession(expected:Connection):Promise<Connection>{
+export async function rotateSession(expected:Connection,now=Date.now()):Promise<Connection>{
  if(!await withVault(()=>sameConnection(expected)))throw Error('La session a changé.');
  const result=await call<{session?:string}>(expected.origin,'/api/v1/session/rotate',expected.session,'POST',{});
  if(typeof result?.session!=='string'||!result.session.trim()||result.session===expected.session)
@@ -103,7 +103,21 @@ export async function rotateSession(expected:Connection):Promise<Connection>{
  const next={origin:privateOrigin(expected.origin),session:result.session};
  return withVault(async()=>{
   if(!await sameConnection(expected))throw Error('La session a changé.');
-  await SecureStore.setItemAsync(KEY,JSON.stringify(next),VAULT);
+  await SecureStore.setItemAsync(KEY,JSON.stringify({...next,renewed:now}),VAULT);
   return next;
  });
+}
+// Comme le compagnon web : le secret change une fois par jour, juste après une synchronisation réussie, quand le
+// réseau vient de prouver qu'il marche. Une réponse perdue oblige à réassocier : après un refus, attendre une heure.
+const DAY=86_400_000,RETRY=3_600_000;
+let nextTry=0;
+export async function rotateDaily(expected:Connection,now=Date.now()):Promise<Connection|null>{
+ const due=now>=nextTry&&await withVault(async()=>{
+  if(!await sameConnection(expected))return false;
+  const {renewed}=JSON.parse(await SecureStore.getItemAsync(KEY,VAULT)??'{}') as {renewed?:number};
+  return !(typeof renewed==='number'&&renewed<=now&&now-renewed<DAY);
+ });
+ if(!due)return null;
+ nextTry=now+RETRY;
+ return rotateSession(expected,now);
 }

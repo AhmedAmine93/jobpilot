@@ -79,7 +79,7 @@ Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rende
 | 429 | Synchronisation limitée | Session gardée ; nouvel essai après une minute ou par le bouton |
 | 503, 500, aucune réponse | Hors ligne | Reprise seule dès que le PC répond |
 
- La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
+La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
 
 Les requêtes du compagnon web utilisent un délai d'abandon de 15 secondes, lecture de la réponse comprise, comme le client natif. Une interruption d'écriture ne permet pas de savoir si le PC l'a reçue : vérifier son état avant de réessayer. Aucune action métier n'est rejouée automatiquement ; le web refuse les écritures quand une session est signalée hors ligne. Les redirections sont refusées. La reconnexion manuelle et automatique du web partagent une seule tentative ; une réponse d'une ancienne session ne modifie pas la nouvelle.
 

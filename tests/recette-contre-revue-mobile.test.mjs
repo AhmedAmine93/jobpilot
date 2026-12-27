@@ -29,6 +29,7 @@ const textOf = (e) =>
   typeof e === "string" ? e : [e.textContent, e.value, ...(e.children || []).map(textOf)].filter(Boolean).join(" ");
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const PRIVATE = "Texte privé fictif";
+const DEADLINE = new Date("2026-12-27T10:15:00Z").toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const session = {
   device: { id: "tel", label: "Téléphone fictif", scopes: ["activity", "profile", "approvals"], expiresAt: null },
   profileLabel: "Profil fictif",
@@ -138,7 +139,11 @@ test("A02 : à quinze minutes, tout est effacé, même un profil ou un CV modifi
       b.advance(14);
       await b.poll();
       assert.match(b.screen(), new RegExp(PRIVATE), kind + " gardé avant l'échéance, " + failure);
-      assert.match(b.run("$('stale').textContent"), /effacé.*11:15.*non enregistré/s, "l'échéance est annoncée");
+      assert.match(
+        b.run("$('stale').textContent"),
+        new RegExp("effacé.*" + DEADLINE + ".*non enregistré", "s"),
+        "l'échéance est annoncée",
+      );
       b.advance(2);
       await b.poll();
       b.empty();

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { analyze, makeLetter, normalize, skillInCv } from "../public/core.mjs";
 import { proposal } from "../lib/applications.mjs";
 import { createCvPdf } from "../lib/cv-pdf.mjs";
+import { assembleEvidence, evidenceInput } from "../lib/inference.mjs";
 import { interviewPack } from "../lib/interview-pack.mjs";
 import { createDocx, docxText } from "../lib/office-docs.mjs";
 import { readJobPilotPdf } from "../lib/pdf-text.mjs";
@@ -290,6 +291,27 @@ Python, photographie`;
   ))
     assert.ok(has(text, word), word + " attendu\n" + text);
   for (const word of ["allemand", "Python", "C#", "ITSM"]) assert.ok(!has(text, word), word + "\n" + text);
+});
+
+test("A01 : la rédaction assistée ne reçoit ni ne met en avant une compétence souhaitée, niée ou incertaine", () => {
+  const cv = [
+    "Camille Test",
+    "Requêtes SQL au quotidien pour le support",
+    "Formation Python souhaitée dès que possible",
+    "Notions de Docker vues en autoformation",
+    "Je ne connais rien à Terraform pour le moment",
+    "COMPÉTENCES SOUHAITÉES",
+    "Administration de grappes Kubernetes en production",
+  ].join("\n");
+  const job = jobOf("SQL, Python, Docker, Terraform et Kubernetes exigés", { title: "Poste fictif" });
+  const input = evidenceInput(job, profileOf(cv), 8192);
+  assert.deepEqual(input.existingSkills, ["SQL"]);
+  assert.deepEqual(
+    input.evidence.map((e) => e.line),
+    ["Requêtes SQL au quotidien pour le support"],
+  );
+  const text = assembleEvidence(job, profileOf(cv), input, '{"ids":[1,2,3]}');
+  assert.equal(text.split("Formation Python").length, 2, "présente une fois : la ligne source");
 });
 
 /** Contrôle d'un dossier dont un seul champ est modifié à la main. */

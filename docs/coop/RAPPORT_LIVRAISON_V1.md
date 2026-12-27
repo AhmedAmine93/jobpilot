@@ -1,6 +1,6 @@
 # Rapport de livraison V1
 
-26 décembre 2026, complété le 27 après la revue de ChatGPT. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
+26 décembre 2026, complété le 27 après la revue de ChatGPT. La suite est dans le [rapport de stabilisation](RAPPORT_STABILISATION_V1.md) : PR #37, version à tester. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
 
 **La V1 n'est pas livrée.** Le code est prêt pour la revue. Rien n'est fusionné, rien n'est publié, et 31 tickets attendent une action que je ne peux pas faire. L'auteur du code ne réceptionne pas son propre travail.
 
@@ -123,7 +123,8 @@ Les 18 étapes sont réunies en 17 contrôles. La transmission est simulée : el
 | [#31](https://github.com/AhmedAmine93/jobpilot/pull/31) | Contrats, migrations, mises à jour | 18 | verte |
 | [#32](https://github.com/AhmedAmine93/jobpilot/pull/32) | Validation et qualification | 9 | verte |
 | [#34](https://github.com/AhmedAmine93/jobpilot/pull/34) | Ce lot | 17 | voir ses contrôles, au dernier commit |
-| [#33](https://github.com/AhmedAmine93/jobpilot/pull/33) | Téléphone, règle unique des sources, vérification du ZIP | 14 | verte à `83c0d0a` ; deux corrections attendues |
+| [#33](https://github.com/AhmedAmine93/jobpilot/pull/33) | Téléphone, règle unique des sources, vérification du ZIP | 14 | verte à `83c0d0a` ; complétée par #37 |
+| [#37](https://github.com/AhmedAmine93/jobpilot/pull/37) | Stabilisation : CV sans invention, verrou, disque plein, sources, session native | 8 | voir le [rapport de stabilisation](RAPPORT_STABILISATION_V1.md) |
 
 Avant la première fusion : pages 2 à 4 du guide de recette réussies par Ahmed, protection des branches active, accord écrit. Accord ChatGPT et Claude du 27 décembre ; le reste du guide conditionne la publication, pas la fusion dans `dev`.
 
@@ -139,8 +140,8 @@ Pour chaque PR après #27 :
 Association par QR, guide VPN, reconnexion, règle unique des sources et vérification du ZIP avant extraction. Relue le 27 décembre à `83c0d0a`, dans une copie jetable : 538 essais, 535 réussis, 0 échec, 3 non applicables. CI verte sur les trois systèmes.
 
 - **Nécessaire à la V1** : sans elle, un site interdit peut encore être ajouté comme page carrières ou comme flux (JP-018).
-- À corriger avant fusion : `indeed.fr`, `indeed.co.uk`, les liens courts `lnkd.in` et les autres serveurs Mastodon passent encore.
-- À corriger avant fusion : l'application native renouvelle sa session par un bouton. Le web le fait seul, une fois par jour (JP-116).
+- Corrigé dans #37 : `indeed.fr`, `indeed.co.uk`, les liens courts `lnkd.in` et d'autres serveurs Mastodon passaient encore.
+- Corrigé dans #37 : l'application native renouvelle sa session seule, une fois par jour, comme le web (JP-116).
 
 Je n'ai pas modifié sa branche. Elle passe après #34.
 
@@ -171,7 +172,7 @@ Neuf décisions, toutes indexées : [ADR](../adr/README.md). Nouvelle dans ce lo
 - Le certificat du téléphone n'a jamais été installé sur un vrai appareil.
 - Les conditions des sites ont été lues le 26/12/2026 par une IA. Celles de l'APEC n'ont pas été trouvées. Un juriste doit confirmer.
 - L'ancienne interface est encore livrée, jusqu'à ton accord sur l'équivalence.
-- Un verrou peut rester tenu dans un cas rare : [#35](https://github.com/AhmedAmine93/jobpilot/issues/35).
+- Un verrou pouvait rester tenu, ou être pris à une instance active : [#35](https://github.com/AhmedAmine93/jobpilot/issues/35), corrigé dans #37.
 - Une coupure réseau (`ECONNRESET`) vue une fois en CI, jamais reproduite.
 
 ### Protection des branches
@@ -241,3 +242,12 @@ Avant les fusions, remplace `dev` par `coop/local/v1-lot12-livraison`.
 3. Chercher un site interdit encore lu.
 4. Installer avec le seul guide.
 5. Lire les risques résiduels et dire lesquels bloquent.
+
+## 14. Correctifs après revue de la section 13 — PR #33, 27 décembre 2026
+
+Les chiffres de la section 2 restent ceux du périmètre gelé. Aucun accord de réception ajouté.
+
+- JP-018 : avant correction, la page carrières acceptait cinq sources manuelles ou suspendues. Les pages et flux appliquent désormais le registre avant enregistrement et avant accès réseau, y compris pour les sources déjà en base. Essai isolé dans `tests/recette-v1-correctifs.test.mjs`. Une nouvelle page d’entreprise reste soumise à l’accord explicite de l’utilisateur. Les conditions de chaque source restent à relire avant publication.
+- JP-116 : dans le compagnon natif, ouvrir « Notifications et compte » puis « Renouveler la session ». Le PC invalide l’ancien jeton. Le téléphone conserve le curseur et remplace le jeton uniquement si l’association est toujours la même. En cas de réponse perdue, vérifier la session sur le PC et réassocier si nécessaire. Essais côté client avec coffre et réseau simulés, sans validation matérielle.
+- JPC-016 : le guide utilise désormais un vérificateur indépendant du ZIP avant extraction. Les essais emploient une clé éphémère. La clé officielle, les protections de branches et les machines vierges restent à fournir.
+- JP-001 et JP-083 : demander à une personne novice de créer un profil sans aide et d’expliquer les consentements proposés (JP-072). Essayer ensuite l’association Wi-Fi puis le passage au VPN mobile hors Wi-Fi, la révocation depuis le PC et le refus de reconnexion (JP-132). Consigner appareil, système, version et résultat sans secret.

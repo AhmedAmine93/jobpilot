@@ -33,7 +33,8 @@ const timed = async (run) => {
 console.log("Machine : " + os.cpus()[0].model + " · " + os.availableParallelism() + " cœurs · Node " + process.version);
 const rows = [];
 for (const size of sizes.length ? sizes : [1000, 10000]) {
-  const server = await startServer();
+  // Le banc envoie en une minute ce qu'une personne envoie en un mois : sans cela, un PC rapide bute sur la limite.
+  const server = await startServer({ JOBPILOT_API_PER_MINUTE: "600000" });
   const browser = await chromium.launch();
   try {
     for (let i = 0; i < size; i += 1000) {

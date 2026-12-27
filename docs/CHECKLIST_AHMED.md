@@ -35,7 +35,7 @@ npm run desktop:build
 npm run demo
 ```
 
-Ouvre http://localhost:4380/app/ et suis « Sur le PC » dans [RECETTE_INTERFACE.md](RECETTE_INTERFACE.md). Avant les fusions, remplace `dev` par la branche de la dernière PR.
+Ouvre http://localhost:4380/app/ et suis « Sur le PC » dans [RECETTE_INTERFACE.md](RECETTE_INTERFACE.md). Avant les fusions, utilise plutôt les commandes Windows du [rapport de stabilisation](coop/RAPPORT_STABILISATION_V1.md), § 16.
 
 Avec NVDA (Windows) ou VoiceOver (macOS), fais aussi la partie « lecteur d'écran » de cette page.
 

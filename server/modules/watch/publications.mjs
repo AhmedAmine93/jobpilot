@@ -1,3 +1,4 @@
+import { checkAutomaticSource } from "../../../lib/source-policy.mjs";
 import dns from "node:dns/promises";
 import { randomUUID } from "node:crypto";
 import { fail } from "../../http/respond.mjs";
@@ -119,6 +120,7 @@ export function publicationCollector(
     } catch {
       fail("Adresse HTTPS de la page carrières requise.");
     }
+    checkAutomaticSource(u);
     if (
       u.protocol !== "https:" ||
       u.username ||
@@ -128,8 +130,6 @@ export function publicationCollector(
       u.href.length > 500
     )
       fail("Adresse HTTPS de la page carrières requise.");
-    if (/(?:^|\.)(?:linkedin|facebook|instagram|x|twitter)\.com$|(?:^|\.)bsky\.app$/i.test(u.hostname))
-      fail("Ce réseau demande un compte : colle la publication à la main.", 403);
     u.hash = "";
     return u.href;
   }
@@ -181,10 +181,10 @@ export function publicationCollector(
     }
   }
   async function readCareers(source) {
-    const start = new URL(source.url);
+    const start = new URL(careersUrl(source.url));
     const permit = (value) => {
       const u = URL.canParse(value) ? new URL(value) : null;
-      return u?.origin === start.origin && !u.username ? u : null;
+      return u?.origin === start.origin && !u.username && !u.password ? checkAutomaticSource(u) : null;
     };
     const site = await open(start.origin, { permit, transport: (u) => page(u, { resolve }) });
     const found = [];

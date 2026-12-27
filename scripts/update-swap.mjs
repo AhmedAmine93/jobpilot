@@ -12,7 +12,7 @@ export const readState = (root) =>
 export function writeState(root, state) {
   const file = at(root, "state.json"),
     fd = fs.openSync(file + ".new", "w", 0o600);
-  fs.writeSync(fd, JSON.stringify(state, null, 2));
+  fs.writeFileSync(fd, JSON.stringify(state, null, 2)); // écrit tout ou échoue, contrairement à writeSync
   fs.fsyncSync(fd);
   fs.closeSync(fd);
   fs.renameSync(file + ".new", file);

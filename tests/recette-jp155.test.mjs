@@ -42,6 +42,7 @@ test("JP-155 : deux profils, identifiants croisés, compteurs, dossiers, version
   const second = await ok("POST", "/api/profiles", { label: "Profil fictif B", cv });
   await activate(second.id);
   await ok("GET", "/api/backup"); // Choisit le mot de passe local avant la photo des données.
+  await ok("GET", "/api/room"); // La salle suit le journal toutes les trois secondes : elle est à jour avant la photo.
   const before = server.snapshot();
   const path = "/api/applications/" + dossier.id;
   const expected = { expectedRevision: dossier.revision, digest: dossier.digest, confirm: true };

@@ -98,16 +98,26 @@ test(
       const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
         stdio: ["ignore", "pipe", "ignore"],
       });
-      let confirmed = 0,
-        text = "";
-      child.stdout.on("data", (d) => {
-        text += d;
-        confirmed = Number(text.trimEnd().split("\n").at(-1)) || confirmed;
+      // Une durée fixe ne garantit aucun volume sur un disque lent. Attendre six
+      // confirmations complètes par tour, puis tuer pendant les écritures suivantes.
+      let confirmed = 0, partial = "", stop, interrupted = false;
+      const deadline = setTimeout(() => child.kill("SIGKILL"), 8000);
+      child.stdout.on("data", (chunk) => {
+        const lines = (partial + chunk).split("\n");
+        partial = lines.pop();
+        if (lines.length) confirmed = Number(lines.at(-1));
+        if (confirmed >= 6 && !stop) {
+          stop = setTimeout(() => { interrupted = child.kill("SIGKILL"); }, 150 + round * 60);
+        }
       });
-      await once(child.stdout, "data");
-      await new Promise((r) => setTimeout(r, 150 + round * 60));
-      child.kill("SIGKILL");
-      await once(child, "exit");
+      try {
+        // close attend aussi les confirmations déjà présentes dans le tube.
+        await once(child, "close");
+      } finally {
+        clearTimeout(deadline);
+        clearTimeout(stop);
+      }
+      assert.ok(interrupted && confirmed >= 6, "Écritures insuffisantes avant arrêt au tour " + (round + 1));
       const { db } = openStorage(dir);
       const total = count(db);
       assert.ok(total >= last + confirmed, "confirmées : " + (last + confirmed) + ", relues : " + total);

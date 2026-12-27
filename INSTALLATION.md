@@ -33,10 +33,17 @@ La réponse doit commencer par `v24` ou plus. Une version plus ancienne est refu
 
 Aucune version signée n'est encore publiée. Quand elle existera :
 
-1. Télécharge `jobpilot-X.Y.Z.zip` et décompresse-le.
-2. Copie-le dans ton compte : `powershell -ExecutionPolicy Bypass -File scripts\install-user.ps1` sous Windows, `sh scripts/install-user.sh` sous macOS et Linux.
+1. Obtiens une copie de confiance du dépôt officiel à une révision vérifiée indépendamment du ZIP. Confirme la clé publique de `lib/release-keys.mjs` auprès de l’éditeur par un canal indépendant. Si la clé manque ou ne correspond pas, arrête-toi. N’utilise jamais le vérificateur ni une clé fournis par le ZIP à contrôler.
+2. Télécharge le ZIP à côté du dépôt, sans le décompresser. Depuis la racine du dépôt de confiance, remplace X.Y.Z par la version téléchargée, puis lance cette commande dans un dossier privé :
 
-Le script n'installe aucune dépendance et refuse d'écraser une installation.
+```sh
+node scripts/prepare-install.mjs ../jobpilot-X.Y.Z.zip ../jobpilot-verifie
+```
+
+3. Attends la confirmation de signature et d’empreintes. En cas d’erreur, arrête-toi, même si un ancien dossier existe. Le vérificateur refuse toute destination existante et extrait seulement les fichiers vérifiés. Ne remplace rien dans ce dossier.
+4. Depuis la même racine, lance immédiatement la commande de ton système. Sous Windows, utilise `powershell -NoProfile -ExecutionPolicy Bypass -File ..\jobpilot-verifie\scripts\install-user.ps1`. Sous macOS ou Linux, utilise `sh ../jobpilot-verifie/scripts/install-user.sh`.
+
+Les scripts de copie seuls ne vérifient pas la signature. Ils refusent d’écraser une installation existante.
 
 ### Avec Git, en attendant
 
@@ -152,7 +159,7 @@ PORT=4390 npm start
 | La page ne s'ouvre pas | Utilise exactement `localhost`, pas l'adresse du PC |
 | `/app/` affiche une erreur | Interface non construite : `npm run desktop:build` |
 | « Clé absente » ou « clé étrangère » | N'efface rien. Voir [perte de la clé](docs/SAUVEGARDE_REPRISE.md) |
-| Un verrou `.jobpilot.lock` bloque | Il est repris seul si son processus a disparu. S'il vient d'un autre PC, vérifie que rien n'y tourne, puis efface-le |
+| Un verrou `.jobpilot.lock` bloque | JobPilot tourne sans doute déjà : ferme l'autre fenêtre. Après une coupure, le verrou est repris seul. S'il vient d'un autre PC, vérifie que rien n'y tourne, puis efface-le. Ne touche pas à `.jobpilot.garde` |
 | Mot de passe local oublié | `npm run maintenance -- reset-password`, JobPilot arrêté |
 | Autre erreur | **Assistance → Diagnostic**, puis les [runbooks](docs/RUNBOOKS.md) |
 

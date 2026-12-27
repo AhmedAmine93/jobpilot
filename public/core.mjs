@@ -11,25 +11,93 @@ const normalizedDict=dict.map(([label,terms])=>[label,terms.map(normalize).filte
 const skillCache=new Map();
 export function extractSkills(text){if(skillCache.has(text))return skillCache.get(text).slice();const t=" "+normalize(text)+" ";const skills=normalizedDict.filter(([,terms])=>terms.some(s=>t.includes(" "+s+" "))).map(([label])=>label);if(skillCache.size>1000)skillCache.clear();skillCache.set(text,skills);return skills.slice();}
 const termsOf=new Map(dict);
+// Autres graphies de la même compétence. Tout autre mot déclencheur la suggère seulement : « incidents » n'est pas ITSM.
+const SPELLINGS=new Set(["plsql","postgres","node js","nodejs","reactjs","k8s","google cloud","apis rest","restful","powerbi","pbi","gdpr","payroll","english","german","spanish","cybersecurity","machine learning","project management","comptable"]);
+// Un nom plus long désigne un autre produit : « React Native » n'est pas « React », « Oracle JET » n'est pas la base Oracle.
+const LONGER=/^(?:react[\s-]+native|oracle[\s-]+jet)(?![a-z0-9])/i;
+const BUT=/[.;!?](?=\s|$)|[\n•]|,?\s(?:mais|en revanche|par contre|cependant|toutefois|but|however|although)\s/gi;
+// [expression, étendue] : « après » jusqu'à la fin de la phrase, « juste après » jusqu'à la virgule, « avant », « autour ».
+const DENIED=[
+ [/\b(?:aucune?|sans|pas (?:encore )?d(?:e |')|jamais eu d(?:e |'))\s*(?:\w+ ){0,2}?(?:connaissances?|experiences?|pratique|competences?|notions?|maitrise)\b/,"après"],
+ [/\bne (?:connais|maitrise|pratique|possede) (?:pas|plus)\b|\bn'(?:ai|a) (?:pas|jamais) (?:encore )?(?:utilise|pratique|travaille|appris|manipule|administre|touche|developpe)|\bjamais (?:utilise|pratique|travaille|manipule|administre)/,"après"],
+ [/\bpas (?:encore )?d(?:e |u |es |')/,"juste après"],
+ [/\b(?:no|without(?: any)?) (?:\w+ )?(?:experience|knowledge|skills?|practice)\b|\b(?:never|not) (?:yet )?(?:used|worked|practi[cs]ed|learned|learnt|familiar|proficient|administered)\b|\b(?:do not|don't) (?:know|use|master)\b/,"après"],
+ [/[(:]?\s*\b(?:non|pas|jamais|not|never) (?:encore |yet )?(?:maitris|pratiqu|utilis|used|known|practi[cs]ed|mastered)\w*/,"avant"],
+];
+const RESERVED=[
+ [/\b(?:souhait\w*|aimerais|voudrais|envie|desir\w*|je compte|prevois)\b[^,]{0,40}?\b(?:appren\w*|form(?:er|ation)|decouvr\w*|acquer\w*|progress\w*|monter en competence\w*|certifi\w*|evoluer)/,"après"],
+ [/\b(?:notions?|initiation|sensibilisation|debutante?)\b|\bbases (?:en|sur)\b|\b(?:basic|some) (?:knowledge|understanding) of\b|\bbeginner (?:in|at)\b/,"après"],
+ [/\b(?:willing|eager|want|wish|looking|like|hoping|plan\w*) to (?:learn|discover|train|grow)\b|\b(?:currently|still|now) learning\b/,"après"],
+ [/\ben (?:cours|phase) d(?:e |')(?:apprentissage|acquisition|formation|decouverte)/,"autour"],
+ [/[(:–-]\s*(?:notions?|bases(?! de donnees)|debutant\w*|scolaire|basics?|beginner)\b/,"avant"],
+];
+const WISHED=/^[\s•*-]*(?:(?:competences?|connaissances?|technologies|skills?) )?(?:souhaite\w*|a acquerir|a apprendre|a developper|visee?s?|notions?|en cours d(?:e |')\w+|to learn|desired(?: skills?)?)\s*(:|$)/i;
+// Entre deux mots d'une même expression : quelques signes, jamais une fin de phrase. Le point de « Node.js » passe.
+const GAP=/^(?:[^a-z0-9+#.;!?•]{1,8}|\.)$/;
+const cvContexts=new Map();
+/** Prépare un CV une fois : texte sans accents mais de même longueur, et passages niés ou dits avec réserve. */
+function cvContext(cv){
+ let context=cvContexts.get(cv);if(context)return context;
+ const source=String(cv??"").normalize("NFC");
+ const flat=source.replace(/[^\x00-\x7f]/g,c=>{if(c==="’")return "'";const plain=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");return plain.length===1?plain:" ";}).toLowerCase();
+ const ranges=[];let start=0;
+ for(const end of [...[...flat.matchAll(BUT)].map(m=>m.index),flat.length]){
+  const clause=flat.slice(start,end);
+  for(const [kind,rules] of [["denied",DENIED],["reserved",RESERVED]])for(const [pattern,reach] of rules){
+   const m=pattern.exec(clause);if(!m)continue;
+   const after=m.index+m[0].length,comma=clause.indexOf(",",after),before=/^\s*:/.test(m[0])?0:clause.lastIndexOf(",",m.index)+1;
+   ranges.push([start+(reach==="après"||reach==="juste après"?m.index:before),start+(reach==="avant"?after:reach==="juste après"&&comma>=0?comma:clause.length),kind]);
+  }
+  start=end;
+ }
+ // « Compétences souhaitées : … » vaut pour la ligne ; seul sur sa ligne, le titre vaut jusqu'à la rubrique suivante.
+ let at=0,section=false;
+ for(const line of flat.split("\n")){
+  const text=source.slice(at,at+line.length).trim(),title=WISHED.exec(line);
+  if(title){section=!line.slice(title[0].length).trim();ranges.push([at,at+line.length,"reserved"]);}
+  else if(!text||/:$/.test(text)||/\p{L}{3}/u.test(text)&&text===text.toUpperCase()&&!/^[•*-]/.test(text))section=false;
+  else if(section)ranges.push([at,at+line.length,"reserved"]);
+  at+=line.length+1;
+ }
+ // Chaque mot avec sa place : une expression du CV se cherche mot à mot, sans construire de motif à partir d'un texte.
+ const words=[...flat.matchAll(/[a-z0-9+#]+/g)].map(m=>({text:m[0],from:m.index,to:m.index+m[0].length})),places=new Map();
+ words.forEach((w,i)=>{if(!places.has(w.text))places.set(w.text,[]);places.get(w.text).push(i);});
+ context={source,flat,ranges,words,places,known:new Map()};
+ if(cvContexts.size>100)cvContexts.clear();cvContexts.set(cv,context);return context;
+}
 /**
- * Dit une compétence avec les mots du CV. « ITSM / RUN » ou « GMAO » sont nos catégories : les écrire dans un CV
- * ou une lettre ferait dire au candidat ce qu'il n'a pas écrit. Une compétence sans mot retrouvé est laissée de côté.
+ * Ce que le CV dit d'une compétence, avec ses propres mots : « declared », « suggested » (un mot voisin, à confirmer),
+ * « reserved » (souhaitée, en cours, notions), « denied » ou « absent ». Seules les deux premières peuvent être citées.
+ */
+export function skillInCv(cv,skill){
+ const {source,flat,ranges,words,places,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
+ const label=normalize(skill),parts=skill.split("/").map(normalize),said=[];let state="absent";
+ for(const term of new Set([label,...(termsOf.get(skill)||[]).map(normalize)])){
+  if(!term)continue;
+  const wanted=term.split(" ");
+  for(const i of places.get(wanted[0])||[]){
+   const found=words.slice(i,i+wanted.length);
+   if(found.length<wanted.length||!found.every((w,k)=>w.text===wanted[k]&&(!k||GAP.test(flat.slice(found[k-1].to,w.from)))))continue;
+   const at=found[0].from,kinds=ranges.filter(([from,to])=>at>=from&&at<to).map(r=>r[2]);
+   if(kinds.length){if(state!=="reserved")state=kinds.includes("denied")?"denied":"reserved";continue;}
+   const longer=LONGER.exec(flat.slice(at,at+40)),begin=/(?:^|[^a-z0-9+#])\.$/.test(flat.slice(Math.max(0,at-2),at))?at-1:at; // « .NET »
+   said.push({words:source.slice(begin,longer?at+longer[0].length:found.at(-1).to).replace(/\s+/g," "),same:!longer&&(term===label||parts.includes(term)||SPELLINGS.has(term)),exact:!longer&&term===label});
+  }
+ }
+ // D'abord le nom même, puis l'expression la plus longue ; un titre en capitales seulement à défaut d'une phrase.
+ const shout=x=>x.words.length>5&&x.words===x.words.toUpperCase();
+ const best=said.sort((a,b)=>b.exact-a.exact||shout(a)-shout(b)||b.words.length-a.words.length)[0];
+ const result=best?{state:said.some(x=>x.same)?"declared":"suggested",words:best.words}:{state,words:""};
+ known.set(skill,result);return result;
+}
+/** Compétences reconnues dans un texte, sans celles qu'il nie. */
+export const heldSkills=cv=>extractSkills(cv).filter(s=>skillInCv(cv,s).state!=="denied");
+/**
+ * Dit des compétences avec les mots du CV. « ITSM / RUN » ou « GMAO » sont nos catégories : les écrire dans un CV
+ * ou une lettre ferait dire au candidat ce qu'il n'a pas écrit. Une compétence niée ou dite avec réserve est omise.
  */
 export function cvWording(cv,skills){
- const source=String(cv??"").normalize("NFC");
- // Sans accents mais de même longueur : une position trouvée ici désigne le même mot dans la source.
- const flat=source.replace(/[^\x00-\x7f]/g,c=>{const plain=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");return plain.length===1?plain:" ";});
- const quote=term=>{
-  const words=normalize(term).split(" ").filter(Boolean);if(!words.length)return "";
-  const pattern=words.map(w=>w.replaceAll("+","\\+")).join("[^a-z0-9+#]{1,3}");
-  const found=[...flat.matchAll(new RegExp("(?<![a-z0-9+#])"+pattern+"(?![a-z0-9+#])","gi"))].map(m=>{
-   const start=/(?:^|[^a-z0-9+#])\.$/i.test(flat.slice(Math.max(0,m.index-2),m.index))?m.index-1:m.index; // « .NET »
-   return source.slice(start,m.index+m[0].length).replace(/\s+/g," ");
-  });
-  // Un titre de rubrique en capitales est évité quand le mot existe aussi dans une phrase.
-  return found.find(x=>x.length<6||x!==x.toUpperCase())??found[0]??"";
- };
- const said=skills.map(skill=>quote(skill)||(termsOf.get(skill)||[]).map(quote).sort((a,b)=>b.length-a.length)[0]||"").filter(Boolean);
+ const said=skills.map(skill=>skillInCv(cv,skill).words).filter(Boolean);
  return [...new Map(said.map(s=>[normalize(s),s])).values()];
 }
 export function analyze(job,cv){
@@ -37,7 +105,7 @@ export function analyze(job,cv){
  const known=extractSkills(context),actual=extractSkills(cv),text=" "+normalize(cv)+" ";
  const explicit=String(job.skills||"").split(/[,;\n]/).map(s=>s.trim()).filter(s=>s.length>=2&&s.length<=60&&normalize(s)&&!extractSkills(s).length).slice(0,30);
  const wanted=[...new Map([...known,...explicit].map(s=>[normalize(s),s])).values()];
- const matched=wanted.filter(s=>actual.includes(s)||text.includes(" "+normalize(s)+" "));
+ const matched=wanted.filter(s=>(actual.includes(s)||text.includes(" "+normalize(s)+" "))&&skillInCv(cv,s).state!=="denied");
  const gaps=wanted.filter(s=>!matched.includes(s));
  const experience=normalize(job.experience);
  const unknown=/verifier|non precise|inconnue|non indique/.test(experience)||!experience;

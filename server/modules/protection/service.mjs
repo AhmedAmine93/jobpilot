@@ -29,8 +29,8 @@ export function createProtectionService(deps) {
       documents: { ...isolationStatus(), strict: strictDocuments(), antivirus: antivirus()?.name ?? null },
     };
   }
-  // Sous Windows, le système n'isole pas Poppler ni Tesseract : refusés tant que l'utilisateur ne les autorise pas.
-  const strictDocuments = () => get("documentIsolation", {}).strict ?? process.platform === "win32";
+  // Windows, ou Linux sans bubblewrap, n'isole pas Poppler ni Tesseract : refusés tant que l'utilisateur ne les autorise pas.
+  const strictDocuments = () => get("documentIsolation", {}).strict ?? true;
   function encryption(b) {
     if (typeof b.wanted !== "boolean" || b.confirm !== true) fail("Confirme le changement de chiffrement.");
     set("databaseEncryption", { wanted: b.wanted });

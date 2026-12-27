@@ -78,12 +78,12 @@ Un document reçu est lu dans un processus séparé, qui ne reçoit que ses octe
 | Système | Isolation | Fichiers privés | Réseau |
 |---|---|---|---|
 | Linux avec bubblewrap | espace de noms, racine en lecture seule | invisibles | coupé |
-| Linux avec `unshare` | espace de noms réseau | lisibles par les outils externes | coupé |
+| Linux avec `unshare` seul, Poppler et Tesseract | espace de noms réseau, disque non confiné : **refusés par défaut** | lisibles si l'utilisateur les autorise | coupé |
 | macOS | `sandbox-exec` | refusés | coupé |
 | Tous, lecture DOCX, XLSX et PDF par nos lecteurs | permissions de Node : ni fichier, ni processus | refusés | non coupé par Node seul ; le code du processus n'en utilise pas |
 | Windows, Poppler et Tesseract | **refusés par défaut** ; si l'utilisateur les autorise : délai, taille et environnement vidé seulement | lisibles | non coupé |
 
-Le réglage « documents : strict » refuse les outils externes quand le système ne peut pas les isoler. Il est actif par défaut sous Windows. Un PDF est alors lu par le lecteur intégré (`lib/pdf-reader.mjs`) : 30 pages, 48 Mio décompressés, ni image, ni script, ni lien. L'écran Sécurité affiche le niveau réel du PC.
+Le réglage « documents : strict » refuse les outils externes dès que le réseau ou le disque n'est pas confiné. Il est actif par défaut sur tous les systèmes ; en sortir demande un choix explicite, confirmé à l'écran. Un choix déjà fait est respecté. Avec bubblewrap ou sous macOS, l'isolation est complète et les outils servent normalement. Sinon, un PDF est lu par le lecteur intégré (`lib/pdf-reader.mjs`) : 30 pages, 48 Mio décompressés, ni image, ni script, ni lien. L'écran Sécurité affiche le niveau réel du PC.
 
 Avant toute lecture, l'antivirus du système contrôle le document s'il existe : Microsoft Defender sous Windows, ClamAV (`clamdscan`) sous Linux et macOS. Un document infecté est refusé. Si le contrôle échoue, l'import s'arrête avec un message clair. Sans antivirus, le document reste lu à part et l'écran Sécurité le signale. `JOBPILOT_ANTIVIRUS=0` coupe ce contrôle ; un chemin complet en choisit un autre.
 

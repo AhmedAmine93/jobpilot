@@ -74,29 +74,36 @@ test(
     for (const [k,f] of [["lire",()=>fs.readFileSync(secret,"utf8")],["ecrire",()=>fs.writeFileSync(secret+".2","x")]]) try { f(); out[k]="possible"; } catch { out[k]="refusé"; }
     out.env=Object.keys(process.env).some(k=>/JOBPILOT/.test(k));
     fetch("http://127.0.0.1:"+port).then(()=>"possible",()=>"refusé").then(v=>{out.reseau=v;console.log(JSON.stringify(out))})`;
-    const seen = JSON.parse(
-      await runTools(Buffer.from("x"), "a.txt", () => [
-        [process.execPath, ["-e", script, secret, String(server.address().port)]],
-      ]),
-    );
-    assert.deepEqual([seen.reseau, reached, seen.env], ["refusé", 0, false]);
+    const run = (options) =>
+      runTools(
+        Buffer.from("x"),
+        "a.txt",
+        () => [[process.execPath, ["-e", script, secret, String(server.address().port)]]],
+        options,
+      );
+    // Sans confinement du disque, l'outil n'est pas lancé du tout : le témoin reste intact dans les deux cas.
+    const seen = level.files ? JSON.parse(await run()) : await run().catch((e) => e);
     if (level.files) assert.deepEqual([seen.lire, seen.ecrire], ["refusé", "refusé"]);
+    else assert.deepEqual([seen.code, seen.status], ["NOT_ISOLATED", 409]);
     assert.ok(!fs.existsSync(secret + ".2"));
+    // Le réseau reste coupé, même quand l'utilisateur a accepté un outil dont le disque n'est pas confiné.
+    const accepted = level.files ? seen : JSON.parse(await run({ strict: false }));
+    fs.rmSync(secret + ".2", { force: true });
+    assert.deepEqual([accepted.reseau, reached, accepted.env], ["refusé", 0, false]);
   },
 );
 
-test("JP-118 : mode strict, un système sans isolation complète n'ouvre pas d'outil externe", async () => {
-  const run = () =>
-    runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", "console.log(1)"]]], { strict: true });
+test("JP-118 : sans réglage, un système sans isolation complète n'ouvre pas d'outil externe", async () => {
+  const run = () => runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", "console.log(1)"]]]);
   if (level.network && level.files) assert.equal((await run()).trim(), "1");
   else await assert.rejects(run, { code: "NOT_ISOLATED", status: 409 });
 });
 
-test("JP-118 : par défaut, Windows refuse les outils qu'il n'isole pas ; ailleurs, le choix reste ouvert", async (t) => {
+test("JP-118 : partout, les outils non isolés sont refusés par défaut ; seul un choix explicite les autorise", async (t) => {
   const server = await startServer();
   t.after(server.stop);
   const strict = async () => (await server.call("GET", "/api/protection")).data.documents.strict;
-  assert.equal(await strict(), process.platform === "win32");
+  assert.equal(await strict(), true);
   for (const choice of [false, true]) {
     const r = await server.call("POST", "/api/protection/documents", { body: { strict: choice } });
     assert.equal(r.status, 200, r.text);
@@ -139,7 +146,10 @@ test(
     // Un analyseur qui ne finit pas est tué sans bloquer le serveur.
     const started = Date.now();
     await assert.rejects(
-      runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", "for(;;){}"]]], { timeout: 700 }),
+      runTools(Buffer.from("x"), "a.txt", () => [[process.execPath, ["-e", "for(;;){}"]]], {
+        timeout: 700,
+        strict: false,
+      }),
       /délai/,
     );
     assert.ok(Date.now() - started < 5000);
@@ -148,7 +158,7 @@ test(
         Buffer.from("x"),
         "a.txt",
         () => [[process.execPath, ["-e", "for(;;)require('fs').writeSync(1,'a'.repeat(9999))"]]],
-        { maxOutput: 100000 },
+        { maxOutput: 100000, strict: false },
       ),
       /trop de texte/,
     );
@@ -241,7 +251,7 @@ test(
   { skip: skip(poppler, "Poppler absent"), timeout: 60000 },
   async () => {
     const small = await extractPdfText(textPdf(1));
-    assert.deepEqual([small.ok, small.engine], [true, "Poppler"]);
+    assert.deepEqual([small.ok, small.engine], [true, level.files ? "Poppler" : "Lecteur intégré"]);
     assert.match(small.text, /Page 1 ligne 3 Oracle SQL/);
     const long = await extractPdfText(textPdf(400));
     assert.ok(long.ok && long.text.length <= 60000 && long.truncated, "texte borné et coupure annoncée");
@@ -289,7 +299,8 @@ test(
       plain = await previewDocument(bytes, "pdf");
     assert.equal(plain.ok, false);
     assert.match(plain.error, /scanné/);
-    const read = await previewDocument(bytes, "pdf", { ocr: true });
+    if (!level.files) await assert.rejects(previewDocument(bytes, "pdf", { ocr: true }), { status: 409 });
+    const read = await previewDocument(bytes, "pdf", { ocr: true, strict: false });
     assert.equal(read.engine, "Tesseract local");
     assert.match(read.text, /Oracle/);
     assert.match(read.text, /SQL et Linux/);

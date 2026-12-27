@@ -2,23 +2,23 @@
 
 Généré par `npm run recette`. Données fictives, aucun envoi réel, aucun appel payant.
 
-- Date : 2026-12-27T09:47:48.119Z
-- Code : `6bb2cc8fd63fdf0fcdacc0efb224b4813ccfdf6a` (PR #37), dans la répétition des neuf fusions
+- Date : 2026-12-27T12:21:09.211Z
+- Commit de départ : 16ab374ede95d57316aae53add8f7e4edfbc5d19
 - Machine : linux x64, 2 cœurs, Node v24.24.0
 - Résultat : toutes les suites réussissent
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|
-| Serveur, agents et mobile | `npm test` | réussie | tests 564, pass 561, fail 0 | 161 s |
-| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 29 | 8 s |
+| Serveur, agents et mobile | `npm test` | réussie | tests 591, pass 588, fail 0 | 152 s |
+| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 29 | 7 s |
 | Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 4 s |
-| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 96 réussis, 0 en échec | 87 s |
-| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 32 s |
+| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 96 réussis, 0 en échec | 74 s |
+| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 31 s |
 | Collecte par navigateur, pages fictives | `npm run test:browser` | réussie | — | 2 s |
 | Extension navigateur, portails fictifs | `npm run test:extension` | réussie | — | 2 s |
-| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 11 réussis, 0 en échec | 61 s |
+| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 13 réussis, 0 en échec | 76 s |
 | Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 39 s |
-| Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 16 s |
+| Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 18 s |
 | Redis réel, coupé puis revenu | `node scripts/test-redis.mjs` | réussie | 6 réussis, 0 en échec | 4 s |
 | Disque plein réel | `node scripts/test-disk-full.mjs` | réussie | 3 réussis, 0 en échec | 3 s |
 | Installation neuve depuis l'archive de version | `node scripts/test-installation.mjs` | réussie | 7 réussis, 0 en échec | 2 s |

@@ -37,7 +37,7 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - Une personne, un PC. Interface en français seulement.
 - Aucun essai avec de vrais comptes, de vrais téléphones ni un vrai modèle d'IA avant la fin de la [checklist](CHECKLIST_AHMED.md).
 - Pas de second facteur.
-- **Usage conseillé : jusqu'à 10 000 offres.** À 20 000, la page des offres prend 104 Mo de mémoire pour un objectif de 100, un cycle quotidien fige l'interface plusieurs secondes et les écritures chiffrées ralentissent.
+- **Usage conseillé : jusqu'à 10 000 offres.** À 20 000, la page des offres prend 98 à 104 Mo de mémoire pour un objectif de 100, un cycle quotidien fige l'interface plusieurs secondes et les écritures chiffrées ralentissent.
 - PostgreSQL, BullMQ, file Redis et Loki : prévus en V2.
 
 ## Mettre à jour

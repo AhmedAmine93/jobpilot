@@ -33,7 +33,7 @@ Thumbs.db
 
 *.key.enc
 *.jpbak
-.jobpilot.lock
+.jobpilot.lock*
 .jobpilot.garde
 
 # Local Android/iOS builds and signing material

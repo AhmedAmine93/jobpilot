@@ -64,6 +64,66 @@ test("#35 : tué net, son numéro donné à un programme vivant : le verrou est 
   assert.ok(!fs.existsSync(path.join(dir, LOCK)), "arrêt normal : verrou rendu");
 });
 
+test("#35, JP-166 : coupée pendant qu'elle pose son verrou, l'application redémarre aussitôt", (t) => {
+  for (const cut of ["pendant writeFileSync", "avant linkSync", "après linkSync"]) {
+    const dir = folder(t);
+    // Un processus qui meurt net à l'instant choisi : fichier créé mais vide, puis autour de la pose.
+    const child = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `import fs from "node:fs";
+         import { runtimeLock } from ${JSON.stringify(MODULE)};
+         const die = () => process.kill(process.pid, "SIGKILL");
+         const [when, step, dir] = process.argv.slice(1), real = fs[step];
+         fs[step] = (file, ...rest) => {
+           if (!String(file).includes(${JSON.stringify(LOCK)})) return real(file, ...rest);
+           if (when === "pendant") fs.closeSync(fs.openSync(file, "a"));
+           if (when === "après") real(file, ...rest);
+           die();
+         };
+         runtimeLock(dir);
+         die();`,
+        ...cut.split(" "),
+        dir,
+      ],
+      { encoding: "utf8", env: { ...process.env, NODE_V8_COVERAGE: "" } },
+    );
+    assert.equal(child.stderr, "", cut);
+    const release = runtimeLock(dir);
+    assert.equal(read(dir).pid, process.pid, cut);
+    release();
+    assert.deepEqual(fs.readdirSync(dir), [".jobpilot.garde"], "aucun reste : " + cut);
+  }
+});
+
+test("#35 : sur un disque sans liens, ou plein, le verrou est posé comme avant, ou rien ne reste", (t) => {
+  const link = fs.linkSync,
+    write = fs.writeFileSync;
+  t.after(() => Object.assign(fs, { linkSync: link, writeFileSync: write }));
+  const dir = folder(t),
+    locks = (d) => fs.readdirSync(d).filter((f) => f.startsWith(LOCK));
+  fs.linkSync = () => {
+    throw Object.assign(Error("liens refusés"), { code: "EPERM" });
+  };
+  const release = runtimeLock(dir);
+  assert.equal(read(dir).pid, process.pid);
+  assert.deepEqual(locks(dir), [LOCK]);
+  release();
+  // Disque plein : le verrou d'une autre machine n'est pas effacé au passage.
+  const other = JSON.stringify({ pid: 1, host: "autre-machine", id: "x" });
+  fs.writeFileSync(path.join(dir, LOCK), other);
+  fs.writeFileSync = (file, ...rest) => {
+    if (!String(file).includes(LOCK)) return write(file, ...rest);
+    fs.closeSync(fs.openSync(file, "wx"));
+    throw Object.assign(Error("plein"), { code: "ENOSPC" });
+  };
+  assert.throws(() => runtimeLock(dir), { code: "ENOSPC" });
+  assert.equal(fs.readFileSync(path.join(dir, LOCK), "utf8"), other);
+  assert.deepEqual(locks(dir), [LOCK]);
+});
+
 test("#35 : une instance active garde son verrou, quoi que dise le fichier", { timeout: 60000 }, async (t) => {
   const dir = folder(t),
     active = await holder(t, dir);

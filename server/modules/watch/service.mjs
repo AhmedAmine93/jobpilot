@@ -1,3 +1,4 @@
+import { currentRun } from "../../../lib/run-context.mjs";
 import { BROWSER_SITES, browserDefaults, isBrowserInstalled } from "../../../lib/browser-search.mjs";
 import {
   CLOSED_AVAILABILITY,
@@ -150,6 +151,8 @@ export function createWatchService(deps) {
                 dedup: searchRunId,
               }),
           });
+      // Arrêtée pendant la recherche, ou profil changé : rien n'est importé.
+      currentRun()?.check();
       const stats = autoImport ? importJobs(result.results, searchProfileId) : null;
       markSearchObservations(result.results);
       watches.mark(preset.id, {

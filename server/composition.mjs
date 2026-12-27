@@ -32,6 +32,8 @@ import { createJobsRoutes } from "./modules/jobs/routes.mjs";
 import { createLogger } from "../lib/logger.mjs";
 import { logBuffer } from "../lib/log-buffer.mjs";
 import { auditLog } from "../lib/audit.mjs";
+import { agentTrace } from "../lib/agent-trace.mjs";
+import { haltWhen } from "../lib/agent-runtime.mjs";
 import { egressGuard } from "../lib/limits.mjs";
 import { httpCounters } from "../lib/metrics.mjs";
 import { serviceHealth } from "../lib/service-health.mjs";
@@ -61,6 +63,10 @@ export async function compose({ isListening }) {
   // Avant tout connecteur : chaque appel HTTP sortant du serveur passe par ce compteur.
   app.egress = egressGuard(app.db, { perDay: () => app.resources.settings().externalPerDay, log: app.log });
   globalThis.fetch = app.egress.wrap(globalThis.fetch);
+  // Lu à chaque sortie, dans la base : un arrêt posé par le téléphone ou avant un redémarrage vaut aussi.
+  app.emergencyActive = () => app.get("emergencyStop", {}).active === true;
+  haltWhen(app.emergencyActive);
+  app.agentTrace = agentTrace(app.db, { active: () => app.profiles.active().id });
   Object.assign(app, createProtectionService(app));
   Object.assign(app, createRepositories(app));
   Object.assign(app, createCareerService(app));

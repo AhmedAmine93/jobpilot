@@ -379,6 +379,7 @@
      "name": "string"
     }
    ],
+   "busyElsewhere": "boolean",
    "cloud": {
     "available": "boolean",
     "day": "string",
@@ -1079,6 +1080,7 @@
   },
   "GET /api/notifications": {
    "deferred": "number",
+   "elsewhere": "number",
    "items": [
     {
      "actor": "string",
@@ -1375,6 +1377,7 @@
     "reasons": []
    },
    "running": "boolean",
+   "step": "null",
    "tasks": []
   },
   "GET /api/replies": {

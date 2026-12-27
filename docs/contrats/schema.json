@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "migrations": [
   {
    "version": 1,
@@ -10,12 +10,18 @@
    "version": 2,
    "name": "Démarrages du service, compteurs réseau, origine des incidents, registre des migrations",
    "owner": "system"
+  },
+  {
+   "version": 3,
+   "name": "Propriétaire des cycles d’agents, arrêt demandé d’une tâche, chronologie des agents",
+   "owner": "agents"
   }
  ],
  "owners": {
   "agent_cloud_calls": "lib/agents.mjs",
   "agent_drafts": "lib/agents.mjs",
   "agent_runs": "lib/agents.mjs",
+  "agent_trace": "lib/agent-trace.mjs",
   "audit_log": "lib/audit.mjs",
   "career_activity": "lib/activity.mjs",
   "career_activity_outbox": "lib/activity.mjs",
@@ -113,10 +119,27 @@
    "finished": "TEXT",
    "id": "TEXT PK",
    "kind": "TEXT NOT NULL",
+   "profile_id": "TEXT",
    "result": "TEXT",
    "started": "TEXT NOT NULL",
    "status": "TEXT NOT NULL",
    "trigger": "TEXT NOT NULL"
+  },
+  "agent_trace": {
+   "at": "TEXT NOT NULL",
+   "decision": "TEXT",
+   "duration_ms": "INTEGER",
+   "engine": "TEXT",
+   "kind": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL PK",
+   "reason": "TEXT",
+   "role": "TEXT NOT NULL",
+   "seq": "INTEGER NOT NULL PK",
+   "state": "TEXT",
+   "target": "TEXT",
+   "task_id": "TEXT",
+   "tokens": "INTEGER",
+   "tool": "TEXT"
   },
   "audit_log": {
    "action": "TEXT NOT NULL",
@@ -298,6 +321,7 @@
    "scope": "TEXT",
    "started_at": "TEXT",
    "state": "TEXT NOT NULL",
+   "stop_requested_at": "TEXT",
    "trigger": "TEXT NOT NULL"
   },
   "certification_link_reviews": {

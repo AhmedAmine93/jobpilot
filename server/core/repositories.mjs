@@ -23,7 +23,7 @@ export function createRepositories(deps) {
   const { db, get, seal, secrets, set, unseal } = deps;
   const benchmark = localBenchmark();
   const profiles = profileRepository(db, { get, set, dataDir: DATA });
-  const activity = activityRepository(db, { audit: deps.audit });
+  const activity = activityRepository(db, { audit: deps.audit, trace: deps.agentTrace });
   const notifications = notificationRepository(db, { get, set });
   const watches = watchRepository({ get, set });
   const certifications = certificationRepository(db, { activity });

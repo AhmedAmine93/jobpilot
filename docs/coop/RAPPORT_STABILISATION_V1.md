@@ -2,6 +2,8 @@
 
 27 décembre 2026. À destination d'Ahmed et de la contre-revue de ChatGPT. Il complète le [rapport de livraison](RAPPORT_LIVRAISON_V1.md).
 
+**Remplacé pour la recette par le [lot 14](RAPPORT_LOT14.md), qui corrige la contre-revue : code `16ab374`.** Ce qui suit décrit le lot 13.
+
 **La copie de test est prête pour la recette de ce soir.** Rien n'est fusionné, rien n'est publié. Aucun ticket n'est réceptionné : c'est le rôle d'Ahmed.
 
 ## 1. Départ et arrivée

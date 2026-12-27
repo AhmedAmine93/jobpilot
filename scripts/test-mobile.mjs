@@ -192,6 +192,54 @@ try {
     await context.setOffline(false);
     await page.getByText("Ton suivi en direct").waitFor({ timeout: 15000 });
   });
+  await step("texte non enregistré : effacé aussi à l'échéance, annoncé avant, jamais envoyé au retour", async () => {
+    await page.getByRole("button", { name: "Plus" }).click();
+    await page.getByRole("button", { name: "Profil" }).click();
+    await page.getByLabel("Métiers / mots-clés").fill("Texte privé fictif");
+    await context.setOffline(true);
+    await page.getByText(/tout est effacé de ce téléphone à \d+:\d+, y compris un texte non enregistré/).waitFor();
+    assert.equal(await page.getByLabel("Métiers / mots-clés").inputValue(), "Texte privé fictif");
+    await page.evaluate(() => {
+      const real = Date.now;
+      Date.now = () => real() + 16 * 60000;
+      window.restoreClock = () => (Date.now = real);
+    });
+    await page.getByText("Ton texte non enregistré a été effacé aussi").waitFor({ timeout: 15000 });
+    const left = await page.evaluate(() => [...document.querySelectorAll("input,textarea")].map((e) => e.value));
+    assert.ok(!left.includes("Texte privé fictif"));
+    const writes = [];
+    page.on("request", (r) => r.method() !== "GET" && writes.push(r.method() + " " + new URL(r.url()).pathname));
+    await page.evaluate(() => window.restoreClock());
+    await context.setOffline(false);
+    await page.getByText("Ton suivi en direct").waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Plus" }).click();
+    await page.getByRole("button", { name: "Profil" }).click();
+    assert.equal(await page.getByLabel("Métiers / mots-clés").inputValue(), "");
+    assert.deepEqual(writes, []);
+  });
+  await step("ouverture : limite, refus et panne se lisent différemment, puis tout reprend", async () => {
+    let status = 429;
+    const answer = (route) =>
+      status
+        ? route.fulfill({ status, contentType: "application/json", body: '{"error":"Refus fictif"}' })
+        : route.continue();
+    await page.route("**/api/v1/session", answer);
+    for (const [code, title, label] of [
+      [429, "Le PC limite les demandes", "synchronisation limitée"],
+      [403, "Le PC refuse l’accès", "Accès refusé par le PC"],
+      [503, "PC inaccessible", "Hors ligne"],
+    ]) {
+      status = code;
+      await page.reload();
+      await page.getByRole("heading", { name: title }).waitFor({ timeout: 15000 });
+      assert.match(await page.locator("#connection").innerText(), new RegExp(label));
+      assert.equal(await page.getByLabel("Code d’invitation").count(), 0, "pas de nouvelle association demandée");
+    }
+    status = 0;
+    await page.getByRole("button", { name: "Réessayer" }).click();
+    await page.getByText("Ton suivi en direct").waitFor({ timeout: 15000 });
+    await page.unroute("**/api/v1/session", answer);
+  });
   await step("deux appareils, deux profils : aucun ne voit l'autre", async () => {
     const other = await server.call("POST", "/api/profiles", {
       body: { label: "Second profil fictif", family: "", cv: "" },

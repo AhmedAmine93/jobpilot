@@ -92,9 +92,9 @@ const blank = () => ({ current: '', password: '', again: '', closeSessions: fals
             }}</span>
           </div>
           <p class="muted">
-            Un document reçu est ouvert dans un programme à part. En mode strict, le choix par défaut sous Windows, les
-            outils que ce système ne peut pas isoler ne sont pas lancés : un PDF est lu par le lecteur intégré, une
-            image est refusée.
+            Un document reçu est ouvert dans un programme à part. En mode strict, le choix par défaut, les outils que ce
+            système ne peut pas isoler complètement ne sont pas lancés : un PDF est lu par le lecteur intégré, une image
+            est refusée. Sous Linux, installer bubblewrap rend l’isolation complète.
           </p>
           <button class="btn" [jpAct]="toggleStrict">
             {{ d['documents'].strict ? 'Quitter le mode strict' : 'Activer le mode strict' }}
@@ -156,6 +156,10 @@ export class Protection {
     await this.send('key', { mode, confirm: true }, 'Clé déplacée.');
   };
   protected readonly toggleStrict = async (): Promise<void> => {
-    await this.send('documents', { strict: !this.page.value()!['documents'].strict }, 'Choix enregistré.');
+    const { strict, files } = this.page.value()!['documents'];
+    const question =
+      'Ce système n’isole pas complètement ces outils : un document piégé pourrait lire tes fichiers. Les autoriser quand même ?';
+    if (strict && !files && !this.ui.confirm(question)) return;
+    await this.send('documents', { strict: !strict }, 'Choix enregistré.');
   };
 }

@@ -1,3 +1,4 @@
+import { fail } from "./fail.mjs";
 import { rejectForbiddenKeys } from "./validate.mjs";
 // Réponses JSON, erreurs et lecture du corps des requêtes.
 export function response(res, status, payload, headers = {}) {
@@ -13,11 +14,7 @@ export function response(res, status, payload, headers = {}) {
   });
   res.end(JSON.stringify(payload));
 }
-export function fail(message, status = 400) {
-  const e = new Error(message);
-  e.status = status;
-  throw e;
-}
+export { fail };
 export function redactError(v) {
   return String(v ?? "Erreur")
     .replace(/(?:Bearer\s+)[^\s]+/gi, "Bearer [masqué]")

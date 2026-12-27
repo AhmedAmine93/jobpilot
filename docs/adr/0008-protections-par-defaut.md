@@ -7,6 +7,7 @@
 - **Installation neuve chiffrée** dès le premier fichier. Une installation existante n'est jamais convertie toute seule. `JOBPILOT_ENCRYPT=0` au premier démarrage refuse.
 - **Mot de passe local obligatoire** avant chaque action sensible. Il est choisi à la première, puis se change sans pouvoir être retiré. La démonstration en est dispensée : ses données sont fictives et jetées.
 - **Sous Windows, Poppler et Tesseract sont refusés** tant que l'utilisateur ne les autorise pas, car le système ne les isole pas. Un lecteur PDF intégré, dans un processus sans droits, prend le relais.
+- **Étendu le 27 décembre 2026 à tout système sans confinement complet**, après la contre-revue (A03) : Linux avec `unshare` seul coupe le réseau mais laisse les outils lire et écrire dans le dossier personnel. Avec bubblewrap ou sous macOS, rien ne change.
 
 **Vérifié avant d'activer.**
 

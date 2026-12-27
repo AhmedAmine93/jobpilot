@@ -43,7 +43,7 @@ test("Pont ambigu : aucune fusion implicite de deux suivis existants",async()=>{
  const r=await searchSources({franceTravail:{search:async()=>({results:[a,b,x],total:3})},query:{keywords:"SQL",days:7}});
  assert.equal(r.results.length,2);assert.equal(r.conflicts,1);assert.equal(r.conflictDetails[0].candidateCount,2);
 });
-const leverPosting=(id)=>({id,text:"DBA SQL",categories:{location:"Paris",commitment:"Full-time"},hostedUrl:"https://example.invalid/jobs/"+id,descriptionPlain:"Maintenance SQL",createdAt:now-86400000});
+const leverPosting=(id)=>({id,text:"DBA SQL",categories:{location:"Paris",commitment:"Full-time"},hostedUrl:"https://example.invalid/jobs/"+id,descriptionPlain:"Maintenance SQL",createdAt:Date.now()-86400000}); // hier : la recherche porte sur sept jours réels
 test("Pagination Lever EU bornée, skip exact, références structurées, erreur partielle",async()=>{
  let urls=[];
  const fetcher=async(url,init)=>{const u=new URL(url);urls.push(u);assert.equal(init.redirect,"error");assert.equal(u.hostname,"api.eu.lever.co");return u.searchParams.has("skip")?Response.json([leverPosting("101")]):Response.json(Array.from({length:100},(_,i)=>leverPosting(String(i))));};

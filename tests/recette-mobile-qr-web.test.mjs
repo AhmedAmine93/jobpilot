@@ -160,11 +160,13 @@ test("JP-151 : une reconnexion manuelle et automatique simultanées partagent un
 
 test("JP-151 : HTTP 429 signale une limitation, pas une coupure ni une nouvelle synchronisation", async () => {
   const b=await boot("");
-  vm.runInContext("state.device={id:'fictif'};state.online=true;state.lastSync='2026-12-26T20:00:00.000Z'",b.context);
+  // Cinq minutes : au-delà de quinze sans contact réussi, tout serait effacé (A02).
+  const last=new Date(Date.now()-5*60000).toISOString();
+  vm.runInContext("state.device={id:'fictif'};state.online=true;state.lastSync='"+last+"'",b.context);
   b.context.fetch=async()=>({ok:false,status:429,json:async()=>({error:'Trop de requêtes'})});
   await vm.runInContext("poll()",b.context);
   assert.equal(vm.runInContext("state.online",b.context),true);
-  assert.equal(vm.runInContext("state.lastSync",b.context),"2026-12-26T20:00:00.000Z");
+  assert.equal(vm.runInContext("state.lastSync",b.context),last);
   assert.doesNotMatch(vm.runInContext("connection.textContent",b.context),/Hors ligne/);
   assert.match(vm.runInContext("connection.textContent",b.context),/limit/i);
   assert.match(vm.runInContext("$('stale').textContent",b.context),/obsolètes/);

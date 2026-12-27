@@ -79,7 +79,7 @@ Redis est facultatif : il ne porte qu'un battement et des compteurs, périmés a
 
 1. Support & exploitation → Battement et arrêts : lis le retard de la boucle. Commandement → Matériel : lis la mémoire libre.
 2. Un modèle local occupe la machine : attends la fin de la tâche ou choisis un préréglage plus léger.
-3. Beaucoup d'offres : au-delà de 20 000, chaque écriture chiffrée dépasse 30 ms. Archive ou purge les anciennes.
+3. Beaucoup d'offres : l'usage conseillé s'arrête à 10 000. À 20 000, chaque écriture chiffrée dépasse 30 ms et un cycle quotidien fige l'interface plusieurs secondes. Archive ou purge les anciennes.
 4. Erreurs 5xx répétées : ouvre le journal technique, note le numéro de demande et suis « Transmettre un diagnostic ».
 
 ## Un envoi est incertain

@@ -92,3 +92,18 @@ export function saveCursor(value:number,expected:Connection):Promise<boolean>{
   return true;
  });
 }
+
+// L'appel réseau reste hors du verrou : une révocation ou une nouvelle association
+// peut prendre la main pendant l'attente. Ne remplacer que le jeton encore courant.
+export async function rotateSession(expected:Connection):Promise<Connection>{
+ if(!await withVault(()=>sameConnection(expected)))throw Error('La session a changé.');
+ const result=await call<{session?:string}>(expected.origin,'/api/v1/session/rotate',expected.session,'POST',{});
+ if(typeof result?.session!=='string'||!result.session.trim()||result.session===expected.session)
+  throw Error('Renouvellement non confirmé. Vérifie la session sur le PC.');
+ const next={origin:privateOrigin(expected.origin),session:result.session};
+ return withVault(async()=>{
+  if(!await sameConnection(expected))throw Error('La session a changé.');
+  await SecureStore.setItemAsync(KEY,JSON.stringify(next),VAULT);
+  return next;
+ });
+}

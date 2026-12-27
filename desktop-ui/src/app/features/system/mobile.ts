@@ -62,7 +62,7 @@ const SCOPES: Record<string, string> = {
           </p>
         }
         @if (m['enabled'] && m['origin']) {
-          <button class="btn" [jpAct]="() => copyOrigin(m['origin'])">Copier l’adresse de connexion</button>
+          <button class="btn" [jpAct]="copyOrigin">Copier l’adresse de connexion</button>
         }
         <p class="hint">
           Le canal actif sur ce PC ne prouve pas que le téléphone peut le joindre. Vérifie la connexion en Wi-Fi puis en
@@ -257,9 +257,13 @@ export class Mobile {
     const timer = setInterval(() => this.now.set(Date.now()), 5000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
-  protected copyOrigin(origin: unknown) {
-    if (typeof origin === 'string' && origin) return this.ui.copy(origin, 'Adresse HTTPS copiée.');
-  }
+  protected readonly copyOrigin = async (): Promise<void> => {
+    const current = this.page.value();
+    const origin = current?.['origin'];
+    if (current?.['enabled'] && typeof origin === 'string' && origin) {
+      await this.ui.copy(origin, 'Adresse HTTPS copiée.');
+    }
+  };
   protected rights(scopes: string[]): string {
     return scopes.map((s) => SCOPES[s] ?? s).join(' · ');
   }

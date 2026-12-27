@@ -5,7 +5,7 @@ import {Alert,AppState,Button,ScrollView,Text,TextInput,View,StyleSheet,Platform
 import {CameraView,useCameraPermissions} from 'expo-camera';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
-import {call,cursor,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,pairFromQR,Connection,EventItem,Feed} from './src/client';
+import {call,cursor,rotateSession,remember,restore,forget,saveCursor,onSessionEnded,privateOrigin,pairFromQR,Connection,EventItem,Feed} from './src/client';
 type Pair={requestId:string;claim:string;comparison:string;expiresAt:string};
 type Device={device:{scopes:string[]};profileLabel:string};
 type Draft={id:string;title:string;company:string;digest:string;text:string;stale:boolean};
@@ -57,6 +57,15 @@ export default function App(){
   const p=await Notifications.requestPermissionsAsync();if(p.status!=='granted')throw Error('Notifications non autorisées.');
   const token=(await Notifications.getExpoPushTokenAsync({projectId})).data;await api('/api/v1/native-push','POST',{confirm:true,token});setError('Relais autorisé. Aucune livraison vérifiée.');
  }
+ async function renew(){
+  if(!connection)return;
+  const generation=epoch.current;
+  const next=await rotateSession(connection);
+  if(generation!==epoch.current)return;
+  epoch.current++;
+  setConnection(next);
+  setError('Session renouvelée.');
+ }
  async function logout(){try{await api('/api/v1/logout','POST',{});}catch{Alert.alert('Session locale effacée','Si le PC est inaccessible, révoque aussi cet appareil dans JobPilot sur le PC.');}await forget();clearScreen();setConnection(null);setPair(null);}
  const item=(t:string,i:number)=><Text key={i} style={styles.item}>{t}</Text>;
  return <ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled">
@@ -76,7 +85,7 @@ export default function App(){
  tab==='profile'&&data?<><Text style={styles.heading}>{data.label} · révision {data.version}</Text><Text>Profil professionnel (lecture native, édition dans le compagnon web).</Text><Text selectable>{JSON.stringify(data.candidate,null,2)}</Text></>:
  tab==='approvals'?<><Text style={styles.heading}>CV à valider</Text>{(data?.drafts||[]).map((d:Draft)=><Button key={d.id} title={d.title+' · '+d.company} disabled={busy} onPress={()=>run(()=>openDraft(d.id))}/>)}{draft&&<><Text>{draft.title} · {draft.company}{draft.stale?' · obsolète':''}</Text><TextInput accessibilityLabel="Texte du CV" style={[styles.input,{minHeight:180}]} multiline editable={!review} value={text} onChangeText={setText}/><Button title="Préparer la validation locale" disabled={busy||draft.stale||!!review} onPress={()=>run(()=>prepare('approve'))}/><Button title="Préparer le refus" disabled={busy||draft.stale||!!review} onPress={()=>run(()=>prepare('discard'))}/>{review&&<><Text>Décision : {review.decision}. Aucun envoi externe.</Text><Text selectable>{review.text}</Text><Button title="Confirmer cette décision exacte" disabled={busy} onPress={()=>run(execute)}/><Button title="Annuler" onPress={()=>setReview(null)}/></>}</>}</>:
  data?<><Text style={styles.heading}>Consultation</Text><Text selectable>{JSON.stringify(data,null,2)}</Text></>:null}
- <Text style={styles.heading}>Notifications et compte</Text><Button title="Autoriser les notifications génériques (Expo)" disabled={busy} onPress={()=>Alert.alert('Relais facultatif','Le jeton de notification est transmis au relais Expo. Aucun détail de candidature dans le push.',[{text:'Annuler'},{text:'Autoriser',onPress:()=>run(push)}])}/><Button title="Désactiver les notifications" disabled={busy} onPress={()=>run(async()=>{await api('/api/v1/native-push','DELETE',{confirm:true});})}/><Button title="Dissocier et effacer la session" disabled={busy} onPress={()=>run(logout)}/></>}
+ <Text style={styles.heading}>Notifications et compte</Text><Button title="Renouveler la session" disabled={busy} onPress={()=>run(renew)}/><Button title="Autoriser les notifications génériques (Expo)" disabled={busy} onPress={()=>Alert.alert('Relais facultatif','Le jeton de notification est transmis au relais Expo. Aucun détail de candidature dans le push.',[{text:'Annuler'},{text:'Autoriser',onPress:()=>run(push)}])}/><Button title="Désactiver les notifications" disabled={busy} onPress={()=>run(async()=>{await api('/api/v1/native-push','DELETE',{confirm:true});})}/><Button title="Dissocier et effacer la session" disabled={busy} onPress={()=>run(logout)}/></>}
  </ScrollView>;
 }
 const styles=StyleSheet.create({root:{padding:20,paddingTop:52,gap:12,backgroundColor:'#f6f7fa'},title:{fontSize:28,fontWeight:'700'},heading:{fontSize:19,fontWeight:'600',marginTop:8},input:{backgroundColor:'#fff',borderColor:'#a0aec0',borderWidth:1,borderRadius:8,padding:12},item:{backgroundColor:'#fff',padding:12,borderRadius:8},nav:{flexDirection:'row',flexWrap:'wrap',gap:6},error:{color:'#9b2020',fontWeight:'600'}});

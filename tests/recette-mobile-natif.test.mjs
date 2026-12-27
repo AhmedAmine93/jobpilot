@@ -186,3 +186,53 @@ test("JP-151 : une réponse HTTP 429 reste distincte d'une coupure ou révocatio
     assert.deepEqual(await client.restore(),current);
   } finally { await client.forget(); }
 });
+
+test("JP-116 : renouveler le jeton natif conserve le curseur et remplace le secret", async (t) => {
+  const c = { origin, session };
+  await client.remember(c);
+  await client.saveCursor(42, c);
+  const next = { origin, session: "nouveau-jeton" };
+  const fetcher = t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(url, origin + "/api/v1/session/rotate");
+    assert.equal(opts.method, "POST");
+    assert.equal(opts.headers.Authorization, "Bearer " + session);
+    return Response.json({ session: next.session });
+  });
+  assert.deepEqual(await client.rotateSession(c), next);
+  assert.deepEqual(await client.restore(), next);
+  assert.equal(await client.cursor(next), 42);
+  await assert.rejects(client.rotateSession(c));
+  assert.equal(fetcher.mock.callCount(), 1);
+  await client.forget();
+});
+
+test("JP-116 : une rotation tardive ne remplace jamais une nouvelle association", async (t) => {
+  const c = { origin, session };
+  await client.remember(c);
+  const other = { origin, session: "autre-association" };
+  t.mock.method(globalThis, "fetch", async () => {
+    await client.remember(other);
+    return Response.json({ session: "trop-tard" });
+  });
+  await assert.rejects(client.rotateSession(c));
+  assert.deepEqual(await client.restore(), other);
+  await client.forget();
+});
+
+test("JP-116 : rotation refusée ou interrompue sans rejeu, révocation sur 401", async (t) => {
+  const c = { origin, session };
+  await client.remember(c);
+  let status = 429;
+  const fetcher = t.mock.method(globalThis, "fetch", async () => {
+    if (!status) throw Error("coupure");
+    return Response.json({}, { status });
+  });
+  await assert.rejects(client.rotateSession(c), { status: 429 });
+  status = 0;
+  await assert.rejects(client.rotateSession(c), /Résultat inconnu/);
+  assert.deepEqual(await client.restore(), c);
+  status = 401;
+  await assert.rejects(client.rotateSession(c), { status: 401 });
+  assert.equal(await client.restore(), null);
+  assert.equal(fetcher.mock.callCount(), 3);
+});

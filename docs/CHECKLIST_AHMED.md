@@ -14,7 +14,7 @@ Une seule liste, dans l'ordre. Chaque étape dit la commande, ce que tu dois voi
 | # | Décision | Comment | Tickets |
 |---|---|---|---|
 | 0.1 | Activer la protection de `dev` et `main` | Depuis ton PC : la commande juste en dessous | JP-300 |
-| 0.2 | Autoriser les fusions, PR #27 à la dernière | Écris-le moi en toutes lettres. Je fusionne une à une et je m'arrête au premier échec | — |
+| 0.2 | Autoriser les fusions, PR #27 à la dernière | Après l'étape 1 et une sauvegarde d'essai. Écris-le moi en toutes lettres. Je fusionne une à une et je m'arrête au premier échec | — |
 | 0.3 | Choisir la licence | MIT : tout le monde réutilise. AGPL-3.0 : réutilisation à condition de partager les modifications. Sans licence : tous droits réservés | JP-071 |
 | 0.4 | Accepter ou refuser les risques restants | Lis le tableau « Risques résiduels » de [VALIDATION_INDEPENDANTE.md](VALIDATION_INDEPENDANTE.md) | JP-147 |
 | 0.5 | Accepter le retrait futur de l'ancienne interface | Après l'étape 1 | JPC-014 |
@@ -145,7 +145,7 @@ Tickets : JP-141, JP-301, JPC-016.
 
 | # | Qui | Ce que tu lui donnes | Tickets |
 |---|---|---|---|
-| 7.1 | ChatGPT, relecture finale | Le [rapport de livraison](coop/RAPPORT_LIVRAISON_V1.md) et les liens des PR | JPC-013 |
+| 7.1 | ChatGPT, relecture finale et preuves | Le [rapport de livraison](coop/RAPPORT_LIVRAISON_V1.md) et les liens des PR | JPC-013 |
 | 7.2 | Un testeur de sécurité indépendant | [VALIDATION_INDEPENDANTE.md](VALIDATION_INDEPENDANTE.md) et une démonstration | JP-147, JP-179, JPC-013 |
 | 7.3 | Un juriste | [PRIVACY.md](../PRIVACY.md), [SOURCES_EMPLOI.md](../SOURCES_EMPLOI.md), la licence choisie | JP-016, JP-145 |
 | 7.4 | Trois à cinq bêta-testeurs volontaires | L'archive signée, le [manuel](MANUEL_UTILISATEUR.md), des données fictives | JP-072, JP-182 |

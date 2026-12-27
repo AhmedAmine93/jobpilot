@@ -66,6 +66,17 @@ Définies dans le [plan de travail](../../PLAN_AGENTS_LOCAUX_V5.md). La colonne 
 
 Aucun ticket V1 n'attend un ticket V2.
 
+### JPC-013 : qui valide quoi
+
+Accord du 27 décembre 2026. Aucun envoi réel avant la dernière ligne.
+
+| Qui | Rôle |
+|---|---|
+| ChatGPT | Prépare les preuves, relit la technique |
+| Claude | Contre-vérifie les contrôles auxquels il n'a pas contribué |
+| Auditeur indépendant | Valide les contrôles que les deux IA ont développés |
+| Ahmed | Décide, puis autorise les actions réelles |
+
 ## Conventions Git
 
 1. Une branche par lot : `coop/local/v1-lotNN-sujet`, tirée de `dev` ou du lot précédent.

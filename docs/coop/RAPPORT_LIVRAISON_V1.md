@@ -1,6 +1,6 @@
 # Rapport de livraison V1
 
-26 décembre 2026. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
+26 décembre 2026, complété le 27 après la revue de ChatGPT. À destination d'Ahmed et de la revue finale indépendante de ChatGPT.
 
 **La V1 n'est pas livrée.** Le code est prêt pour la revue. Rien n'est fusionné, rien n'est publié, et 31 tickets attendent une action que je ne peux pas faire. L'auteur du code ne réceptionne pas son propre travail.
 
@@ -10,7 +10,8 @@
 |---|---|
 | `dev` sur GitHub | `19932d19a76e1f0c60ad2505b329b52fdcc00ce6`, avant toute fusion de ces lots |
 | `main` | `89b87238ed88c6a5a33873b864a91bb8bd73eef7`, inchangée |
-| Tête du code à relire | `992364a95258996ad81cdaf9d280ca60f06005b9`, branche `coop/local/v1-lot12-livraison`, PR #34 |
+| Code du 26 décembre | `992364a95258996ad81cdaf9d280ca60f06005b9`, base des essais du § 5 |
+| Tête du code à relire | le dernier commit de la PR #34, branche `coop/local/v1-lot12-livraison` |
 | **SHA final de `dev`** | **Pas encore connu** : il n'existera qu'après les fusions autorisées par Ahmed. À écrire ici à ce moment-là |
 | Version du programme | 3.1.0-dev. Elle devient 3.1.0 au moment de signer |
 
@@ -37,7 +38,7 @@ PostgreSQL et PL/pgSQL, BullMQ, file critique Redis, outbox PostgreSQL, sauvegar
 
 | Sujet | Résultat | Preuve |
 |---|---|---|
-| Sources (JP-018) | Conditions des sites lues et datées. HelloWork, Welcome to the Jungle et Indeed interdisent la lecture automatisée : lecteurs retirés. Mastodon suspendu. L'extension refuse aussi LinkedIn | `tests/recette-collecte.test.mjs`, [SOURCES_EMPLOI.md](../../SOURCES_EMPLOI.md) |
+| Sources (JP-018) | Conditions des sites lues et datées. HelloWork, Welcome to the Jungle et Indeed interdisent la lecture automatisée : lecteurs retirés. Mastodon suspendu. L'extension refuse aussi LinkedIn. **Incomplet** : ces sites passaient encore comme « page carrières » ou comme flux. Trouvé par ChatGPT, corrigé dans la PR #33 | `tests/recette-collecte.test.mjs`, [SOURCES_EMPLOI.md](../../SOURCES_EMPLOI.md) |
 | Sécurité (JP-147) | 8 exigences ASVS corrigées, une améliorée | [VALIDATION_INDEPENDANTE.md](../VALIDATION_INDEPENDANTE.md) |
 | Redis (JP-333) | Absent, coupé, revenu, caches expirés, avec un vrai serveur | `scripts/test-redis.mjs` |
 | Observabilité (JPC-007) | Chaque alerte a sa procédure, chaque courbe une vraie mesure | `tests/recette-observabilite.test.mjs` |
@@ -58,6 +59,7 @@ PostgreSQL et PL/pgSQL, BullMQ, file critique Redis, outbox PostgreSQL, sauvegar
 | Codes de refus réseau annoncés dans les journaux, mais filtrés | Diagnostic incomplet |
 | Six écrans avec l'aide d'un autre écran | Aide fausse |
 | CI Windows en échec sans essai en échec, à cause d'un relevé de couverture vide | Fausse alerte |
+| **Trouvé le 27 décembre.** Le CV adapté, la lettre et les réponses citaient le nom de nos catégories au lieu des mots du CV : « incidents » devenait « ITSM / RUN », « .NET » devenait « C# », « maintenance applicative » devenait « GMAO ». 49 compétences sur 86 étaient touchées | Une affirmation que le candidat n'a pas écrite. Corrigé : seuls les mots du CV sont repris. Le Contrôle Qualité arrête les anciens brouillons |
 
 ## 5. Essais
 
@@ -76,6 +78,8 @@ Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLE
 | `node docs/coop/check-assignments.mjs` | cohérent |
 | Format, lint, syntaxe, actionlint | aucun défaut |
 | CodeQL, Gitleaks | un constat dans un essai, corrigé ; 0 secret |
+
+Après la correction du 27 décembre : `npm test` compte 518 essais, 515 réussis, 0 échec, 3 non applicables ici. La recette complète n'a pas été relancée sur mon poste ; la CI de la PR rejoue les essais, les parcours et l'installation.
 
 `npm run verify` enchaîne `npm test` et `doctor`, lancés séparément.
 
@@ -118,18 +122,27 @@ Les 18 étapes sont réunies en 17 contrôles. La transmission est simulée : el
 | [#30](https://github.com/AhmedAmine93/jobpilot/pull/30) | Quotas, supervision, PM2 | 10 | verte |
 | [#31](https://github.com/AhmedAmine93/jobpilot/pull/31) | Contrats, migrations, mises à jour | 18 | verte |
 | [#32](https://github.com/AhmedAmine93/jobpilot/pull/32) | Validation et qualification | 9 | verte |
-| [#34](https://github.com/AhmedAmine93/jobpilot/pull/34) | Ce lot | 15 | verte sur le code, dernier commit de documentation à part |
+| [#34](https://github.com/AhmedAmine93/jobpilot/pull/34) | Ce lot | 17 | voir ses contrôles, au dernier commit |
+| [#33](https://github.com/AhmedAmine93/jobpilot/pull/33) | Téléphone, règle unique des sources, vérification du ZIP | 14 | verte à `83c0d0a` ; deux corrections attendues |
+
+Avant la première fusion : pages 2 à 4 du guide de recette réussies par Ahmed, protection des branches active, accord écrit. Accord ChatGPT et Claude du 27 décembre ; le reste du guide conditionne la publication, pas la fusion dans `dev`.
+
+Pour chaque PR après #27 :
+
+1. Remplacer sa base par `dev` : `gh pr edit N --base dev`.
+2. CodeQL n'analyse que les PR vers `dev` et `main` : **seule #27 l'a déjà été sur GitHub**. S'il ne démarre pas, fermer puis rouvrir la PR.
+3. Attendre tous les contrôles, puis `gh pr merge N --merge`.
+4. Attendre la CI verte de `dev` avant la suivante. S'arrêter au premier échec.
 
 ### PR #33, ouverte par ChatGPT
 
-Brouillon : association par QR, guide VPN, reconnexion plus fiable. Je l'ai relue et fusionnée avec ce lot dans une copie jetable.
+Association par QR, guide VPN, reconnexion, règle unique des sources et vérification du ZIP avant extraction. Relue le 27 décembre à `83c0d0a`, dans une copie jetable : 538 essais, 535 réussis, 0 échec, 3 non applicables. CI verte sur les trois systèmes.
 
-- Pas de conflit. 62 essais ciblés et 11 parcours mobiles réussissent.
-- **Pas prête** : l'interface Angular ne compile pas (`mobile.ts`, ligne 65 : `m['origin']` peut être nul dans le bouton « Copier l'adresse »), et le même fichier n'est pas au format Prettier.
-- L'échec de ses essais Windows vient de la CI, pas de son code. La correction est dans #34.
-- À vérifier par son auteur : une réponse 429 affiche maintenant « Hors ligne ».
+- **Nécessaire à la V1** : sans elle, un site interdit peut encore être ajouté comme page carrières ou comme flux (JP-018).
+- À corriger avant fusion : `indeed.fr`, `indeed.co.uk`, les liens courts `lnkd.in` et les autres serveurs Mastodon passent encore.
+- À corriger avant fusion : l'application native renouvelle sa session par un bouton. Le web le fait seul, une fois par jour (JP-116).
 
-Je n'ai pas modifié sa branche. Une fois verte, elle passe après #34. Elle n'est pas nécessaire à la V1.
+Je n'ai pas modifié sa branche. Elle passe après #34.
 
 ### PR Dependabot
 

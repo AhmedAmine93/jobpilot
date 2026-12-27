@@ -21,6 +21,7 @@ HTML et texte dissimulé en quarantaine,Contenus,Consigne cachée,JP-120,tests/m
 "Accord lié au contenu, au compte et à l'expiration",Envois,Envoi non voulu,JP-162,tests/recette-jp162.test.mjs,"JP-162 dossier : révision, compte"
 Aucun renvoi après un résultat incertain,Envois,Double candidature,JP-163,tests/recette-jp163.test.mjs,"double clic, rejeu et panne"
 Contrôle Qualité avant chaque envoi,Envois,Dossier faux ou inadapté,JP-216,tests/recette-assurance.test.mjs,JP-216 : faits inventés
+Compétences citées avec les mots du CV,Envois,Affirmation que le candidat n'a pas écrite,JP-035,tests/recette-mots-du-cv.test.mjs,un nom de catégorie n'entre ni dans le CV
 Signaux d'arnaque expliqués,Contenus,Annonce frauduleuse,JP-261,tests/recette-assurance.test.mjs,JP-261 : chaque signal cite sa source
 Incident : suspension et reprise contrôlée,Envois,Erreur répétée,JP-192,tests/recette-assurance.test.mjs,JP-201 : candidature hors profil
 Arrêt d'urgence,Envois,Perte de contrôle,JP-122,tests/recette-securite.test.mjs,JP-122 : l'arrêt d'urgence

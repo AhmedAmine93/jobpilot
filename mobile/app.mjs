@@ -279,7 +279,8 @@ async function poll(){
   if(cut)return await reread();
   await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();
  }catch(e){
-  if(e.status||!state.device)return;status(false);
+  // HTTP 5xx/rejets de lecture et coupures réseau rendent tous la vue obsolète.
+  if(!state.device||epoch!==state.epoch)return;status(false);
   if(state.lastSync&&Date.now()-Date.parse(state.lastSync)>OFFLINE_LIMIT&&!unsaved()){clearPrivate();offlinePage("Informations effacées de l’écran après quinze minutes sans contact.");}
  }finally{polling=false;}
 }

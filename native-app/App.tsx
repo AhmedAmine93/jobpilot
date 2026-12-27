@@ -18,28 +18,29 @@ export default function App(){
  const [camera,requestCamera]=useCameraPermissions();const lock=useRef(false),epoch=useRef(0);
  useEffect(()=>{restore().then(setConnection).catch(e=>setError(message(e)));},[]);
  const synced=useRef(0),cut=useRef(false),[stale,setStale]=useState(false);
- function clearScreen(){epoch.current++;setDevice(null);setEvents([]);setData(null);setDraft(null);setReview(null);setText('');setLast('');setUnread(0);setTab('activity');setStale(false);cut.current=false;}
+ function clearScreen(){epoch.current++;synced.current=0;setDevice(null);setEvents([]);setData(null);setDraft(null);setReview(null);setText('');setLast('');setUnread(0);setTab('activity');setStale(false);cut.current=false;}
  useEffect(()=>onSessionEnded(()=>{clearScreen();setPair(null);setConnection(null);}),[]);
  const run=async(fn:()=>Promise<void>,raise=false)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(message(e));if(raise)throw e;}finally{lock.current=false;setBusy(false);}};
- async function api<T>(path:string,method='GET',body?:unknown){if(!connection)throw Error('Association requise');return call<T>(connection.origin,path,connection.session,method,body);}
+ async function api<T>(path:string,method='GET',body?:unknown){if(!connection)throw Error('Association requise');const generation=epoch.current;const result=await call<T>(connection.origin,path,connection.session,method,body);if(generation!==epoch.current)throw Object.assign(Error('La session a changé.'),{status:401});return result;}
  async function refresh(){
   if(!connection)return;const generation=epoch.current;
-  const d=await api<Device>('/api/v1/session');let after=await cursor(),all:EventItem[]=[];let feed:Feed;
+  const d=await api<Device>('/api/v1/session');let after=await cursor(connection),all:EventItem[]=[];let feed:Feed;
   if(!events.length&&after!==null){const recent=await api<Feed>("/api/v1/events?limit=100");all.push(...recent.events);if(after>recent.latest)after=null;}
   // Initial view includes last 60; every later sync advances a persisted cursor.
-  for(let n=0;n<10;n++){feed=await api<Feed>('/api/v1/events?limit=100'+(after===null?'':'&after='+after));all.push(...feed.events);after=feed.cursor;if(!feed.hasMore)break;}
-  if(generation!==epoch.current)return;
-  setDevice(d);setUnread(feed!.unread);setEvents(old=>[...new Map([...old,...all].map(x=>[x.id,x])).values()].sort((a,b)=>a.sequence-b.sequence).slice(-200));await saveCursor(after??0);setLast(new Date().toLocaleString('fr-FR'));
+  for(let n=0;n<10;n++){feed=await api<Feed>('/api/v1/events?limit=100'+(after===null?'':'&after='+after));if(!Number.isSafeInteger(feed.cursor)||feed.cursor<0)throw Error('Curseur de synchronisation invalide.');all.push(...feed.events);after=feed.cursor;if(!feed.hasMore)break;}
+  if(generation!==epoch.current||!await saveCursor(after??0,connection)||generation!==epoch.current)return;
+  setDevice(d);setUnread(feed!.unread);setEvents(old=>[...new Map([...old,...all].map(x=>[x.id,x])).values()].sort((a,b)=>a.sequence-b.sequence).slice(-200));setLast(new Date().toLocaleString('fr-FR'));
   synced.current=Date.now();setStale(false);
   // Après une coupure, l'onglet ouvert est relu : ce qui a changé sur le PC remplace l'affichage.
   if(cut.current){cut.current=false;setReview(null);if(!draft&&!['activity','room','watcher'].includes(tab))setData(await api('/api/v1/'+tab));}
  }
  async function sync(){
   if(lock.current||AppState.currentState!=='active')return;
+  const generation=epoch.current;
   try{await run(refresh,true);}catch(e){
-   if((e as {status?:number}).status)return;
+   if(generation!==epoch.current||(e as {status?:number}).status===401)return;
    cut.current=true;setStale(true);
-   if(synced.current&&Date.now()-synced.current>OFFLINE_LIMIT){clearScreen();cut.current=true;setStale(true);}
+   if(synced.current&&Date.now()-synced.current>=OFFLINE_LIMIT){clearScreen();cut.current=true;setStale(true);}
   }
  }
  const latest=useRef(sync);latest.current=sync;

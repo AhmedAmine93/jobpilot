@@ -65,3 +65,22 @@ test("QR web : scan sur la page déjà ouverte et session existante non remplac�
   assert.equal(b.secret().value,"");
   assert.equal(b.calls.length,1);
 });
+
+test("JP-151 : une réponse HTTP 503 du PC rend l'affichage obsolète", async () => {
+  const b = await boot("");
+  vm.runInContext("state.device={id:'fictif'};state.online=true;state.lastSync=new Date().toISOString()", b.context);
+  b.context.fetch=async()=>({ok:false,status:503,json:async()=>({error:"Indisponible"})});
+  await vm.runInContext("poll()",b.context);
+  assert.equal(vm.runInContext("state.online",b.context),false);
+  assert.equal(vm.runInContext("Boolean(state.device)",b.context),true);
+});
+
+test("JP-151 : après quinze minutes sans contact, une erreur HTTP efface les données privées", async () => {
+  const b = await boot("");
+  vm.runInContext("state.device={id:'fictif'};state.online=true;state.lastSync=new Date(Date.now()-16*60000).toISOString();state.events=[{id:'secret-fictif'}]",b.context);
+  b.context.fetch=async()=>({ok:false,status:503,json:async()=>({error:"Indisponible"})});
+  await vm.runInContext("poll()",b.context);
+  assert.equal(vm.runInContext("state.device",b.context),null);
+  assert.equal(vm.runInContext("state.events.length",b.context),0);
+  assert.equal(vm.runInContext("state.waiting",b.context),true);
+});

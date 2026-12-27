@@ -30,8 +30,28 @@ function status(online){state.online=online;if(online)state.lastSync=new Date().
  const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC.";}}
 function clearPrivate(){scannedInvite=null;pairInput=null;if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
- let r;try{r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",headers:method==="GET"?{}:{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"},...(payload===undefined?{}:{body:JSON.stringify(payload)})});}catch{status(false);throw Error("PC inaccessible. Aucune action hors ligne n’est enregistrée.");}
- const v=await r.json();if(!r.ok){const e=Error(v.error||"Requête non aboutie.");e.status=r.status;if(r.status===401&&state.device){clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");}throw e;}status(true);return v;
+ const writing=method!=="GET",epoch=state.epoch;
+ const changed=()=>Object.assign(Error("Session modifiée. Reviens à la connexion actuelle."),{status:409});
+ if(writing&&state.device&&!state.online)throw Error("PC inaccessible (hors ligne). Aucune action envoyée ; attends la synchronisation.");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch("/api/v1/"+url,{method,credentials:"same-origin",cache:"no-store",redirect:"error",signal:controller.signal,headers:writing?{"Content-Type":"application/json","X-Jobpilot-Mobile":"1"}:{},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
+  if(epoch!==state.epoch)throw changed();
+  // Une révocation doit s'appliquer même si un proxy renvoie autre chose que du JSON.
+  if(r.status===401&&state.device){
+   clearPrivate();status(false);renderPair("Ta session a expiré ou a été révoquée. Associe de nouveau cet appareil.");
+   throw Object.assign(Error("Session expirée ou révoquée."),{status:401});
+  }
+  let v;try{v=await r.json();}catch(e){if(r.ok||controller.signal.aborted)throw e;v={};}
+  if(epoch!==state.epoch)throw changed();
+  if(!r.ok)throw Object.assign(Error(v?.error||"Requête non aboutie ("+r.status+")."),{status:r.status});
+  status(true);return v;
+ }catch(e){
+  if(e?.status)throw e;
+  if(epoch!==state.epoch)throw changed();
+  status(false);
+  throw Error(writing?"PC inaccessible. Résultat inconnu : le PC a peut-être reçu la demande. Vérifie son état avant de réessayer ; aucune action métier n’est rejouée automatiquement.":"PC inaccessible. Aucune action hors ligne n’est enregistrée.");
+ }finally{clearTimeout(timer);}
 }
 function button(label,fn,cls=""){return el("button",{class:cls,type:"button",onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await fn();}catch(err){message(err.message);}finally{b.disabled=false;}}},label);}
 function field(label,input){return el("label",{class:"field"},label,input);}
@@ -265,7 +285,12 @@ async function navigate(view){
 const OFFLINE_LIMIT=15*60_000;
 const unsaved=()=>state.dirty||!!state.draft;
 function offlinePage(note){state.waiting=true;nav.hidden=true;connection.textContent="Hors ligne";main.replaceChildren(heading("PC inaccessible",note),card(txt("Aucune donnée n’est gardée sur ce téléphone et aucune action n’est mise en attente. La connexion reprend seule dès que le PC répond."),actions(button("Réessayer",resume,"primary"))));}
-async function resume(){try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}}
+let resumeFlight=null;
+function resume(){
+ if(resumeFlight)return resumeFlight;
+ resumeFlight=(async()=>{try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}})().finally(()=>{resumeFlight=null;});
+ return resumeFlight;
+}
 // Après une coupure, l'écran est relu : ce qui a changé sur le PC remplace ce qui était affiché.
 async function reread(){
  if(unsaved()){state.prepared=null;render();return message("Connexion rétablie. Ton texte non enregistré est gardé ; le PC refusera un enregistrement sur une version dépassée.");}

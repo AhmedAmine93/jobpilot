@@ -164,3 +164,14 @@ test("JP-151 : un curseur invalide est ignoré ; zéro est un curseur valide", a
     assert.equal(await client.cursor(current), 0);
   } finally { await client.forget(); }
 });
+
+test("JP-151 : une écriture native interrompue signale un résultat inconnu et n'est pas rejouée", async (t) => {
+  const current={origin,session};
+  await client.remember(current);
+  const fetched=t.mock.method(globalThis,"fetch",async()=>{throw TypeError("Network request failed");});
+  try {
+    await assert.rejects(client.call(origin,"/api/v1/events/read",session,"POST",{through:5}),/Résultat inconnu/);
+    assert.equal(fetched.mock.callCount(),1);
+    assert.deepEqual(await client.restore(),current);
+  } finally { await client.forget(); }
+});

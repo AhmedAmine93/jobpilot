@@ -24,6 +24,7 @@ Exemples refusés : « Tu connais BMW ? », « rapport et parle de voitures », 
 
 - Chaque rôle a une liste fermée d'outils, et chaque outil une liste fermée de destinations : [matrice](MATRICE_PERMISSIONS_AGENTS.md). Le droit est relu avant chaque étape et avant chaque sortie réseau, pas seulement au lancement.
 - Le profil et sa version sont figés au départ d'une tâche. Brouillons, cycles, file, activité, alertes et chronologie ne montrent que le profil actif. Les alertes des autres profils sont comptées, jamais décrites.
+- Une requête du PC ne travaille que sur le profil actif. Si elle en nomme un autre, elle est refusée (403) avant toute route, invitation de téléphone comprise. Deux exceptions : comparer le CV d'un autre profil à une offre, en lecture seule, et supprimer un profil en donnant exactement son identifiant, son nom et sa version.
 - **Commun à tous les profils, par choix du propriétaire du PC** : les offres, la liste et la lecture des dossiers de candidature (JP-155), les réglages, la sauvegarde complète. Une personne qui utilise ta session voit donc ces éléments, quel que soit le profil actif. Les profils séparent des espaces de travail ; ils ne protègent pas contre une personne assise à ton PC.
 - Supprimer un profil efface aussi ses tâches, ses cycles, sa chronologie et ses appels payants. Restent : le journal d'audit, avec un identifiant opaque, et les sauvegardes faites avant, que tu dois effacer toi-même.
 

@@ -71,7 +71,7 @@ Aucune assertion existante n'a été modifiée. Ajouts seulement dans `recette-j
 | S2 Vie privée | Profil et version figés, filtre avant lecture, cache par profil, effacement complet | Offres et dossiers restent communs au PC, par ta décision JP-155. Séparer vraiment les personnes : V2 |
 | S3 Confinement | Documents en processus séparé ; état réel affiché par système ; reste d'un arrêt brutal effacé | **Partiel.** Les agents tournent dans le serveur, sans limite de mémoire ni de processeur par rôle : 8 à 12 jours, V2. Sous Windows, le réseau de l'analyseur de documents n'est pas coupé par le système : 3 à 5 jours. Ollama n'est pas confiné et ne le sera pas |
 | S4 Sorties | Liste fermée par agent, relue à chaque départ ; collecteur factice | — |
-| S5 Témoins | 6 témoins, 50 lectures relues 4 fois, journaux, fichiers, services simulés, avec arrêt, concurrence et redémarrage : **0 fuite observée sur cette grille**. Ce n'est pas une garantie | [CR-04](#cr-04-trouvé-par-moi-non-corrigé-à-décider) : écrans qui acceptent un autre profil nommé, 0,5 jour. Vrai téléphone : essai physique |
+| S5 Témoins | 6 témoins, 50 lectures relues 4 fois, journaux, fichiers, services simulés, avec arrêt, concurrence et redémarrage : **0 fuite observée sur cette grille**. Ce n'est pas une garantie | Écrans qui acceptaient un autre profil nommé : [corrigé, CR-04](#deuxième-contre-revue-de-la-pr-39). Vrai téléphone : essai physique |
 | S6 Accord | Accord lié au contenu, usage unique, résultat inconnu gelé (déjà là) ; arrêt et pause retiennent tout départ | L'accord payant porte sur un nombre d'appels par jour, pas sur un prix : 1 à 2 jours, et une décision |
 | S7 Supervision | Commandement : états distincts, étape, moteur, destination, refus, actes, connexions | L'ancienne interface n'a pas la chronologie |
 | S8 Transport | Une lecture par seconde, curseur propre au profil, sans doublon, perte annoncée, arrêt « demandé » puis « confirmé » | Le téléphone se met à jour à l'actualisation, pas en continu : 1 jour |
@@ -117,24 +117,42 @@ ChatGPT, 27 décembre, sur `9b16a0e` : 69 essais réussis, aucun échec, un non 
 
 En cherchant CR-03 de cette façon, **neuf autres outils mal décrits** sont sortis : par exemple, préparer un dossier regarde les contacts recruteurs et les réponses reçues. Aucun n'était un accès nouveau ; la matrice était incomplète. Elle est corrigée, avec la liste des tables et ce qui est transmis à chaque destination.
 
-### CR-04, trouvé par moi, non corrigé, à décider
-
-**Moyenne · JP-155.** Avec le profil A actif, un appel local qui **nomme** le profil B lit ses propositions, entretiens, formations, certifications et sa fiche candidat, et peut y écrire. L'interface ne le fait pas toute seule, et l'accès reste réservé au propriétaire du PC. Mais mon affirmation « zéro accès entre profils » était trop large : elle vaut pour les agents, la file, l'activité et les alertes, pas pour ces écrans. Mes témoins ne nommaient jamais l'autre profil.
-
-Correctif proposé, une demi-journée : refuser tout profil autre que le profil actif, sauf pour comparer deux CV et supprimer un profil.
-
 ### CR-05, trouvé par moi, corrigé
 
-**Moyenne · JP-137, JP-166.** « JP-166 : coupée à n'importe quel moment » avait échoué une fois sous Windows. Je l'avais attribué, sans preuve, à Windows. L'échec est revenu sous Linux : **ma cause était fausse.**
+**Moyenne · JP-137, JP-166.** « JP-166 : coupée à n'importe quel moment » avait échoué une fois sous Windows. Je l'avais attribué, sans preuve, à Windows. L'échec est revenu sous Linux : **ma cause était fausse.** Coupée net pendant qu'elle posait son verrou, l'application laissait un fichier vide, et le redémarrage était refusé pendant vingt minutes. 362 coupures visées, 62 refus. Code d'un lot précédent, présent aussi dans #38. Correction complétée à la deuxième contre-revue, ci-dessous.
 
-- **Où** : `lib/runtime-lock.mjs`, `hold`. Code d'un lot précédent, présent aussi dans #38.
-- **Étapes** : couper l'application net pendant qu'elle pose son verrou, puis la relancer.
-- **Attendu** : elle redémarre. **Obtenu** : « JobPilot est déjà ouvert », pendant vingt minutes. Le fichier était créé, puis rempli ; coupé entre les deux, il restait vide.
-- **Reproduit** : 362 coupures visées, 62 refus, et un verrou vide avant chacun.
-- **Correction** : le verrou est préparé à côté, puis posé déjà rempli. La règle « un verrou vide est refusé » et son essai n'ont pas changé.
-- **Test de levée** : `recette-verrou`, trois instants de coupure, en échec → réussi. 390 coupures après : 0 refus.
+## Deuxième contre-revue de la PR 39
 
-C'est une correction en plus des trois demandées, dans un commit à part, facile à retirer.
+ChatGPT, 27 décembre, sur `a312881`. CR-01 et CR-02 validés. Les trois autres points sont traités ici.
+
+| # | Gravité, tickets | Cause | Correction | Test de levée, avant → après |
+|---|---|---|---|---|
+| CR-03 | Moyenne · JP-254, JP-157 | Le système de ChatGPT refuse de lister les cartes réseau. La maintenance, le diagnostic, son export, l'atelier et l'écran mobile rendaient 500 : la panne d'une mesure les emportait tous. **C'était un défaut du serveur, pas de l'essai** | Adresses illisibles : liste vide, et le certificat n'est pas déclaré périmé pour autant. Contrôle du poste en panne : une ligne « Inconnu », les autres restent | `recette-diagnostic-restreint`, 3 essais. `recette-agents-ressources` dans le même environnement : même échec ligne 148, mêmes trois accès manquants → réussi |
+| CR-04 | Moyenne · JP-155 | Les écrans carrière, profil, atelier et offres acceptaient tout profil nommé dans la requête | **Refus à l'entrée du serveur**, avant toute route, présente ou à venir | `recette-profil-nomme`, 4 essais : 327 routes × 4 méthodes, 42 demandes précises, données de B comparées avant et après |
+| CR-05 | Moyenne · JP-137, JP-166 | Disque sans liens : le verrou y est encore créé puis écrit | La préparation, complète, reste à côté jusqu'au bout. Elle prouve à qui était le verrou vide : il est repris seulement si ce processus est mort | `recette-verrou` : chaque instant de coupure, sur quatre types de disque, avec ou sans première coupure |
+
+**CR-03, une réserve.** J'ai reproduit l'échec exact en simulant ce refus. Je n'ai pas vu la machine de ChatGPT : à confirmer par lui. Le journal du serveur donne l'emplacement, champ `at`.
+
+**CR-04, les deux exceptions.**
+
+- *Comparer deux CV* : lecture seule. Avant, la comparaison écrivait « analyse terminée » dans la chronologie de l'autre profil. Plus maintenant. Enregistrer une version ou appeler l'IA avec ce CV demande d'activer le profil ; les deux interfaces le proposent.
+- *Supprimer un profil* : identifiant, nom et version exacts, tous du même profil. Avant, une demande sans identifiant visait **le profil actif**. Elle est refusée.
+
+**CR-04, ce qui change aussi.**
+
+- Lire le texte d'une version de CV par son identifiant demande le bon profil.
+- Copier un profil part du profil actif.
+- Associer un téléphone se fait depuis le profil concerné. Sinon, il suffisait d'inviter un téléphone pour B depuis A pour contourner la règle.
+
+**CR-04, ce qui reste commun, par choix écrit du propriétaire (JP-155)** : les offres, la liste et la lecture des dossiers, les noms des versions de CV, les réglages, la sauvegarde. « Propriété » veut dire ici : le profil nommé existe et chaque donnée touchée est la sienne. JobPilot n'a qu'un propriétaire par PC, pas de comptes séparés.
+
+**Essais existants modifiés.** Deux attendus : `api.test` (404 → 403 pour le PDF d'un profil non actif, le 404 est vérifié après activation) et `recette-jp200-profil` (400 → 403 quand la demande nomme un autre profil). La préparation de quatre autres active le bon profil avant d'agir : `mobile.test`, `recette-carnet`, `recette-pilotage-local`, et l'aide commune des essais mobiles.
+
+### CR-06, dixième cas du corpus privé, non corrigé, à décider
+
+**Faible · JP-027.** ChatGPT l'intitule : surdétection ITSM / RUN par le mot « exploitation ». Confirmé, le défaut est dans `public/core.mjs` : ce mot seul suffit. « Responsable d'exploitation agricole » et « exploitation des résultats d'enquête » donnent ITSM / RUN.
+
+Correctif proposé : ne le reconnaître qu'à côté d'un mot informatique (exploitation informatique, applicative, de production, ingénieur ou astreinte d'exploitation). Il change des indices de compatibilité, donc l'ordre des offres : je ne l'ai pas fait sans accord.
 
 ## Résultats
 

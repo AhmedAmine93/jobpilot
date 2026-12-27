@@ -47,7 +47,7 @@ export function matrix() {
 
 - Refus par défaut : un rôle, un outil, un emprunt ou une destination absent de ces tables est refusé et noté.
 - Profil d'une tâche : celui de la session, figé avec sa version au départ. Le droit est relu avant chaque étape et avant chaque sortie réseau.
-- Un outil lancé depuis un écran travaille sur le profil que cet écran nomme. Candidat, certifications, formation, entretiens, propositions et suggestions acceptent un autre profil du même PC, par exemple pour comparer deux CV.
+- Un outil lancé depuis un écran travaille sur le profil actif. Une requête qui nomme un autre profil est refusée à l'entrée du serveur (403). Deux exceptions seulement, sans outil d'agent : comparer le CV d'un autre profil à une offre, et supprimer un profil.
 - Un outil emprunté garde les limites de son propriétaire. L'appelant et l'appelé doivent tous deux avoir le droit. Une étape n'en lance pas une autre.
 - Une réponse de modèle, un mail, une annonce ou un CV ne peut ajouter ni rôle, ni outil, ni destination.
 

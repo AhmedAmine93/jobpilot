@@ -83,4 +83,7 @@ Fenêtre de portail recoupée par l'arrêt d'urgence,Envois,Dépôt après l'arr
 Offre modifiée pendant un classement,Contenus,Compteurs et liste incohérents,JP-027,tests/recette-agents-classement.test.mjs,CR-01 : un changement à n'importe quelle pause
 Aucun brouillon pour une offre close,Envois,Candidature à une offre archivée,JP-101,tests/recette-agents-classement.test.mjs,"CR-02 : offre archivée pendant le classement"
 Matrice des permissions comparée aux accès observés,Modèle,Droit réel non déclaré,JP-157,tests/recette-agents-ressources.test.mjs,CR-03 : aucun outil ne lit ni n'écrit
-Verrou posé déjà rempli,PC,Redémarrage refusé après une coupure,JP-137,tests/recette-verrou.test.mjs,"#35, JP-166 : coupée pendant qu'elle pose son verrou"
+Verrou posé déjà rempli,PC,Redémarrage refusé après une coupure,JP-137,tests/recette-verrou.test.mjs,"CR-05, JP-166 : coupée à chaque instant de la pose du verrou"
+Requête nommant un autre profil que l'actif,PC,Lecture ou écriture entre profils,JP-155,tests/recette-profil-nomme.test.mjs,CR-04 : profil A actif
+Exceptions de comparaison et de suppression,PC,Trace ou suppression chez le mauvais profil,JP-155,tests/recette-profil-nomme.test.mjs,"CR-04, exception 2 : supprimer un profil exige de le nommer"
+Diagnostic sur un système restreint,PC,Maintenance indisponible quand on en a besoin,JP-254,tests/recette-diagnostic-restreint.test.mjs,CR-03 : cartes réseau illisibles

@@ -68,7 +68,7 @@ Proposition du 27 décembre 2026, à relire par ChatGPT et à décider par Ahmed
 | 20 000 | avant | 447 / 567 | 44 / 75 | 6 438 / 7 084 | 2 788 / 3 582 | 8 187 | 1 481 Mio |
 | | après | 476 / 598 | 41 / 61 | 8 706 / 10 599 | **4 / 6** | **2 533** | 1 717 Mio |
 
-Lecture : l'écran Commandement est environ 300 fois plus rapide et un arrêt est entendu trois fois plus vite. **Le prix : un classement dure 18 % de plus à 10 000 offres et 35 % à 20 000**, car il rend la main au serveur en route. La mémoire varie de 200 Mio d'une mesure à l'autre ; l'écart de ce tableau n'est pas concluant.
+Lecture : à 10 000 offres, l'écran Commandement est environ 300 fois plus rapide et un arrêt est entendu trois fois plus vite. **Le prix : un classement dure 18 % de plus à 10 000 offres et 35 % à 20 000**, car il rend la main au serveur en route. La mémoire varie de 200 Mio d'une mesure à l'autre ; l'écart de ce tableau n'est pas concluant.
 
 Budgets proposés pour la V1, à 10 000 offres sur ce banc : lecture courante ≤ 300 ms en p95, arrêt entendu en moins de 2 s, serveur ≤ 1,5 Gio. **À 20 000 offres, les deux derniers sont dépassés** : c'est la raison de la limite conseillée. La mémoire de la page des offres reste celle du lot 14 : 98 à 104 Mo à 20 000 pour 100 visés.
 

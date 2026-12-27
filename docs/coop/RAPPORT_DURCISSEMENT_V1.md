@@ -9,9 +9,9 @@
 | | |
 |---|---|
 | Branche | `coop/local/v1-securite-agents`, sur la PR [#38](https://github.com/AhmedAmine93/jobpilot/pull/38) |
-| PR | @@PR@@, brouillon |
+| PR | [#39](https://github.com/AhmedAmine93/jobpilot/pull/39), brouillon |
 | Départ | `f3faeef0265ecce5b1098bb8539dc128c8b1a7d1` (code du lot 14 : `16ab374`) |
-| **Code à relire et à tester** | `@@SHA@@` |
+| **Code à relire et à tester** | `9b16a0e8ba13be4bf33826ea9a696922c217833b` |
 | Schéma de la base | 3. Copie automatique avant transformation, retour possible |
 | `dev`, `main`, branche de ChatGPT | inchangées |
 
@@ -106,7 +106,22 @@ L'objectif tient, mais **le maximum dépasse 2 s à 10 000 offres** : le serveur
 
 ## Résultats
 
-@@RESULTATS@@
+Copie propre du commit `9b16a0e`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Relevé GitHub : [RECETTES.csv](../RECETTES.csv).
+
+| Contrôle | Résultat |
+|---|---|
+| `npm run recette` | 15 suites sur 15 |
+| `npm test`, base en clair puis chiffrée | 626 essais : 623 réussis, 0 en échec, 3 non exécutés, deux fois |
+| Non exécutés | Antivirus réel et coffre du système, absents de ce poste ; présence d'outils, exigée seulement en CI |
+| Interface Angular | 35 essais unitaires, 96 parcours, 11 étapes du commandement |
+| Contre-recette de ChatGPT, inchangée | 20 sur 20 |
+| `recette-contre-revue-*`, inchangés | 27 sur 27 |
+| Parcours du soir, 19 étapes sur ce code | 19 sur 19, aucune erreur de page |
+| Schéma 2 vers 3, puis retour | Données retrouvées dans les deux sens ; l'ancienne version refuse la base récente |
+| CodeQL étendu, sur mon poste ; Gitleaks depuis `dev` | 0 alerte ; 0 secret |
+| GitHub, Linux, macOS et Windows | 16 contrôles sur 16. Deux relances : l'échec Windows ci-dessous, et une machine macOS que GitHub n'avait pas attribuée |
+
+**Un échec à garder en vue.** Sous Windows, « JP-166 : coupée à n'importe quel moment » a échoué une fois, puis réussi sans changement de code. Le redémarrage immédiat après un arrêt brutal a répondu « déjà ouvert ». Cause probable, non prouvée : Windows rend le verrou du dossier un peu après la mort du processus. Aucune donnée touchée : le refus est le bon côté de l'erreur. Ce code date d'un lot précédent. Correctif proposé, une demi-journée : attendre une seconde quand le propriétaire du verrou est mort.
 
 ## Décisions provisoires
 

@@ -10,6 +10,7 @@ import { decide, DELEGATIONS, HUMAN_ONLY, maxSeconds, ruleFor, TOOLS } from "../
 import { createRun, cutOutgoing, haltWhen, outgoing } from "../lib/agent-runtime.mjs";
 import { agentTrace } from "../lib/agent-trace.mjs";
 import { confinement } from "../lib/confinement.mjs";
+import { inferencePool } from "../lib/inference-pool.mjs";
 import { destination, egressGuard } from "../lib/limits.mjs";
 import { withRun } from "../lib/run-context.mjs";
 import { sweepWorkspaces } from "../lib/sandbox.mjs";
@@ -177,6 +178,27 @@ test("notifications des navigateurs : Chrome, Firefox et Safari ont une famille 
   for (const host of ["push.apple.com.example.net", "evil-mozilla.com", "fcm.googleapis.com.example.net"])
     assert.equal(destination(host), "Autre", host);
   assert.equal(destination("www.googleapis.com"), "Google");
+});
+
+test("moteur local : libérer la mémoire reste possible quand la tâche qui l'a demandé est arrêtée", async () => {
+  const unloaded = [];
+  const pool = inferencePool({
+    unload: async (model) => {
+      outgoing("Ollama local").done();
+      unloaded.push(model);
+    },
+  });
+  const ask = (model, task) => pool.run({ role: "cv", profileId: "a", model }, task);
+  // Un premier modèle reste chargé parce qu'une autre demande l'attend.
+  await Promise.all([ask("un", async () => 1), ask("un", async () => 2)]);
+  const run = createRun({ role: "cv", profileId: "a" });
+  const stopped = run.call("cv", "refineLocal", () => ask("un", () => new Promise(() => {})));
+  // La fin de la tâche arrêtée lance celle qui attend : c'est là que le premier modèle quitte la mémoire.
+  const waiting = ask("deux", async () => 3);
+  run.stop("stopped");
+  await assert.rejects(stopped);
+  assert.equal((await waiting).value, 3);
+  assert.deepEqual(unloaded, ["un"]);
 });
 
 function queueOf(t, options = {}) {

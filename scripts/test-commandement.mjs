@@ -275,7 +275,7 @@ try {
       await button("Tout arrêter").click();
       await page.getByRole("status").filter({ hasText: "Arrêt confirmé : 1 tâche(s) arrêtée(s)" }).waitFor();
       const from = Date.now();
-      await main.getByText("aucun envoi ni aucune sortie réseau").waitFor();
+      await main.getByText(/aucun envoi n’est possible, aucune sortie/).waitFor();
       if (process.env.JOBPILOT_CAPTURES)
         await page.screenshot({ path: path.join(process.env.JOBPILOT_CAPTURES, "commandement-arret.png") });
       b.set({});

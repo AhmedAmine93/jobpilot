@@ -36,8 +36,8 @@ const AGENTS: Record<string, [string, string]> = {
           <section jpPanel="Arrêt d’urgence">
             @if (d['emergency'].active) {
               <p class="notice warn">
-                Actif depuis le {{ d['emergency'].at | moment }} : aucun envoi ni aucune sortie réseau. Les fonctions
-                locales restent disponibles.
+                Actif depuis le {{ d['emergency'].at | moment }} : aucun envoi n’est possible, aucune sortie réseau non
+                plus. Les fonctions locales restent disponibles.
               </p>
               <button class="btn" [jpAct]="release">Lever l’arrêt</button>
             } @else {

@@ -144,11 +144,13 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
       const status =
         e instanceof URIError ? 400 : Number.isInteger(e.status) && e.status >= 400 && e.status <= 599 ? e.status : 500;
       if (status >= 500) res.failure = errorFields(e);
+      // 502 à 504 : message écrit par nous pour un service absent. 500 : cause imprévue, jamais montrée.
+      const internal = status >= 500 && !(e.status >= 502 && e.status <= 504);
       response(res, status, {
         error:
           e instanceof URIError
             ? "Adresse mal encodée."
-            : status >= 500
+            : internal
               ? "Service indisponible ou erreur interne. Consulte le diagnostic local."
               : redactError(e.message),
       });

@@ -11,8 +11,8 @@
 | Branche | `coop/local/v1-securite-agents`, sur la PR [#38](https://github.com/AhmedAmine93/jobpilot/pull/38) |
 | PR | [#39](https://github.com/AhmedAmine93/jobpilot/pull/39), brouillon |
 | Départ | `f3faeef0265ecce5b1098bb8539dc128c8b1a7d1` (code du lot 14 : `16ab374`) |
-| Contre-revu par ChatGPT | `9b16a0e8ba13be4bf33826ea9a696922c217833b` |
-| **Code corrigé, à relire et à tester** | `a3128810e4ea566657c06e2990465dded1d95523` |
+| Contre-revus par ChatGPT | `9b16a0e8ba13be4bf33826ea9a696922c217833b`, puis `a3128810e4ea566657c06e2990465dded1d95523` |
+| **Code corrigé, à relire et à tester** | `cc16cc3d6620ed7347adc508159045c4ca5f8933` |
 | Schéma de la base | 3. Copie automatique avant transformation, retour possible |
 | `dev`, `main`, branche de ChatGPT | inchangées |
 
@@ -131,7 +131,7 @@ ChatGPT, 27 décembre, sur `a312881`. CR-01 et CR-02 validés. Les trois autres 
 | CR-04 | Moyenne · JP-155 | Les écrans carrière, profil, atelier et offres acceptaient tout profil nommé dans la requête | **Refus à l'entrée du serveur**, avant toute route, présente ou à venir | `recette-profil-nomme`, 4 essais : 327 routes × 4 méthodes, 42 demandes précises, données de B comparées avant et après |
 | CR-05 | Moyenne · JP-137, JP-166 | Disque sans liens : le verrou y est encore créé puis écrit | La préparation, complète, reste à côté jusqu'au bout. Elle prouve à qui était le verrou vide : il est repris seulement si ce processus est mort | `recette-verrou` : chaque instant de coupure, sur quatre types de disque, avec ou sans première coupure |
 
-**CR-03, une réserve.** J'ai reproduit l'échec exact en simulant ce refus. Je n'ai pas vu la machine de ChatGPT : à confirmer par lui. Le journal du serveur donne l'emplacement, champ `at`.
+**CR-03, la cause.** L'échec exact se reproduit en simulant ce refus, et le rapport de ChatGPT sur le lot 14 note déjà « énumération des interfaces refusée par le banc ».
 
 **CR-04, les deux exceptions.**
 
@@ -154,22 +154,32 @@ ChatGPT, 27 décembre, sur `a312881`. CR-01 et CR-02 validés. Les trois autres 
 
 Correctif proposé : ne le reconnaître qu'à côté d'un mot informatique (exploitation informatique, applicative, de production, ingénieur ou astreinte d'exploitation). Il change des indices de compatibilité, donc l'ordre des offres : je ne l'ai pas fait sans accord.
 
+### F1 et F2, constats du lot 14, toujours ouverts
+
+Ils sont dans le rapport de ChatGPT sur le lot 14 (sa branche, commit `e633b5b`). **Je ne les avais ni traités ni signalés.** Ses deux témoins échouent toujours.
+
+- **F1, bloquant pour ChatGPT, JP-027 et suivants.** « Ma collègue développe en Python, je travaille en SQL » : Python passe pour une compétence du candidat, dans le CV, la lettre et les compétences. Le contrôle qualité ne le voit pas.
+- **F2, confidentialité, JP-099, JP-121, JP-161.** Une ligne de CV qui mêle une expérience, un souhait et une adresse part entière dans la demande au modèle. À corriger avant d'utiliser un modèle sur un vrai CV.
+- F3, écran Commandement qui vieillit : traité dans ce lot. F4, libellé d'une panne 503 sur le téléphone : faible, ouvert.
+
 ## Résultats
 
-Copie propre du commit `a312881`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Relevé GitHub : [RECETTES.csv](../RECETTES.csv).
+Copie propre du commit `cc16cc3`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Relevé GitHub : [RECETTES.csv](../RECETTES.csv).
 
 | Contrôle | Résultat |
 |---|---|
 | `npm run recette` | 15 suites sur 15 |
-| `npm test`, base en clair puis chiffrée | 638 essais : 635 réussis, 0 en échec, 3 non exécutés, deux fois |
+| `npm test`, base en clair puis chiffrée | 649 essais : 646 réussis, 0 en échec, 3 non exécutés, deux fois |
 | Non exécutés | Antivirus réel et coffre du système, absents de ce poste ; présence d'outils, exigée seulement en CI |
-| Interface Angular | 35 essais unitaires, 96 parcours, 11 étapes du commandement |
+| Interface Angular | 35 essais unitaires, 97 parcours, 11 étapes du commandement |
 | Contre-recette de ChatGPT, inchangée | 20 sur 20 |
 | `recette-contre-revue-*`, inchangés | 27 sur 27 |
 | Parcours du soir, 19 étapes sur ce code | 19 sur 19, aucune erreur de page |
 | Schéma 2 vers 3, puis retour : fait sur `9b16a0e`, non rejoué, code de la base inchangé | Données retrouvées dans les deux sens ; l'ancienne version refuse la base récente |
+| `npm test` sur un système qui refuse de lister ses cartes réseau, comme le banc de ChatGPT | 649 essais : 645 réussis, 1 en échec, 3 non exécutés. ChatGPT y comptait 11 échecs au lot 14. Celui qui reste, JP-154, essaie les vraies adresses du PC : il ne peut pas être prouvé là |
+| Témoins de ChatGPT (`qa14`) | `activite` et `boucle-locale` réussis ; `faits` et `profils` en échec, comme avant : F1 et F2 ci-dessus |
 | CodeQL étendu, sur mon poste ; Gitleaks depuis `dev` | 0 alerte ; 0 secret |
-| GitHub, Linux, macOS et Windows | 16 contrôles sur 16. Une relance : deux machines macOS que GitHub n'avait pas attribuées |
+| GitHub, Linux, macOS et Windows | 16 contrôles sur 16, sans relance |
 
 **L'échec Windows que j'avais laissé est expliqué et corrigé** : voir [CR-05](#cr-05-trouvé-par-moi-corrigé).
 
@@ -180,8 +190,8 @@ Verdicts proposés. Le responsable est toujours Ahmed.
 | | Verdict | Pour | Limites | Prochain test |
 |---|---|---|---|---|
 | 1. Démonstration locale, données fictives, sans action externe | **GO** | Guide figé sur `16ab374`, essais au vert, `npm run demo` ne contacte personne | Vaut pour `16ab374`. Pour ce lot, rejouer l'encart ci-dessous | Étape 1 de la checklist, par Ahmed |
-| 2. Intégration dans `dev` | **GO conditionnel** | Contrôles au vert ; les dix PR forment un seul arbre avec #38 | Corrections de la contre-revue non relues, CR-04 à décider, pages 2 à 4 du guide non reçues, protection des branches **inactive** | Relecture des corrections par ChatGPT, puis ton accord écrit |
-| 3. Actions réelles | **NO-GO** | Accords, arrêt et témoins prouvés avec des services fictifs | JPC-013 non fait, aucun vrai compte essayé | Audit indépendant, puis un essai limité que tu autorises et peux retirer |
+| 2. Intégration dans `dev` | **GO conditionnel** | Contrôles au vert ; les dix PR forment un seul arbre avec #38 | Corrections de la deuxième contre-revue non relues, **F1 ouvert**, CR-06 à décider, pages 2 à 4 du guide non reçues, protection des branches **inactive** | Relecture des corrections par ChatGPT, puis ton accord écrit |
+| 3. Actions réelles | **NO-GO** | Accords, arrêt et témoins prouvés avec des services fictifs | **F1 et F2 ouverts**, JPC-013 non fait, aucun vrai compte essayé | Audit indépendant, puis un essai limité que tu autorises et peux retirer |
 | 4. Publication | **NO-GO** | Archive, SBOM et retour arrière prêts | Clé, juriste, bêta, machines neuves, téléphones | Checklist, étapes 2 à 7 |
 
 ## Encart de remplacement du guide de démonstration
@@ -192,6 +202,8 @@ Le guide d'Ahmed reste valable sur `16ab374`. Si la démonstration passe à ce l
 |---|---|---|
 | Commandement | Nouvelle disposition : arrêt, tâche en cours, file, chronologie, agents, actes, protection | Lancer un agent, l'arrêter, tout arrêter, lever, reprendre |
 | File des agents | Bouton **Arrêter** sur une tâche en cours | Une fois |
+| Offre, onglet CV | Comparer avec un autre profil est en lecture seule ; bouton **Activer ce profil** | Comparer, activer, enregistrer une version |
+| Compagnon mobile | L'invitation vaut pour le profil actif | Une association |
 | Changement de profil | Brouillons, file et alertes de l'autre profil ont disparu, c'est voulu | Créer un second profil, comparer |
 | Premier démarrage | Une copie de la base est faite, schéma 2 vers 3 | Lancer, vérifier que tout est là, revenir en arrière une fois |
 

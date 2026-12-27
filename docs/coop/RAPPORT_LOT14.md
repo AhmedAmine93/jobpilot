@@ -41,14 +41,13 @@ Fichiers d'essais : `recette-contre-revue-faits`, `-mobile`, `-isolation`, `-soc
 - La rédaction assistée par IA recevait « Notions de Python » comme compétence acquise. Corrigé.
 - Ma première version d'A08 lisait la signature « Camille Test » comme une compétence en tests. Corrigé : **15 660 dossiers préparés, aucun arrêté par son propre contrôle.**
 - Déjà au lot 13, « Docker (notions), SQL » taisait aussi SQL. Une réserve s'arrête maintenant à sa compétence. 55 lignes ordinaires de CV sont fixées en essai.
-
 - **Un essai portait une date fixe et échoue depuis le 27 décembre à 13 h**, heure de Paris : la pagination Lever cherche sur sept jours une annonce datée du 20. Le produit n'est pas en cause. Corrigé ici. Toute la suite a ensuite été rejouée avec une horloge avancée de 2, 9, 40 et 370 jours : pas d'autre échéance cachée. Les seuls écarts viennent de l'outil, qui n'avance pas la date des fichiers.
 
 ### Ce que j'ai changé dans des essais existants
 
 À vérifier en priorité, car ces fichiers étaient verts avant moi.
 
-- `recette-isolation` : l'assertion sur le témoin reste, et vaut maintenant dans les deux environnements Linux. « Par défaut, Windows refuse » devient « partout ». Trois essais de robustesse passent `strict: false`, car ils mesurent un délai et une taille, pas le confinement.
+- `recette-isolation` : l'assertion sur le témoin reste, et vaut maintenant dans les deux environnements Linux. « Par défaut, Windows refuse » devient « partout ». Deux contrôles de robustesse passent `strict: false`, car ils mesurent un délai et une taille, pas le confinement. L'essai de lecture d'image vérifie d'abord le refus, puis lit avec un accord explicite.
 - `search-v24` : la date de l'annonce fictive suit l'horloge.
 - `recette-mobile-qr-web` : l'essai 429 utilisait une date fixe, vieille de plusieurs heures. Avec A02, l'écran serait effacé. La date est maintenant « il y a cinq minutes » ; les assertions n'ont pas changé.
 

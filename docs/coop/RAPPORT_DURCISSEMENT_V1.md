@@ -21,7 +21,7 @@ Une PR de plus dans la pile : ce lot change les mêmes fichiers que #38, une bra
 
 1. **Tout arrêter arrête vraiment.** Avant, une tâche déjà lancée continuait, et un appel payant restait possible.
 2. **Commandement montre les agents en direct** : étape, moteur, destination, coût déclaré, raison d'un refus. Tu peux arrêter une tâche, mettre un profil en pause, tout arrêter.
-3. **Un profil ne voit plus le travail d'un autre** : brouillons, file, alertes, activité.
+3. **Un profil ne voit plus le travail des agents d'un autre** : brouillons, file, alertes, activité.
 4. Rien n'a été enlevé. L'ancienne interface est intacte ; la chronologie n'y est pas.
 
 Mode d'emploi : [superviser, arrêter, reprendre](../SUPERVISION_AGENTS.md).
@@ -70,7 +70,7 @@ Aucune assertion existante n'a été modifiée. Ajouts seulement dans `recette-j
 | S2 Vie privée | Profil et version figés, filtre avant lecture, cache par profil, effacement complet | Offres et dossiers restent communs au PC, par ta décision JP-155. Séparer vraiment les personnes : V2 |
 | S3 Confinement | Documents en processus séparé ; état réel affiché par système ; reste d'un arrêt brutal effacé | **Partiel.** Les agents tournent dans le serveur, sans limite de mémoire ni de processeur par rôle : 8 à 12 jours, V2. Sous Windows, le réseau de l'analyseur de documents n'est pas coupé par le système : 3 à 5 jours. Ollama n'est pas confiné et ne le sera pas |
 | S4 Sorties | Liste fermée par agent, relue à chaque départ ; collecteur factice | — |
-| S5 Témoins | 6 témoins, 50 lectures relues 4 fois, journaux, fichiers, services simulés, avec arrêt, concurrence et redémarrage : **0 fuite observée sur cette grille**. Ce n'est pas une garantie | Témoins sur un vrai téléphone : essai physique |
+| S5 Témoins | 6 témoins, 50 lectures relues 4 fois, journaux, fichiers, services simulés, avec arrêt, concurrence et redémarrage : **0 fuite observée sur cette grille**. Ce n'est pas une garantie | [CR-04](#cr-04-trouvé-par-moi-non-corrigé-à-décider) : écrans qui acceptent un autre profil nommé, 0,5 jour. Vrai téléphone : essai physique |
 | S6 Accord | Accord lié au contenu, usage unique, résultat inconnu gelé (déjà là) ; arrêt et pause retiennent tout départ | L'accord payant porte sur un nombre d'appels par jour, pas sur un prix : 1 à 2 jours, et une décision |
 | S7 Supervision | Commandement : états distincts, étape, moteur, destination, refus, actes, connexions | L'ancienne interface n'a pas la chronologie |
 | S8 Transport | Une lecture par seconde, curseur propre au profil, sans doublon, perte annoncée, arrêt « demandé » puis « confirmé » | Le téléphone se met à jour à l'actualisation, pas en continu : 1 jour |
@@ -87,7 +87,7 @@ Aucune assertion existante n'a été modifiée. Ajouts seulement dans `recette-j
 | Vue périmée après deux lectures manquées | Annoncée en 3,3 s | 2,9 s |
 | Doublons, trous après coupure | 0, 0 | 0, 0 |
 | Nouvelle sortie après confirmation de l'arrêt | 0 | 0 |
-| Accès entre profils, appel payant non voulu | 0, 0 | 0, 0 |
+| Accès entre profils par les agents, appel payant non voulu | 0, 0 | 0, 0 |
 | Coût de l'écran ouvert | 1 % d'un cœur | 7 % d'un cœur |
 
 L'objectif tient, mais **le maximum dépasse 2 s à 10 000 offres** : le serveur est muet jusqu'à 1,1 s pendant qu'il écrit le résultat d'un classement.
@@ -102,7 +102,25 @@ L'objectif tient, mais **le maximum dépasse 2 s à 10 000 offres** : le serveur
 ## Restes
 
 - Alertes : avec 160 000 alertes non lues, l'écran Notifications prend 0,7 s (0,6 avant). Cas extrême, laissé.
-- Un classement dure 18 % de plus à 10 000 offres : c'est le prix de l'arrêt entendu à temps. [Mesures](GRILLE_LIVRAISON_V1.md#charge-rel-010).
+- Le classement n'est plus ralenti : le journal d'un cycle est écrit d'un bloc, plus vite qu'avant. [Mesures](GRILLE_LIVRAISON_V1.md#charge-rel-010).
+
+## Contre-revue de la PR 39
+
+ChatGPT, 27 décembre, sur `9b16a0e` : 69 essais réussis, aucun échec, un non disponible, corpus privé 9 sur 10. Trois écarts, tous reproduits. Je n'ai pas eu de rapport détaillé : j'ai retrouvé les cas à partir de leur intitulé.
+
+| # | Gravité, tickets | Où | Étapes, attendu, obtenu | Correction | Test de levée, avant → après |
+|---|---|---|---|---|---|
+| CR-01 | Moyenne · JP-027, JP-068 | `lib/agents.mjs` `rank`, `recordAnalysis`, `analysisResult` | 800 offres, en archiver trois entre deux lots. Attendu : 797 classées. Obtenu : 800 classées pour 797 considérées, l'offre archivée dans la liste. Arrêt entre deux lots de 2 500 : 2 500 offres comptées comme analysées, sans classement | À la fin, les offres sont relues ; celles qui ont changé sont analysées de nouveau. Ordre, compteurs et journal sortent du même ensemble. Le lot de 2 500 n'existe plus : le journal d'un cycle est écrit d'un bloc | `recette-agents-classement`, 5 essais, à chaque pause possible : en échec → réussis |
+| CR-02 | Haute · JP-101, JP-027 | `lib/agents.mjs` `prepare`, `stale` | Archiver une offre pendant le classement ou l'avis stratégique. Attendu : pas de brouillon. Obtenu : brouillon créé, « à jour » | Offre relue au moment d'écrire. Offre archivée, retirée ou déjà suivie : pas de brouillon, et un brouillon en attente n'est plus à jour, ni validé d'un clic, ni reformulé, ni validable du téléphone | `recette-agents-classement`, 2 essais : en échec → réussis ; `recette-agents-arret`, depuis l'interface |
+| CR-03 | Faible · JP-157 | `lib/agent-permissions.mjs` | Bilan de compétences : lit les certifications, absentes de la matrice | Déclarées. **L'essai observe maintenant le serveur** pendant que chaque outil tourne et compare avec la matrice, dans les deux sens | `recette-agents-ressources` : en échec sans la déclaration → réussi |
+
+En cherchant CR-03 de cette façon, **neuf autres outils mal décrits** sont sortis : par exemple, préparer un dossier regarde les contacts recruteurs et les réponses reçues. Aucun n'était un accès nouveau ; la matrice était incomplète. Elle est corrigée, avec la liste des tables et ce qui est transmis à chaque destination.
+
+### CR-04, trouvé par moi, non corrigé, à décider
+
+**Moyenne · JP-155.** Avec le profil A actif, un appel local qui **nomme** le profil B lit ses propositions, entretiens, formations, certifications et sa fiche candidat, et peut y écrire. L'interface ne le fait pas toute seule, et l'accès reste réservé au propriétaire du PC. Mais mon affirmation « zéro accès entre profils » était trop large : elle vaut pour les agents, la file, l'activité et les alertes, pas pour ces écrans. Mes témoins ne nommaient jamais l'autre profil.
+
+Correctif proposé, une demi-journée : refuser tout profil autre que le profil actif, sauf pour comparer deux CV et supprimer un profil.
 
 ## Résultats
 

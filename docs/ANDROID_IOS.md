@@ -98,7 +98,9 @@ Le message affiché est toujours générique : ni offre, ni entreprise, ni expé
 | Page introuvable | Réseaux différents, pare-feu, ou `JOBPILOT_MOBILE` absent |
 | Certificat refusé | Adresse du PC changée : recrée-le |
 | Invitation refusée | Plus de cinq minutes, ou déjà utilisée |
-| Écran vide après quinze minutes hors ligne | Voulu : les données quittent la mémoire |
+| Écran vide après quinze minutes hors ligne | Voulu : tout quitte la mémoire, y compris un texte non enregistré. L'heure est annoncée avant |
+| « Synchronisation limitée » | Trop de demandes : nouvel essai seul après une minute |
+| « Accès refusé par le PC » | Adresse différente de celle affichée sur le PC, ou autorisation absente. La session n'est pas révoquée |
 | Permission absente | Révoque puis associe de nouveau, avec la permission |
 
 Détail du protocole, des permissions et des limites : [MOBILE.md](../MOBILE.md).

@@ -66,15 +66,24 @@ Le PC doit rester allumé et JobPilot actif. Le démarrage automatique, le réve
 
 Le PC doit être allumé, accessible et le serveur actif. Les agents continuent leurs tâches localement indépendamment du téléphone. Le compagnon ne conserve aucun enregistrement métier dans le cache applicatif ni dans le stockage web ; seuls les fichiers statiques de l'interface sont mis en cache et le navigateur protège le cookie de session. Les données affichées existent en mémoire jusqu'à fermeture/déconnexion. 
 
-**Hors ligne.** Un bandeau signale que les informations affichées sont peut-être obsolètes. Aucune action n'est gardée pour plus tard : elle est refusée tout de suite. Après quinze minutes sans contact, les données quittent l'écran et la mémoire. Au retour du PC, l'écran ouvert est relu ; un texte non enregistré est conservé et le PC refuse un enregistrement sur une version dépassée. Une session révoquée ou expirée efface tout au premier contact. Une session se ferme après sept jours, ou trois jours sans contact.
+**Hors ligne.** Un bandeau signale que les informations affichées sont peut-être obsolètes. Aucune action n'est gardée pour plus tard : elle est refusée tout de suite. Quinze minutes après le dernier contact réussi, tout quitte l'écran et la mémoire, **y compris un texte non enregistré** ; le bandeau annonce l'heure à l'avance. L'échéance s'applique même si une réponse est attendue, si le PC limite ou refuse les demandes, ou si l'application est en arrière-plan : au plus tard à son retour à l'écran, avant toute demande. Rien n'est gardé ailleurs, donc un texte effacé est perdu : enregistre avant de poser le téléphone. Avant l'échéance, le retour du PC relit l'écran ouvert, conserve le texte en cours et n'écrit rien ; le PC refuse un enregistrement sur une version dépassée. Une session révoquée ou expirée efface tout au premier contact. Une session se ferme après sept jours, ou trois jours sans contact.
 
 ### Vérification de la reconnexion (web et application native)
 
-Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rendent la vue obsolète, comme une coupure réseau. La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
+Les lectures de synchronisation refusées par le PC (par exemple HTTP 503) rendent la vue obsolète, comme une coupure réseau. À l'ouverture comme ensuite, chaque réponse a son état :
+
+| Réponse du PC | Affichage | Suite |
+|---|---|---|
+| 401 | Non associé | La session est finie : tout est effacé, nouvelle association |
+| 403 | Accès refusé par le PC | Session gardée ; nouvel essai après une minute ou par le bouton |
+| 429 | Synchronisation limitée | Session gardée ; nouvel essai après une minute ou par le bouton |
+| 503, 500, aucune réponse | Hors ligne | Reprise seule dès que le PC répond |
+
+ La session native n'est effacée que si le refus d'authentification concerne encore l'association gardée dans le coffre ; une réponse tardive d'un ancien appareil ou une ancienne synchronisation ne peut pas écraser le curseur de la nouvelle session. Un curseur invalide est ignoré.
 
 Les requêtes du compagnon web utilisent un délai d'abandon de 15 secondes, lecture de la réponse comprise, comme le client natif. Une interruption d'écriture ne permet pas de savoir si le PC l'a reçue : vérifier son état avant de réessayer. Aucune action métier n'est rejouée automatiquement ; le web refuse les écritures quand une session est signalée hors ligne. Les redirections sont refusées. La reconnexion manuelle et automatique du web partagent une seule tentative ; une réponse d'une ancienne session ne modifie pas la nouvelle.
 
-Recettes ciblées, sans données réelles : `node --test tests/recette-mobile-natif.test.mjs tests/recette-mobile-qr-web.test.mjs tests/recette-mobile-vpn.test.mjs`. Le test TLS utilise loopback pour vérifier une identité VPN fictive et le refus d'une mauvaise identité ou d'une autorité inconnue ; il ne valide ni le routage VPN ni le pare-feu d'un vrai PC. Le DOM web et le coffre natif sont simulés pour les tests de régression.
+Recettes ciblées, sans données réelles : `node --test tests/recette-mobile-natif.test.mjs tests/recette-mobile-qr-web.test.mjs tests/recette-mobile-vpn.test.mjs tests/recette-contre-revue-mobile.test.mjs`. Le test TLS utilise loopback pour vérifier une identité VPN fictive et le refus d'une mauvaise identité ou d'une autorité inconnue ; il ne valide ni le routage VPN ni le pare-feu d'un vrai PC. Le DOM web et le coffre natif sont simulés pour les tests de régression.
 
 ## 5. Limites et contrôle de sécurité
 

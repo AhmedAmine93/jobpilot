@@ -70,15 +70,15 @@ Proposition du 27 décembre 2026, à relire par ChatGPT et à décider par Ahmed
 
 Lecture : à 10 000 offres, l'écran Commandement est environ 300 fois plus rapide et un arrêt est entendu trois fois plus vite. Un classement durait alors 18 % de plus à 10 000 offres et 35 % à 20 000. **Ce coût a disparu avec les corrections de la contre-revue.** La mémoire varie de 200 Mio d'une mesure à l'autre ; l'écart de ce tableau n'est pas concluant.
 
-Mesure refaite après ces corrections, trois versions à la suite, 10 000 offres, sur la même machine, plus rapide ce jour-là :
+Mesure refaite après ces corrections, trois versions à la suite, deux tours, 10 000 offres, sur la même machine, plus rapide ce jour-là. Les deux tours sont séparés par « puis » :
 
 | Version | Classement complet | Commandement | Attente max d'un arrêt pendant un classement | Mémoire max |
 |---|---|---|---|---|
-| `f3faeef`, départ | 2 444 / 2 871 | 901 / 1 034 | 2 687 | 996 Mio |
-| `9b16a0e`, contre-revu | 2 692 / 3 104 | 3 / 5 | 776 | 1 058 Mio |
-| Corrections CR-01 à CR-03 | **2 262 / 2 560** | 3 / 5 | 984 | 1 053 Mio |
+| `f3faeef`, départ | 2 644 / 2 860 puis 2 558 / 3 041 | 1 024 / 1 433 puis 899 / 1 083 | 2 722 puis 2 664 | non relevée |
+| `9b16a0e`, contre-revu | 2 973 / 3 490 puis 3 049 / 3 334 | 4 / 7 puis 3 / 5 | 830 puis 1 140 | 1 079 puis 1 067 Mio |
+| Corrections | **2 554 / 2 754 puis 2 401 / 2 907** | 4 / 6 puis 4 / 7 | 1 097 puis 1 145 | 1 006 puis 1 139 Mio |
 
-À 20 000 offres, après corrections : classement 4 974 / 6 167, attente max 2 251, mémoire max 1 751 Mio.
+À 20 000 offres, après corrections : classement 5 457 / 6 589, attente max 3 141, mémoire max 1 732 Mio.
 
 Budgets proposés pour la V1, à 10 000 offres sur ce banc : lecture courante ≤ 300 ms en p95, arrêt entendu en moins de 2 s, serveur ≤ 1,5 Gio. **À 20 000 offres, les deux derniers sont dépassés** : c'est la raison de la limite conseillée. La mémoire de la page des offres reste celle du lot 14 : 98 à 104 Mo à 20 000 pour 100 visés.
 

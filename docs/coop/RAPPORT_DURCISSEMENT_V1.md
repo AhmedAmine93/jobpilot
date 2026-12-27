@@ -102,7 +102,7 @@ L'objectif tient, mais **le maximum dépasse 2 s à 10 000 offres** : le serveur
 ## Restes
 
 - Alertes : avec 160 000 alertes non lues, l'écran Notifications prend 0,7 s (0,6 avant). Cas extrême, laissé.
-- Le classement n'est plus ralenti : le journal d'un cycle est écrit d'un bloc, plus vite qu'avant. [Mesures](GRILLE_LIVRAISON_V1.md#charge-rel-010).
+- Le classement n'est plus ralenti : il dure autant qu'au départ de ce lot. [Mesures](GRILLE_LIVRAISON_V1.md#charge-rel-010).
 
 ## Contre-revue de la PR 39
 
@@ -110,7 +110,7 @@ ChatGPT, 27 décembre, sur `9b16a0e` : 69 essais réussis, aucun échec, un non 
 
 | # | Gravité, tickets | Où | Étapes, attendu, obtenu | Correction | Test de levée, avant → après |
 |---|---|---|---|---|---|
-| CR-01 | Moyenne · JP-027, JP-068 | `lib/agents.mjs` `rank`, `recordAnalysis`, `analysisResult` | 800 offres, en archiver trois entre deux lots. Attendu : 797 classées. Obtenu : 800 classées pour 797 considérées, l'offre archivée dans la liste. Arrêt entre deux lots de 2 500 : 2 500 offres comptées comme analysées, sans classement | À la fin, les offres sont relues ; celles qui ont changé sont analysées de nouveau. Ordre, compteurs et journal sortent du même ensemble. Le lot de 2 500 n'existe plus : le journal d'un cycle est écrit d'un bloc | `recette-agents-classement`, 5 essais, à chaque pause possible : en échec → réussis |
+| CR-01 | Moyenne · JP-027, JP-068 | `lib/agents.mjs` `rank`, `recordAnalysis`, `analysisResult` | 800 offres, en archiver trois entre deux lots. Attendu : 797 classées. Obtenu : 800 classées pour 797 considérées, l'offre archivée dans la liste. Arrêt entre deux lots de 2 500 : 2 500 offres comptées comme analysées, sans classement | À la fin, les offres sont relues ; celles qui ont changé sont analysées de nouveau. Ordre, compteurs et journal sortent du même ensemble. Le lot de 2 500 n'existe plus : le journal d'un cycle tient dans une seule transaction | `recette-agents-classement`, 5 essais, à chaque pause possible : en échec → réussis |
 | CR-02 | Haute · JP-101, JP-027 | `lib/agents.mjs` `prepare`, `stale` | Archiver une offre pendant le classement ou l'avis stratégique. Attendu : pas de brouillon. Obtenu : brouillon créé, « à jour » | Offre relue au moment d'écrire. Offre archivée, retirée ou déjà suivie : pas de brouillon, et un brouillon en attente n'est plus à jour, ni validé d'un clic, ni reformulé, ni validable du téléphone | `recette-agents-classement`, 2 essais : en échec → réussis ; `recette-agents-arret`, depuis l'interface |
 | CR-03 | Faible · JP-157 | `lib/agent-permissions.mjs` | Bilan de compétences : lit les certifications, absentes de la matrice | Déclarées. **L'essai observe maintenant le serveur** pendant que chaque outil tourne et compare avec la matrice, dans les deux sens | `recette-agents-ressources` : en échec sans la déclaration → réussi |
 
@@ -121,6 +121,19 @@ En cherchant CR-03 de cette façon, **neuf autres outils mal décrits** sont sor
 **Moyenne · JP-155.** Avec le profil A actif, un appel local qui **nomme** le profil B lit ses propositions, entretiens, formations, certifications et sa fiche candidat, et peut y écrire. L'interface ne le fait pas toute seule, et l'accès reste réservé au propriétaire du PC. Mais mon affirmation « zéro accès entre profils » était trop large : elle vaut pour les agents, la file, l'activité et les alertes, pas pour ces écrans. Mes témoins ne nommaient jamais l'autre profil.
 
 Correctif proposé, une demi-journée : refuser tout profil autre que le profil actif, sauf pour comparer deux CV et supprimer un profil.
+
+### CR-05, trouvé par moi, corrigé
+
+**Moyenne · JP-137, JP-166.** « JP-166 : coupée à n'importe quel moment » avait échoué une fois sous Windows. Je l'avais attribué, sans preuve, à Windows. L'échec est revenu sous Linux : **ma cause était fausse.**
+
+- **Où** : `lib/runtime-lock.mjs`, `hold`. Code d'un lot précédent, présent aussi dans #38.
+- **Étapes** : couper l'application net pendant qu'elle pose son verrou, puis la relancer.
+- **Attendu** : elle redémarre. **Obtenu** : « JobPilot est déjà ouvert », pendant vingt minutes. Le fichier était créé, puis rempli ; coupé entre les deux, il restait vide.
+- **Reproduit** : 362 coupures visées, 62 refus, et un verrou vide avant chacun.
+- **Correction** : le verrou est préparé à côté, puis posé déjà rempli. La règle « un verrou vide est refusé » et son essai n'ont pas changé.
+- **Test de levée** : `recette-verrou`, trois instants de coupure, en échec → réussi. 390 coupures après : 0 refus.
+
+C'est une correction en plus des trois demandées, dans un commit à part, facile à retirer.
 
 ## Résultats
 
@@ -139,7 +152,7 @@ Copie propre du commit `9b16a0e`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECE
 | CodeQL étendu, sur mon poste ; Gitleaks depuis `dev` | 0 alerte ; 0 secret |
 | GitHub, Linux, macOS et Windows | 16 contrôles sur 16. Deux relances : l'échec Windows ci-dessous, et une machine macOS que GitHub n'avait pas attribuée |
 
-**Un échec à garder en vue.** Sous Windows, « JP-166 : coupée à n'importe quel moment » a échoué une fois, puis réussi sans changement de code. Le redémarrage immédiat après un arrêt brutal a répondu « déjà ouvert ». Cause probable, non prouvée : Windows rend le verrou du dossier un peu après la mort du processus. Aucune donnée touchée : le refus est le bon côté de l'erreur. Ce code date d'un lot précédent. Correctif proposé, une demi-journée : attendre une seconde quand le propriétaire du verrou est mort.
+**L'échec Windows que j'avais laissé est expliqué et corrigé** : voir [CR-05](#cr-05-trouvé-par-moi-corrigé).
 
 ## Décisions provisoires
 

@@ -156,7 +156,20 @@ Never touched Python
 Future Python developer
 Not a Python expert
 Python knowledge is limited
-Enrolled in a Python course`),
+Enrolled in a Python course
+Je ne connais ni Python ni Docker
+Connaissance nulle en Python
+Python non connu
+Python inconnu
+Souhait : Python
+Certifications visées : Python
+Poste visé : développeur Python
+Recherche : stage Python
+Python me serait utile
+I'd love to learn Python
+Target role: Python developer
+Seeking a Python developer role
+Looking for a Python position`),
 ];
 const HELD = lines(`
 Formation Python suivie en 2022

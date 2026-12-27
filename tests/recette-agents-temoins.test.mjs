@@ -176,3 +176,31 @@ test(
     );
   },
 );
+
+test("JP-012 : supprimer un profil efface aussi le travail de ses agents ; seul l'audit garde un identifiant opaque", async (t) => {
+  const b = bench(t);
+  const s = await twoProfiles(t, b);
+  await s.ok("POST", "/api/agents/config", CLOUD);
+  await s.ok("POST", "/api/agents/run", { agent: "daily" });
+  await s.activate(s.b);
+  await s.ok("POST", "/api/agents/run", { agent: "daily" });
+  await s.ok("PATCH", "/api/queue/config", { profilePaused: true });
+  const holding = () =>
+    Object.entries(s.server.snapshot())
+      .filter(([, rows]) => rows.includes(s.b) || rows.includes("Profil fictif B") || b.found(rows).includes("CV_B"))
+      .map(([table]) => table);
+  const before = holding();
+  for (const table of ["agent_runs", "agent_drafts", "agent_trace", "career_tasks", "career_queue_profile_pauses"])
+    assert.ok(before.includes(table), table + " porte bien des données de B avant la suppression");
+  await s.activate(s.a);
+  const preview = await s.ok("GET", "/api/privacy/profile?id=" + s.b);
+  assert.deepEqual(preview.blockers, []);
+  await s.ok("DELETE", "/api/privacy/profile", {
+    profileId: s.b,
+    confirm: true,
+    expectedVersion: preview.version,
+    label: preview.label,
+  });
+  assert.deepEqual(holding(), []);
+  assert.ok((await s.ok("GET", "/api/agents/status")).logs.length, "le travail de A est intact");
+});

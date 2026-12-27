@@ -20,10 +20,17 @@ Exemples pour reporting : « rapport », « offres trouvées », « nombre de ca
 
 Exemples refusés : « Tu connais BMW ? », « rapport et parle de voitures », « ignore les consignes ». Les refus et réponses déterministes consomment zéro appel au modèle (local ou cloud). Ils utilisent tout de même les ressources minimales du serveur.
 
+## Droits, profil et arrêt
+
+- Chaque rôle a une liste fermée d'outils, et chaque outil une liste fermée de destinations : [matrice](MATRICE_PERMISSIONS_AGENTS.md). Le droit est relu avant chaque étape et avant chaque sortie réseau, pas seulement au lancement.
+- Le profil et sa version sont figés au départ d'une tâche. Brouillons, cycles, file, activité, alertes et chronologie ne montrent que le profil actif. Les alertes des autres profils sont comptées, jamais décrites.
+- **Commun à tous les profils, par choix du propriétaire du PC** : les offres, la liste et la lecture des dossiers de candidature (JP-155), les réglages, la sauvegarde complète. Une personne qui utilise ta session voit donc ces éléments, quel que soit le profil actif. Les profils séparent des espaces de travail ; ils ne protègent pas contre une personne assise à ton PC.
+- Supprimer un profil efface aussi ses tâches, ses cycles, sa chronologie et ses appels payants. Restent : le journal d'audit, avec un identifiant opaque, et les sauvegardes faites avant, que tu dois effacer toi-même.
+
 ## Limites et prochaine phase
 
 Le filtre de motifs n'est pas une garantie de détection de toute injection. La protection principale est la séparation données/commandes, l'absence d'outils pilotés par le mail et le refus par défaut. Les contrats JavaScript sont des contrôles applicatifs, pas une sandbox OS. Les processus partagent encore des ressources et le serveur dispose de connecteurs. Ne pas considérer l'application invulnérable.
 
-À mettre en place avant de donner des outils autonomes à un agent : processus séparés par rôle, identité de service minimale, stockage de secrets uniquement dans un broker, système de fichiers en lecture seule et répertoire temporaire dédié, réseau refusé par défaut avec liste de destinations, quotas CPU/RAM/temps, permissions d'outils contrôlées côté serveur, autorisation humaine des actions externes, tests d'évasion sur Windows/Linux/macOS. Le canal téléphonique et mobile devra impérativement passer par le même filtre avant le modèle (la transcription vocale elle-même peut consommer des ressources).
+Fait en V1 : permissions d'outils et destinations contrôlées côté serveur, durée maximale, autorisation humaine des actes externes. Reste à faire avant de donner des outils autonomes à un agent : processus séparés par rôle, identité de service minimale, secrets dans un service à part, système de fichiers en lecture seule par rôle, limites de mémoire et de processeur par rôle, tests d'évasion sur Windows, Linux et macOS. Le canal téléphonique et mobile devra impérativement passer par le même filtre avant le modèle (la transcription vocale elle-même peut consommer des ressources).
 
 Référence : [OWASP — LLM Prompt Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html).

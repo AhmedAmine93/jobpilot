@@ -31,7 +31,7 @@ Guide court, pour l'utilisateur. Le détail technique est dans [PROTECTION_DES_D
 
 ## Arrêt d'urgence
 
-**Commandement → Tout arrêter**, ou depuis le téléphone. Les envois sont bloqués et les accords en attente annulés. Lever l'arrêt ne relance rien.
+**Commandement → Tout arrêter**, ou depuis le téléphone. Les envois et toutes les sorties réseau sont bloqués, la tâche en cours est arrêtée, les accords en attente sont annulés. Lever l'arrêt ne relance rien. Ce qui est déjà parti ne peut pas être rappelé : [arrêter et reprendre](SUPERVISION_AGENTS.md).
 
 Un message déjà accepté par ton fournisseur ne peut pas être rappelé.
 

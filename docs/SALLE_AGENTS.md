@@ -7,7 +7,7 @@
 
 ## Surveillance et objectifs
 - Actualisation au premier plan toutes les 2,5 s (web), 3 s (client natif) ; arrêt des requêtes périodiques de la salle en quittant l'écran. Il s'agit d'une vue quasi temps réel, pas d'un transport WebSocket.
-- Statuts issus exclusivement de la file de tâches : travail, attente, file suspendue et absence de tâche active. Une pause n'interrompt pas une tâche déjà démarrée. Les workers distribués peuvent continuer indépendamment ; leur nombre de tâches attribuées est affiché sur le web.
+- Statuts issus exclusivement de la file de tâches : travail, attente, file suspendue et absence de tâche active. Une pause laisse la tâche en cours finir son travail local, sans nouvelle sortie réseau. Les autres PC associés ne reçoivent plus de tâche pendant une pause ou un arrêt d'urgence ; celle qu'ils ont déjà se termine. Arrêter une tâche : [supervision](SUPERVISION_AGENTS.md).
 - Objectifs par profil : analyses de CV sur offres distinctes, brouillons de CV distincts, dossiers distincts acceptés par le fournisseur ou déclarés par le candidat. Une acceptation fournisseur n'est pas une preuve de livraison ; une déclaration n'est pas une preuve de dépôt.
 - Valeurs initiales 10/10/10 ; période civile Europe/Paris. Objectifs configurables de 0 à 100. Ce sont des cibles de suivi, pas des instructions d'envoi ni des maxima obligatoires du moteur existant. Les autorisations humaines d'envoi ne changent pas.
 - Les échanges internes sont limités à 60/jour au départ, réglables de 0 à 200. Une fois les objectifs atteints ET les tâches locales/distribuées terminées, une revue de pause déterministe est produite au plus une fois par jour, si le budget restant le permet. Aucune conversation fictive en boucle.

@@ -70,3 +70,13 @@ Appel sortant refusé vers toute adresse hors liste,Réseau,Fuite de données ve
 Site qui interdit la lecture automatisée jamais ouvert,Sources,Non-respect des conditions d'un site,JP-018,tests/recette-collecte.test.mjs,"JP-018 : le registre et le code disent la même chose"
 Source suspendue jamais relue même si elle était enregistrée,Sources,Ancien réglage qui survit à une interdiction,JP-018,tests/recette-guetteur-sources.test.mjs,"JP-018 : une source suspendue ne s'ajoute plus"
 Mesures sans donnée personnelle,Supervision,Donnée privée dans Prometheus,JPC-007,tests/recette-observabilite.test.mjs,"JPC-007 : les mesures ne contiennent que des nombres"
+Rôle × outil × destination refusés par défaut,Modèle,Élévation de droits d'un agent,JP-157,tests/recette-agents-droits.test.mjs,matrice : refus par défaut pour chaque couple
+Droit relu au moment de la sortie réseau,Réseau,Droit perdu après le lancement,JP-157,tests/recette-agents-droits.test.mjs,sortie réseau d'un agent : seulement les destinations
+Délégation limitée aux droits communs,Modèle,Détournement par un autre agent,JP-119,tests/recette-agents-droits.test.mjs,délégation : un agent appelé n'a que les droits communs
+Témoins privés absents de chaque canal interdit,PC,Fuite entre profils ou vers un service,JP-161,tests/recette-agents-temoins.test.mjs,témoins de deux profils
+Tâche en cours arrêtée et confirmée par le serveur,Envois,Perte de contrôle,JP-122,tests/recette-agents-arret.test.mjs,arrêt d'urgence pendant un cycle
+Arrêt entendu pendant un long calcul,PC,Serveur bloqué au mauvais moment,JP-122,tests/recette-agents-arret.test.mjs,arrêt d'urgence pendant un long classement
+Pause d'un profil,PC,Travail non voulu,JP-122,tests/recette-agents-droits.test.mjs,pause d'un profil : ses tâches attendent
+Chronologie sans contenu libre et bornée au profil,PC,Donnée privée dans un journal,JP-233,tests/recette-agents-droits.test.mjs,chronologie : numéros sans trou par profil
+Confinement affiché tel qu'il est sur ce système,PC,Fausse promesse de protection,JP-117,tests/recette-agents-droits.test.mjs,confinement : l'état affiché est celui de ce système
+Fenêtre de portail recoupée par l'arrêt d'urgence,Envois,Dépôt après l'arrêt,JP-122,tests/recette-preremplissage.test.mjs,"JP-122 : arrêt d'urgence, fenêtre déjà débloquée"

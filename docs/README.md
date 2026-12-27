@@ -24,6 +24,7 @@ Un document à jour par sujet. Les archives, en bas, décrivent ce qui était vr
 
 ## Exploiter
 
+- [Superviser les agents, les arrêter, reprendre](SUPERVISION_AGENTS.md)
 - [Runbooks](RUNBOOKS.md)
 - [Mettre à jour et revenir en arrière](MISES_A_JOUR.md)
 - [Journaux](JOURNAUX.md), [journal d'audit](AUDIT.md)
@@ -33,13 +34,14 @@ Un document à jour par sujet. Les archives, en bas, décrivent ce qui était vr
 
 - [Signaler un défaut](../SECURITY.md)
 - [Modèle de menace](MODELE_MENACES.md), [contrôles et leurs tests](MATRICE_CONTROLES.csv)
-- [Protection des données](PROTECTION_DES_DONNEES.md), [messagerie et agents](SECURITE_AGENTS_MAIL.md)
+- [Protection des données](PROTECTION_DES_DONNEES.md), [messagerie et agents](SECURITE_AGENTS_MAIL.md), [permissions par rôle et par système](MATRICE_PERMISSIONS_AGENTS.md)
 - [Analyse statique et alertes](ANALYSE_STATIQUE.md), [dépendances et licences](DEPENDANCES.md)
 - [Auto-évaluation ASVS](ASVS_NIVEAU_2.csv), [risques résiduels et validation indépendante](VALIDATION_INDEPENDANTE.md)
 - [Revue périodique](REVUE_PERIODIQUE.md)
 
 ## Livrer et prouver
 
+- [Durcissement des agents](coop/RAPPORT_DURCISSEMENT_V1.md), [grille de livraison V1](coop/GRILLE_LIVRAISON_V1.md)
 - [Rapport de livraison V1](coop/RAPPORT_LIVRAISON_V1.md), [rapport de stabilisation](coop/RAPPORT_STABILISATION_V1.md), [ce qu'Ahmed doit faire](CHECKLIST_AHMED.md)
 - [Notes de version, brouillon](NOTES_VERSION_V1.md), [signer et publier](MISES_A_JOUR.md)
 - [Intégration continue](../CI_CD.md), [protection des branches](PROTECTION_BRANCHES.md)

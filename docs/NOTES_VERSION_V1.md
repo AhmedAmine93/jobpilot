@@ -12,7 +12,7 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - **Candidature** : CV ciblé sans compétence inventée, lettre, dossier figé, validation de la version exacte, envoi à usage unique ou dépôt déclaré.
 - **Suivi** : Gmail, Outlook et IMAP, classement des réponses, relances, agenda, notifications sur PC et téléphone.
 - **Préparation** : fiches d'entretien, exercices, formations, comparaison de propositions.
-- **Agents** : règles locales, modèle Ollama facultatif, arrêt d'urgence, salle des agents, reporting avec preuves.
+- **Agents** : règles locales, modèle Ollama facultatif, [suivi en direct, pause et arrêt](SUPERVISION_AGENTS.md), salle des agents, reporting avec preuves.
 - **Téléphone** : compagnon web installable et application Android et iOS, à construire soi-même.
 - **Exploitation, en option** : PM2, Docker, Prometheus, Grafana, Alertmanager, Redis.
 
@@ -21,7 +21,8 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - Installation neuve chiffrée d'office, mot de passe local pour les actions sensibles.
 - Documents lus à part, antivirus du système utilisé s'il existe.
 - Mots de passe déjà divulgués refusés, sans appel réseau.
-- Appels sortants limités à une liste connue.
+- Appels sortants limités à une liste connue, et à celle de chaque agent. L'arrêt d'urgence coupe aussi la tâche en cours.
+- Chaque agent a une [liste fermée de droits](MATRICE_PERMISSIONS_AGENTS.md), relue au moment d'agir.
 - 253 exigences OWASP ASVS évaluées par nos soins : 180 conformes, 10 partielles, 2 non conformes, 61 sans objet. **Pas d'audit indépendant.**
 
 ## Changements qui peuvent te surprendre
@@ -37,6 +38,8 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - Une personne, un PC. Interface en français seulement.
 - Aucun essai avec de vrais comptes, de vrais téléphones ni un vrai modèle d'IA avant la fin de la [checklist](CHECKLIST_AHMED.md).
 - Pas de second facteur.
+- Les agents tournent dans le processus du serveur : leurs droits sont contrôlés par le code, pas par une cloison du système.
+- Une même annonce republiée sur deux sites sans identifiant commun reste en double.
 - **Usage conseillé : jusqu'à 10 000 offres.** À 20 000, la page des offres prend 98 à 104 Mo de mémoire pour un objectif de 100, un cycle quotidien fige l'interface plusieurs secondes et les écritures chiffrées ralentissent.
 - PostgreSQL, BullMQ, file Redis et Loki : prévus en V2.
 

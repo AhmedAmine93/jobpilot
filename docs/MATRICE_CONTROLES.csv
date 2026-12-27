@@ -56,7 +56,9 @@ Rôle support limité à une liste fermée de routes,PC,Dépanneur qui lit la re
 "Base trop récente ou migration interrompue refusée, copie préalable gardée",PC,Perte de données à la mise à jour,JP-299,tests/recette-migrations.test.mjs,JP-166
 "Écriture sûre jamais annoncée comme échouée, rotation de clé sans perte",PC,Disque plein au mauvais moment,JP-166,tests/recette-chiffrement.test.mjs,JP-124/166 : rotation gênée à chaque étape
 Installation neuve chiffrée d'office,PC,Copie du fichier de base,JP-123,tests/recette-chiffrement.test.mjs,JP-123 : une installation neuve est chiffrée
-Outils PDF et image non isolés refusés par défaut sous Windows,Contenus,PDF piégé,JP-118,tests/recette-isolation.test.mjs,"JP-118 : par défaut, Windows refuse les outils"
+Outils PDF et image non isolés refusés par défaut sur tout système,Contenus,PDF piégé,JP-118,tests/recette-contre-revue-isolation.test.mjs,"A03 : service, environnement"
+"Lettre et réponses contrôlées, pas seulement le CV",Envois,Affirmation que le candidat n'a pas écrite,JP-216,tests/recette-contre-revue-faits.test.mjs,A08 : une compétence absente
+"Téléphone vidé après quinze minutes sans contact, texte en cours compris",Téléphone,Téléphone laissé ouvert ou perdu,JP-151,tests/recette-contre-revue-mobile.test.mjs,"A02 : à quinze minutes, tout est effacé"
 "Lecteur PDF intégré, borné, dans un processus sans droits",Contenus,PDF piégé,JP-130,tests/recette-lecteur-pdf.test.mjs,"JP-130 : bombe, boucles, imbrication"
 Adresse vérifiée puis utilisée telle quelle,Fournisseurs,DNS modifié entre le contrôle et la connexion,JP-147,tests/recette-jp316-jp320.test.mjs,JP-147/313 : la page d'un site choisi
 Profil contrôlé au moment d'agir et nommé dans l'audit,PC,Changement de profil pendant une demande,JP-155,tests/recette-profil-concurrent.test.mjs,JP-155 : profil changé pendant que le corps arrive

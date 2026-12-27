@@ -6,6 +6,7 @@ export function createWorkshopService(deps) {
   const { activity, allJobs, db, get, jobById, mailById, profiles, set, unseal } = deps;
   const workspace = workspaceTools(db, { profiles, activity, allJobs, mailById, jobById });
   const privacy = privacyRepository(db, {
+    onDeleted: () => deps.inference.forget(),
     profiles,
     get,
     set,

@@ -7,8 +7,10 @@ export function createPlanningRoutes(deps) {
   return async function planningRoutes({ p, req, res, u }) {
     if (p === "/api/activity/health" && req.method === "GET") return response(res, 200, activity.health());
     if (p === "/api/activity" && req.method === "GET") {
-      const profileId = u.searchParams.get("profileId");
-      if (profileId) profiles.requireProfile(profileId);
+      // Le profil vient de la session, pas de la demande : le paramètre ne peut que confirmer le profil actif.
+      const profileId = profiles.active().id,
+        asked = u.searchParams.get("profileId");
+      if (asked && asked !== profileId) fail("Active ce profil pour lire son journal.", 403);
       const after = u.searchParams.has("after") ? Number(u.searchParams.get("after")) : null,
         limit = u.searchParams.has("limit") ? Number(u.searchParams.get("limit")) : 60;
       return response(
@@ -26,17 +28,18 @@ export function createPlanningRoutes(deps) {
     }
     if (p === "/api/activity/read" && req.method === "POST") {
       const b = await body(req);
-      if (b.profileId) profiles.requireProfile(b.profileId);
-      return response(res, 200, activity.markRead(b.profileId || null, b.through));
+      if (b.profileId && b.profileId !== profiles.active().id) fail("Active ce profil pour lire son journal.", 403);
+      return response(res, 200, activity.markRead(profiles.active().id, b.through));
     }
-    if (p === "/api/notifications" && req.method === "GET") return response(res, 200, notifications.status());
+    if (p === "/api/notifications" && req.method === "GET")
+      return response(res, 200, notifications.status(profiles.active().id));
     if (p === "/api/notifications/preferences" && req.method === "PATCH") {
       notifications.configure(await body(req));
-      return response(res, 200, notifications.status());
+      return response(res, 200, notifications.status(profiles.active().id));
     }
     if (p === "/api/notifications/read" && req.method === "POST") {
       const b = await body(req);
-      return response(res, 200, notifications.read(b.ids));
+      return response(res, 200, notifications.read(b.ids, profiles.active().id));
     }
     if (p === "/api/calendar" && req.method === "GET") return response(res, 200, calendar.status());
     if (p === "/api/calendar/blocks" && req.method === "POST") return response(res, 201, calendar.add(await body(req)));

@@ -25,6 +25,8 @@ const SITES = {
   "https://jobs.lever.co/fictive/captcha": page(FORM + '<div class="g-recaptcha"></div>'),
   "https://portail-inconnu.exemple-fictif.fr/offre": page("<h1>Hors liste</h1>"),
   "https://jobs.lever.co.exemple-fictif.fr/offre": page("<h1>Adresse trompeuse</h1>"),
+  // Ce site interdit les extensions : la page fictive ne doit pas être lue.
+  "https://www.linkedin.com/jobs/view/1": page("<h1>Offre fictive</h1>"),
 };
 
 const manifest = JSON.parse(read("manifest.json"));
@@ -102,12 +104,13 @@ try {
   assert.deepEqual([saved.company, saved.url], ["Société Fictive", "https://jobs.lever.co/fictive/1"]);
   for (const url of [
     "https://portail-inconnu.exemple-fictif.fr/offre",
+    "https://www.linkedin.com/jobs/view/1",
     "https://jobs.lever.co.exemple-fictif.fr/offre",
   ]) {
     await visit(url);
     await popup.locator("#consent").check();
     await popup.locator("#capture").click();
-    await says("Portail hors liste");
+    await says("Ce site n'autorise pas");
   }
   console.log("ok - annonce lue après accord, relue, exportée ; sites hors liste refusés");
 

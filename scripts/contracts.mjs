@@ -8,6 +8,7 @@ import { AUDIT_ACTS } from "../lib/audit.mjs";
 import { ROUTE_TEMPLATES } from "../lib/route-templates.mjs";
 import { describeSchema, MIGRATIONS, SCHEMA_VERSION } from "../server/storage/schema.mjs";
 import { openData, startServer } from "../tests/helpers/server.mjs";
+import { apiPage } from "./api-doc.mjs";
 
 const folder = path.join(path.dirname(import.meta.dirname), "docs", "contrats");
 export const CONTRACTS = ["schema", "api", "evenements"];
@@ -160,4 +161,9 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename
     else if (!same) process.exitCode = 1;
     console.log(name + " : " + (same ? "inchangé" : process.argv.includes("--write") ? "enregistré" : "différent"));
   }
+  const page = path.join(folder, "..", "API.md"),
+    same = saved(page) === apiPage();
+  if (process.argv.includes("--write")) replace(page, apiPage());
+  else if (!same) process.exitCode = 1;
+  console.log("API.md : " + (same ? "inchangé" : process.argv.includes("--write") ? "enregistré" : "différent"));
 }

@@ -1,13 +1,13 @@
 # Préparation de la bêta — pas de publication
 La dernière version reçue localement reste 2.9.0. 3.1.0-dev est du code non recetté.
 ## Porte de sécurité V5
-Voir [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md), lots O à BB. Avant publication : aucun P0 ni anomalie critique/haute ouverte, preuves des campagnes bloquantes, séparation des profils, restauration chiffrée, contrôle des actes externes, audit des secrets/dépendances et builds signés. Les tests historiques ne suffisent pas à déclarer 3.1-dev recettée.
+Voir [Cahier des charges V5 — 312 tickets](../../CAHIER_DES_CHARGES_V5.md), lots O à BB. Avant publication : aucun P0 ni anomalie critique/haute ouverte, preuves des campagnes bloquantes, séparation des profils, restauration chiffrée, contrôle des actes externes, audit des secrets/dépendances et builds signés. Les tests historiques ne suffisent pas à déclarer 3.1-dev recettée.
 
 Reporting : valider l'exactitude des chiffres, les refus hors périmètre de tous les agents, le dialogue PC/mobile, la voix locale, la gestion d'incident et la réunion avec plan correctif approuvé. Téléphonie par numéro facultative, désactivée si non validée.
 
 Career OS : vérifier les campagnes JP-243–252 selon périmètre publié, dont sandbox exercices, mémoire isolée, refus hors rôle, plugins, supervision et coût zéro IA payante par défaut. Les modules P1 non recettés sont désactivés et exclus des promesses de publication.
 
-V5 : valider Studio, workflow, simulation sans actes réels, partages, anti-arnaque, contrats et preuves de développement parallèle. Freefall et ECC : versions/provenance, confinement et réseau, tests OS et droits ; Freefall optionnel, ECC réservé au développement. Les extensions non reçues restent désactivées. Voir [plan de répartition](PLAN_AGENTS_LOCAUX_V5.md).
+V5 : valider Studio, workflow, simulation sans actes réels, partages, anti-arnaque, contrats et preuves de développement parallèle. Freefall et ECC : versions/provenance, confinement et réseau, tests OS et droits ; Freefall optionnel, ECC réservé au développement. Les extensions non reçues restent désactivées. Voir [plan de répartition](../../PLAN_AGENTS_LOCAUX_V5.md).
 
 ## Conditions de passage
 | Domaine | Évidence à recueillir ultérieurement |

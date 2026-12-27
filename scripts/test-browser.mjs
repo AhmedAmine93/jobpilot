@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {openPublicSite,searchBrowser} from "../lib/browser-search.mjs";
 import {applicationPrefill} from "../server/modules/applications/prefill.mjs";
-import {publicationCollector} from "../server/modules/watch/publications.mjs";
+import {PLATFORMS,publicationCollector} from "../server/modules/watch/publications.mjs";
 const {chromium}=await import("playwright");
-const host="https://www.hellowork.com",jobPath="/fr-fr/emplois/123456.html",secondJob="/fr-fr/emplois/123457.html";
+const host="https://candidat.francetravail.fr",jobPath="/offres/recherche/detail/123456",secondJob="/offres/recherche/detail/123457";
 const job={ "@type":"JobPosting",title:"Support SQL fictif",hiringOrganization:{name:"Société fictive"},description:"Support SQL, 2 ans d'expérience.",jobLocation:{address:{addressLocality:"Paris",addressCountry:"FR"}},datePosted:new Date().toISOString(),url:host+jobPath};
 const pages={
  "/robots.txt":{body:"User-agent: *\nAllow: /",contentType:"text/plain; charset=utf-8"},
- "/fr-fr/emploi/recherche.html":{body:'<html lang="fr"><head><title>Offres de test</title></head><body><a href="'+jobPath+'">Offre fictive</a><a href="'+secondJob+'">Autre annonce fictive</a><img src="https://example.invalid/blocked.png"></body></html>',contentType:"text/html; charset=utf-8"},
+ "/offres/recherche":{body:'<html lang="fr"><head><title>Offres de test</title></head><body><a href="'+jobPath+'">Offre fictive</a><a href="'+secondJob+'">Autre annonce fictive</a><img src="https://example.invalid/blocked.png"></body></html>',contentType:"text/html; charset=utf-8"},
  [jobPath]:{body:'<html lang="fr"><head><title>Fiche fictive</title><script type="application/ld+json">'+JSON.stringify(job)+'</script></head><body>Support SQL fictif</body></html>',contentType:"text/html; charset=utf-8"},
  [secondJob]:{body:'<html lang="fr"><head><title>Deuxième fiche</title></head><body><main><h1>DBA SQL fictif</h1><dl><dt>Entreprise</dt><dd>Autre société fictive</dd><dt>Lieu</dt><dd>Paris</dd><dt>Contrat</dt><dd>CDI</dd></dl><h2>Description du poste</h2><p>Administration SQL, 3 ans d’expérience.</p></main></body></html>',contentType:"text/html; charset=utf-8"}
 };
@@ -39,13 +39,13 @@ const launch=async()=>{
  }};
 };
 try{
- const r=await searchBrowser("hellowork",{keywords:"SQL",location:"Paris",days:7,pages:1},{launch,wait:async()=>{}});
+ const r=await searchBrowser("francetravail",{keywords:"SQL",location:"Paris",days:7,pages:1},{launch,wait:async()=>{}});
  assert.equal(r.results.length,2);assert.equal(r.results[0].company,"Société fictive");assert.equal(r.results[1].company,"Autre société fictive");
- assert.deepEqual(visited,["/robots.txt","/fr-fr/emploi/recherche.html",jobPath,secondJob]);
+ assert.deepEqual(visited,["/robots.txt","/offres/recherche",jobPath,secondJob]);
  await real.close();
  // Publications publiques et pages carrières, lues par le même navigateur.
  const db=new DatabaseSync(":memory:"),saved=[],events=[];
- const collector=publicationCollector(db,{external:true,activity:{emit:type=>events.push(type)},resolve:async()=>["93.184.216.34"],
+ const collector=publicationCollector(db,{external:true,platforms:PLATFORMS,activity:{emit:type=>events.push(type)},resolve:async()=>["93.184.216.34"],
   // Site choisi : la page passe par notre transport à adresse vérifiée, puis elle est rendue à Chromium.
   page:async u=>{const fixture=sites[u.origin]?.[u.pathname];assert.ok(fixture,"Unexpected network request");visited.push(u.pathname);return {status:200,contentType:fixture.contentType,body:Buffer.from(fixture.body)};},
   watcher:{list:()=>({settings:{keywords:"Support SQL"}}),capture:(_profile,item)=>{saved.push(item);return {};}},

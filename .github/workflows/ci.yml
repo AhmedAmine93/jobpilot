@@ -81,7 +81,13 @@ jobs:
           NODE_OPTIONS: --import=./scripts/ci-network-guard.mjs
         run: |
           mkdir -p .ci-reports
-          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.ci-reports/junit.xml --test-reporter=lcov --test-reporter-destination=.ci-reports/lcov.info tests/*.test.mjs
+          reports=(--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.ci-reports/junit.xml)
+          # Couverture mesurée sous Linux seulement. Des essais tuent exprès un processus : sous Windows, son relevé de
+          # couverture reste parfois vide et Node annonce alors un échec, même quand tous les essais réussissent.
+          if [ "$RUNNER_OS" = Linux ]; then
+            reports+=(--experimental-test-coverage --test-reporter=lcov --test-reporter-destination=.ci-reports/lcov.info)
+          fi
+          node --test "${reports[@]}" tests/*.test.mjs
       - name: Diagnostic d'installation
         if: always()
         shell: bash
@@ -198,10 +204,31 @@ jobs:
         env:
           JOBPILOT_E2E_BROWSER: firefox
         run: npm run test:desktop
+  installation:
+    name: Installation neuve (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Construire l'interface depuis les versions verrouillées
+        run: npm run desktop:build
+      - name: Installer, utiliser, sauvegarder et désinstaller
+        run: node scripts/test-installation.mjs
   gate:
     name: Quality gate
     if: always()
-    needs: [quality, tests, protections, parcours, desktop]
+    needs: [quality, tests, protections, parcours, desktop, installation]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -212,10 +239,12 @@ jobs:
           PROTECTIONS: ${{ needs.protections.result }}
           PARCOURS: ${{ needs.parcours.result }}
           DESKTOP: ${{ needs.desktop.result }}
+          INSTALLATION: ${{ needs.installation.result }}
         run: |
           echo "Syntaxe et inventaire: $QUALITY"
           echo "Tests multi-OS: $TESTS"
           echo "Chiffrement, coffre et isolation: $PROTECTIONS"
           echo "Parcours navigateur: $PARCOURS"
           echo "Interface Angular: $DESKTOP"
-          test "$QUALITY" = success && test "$TESTS" = success && test "$PROTECTIONS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success
+          echo "Installation neuve multi-OS: $INSTALLATION"
+          test "$QUALITY" = success && test "$TESTS" = success && test "$PROTECTIONS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success && test "$INSTALLATION" = success

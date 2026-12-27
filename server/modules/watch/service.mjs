@@ -77,7 +77,11 @@ export function createWatchService(deps) {
     providerPause: healthProviderPause,
   });
   const franceTravail = franceTravailClient({ credentials: () => secrets("franceTravailCredentials") });
-  const browserWatch = () => get("browserWatch", browserDefaults());
+  // Un site retiré du catalogue reste dans d'anciens réglages : il n'est plus jamais ouvert.
+  const browserWatch = () => {
+    const saved = get("browserWatch", browserDefaults());
+    return { ...saved, sites: saved.sites.filter((id) => BROWSER_SITES.some((s) => s.id === id)) };
+  };
   const watchConfigured = () =>
     DEMO ||
     Boolean(

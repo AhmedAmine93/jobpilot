@@ -1,5 +1,7 @@
 # Contrats transverses V1 — JP-299 / JP-143 / JP-173
 
+> Texte de travail d'origine. Les contrats réellement figés sont dans [docs/contrats](../contrats/README.md). Les passages sur PostgreSQL, l'outbox et BullMQ concernent la V2 ([ADR 0009](../adr/0009-perimetre-gele-v1.md)).
+
 **Proposition ChatGPT à relire avec DEV-01/DEV-02.** Pas un schéma déployé. Ce document fixe les limites de coexistence pour les nouvelles interfaces avant leur implémentation, en tenant compte de PostgreSQL seul en cible. Ne pas modifier les schémas/routeurs réservés sur la base de cette proposition sans accord.
 
 ## 1. Identité, autorisation et API

@@ -11,7 +11,9 @@ import { KIT } from '../../shared/kit';
       @for (c of connectors(); track c.name) {
         <section [jpPanel]="c.name">
           <p class="small">{{ c.use }}</p>
-          <span class="pill" [class.green]="c.on">{{ c.on ? 'Connecté' : 'Non connecté' }}</span>
+          <p>
+            <span class="pill" [class.green]="c.on">{{ c.on ? 'Connecté' : 'Non connecté' }}</span>
+          </p>
           <button class="btn small-btn" jpNav="settings">Configurer</button>
         </section>
       }

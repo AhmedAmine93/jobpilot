@@ -9,7 +9,7 @@
 - Correction objective des quiz, grille et pistes de relecture pour réponses libres. Pas de score de compétence sur le texte, pas d'invention d'expériences ou de diplômes.
 - Séances SQLite versionnées, révisions et reprise, historique par profil, périmètre d'offre et signalement d'obsolescence, retours immédiats, bilan de quiz et révisions prioritaires ; rappels dédupliqués. Backup privé enrichi.
 - Écran PC, accès depuis l'annonce, journal et alertes ; compagnon PWA avec permission distincte et progression de la séance associée. Pas d'envoi ni de modification de profil à partir de ces routes.
-- Nouveau guide [INTERVIEW.md](INTERVIEW.md). Graphify facultatif pour le développement ; utiliser ses résultats seulement si le commit est à jour.
+- Nouveau guide [INTERVIEW.md](../../INTERVIEW.md). Graphify facultatif pour le développement ; utiliser ses résultats seulement si le commit est à jour.
 
 ## Backlog consolidé
 

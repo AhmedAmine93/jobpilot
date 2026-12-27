@@ -79,6 +79,18 @@ const blank = () => ({ current: '', password: '', again: '', closeSessions: fals
               d['documents'].files ? 'Complète' : 'Partielle'
             }}</span>
           </div>
+          <div
+            jpRow="Antivirus"
+            [detail]="
+              d['documents'].antivirus
+                ? d['documents'].antivirus + ' contrôle chaque document reçu, sur ce PC'
+                : 'Aucun antivirus détecté : les documents sont seulement isolés'
+            "
+          >
+            <span class="pill" [class]="d['documents'].antivirus ? 'green' : 'amber'">{{
+              d['documents'].antivirus ? 'Actif' : 'Absent'
+            }}</span>
+          </div>
           <p class="muted">
             Un document reçu est ouvert dans un programme à part. En mode strict, le choix par défaut sous Windows, les
             outils que ce système ne peut pas isoler ne sont pas lancés : un PDF est lu par le lecteur intégré, une

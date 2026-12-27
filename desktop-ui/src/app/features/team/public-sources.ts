@@ -66,6 +66,7 @@ export class PublicSources {
     return !!(this.data()['platforms'] as Payload[]).find((p) => p['id'] === this.form.platform)?.['needsUrl'];
   }
   protected detail(s: Payload): string {
+    if (s['suspended']) return 'Suspendue : ' + s['suspended'];
     return (s['auto'] ? 'Automatique' : 'Manuelle') + ' · ' + (STATES[s['lastState']] ?? 'Jamais lue');
   }
   private call(operation: string, body: Payload): Promise<Payload> {

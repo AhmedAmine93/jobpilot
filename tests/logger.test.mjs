@@ -107,6 +107,13 @@ test("journaux : le serveur écrit une ligne corrélée par appel API, sans donn
     await until(() => output.includes(id));
     const line = JSON.parse(output.split("\n").find((l) => l.includes(id)));
     assert.deepEqual([line.event, line.status, line.route, line.level], ["http.request", 404, "/api/unknown", "warn"]);
+    // ASVS 16.3.3 : le journal dit quel contrôle a refusé, sans rien recopier de la demande.
+    const foreign = await fetch("http://localhost:" + port + "/api/jobs", { method: "POST", body: "secret-fictif" });
+    const other = foreign.headers.get("x-request-id");
+    await until(() => output.includes(other));
+    const refused = JSON.parse(output.split("\n").find((l) => l.includes(other)));
+    assert.deepEqual([refused.status, refused.control], [403, "access"]);
+    assert.ok(!output.includes("secret-fictif"));
     assert.ok(!/camille|sk-abc|token/i.test(output));
   } finally {
     const closed = new Promise((r) => child.once("exit", r));

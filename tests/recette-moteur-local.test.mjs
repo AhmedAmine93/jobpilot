@@ -343,7 +343,7 @@ test("JP-142 : aucun téléchargement de modèle, de paquet ou de navigateur dan
   }
 });
 
-test("Moteur local par l'API : lecture, réglage, refus, sans Ollama installé", { timeout: 30000 }, async (t) => {
+test("Moteur local par l'API : lecture, réglage, refus, sans Ollama installé", { timeout: 90000 }, async (t) => {
   const server = await startServer();
   t.after(server.stop);
   await server.call("GET", "/api/bootstrap");

@@ -137,7 +137,7 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
         "X-Frame-Options": "DENY",
         "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), on-device-speech-recognition=(self)",
         "Content-Security-Policy":
-          "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types jobpilot angular angular#bundler",
       });
       fs.createReadStream(target).pipe(res);
     } catch (e) {

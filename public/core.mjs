@@ -10,6 +10,28 @@ dict.push(["RGPD",["rgpd","gdpr","protection des donnees personnelles"]],["Numé
 const normalizedDict=dict.map(([label,terms])=>[label,terms.map(normalize).filter(Boolean)]);
 const skillCache=new Map();
 export function extractSkills(text){if(skillCache.has(text))return skillCache.get(text).slice();const t=" "+normalize(text)+" ";const skills=normalizedDict.filter(([,terms])=>terms.some(s=>t.includes(" "+s+" "))).map(([label])=>label);if(skillCache.size>1000)skillCache.clear();skillCache.set(text,skills);return skills.slice();}
+const termsOf=new Map(dict);
+/**
+ * Dit une compétence avec les mots du CV. « ITSM / RUN » ou « GMAO » sont nos catégories : les écrire dans un CV
+ * ou une lettre ferait dire au candidat ce qu'il n'a pas écrit. Une compétence sans mot retrouvé est laissée de côté.
+ */
+export function cvWording(cv,skills){
+ const source=String(cv??"").normalize("NFC");
+ // Sans accents mais de même longueur : une position trouvée ici désigne le même mot dans la source.
+ const flat=source.replace(/[^\x00-\x7f]/g,c=>{const plain=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");return plain.length===1?plain:" ";});
+ const quote=term=>{
+  const words=normalize(term).split(" ").filter(Boolean);if(!words.length)return "";
+  const pattern=words.map(w=>w.replaceAll("+","\\+")).join("[^a-z0-9+#]{1,3}");
+  const found=[...flat.matchAll(new RegExp("(?<![a-z0-9+#])"+pattern+"(?![a-z0-9+#])","gi"))].map(m=>{
+   const start=/(?:^|[^a-z0-9+#])\.$/i.test(flat.slice(Math.max(0,m.index-2),m.index))?m.index-1:m.index; // « .NET »
+   return source.slice(start,m.index+m[0].length).replace(/\s+/g," ");
+  });
+  // Un titre de rubrique en capitales est évité quand le mot existe aussi dans une phrase.
+  return found.find(x=>x.length<6||x!==x.toUpperCase())??found[0]??"";
+ };
+ const said=skills.map(skill=>quote(skill)||(termsOf.get(skill)||[]).map(quote).sort((a,b)=>b.length-a.length)[0]||"").filter(Boolean);
+ return [...new Map(said.map(s=>[normalize(s),s])).values()];
+}
 export function analyze(job,cv){
  const context=[job.title,job.skills,job.description].filter(Boolean).join(" ");
  const known=extractSkills(context),actual=extractSkills(cv),text=" "+normalize(cv)+" ";
@@ -34,7 +56,7 @@ export function recommend(job,cv){
  const a=analyze(job,cv);
  const evidence=evidenceLines(cv,a.matched);
  const advice=[
-   a.matched.length ? "Remonter dans l’accroche et les compétences : "+a.matched.join(", ")+".":"Relire l’annonce complète avant de modifier le CV.",
+   a.matched.length ? "Remonter dans l’accroche et les compétences : "+cvWording(cv,a.matched).join(", ")+".":"Relire l’annonce complète avant de modifier le CV.",
    ...a.gaps.map(s=>"Vérifier l’exigence « "+s+" » : ne l’ajouter que si tu peux la justifier."),
    "Conserver les dates, les employeurs, les résultats et le diplôme du CV source."
  ];
@@ -49,25 +71,37 @@ function targetTitle(job){
 export function makeCV(job,cv){
  if(!cv.trim())return "Ajoute ton CV source dans CV & documents avant de générer une version ciblée.";
  const a=analyze(job,cv);
- const content=cv.split("\n");
+ const content=cv.split("\n"),said=cvWording(cv,a.matched);
  // L’objectif est explicitement distingué du profil réel ; aucune ligne source n'est perdue.
- return [content[0],"OBJECTIF : "+job.title,"","SYNTHÈSE CIBLÉE",a.matched.length?"Compétences du CV en lien avec l’offre : "+a.matched.join(", ")+".":"Profil et expériences ci-dessous.","",...content.slice(1)].join("\n");
+ return [content[0],"OBJECTIF : "+job.title,"","SYNTHÈSE CIBLÉE",said.length?"En lien avec l’offre : "+said.join(", ")+".":"Profil et expériences ci-dessous.","",...content.slice(1)].join("\n");
 }
 export function makeLetter(job,cv,kind="candidature",name="Candidat"){
  const a=analyze(job,cv);
  if(!cv.trim()){const subject=(kind==="relance"?"Relance candidature – ":"Candidature – ")+job.title;return {subject,body:"Bonjour,\n\nJe souhaite échanger au sujet du poste de "+job.title+" chez "+job.company+".\n\n[Ajoute tes compétences et expériences pertinentes avant l’envoi.]\n\nBien cordialement,\n"+name};}
- const focus=a.matched.slice(0,6).join(", ");
+ const focus=cvWording(cv,a.matched).slice(0,6).join(", ");
  const subject=(kind==="relance"?"Relance candidature – ":"Candidature – ")+job.title;
- const body=kind==="relance"?`Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de ${job.title} chez ${job.company}. Mon intérêt demeure entier et je serais ravi d'échanger sur les besoins de votre équipe.\n\nJe reste à votre disposition pour tout complément.\n\nBien cordialement,\n${name}`:`Bonjour,\n\nJe souhaite vous présenter ma candidature au poste de ${job.title} chez ${job.company}.${focus?" Mon CV présente notamment les compétences suivantes en lien avec votre annonce : "+focus+".":" Je serais heureux de vous présenter mon parcours et d'étudier son adéquation avec vos besoins."}\n\nJe serais ravi d'échanger avec vous sur les missions et les attentes du poste.\n\nBien cordialement,\n${name}`;
+ const body=kind==="relance"?`Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de ${job.title} chez ${job.company}. Mon intérêt demeure entier et je serais ravi d'échanger sur les besoins de votre équipe.\n\nJe reste à votre disposition pour tout complément.\n\nBien cordialement,\n${name}`:`Bonjour,\n\nJe souhaite vous présenter ma candidature au poste de ${job.title} chez ${job.company}.${focus?" Mon CV mentionne notamment, en lien avec votre annonce : "+focus+".":" Je serais heureux de vous présenter mon parcours et d'étudier son adéquation avec vos besoins."}\n\nJe serais ravi d'échanger avec vous sur les missions et les attentes du poste.\n\nBien cordialement,\n${name}`;
  return {subject,body};
 }
+// Formules de refus, sur un texte sans accents ni ponctuation. « Sans réponse sous trois semaines, considérez que votre
+// candidature n'a pas été retenue » accompagne un accusé de réception : une condition n'est pas une décision.
+const REJECTION=[
+ /\bne (?:pouvons|pourrons|pouvoir|donnerons|donnons|souhaitons) (?:\w+ ){0,3}(?:donner|suite)\b/,
+ /\b(?:pas|plus) (?:\w+ ){0,3}(?:retenir|retenue?|donner suite)\b/,
+ /\bcandidature non retenue\b|\bnegative a votre candidature\b|\bregret de (?:vous informer|ne)\b|\bprofil (?:\w+ ){0,3}ne correspond\w* pas\b/,
+ /\bposte (?:est|a ete|a deja ete|vient d etre) (?:desormais |deja )?pourvu\b|\bretenu (?:un|une|d) autres? (?:candidat|profil|candidature)/,
+ /\b(?:poursuivre|avancer|continuer|move forward|moving forward|proceed\w*) (?:\w+ ){0,5}(?:autres?|other) (?:candidat|profil|applicant)/,
+ /\bnot selected\b|\b(?:not|won t) be (?:moving forward|proceeding|progressing)\b/
+];
+const CONDITION=/\b(?:sans (?:reponse|retour|nouvelles?)|si (?:vous n|votre candidature|nous ne)|consider(?:ez|er) que|if you (?:do not|don t) hear)\b/;
 export function classifyMail(mail){
  const t=normalize((mail.subject||"")+" "+(mail.preview||""));
  const subject=normalize(mail.subject||"");
  if(/alerte (emploi|d emploi|d offres)|job alert|nouvelles offres|offres pour vous|offres d emploi pour|jobs for you|new jobs/.test(subject))return "Alerte d’offres";
- if(/ne pouvons pas donner suite|candidature non retenue|regret de vous informer|not selected|not be moving forward|negative a votre candidature/.test(t))return "Refus";
+ const moved=/(decal|report|deplac|avanc)\w* .{0,40}(entretien|rendez vous|creneau)|(entretien|rendez vous|creneau) .{0,40}(decal|report|deplac)/.test(t);
+ if(!moved&&!CONDITION.test(t)&&REJECTION.some(r=>r.test(t)))return "Refus";
  // « Malheureusement, je dois décaler l’entretien » n’est pas un refus.
- if(/malheureusement/.test(t)&&!/(decal|report|deplac|avanc)\w* .{0,40}(entretien|rendez vous|creneau)|(entretien|rendez vous|creneau) .{0,40}(decal|report|deplac)/.test(t))return "Refus";
+ if(/malheureusement/.test(t)&&!moved)return "Refus";
  if(/entretien|interview|creneau|rendez vous|disponibilites pour|exchange with you/.test(t))return "Entretien";
  if(/promesse d embauche|offre de contrat|job offer|proposition d embauche/.test(t))return "Offre reçue";
  if(/accuse de reception|reception de votre candidature|merci pour votre candidature|application received|thank you for applying|bien recu votre candidature/.test(t))return "Accusé de réception";

@@ -1,4 +1,5 @@
 import { DATA, DEMO } from "../../config.mjs";
+import { antivirus } from "../../../lib/antivirus.mjs";
 import { fail } from "../../http/respond.mjs";
 import { keyMode, moveKey } from "../../../lib/keys.mjs";
 import { osVault, osVaultWorks } from "../../../lib/os-vault.mjs";
@@ -25,7 +26,7 @@ export function createProtectionService(deps) {
         failed: storage.failed,
       },
       key: { mode: keyMode(DATA), system: osVault()?.name || null, systemReady: vaultReady },
-      documents: { ...isolationStatus(), strict: strictDocuments() },
+      documents: { ...isolationStatus(), strict: strictDocuments(), antivirus: antivirus()?.name ?? null },
     };
   }
   // Sous Windows, le système n'isole pas Poppler ni Tesseract : refusés tant que l'utilisateur ne les autorise pas.

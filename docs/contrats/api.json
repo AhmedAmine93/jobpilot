@@ -1340,6 +1340,7 @@
   },
   "GET /api/protection": {
    "documents": {
+    "antivirus": "null",
     "files": "boolean",
     "id": "string",
     "label": "string",
@@ -1807,11 +1808,15 @@
    ],
    "sourceRegistry": [
     {
+     "automatic": "boolean",
+     "checked": "string",
+     "clause": "string",
      "methods": [
       "string"
      ],
      "name": "string",
      "status": "string",
+     "terms": "string",
      "url": "string"
     }
    ],

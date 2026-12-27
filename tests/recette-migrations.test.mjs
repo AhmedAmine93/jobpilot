@@ -47,6 +47,26 @@ function look(dir, sql = "SELECT * FROM jobs ORDER BY id", file = "jobpilot.sqli
     db.close();
   }
 }
+/**
+ * Copie d'une base coupée net, ouverte en écriture : SQLite défait alors l'écriture inachevée, comme au prochain
+ * démarrage. En lecture seule, il refuserait. Le dossier d'origine garde l'état brut pour la suite de l'essai.
+ */
+function afterCut(dir, read) {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "jp-coupee-"));
+  try {
+    for (const name of fs.readdirSync(dir).filter((n) => /^jobpilot\.sqlite/.test(n)))
+      fs.copyFileSync(path.join(dir, name), path.join(copy, name));
+    const db = new DatabaseSync(path.join(copy, "jobpilot.sqlite"));
+    try {
+      db.exec("PRAGMA wal_checkpoint; SELECT count(*) FROM jobs");
+    } finally {
+      db.close();
+    }
+    return read(copy);
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+}
 const version = (dir, file) => look(dir, "PRAGMA user_version", file)[0].user_version;
 const jobs29 = old.sql.filter((s) => s.startsWith('INSERT INTO "jobs"')).length;
 
@@ -104,9 +124,11 @@ test("JP-166 : coupée à n'importe quel moment, la mise à jour reprend sans pe
     assert.equal(child.exitCode, null, "arrêté avant la coupure, à " + delay + " ms : " + trouble);
     child.kill("SIGKILL");
     await gone;
-    if (version(dir) < SCHEMA_VERSION) cut++;
-    assert.deepEqual(look(dir), before, "coupure à " + delay + " ms");
-    assert.equal(look(dir, "PRAGMA integrity_check")[0].integrity_check, "ok");
+    afterCut(dir, (state) => {
+      if (version(state) < SCHEMA_VERSION) cut++;
+      assert.deepEqual(look(state), before, "coupure à " + delay + " ms");
+      assert.equal(look(state, "PRAGMA integrity_check")[0].integrity_check, "ok");
+    });
   }
   t.diagnostic(cut + " coupure(s) sur 10 avant la fin de la mise à jour");
   assert.ok(cut >= 1, "au moins une coupure en pleine mise à jour");

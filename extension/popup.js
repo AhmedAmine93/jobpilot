@@ -1,9 +1,12 @@
 const $=id=>document.getElementById(id),status=s=>$("status").textContent=s;
 let prepared=null,used=false;
+// Sites dont les conditions n'interdisent pas cette lecture (registre du 26/12/2026). LinkedIn, HelloWork, Welcome to the
+// Jungle et Indeed l'interdisent : ne pas les remettre sans accord écrit.
+const ALLOWED=["francetravail.fr","jobs.lever.co","jobs.eu.lever.co","boards.greenhouse.io","job-boards.greenhouse.io","job-boards.eu.greenhouse.io"];
 async function tab(){
  if(!$("consent").checked)throw Error("Confirme l'autorisation du portail.");
  const [t]=await chrome.tabs.query({active:true,currentWindow:true});const u=new URL(t.url);
- if(u.protocol!=="https:"||!["linkedin.com","hellowork.com","francetravail.fr","welcometothejungle.com","apec.fr","indeed.com","jobs.lever.co","boards.greenhouse.io","job-boards.greenhouse.io"].some(h=>u.hostname===h||u.hostname.endsWith("."+h)))throw Error("Portail hors liste, utilise l'import manuel.");
+ if(u.protocol!=="https:"||!ALLOWED.some(h=>u.hostname===h||u.hostname.endsWith("."+h)))throw Error("Ce site n'autorise pas les extensions, ou ses conditions n'ont pas été vérifiées. Copie le texte de l'annonce et colle-le dans JobPilot.");
  return t;
 }
 async function run(func,args=[]){const t=await tab();const r=await chrome.scripting.executeScript({target:{tabId:t.id},func,args});return {tabId:t.id,url:t.url,result:r[0]?.result};}

@@ -1,8 +1,8 @@
 # Registre de réception — JobPilot 3.1.0-dev
 
-23 décembre 2026 · 312 tickets documentaires. [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md) est le référentiel courant. Les identifiants JP ne sont pas des numéros d'issues GitHub.
+23 décembre 2026 · 312 tickets documentaires. [Cahier des charges V5 — 312 tickets](../../CAHIER_DES_CHARGES_V5.md) est le référentiel courant. Les identifiants JP ne sont pas des numéros d'issues GitHub.
 
-**29 reçus historiquement / 69 incréments à recetter / 14 préparés / 40 contrôles de sécurité ouverts / 30 campagnes de qualification non exécutées / 15 travaux reporting ouverts / 5 campagnes reporting non exécutées / 40 travaux Career OS ouverts / 10 campagnes Career OS non exécutées / 50 travaux V5 ouverts / 10 campagnes V5 non exécutées.** 283 restent à recevoir. Voir [répartition par agent](PLAN_AGENTS_LOCAUX_V5.md) et [CSV](BACKLOG_V5.csv). Voir [lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md). Aucune recette nouvelle n'est déclarée. Les preuves ci-dessous restent historiques et les anciens critères demeurent applicables.
+**29 reçus historiquement / 69 incréments à recetter / 14 préparés / 40 contrôles de sécurité ouverts / 30 campagnes de qualification non exécutées / 15 travaux reporting ouverts / 5 campagnes reporting non exécutées / 40 travaux Career OS ouverts / 10 campagnes Career OS non exécutées / 50 travaux V5 ouverts / 10 campagnes V5 non exécutées.** 283 restent à recevoir. Voir [répartition par agent](../../PLAN_AGENTS_LOCAUX_V5.md) et [CSV](../../BACKLOG_V5.csv). Voir [lot 3.1.0-dev](AVANCEMENT_V3_1_DEV.md). Aucune recette nouvelle n'est déclarée. Les preuves ci-dessous restent historiques et les anciens critères demeurent applicables.
 
 ## Réceptions
 

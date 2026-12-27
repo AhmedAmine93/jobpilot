@@ -11,7 +11,8 @@ import { startServer } from "./server.mjs";
 
 export const hasOpenssl = spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
 
-export async function startMobile() {
+/** `env` : réglages en plus pour le serveur, par exemple une messagerie fictive ou un dossier de données gardé. */
+export async function startMobile(env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-tls-"));
   const cert = path.join(dir, "cert.pem");
   const key = path.join(dir, "key.pem");
@@ -36,6 +37,7 @@ export async function startMobile() {
     JOBPILOT_MOBILE_ORIGIN: origin,
     JOBPILOT_MOBILE_CERT: cert,
     JOBPILOT_MOBILE_KEY: key,
+    ...env,
   });
   const ca = fs.readFileSync(cert);
   const phone = (method, url, { cookie, body, headers = {} } = {}) =>

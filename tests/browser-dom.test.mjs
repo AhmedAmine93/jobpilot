@@ -13,7 +13,7 @@ test("lecteur DOM : une fiche microdata explicite et un lien de pagination",()=>
  const addr=elem("DIV","",{}, {'[itemprop~="addressLocality"]':[elem("SPAN","Saint-Denis")],'[itemprop~="postalCode"]':[elem("SPAN","93200")],'[itemprop~="addressCountry"]':[elem("META","",{content:"FR"})]});
  const location=elem("DIV","",{}, {'[itemprop~="address"]':[addr]});
  const root=elem("ARTICLE","",{itemtype:"https://schema.org/JobPosting"},{'[itemprop~="title"]':[elem("H1","Support SQL fictif")],'[itemprop~="description"]':[elem("P","Description de test SQL")],'[itemprop~="hiringOrganization"]':[org],'[itemprop~="jobLocation"]':[location]});
- const next=Object.assign(elem("A","Page suivante",{rel:"next"}),{href:"https://www.hellowork.com/fr-fr/emploi/recherche.html?k=SQL&page=2"});
+ const next=Object.assign(elem("A","Page suivante",{rel:"next"}),{href:"https://candidat.francetravail.fr/offres/recherche?motsCles=SQL&page=2"});
  const map={"[itemscope][itemtype]":[root],"a[href],link[rel~=\"next\"]":[next]};
  const d=read(doc(map));assert.equal(d.domKind,"microdata");assert.equal(d.domJob.hiringOrganization.name,"Entreprise fictive");assert.equal(d.domJob.jobLocation[0].address.postalCode,"93200");assert.equal(d.next,next.href);
  assert.equal(read(doc({...map,"[itemscope][itemtype]":[root,root]})).ambiguous,true);

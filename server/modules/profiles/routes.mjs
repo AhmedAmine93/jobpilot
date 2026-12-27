@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { assertHarmless } from "../../../lib/antivirus.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { candidateSearch } from "../../../lib/candidate-profile.mjs";
 import { createCvPdf } from "../../../lib/cv-pdf.mjs";
@@ -125,6 +126,7 @@ export function createProfilesRoutes(deps) {
       if (pdfBusy.has(profile.id)) fail("Une extraction est déjà en cours pour ce profil.", 409);
       pdfBusy.add(profile.id);
       try {
+        await assertHarmless(bytes);
         const extraction = await extractPdfText(bytes, { strict: strictDocuments() });
         files.write(profiles.pdfPath(profile.id), bytes);
         return response(res, 201, { ok: true, profileId: profile.id, extraction });

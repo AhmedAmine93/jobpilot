@@ -1,6 +1,6 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -210,6 +210,11 @@ export class App {
       document.title =
         title + ' · JobPilot' + (this.store.ready() && this.store.data().demo ? ' (démonstration fictive)' : '');
       this.ui.close();
+    });
+    // Écran ouvert par un lien ou un rechargement : son entrée du menu devient visible.
+    afterRenderEffect(() => {
+      if (this.current() && this.store.ready())
+        document.querySelector('.sidebar nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
     });
     void this.start();
   }

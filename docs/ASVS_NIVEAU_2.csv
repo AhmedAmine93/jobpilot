@@ -1,7 +1,7 @@
 exigence,niveau,statut,note,preuve
 V1.1.1,2,Conforme,"Décodage HTML en une seule passe, avant tout traitement",lib/plain-text.mjs
 V1.1.2,2,Conforme,"Échappement au dernier moment, par le moteur de gabarits",desktop-ui/src/app/shared/kit.ts public/core.mjs
-V1.2.1,1,Partiel,Angular échappe tout ; l'ancienne interface échappe à la main avec esc(),public/core.mjs desktop-ui/src/app/app.ts
+V1.2.1,1,Conforme,"Angular échappe tout ; l'ancienne interface passe par un seul point de rendu qui nettoie, imposé par Trusted Types",public/mount.mjs scripts/test-parcours.mjs
 V1.2.2,1,Conforme,URL et URLSearchParams partout ; seules http et https sont rendues cliquables,lib/recruiter-watch.mjs lib/criteria.mjs
 V1.2.3,1,Conforme,"JSON.stringify seulement, aucun JavaScript généré",server/http/respond.mjs
 V1.2.4,1,Conforme,Requêtes préparées ; noms de tables issus de listes fermées,server/storage lib/privacy.mjs
@@ -38,7 +38,7 @@ V2.3.3,2,Conforme,Transactions SQLite autour de chaque opération composée,serv
 V2.3.4,2,Conforme,"Clé unique par envoi, réservation avant exécution",lib/quality-gate.mjs
 V2.4.1,2,Conforme,Cadence limitée sur l'API locale et sur le canal mobile,lib/limits.mjs lib/mobile-server.mjs tests/recette-quotas.test.mjs
 V3.2.1,1,Conforme,"nosniff, CSP fermée et Sec-Fetch-Site sur les réponses API",server/http/respond.mjs server/http/app.mjs
-V3.2.2,1,Partiel,Interpolation Angular ; l'ancienne interface utilise innerHTML avec esc(),public/core.mjs
+V3.2.2,1,Conforme,Interpolation Angular ; ancienne interface : aucun innerHTML hors du point de rendu nettoyé,public/mount.mjs scripts/test-parcours.mjs
 V3.3.1,1,Conforme,Cookie Secure avec préfixe __Host-,lib/mobile-server.mjs
 V3.3.2,2,Conforme,SameSite=Strict,lib/mobile-server.mjs
 V3.3.3,2,Conforme,Préfixe __Host-,lib/mobile-server.mjs
@@ -74,14 +74,14 @@ V5.3.1,1,Conforme,Aucun document reçu dans un dossier servi,server/http/app.mjs
 V5.3.2,1,Conforme,Noms sur disque générés,server/storage/private-files.mjs
 V5.4.1,2,Conforme,"Nom reçu jamais utilisé comme chemin, nom de téléchargement fixé",server/storage/private-files.mjs
 V5.4.2,2,Conforme,Noms d'annexes assainis,lib/application-docs.mjs
-V5.4.3,2,Non conforme,Aucun antivirus appelé ; documents lus en processus isolé,lib/sandbox.mjs
+V5.4.3,2,Partiel,"Antivirus du système appelé s'il existe (Defender, ClamAV) ; sans lui, le document reste lu en processus isolé et l'écran le dit",lib/antivirus.mjs tests/recette-antivirus.test.mjs
 V6.1.1,1,Conforme,Essais limités et attente croissante écrits,docs/PROTECTION_DES_DONNEES.md
 V6.1.2,2,Conforme,Mots interdits écrits,docs/PROTECTION_DES_DONNEES.md
 V6.1.3,2,Conforme,Quatre accès décrits ensemble,docs/PROTECTION_DES_DONNEES.md
 V6.2.1,1,Conforme,10 caractères au moins,server/modules/protection/reauth.mjs
 V6.2.2,1,Conforme,"Changement possible, mot de passe actuel exigé",server/modules/protection/reauth.mjs tests/recette-reauthentification.test.mjs
 V6.2.3,1,Conforme,"Changement possible, mot de passe actuel exigé",server/modules/protection/reauth.mjs tests/recette-reauthentification.test.mjs
-V6.2.4,1,Conforme,2 958 mots de passe courants de cette longueur refusés,server/modules/protection/reauth.mjs
+V6.2.4,1,Conforme,"122 153 mots de passe divulgués d'au moins dix caractères refusés, dont les plus courants",lib/breached-passwords.mjs
 V6.2.5,1,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/modules/protection/reauth.mjs
 V6.2.6,1,Conforme,"Champ masqué, collage et gestionnaire de mots de passe permis",desktop-ui/src/app/shared/password-dialog.ts
 V6.2.7,1,Conforme,"Champ masqué, collage et gestionnaire de mots de passe permis",desktop-ui/src/app/shared/password-dialog.ts
@@ -89,7 +89,7 @@ V6.2.8,1,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/mod
 V6.2.9,2,Conforme,"Tous caractères, sans modification, jusqu'à 200",server/modules/protection/reauth.mjs
 V6.2.10,2,Conforme,Aucun renouvellement imposé,docs/PROTECTION_DES_DONNEES.md
 V6.2.11,2,Conforme,Nom de l'application et des profils refusés,server/modules/protection/service.mjs
-V6.2.12,2,Partiel,Liste locale des plus courants ; aucune base de fuites n'est interrogée pour ne rien envoyer dehors,server/modules/protection/reauth.mjs
+V6.2.12,2,Conforme,Comparé à une liste de fuites livrée avec le programme : rien n'est envoyé dehors ; environ un faux refus sur 10 000,lib/breached-passwords.mjs scripts/build-breached-passwords.mjs
 V6.3.1,1,Conforme,Cinq essais puis attente qui double,tests/recette-reauthentification.test.mjs
 V6.3.2,1,Conforme,Aucun compte par défaut,server/modules/protection/reauth.mjs
 V6.3.3,2,Non conforme,Pas de second facteur ; accès réservé à la boucle locale et au compte du PC,docs/PROTECTION_DES_DONNEES.md
@@ -198,8 +198,8 @@ V13.1.1,2,Conforme,Destinations écrites,PRIVACY.md docs/PROTECTION_DES_DONNEES.
 V13.2.1,2,Conforme,"Jetons propres à chaque agent, Redis avec mot de passe",lib/distributed-workers.mjs lib/ops-runtime.mjs
 V13.2.2,2,Partiel,Tout s'exécute avec le compte de l'utilisateur ; conteneurs sans privilège,compose.yaml
 V13.2.3,2,Conforme,Aucun identifiant par défaut,compose.yaml
-V13.2.4,2,Partiel,Hôtes fixes pour les connecteurs ; pages carrières choisies par l'utilisateur,lib/browser-search.mjs tests/recette-consentements.test.mjs
-V13.2.5,2,Partiel,Hôtes fixes pour les connecteurs ; pages carrières choisies par l'utilisateur,lib/browser-search.mjs tests/recette-consentements.test.mjs
+V13.2.4,2,Conforme,"Liste fermée de destinations, tout autre hôte refusé ; page carrières acceptée une par une, sur accord",lib/limits.mjs tests/recette-quotas.test.mjs
+V13.2.5,2,Conforme,"Liste fermée de destinations, tout autre hôte refusé ; page carrières acceptée une par une, sur accord",lib/limits.mjs tests/recette-quotas.test.mjs
 V13.3.1,2,Partiel,Coffre du système disponible ; fichier local par défaut,lib/os-vault.mjs
 V13.3.2,2,Partiel,"Clé par usage, mais un seul processus les détient toutes",lib/keys.mjs
 V13.4.1,1,Conforme,Seuls public/ et desktop-ui/dist sont servis,server/http/app.mjs scripts/package-dev.mjs
@@ -209,7 +209,7 @@ V13.4.4,2,Conforme,TRACE refusé en 405,server/http/app.mjs
 V13.4.5,2,Conforme,Métriques désactivées au départ et hors du port public,lib/ops-runtime.mjs
 V14.1.1,2,Conforme,Quatre niveaux et leurs exigences,docs/PROTECTION_DES_DONNEES.md
 V14.1.2,2,Conforme,Quatre niveaux et leurs exigences,docs/PROTECTION_DES_DONNEES.md
-V14.2.1,1,Partiel,"Secrets jamais dans l'URL ; des identifiants d'offres et une recherche de mots peuvent y figurer, sur la boucle locale",lib/route-templates.mjs
+V14.2.1,1,Conforme,"Secrets et recherches de mots dans le corps, jamais dans l'adresse ; seuls des identifiants aléatoires y figurent",lib/route-templates.mjs tests/recette-jp154-jp167.test.mjs
 V14.2.2,2,Conforme,Aucun cache serveur ; Redis reçoit des agrégats,lib/ops-runtime.mjs
 V14.2.3,2,Conforme,Ni traceur ni télémétrie,PRIVACY.md
 V14.2.4,2,Conforme,Contrôles en place ; base chiffrée par défaut pour une installation neuve,server/storage/sealed-database.mjs tests/recette-chiffrement.test.mjs
@@ -237,11 +237,11 @@ V16.2.4,2,Conforme,Une ligne JSON par événement,lib/logger.mjs
 V16.2.5,2,Conforme,Champs en liste fermée,lib/logger.mjs tests/logger.test.mjs
 V16.3.1,2,Conforme,"Accès ouvert, refusé, mot de passe changé, appareil associé",lib/audit.mjs lib/http-observe.mjs
 V16.3.2,2,Conforme,Refus 401 et 403 tracés,lib/http-observe.mjs
-V16.3.3,2,Partiel,"Garde, urgence, protection et accords tracés ; les refus de validation n'ont que leur code HTTP",lib/audit.mjs
+V16.3.3,2,Conforme,"Garde, urgence, protection et accords tracés ; chaque refus porte le contrôle qui a joué : saisie, accès, règle métier ou débit",lib/http-observe.mjs lib/audit.mjs
 V16.3.4,2,Conforme,Erreurs inattendues décrites sans message,lib/logger.mjs lib/crash-guard.mjs
 V16.4.1,2,Conforme,JSON et formats imposés,lib/logger.mjs
-V16.4.2,2,Partiel,Audit chaîné et ajout seul ; recalculable par qui contrôle le fichier,lib/audit.mjs
-V16.4.3,2,Non conforme,Rien n'est envoyé hors du PC par choix ; Loki reste local,docs/JOURNAUX.md
+V16.4.2,2,Conforme,"Audit chaîné et ajout seul, dans une base chiffrée et authentifiée par défaut : la modifier exige la clé",lib/audit.mjs server/storage/sealed-file.mjs
+V16.4.3,2,Non conforme,Rien n'est envoyé hors du PC par choix ; l'envoi vers Loki est reporté en V2,docs/JOURNAUX.md
 V16.5.1,2,Conforme,"Message générique, ni pile ni chemin",server/http/respond.mjs
 V16.5.2,2,Conforme,"Délais, reprise et mode sans réseau",lib/task-queue.mjs
 V16.5.3,2,Conforme,"Refus par défaut, envoi incertain jamais rejoué",lib/quality-gate.mjs

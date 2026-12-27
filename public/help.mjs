@@ -29,6 +29,12 @@ const guides={
  interviews:"Choisis une offre, réalise une séance et utilise les corrections pour réviser.",
  negotiation:"Renseigne les conditions reçues, compare les inconnues et prépare des questions sans accepter automatiquement.",
  settings:"Configure tes propres connexions et vérifie le diagnostic. Ne partage jamais les clés ni le dossier de données.",
- pilotage:"Initialise le profil, consulte les alertes, filtre les candidatures et teste le moteur local sans frais."
+ pilotage:"Initialise le profil, consulte les alertes, filtre les candidatures et teste le moteur local sans frais.",
+ room:"Vois ce que font les agents, leurs passages de relais et les réunions. Les échanges viennent d’événements réels.",
+ watcher:"Ajoute une page carrières ou un cabinet, trie les publications, puis prépare un contact que tu valides.",
+ workers:"Associe un autre PC pour les calculs de compatibilité. Il ne reçoit ni CV, ni mail, ni mot de passe.",
+ accounts:"Ajoute une boîte Gmail, Outlook ou IMAP à ce profil. La lecture et l’envoi sont deux accords séparés.",
+ workshop:"Importe des offres ou un CV, vois ce que chaque site permet, gère tes échéances et tes données.",
+ ops:"Vois la santé du service, les incidents techniques et la file. Rien ici ne montre un CV ou un mail."
 };
 export function contextualHelp(view,esc){return '<details class="panel" style="padding:12px;margin-bottom:12px"><summary>Aide sur cet écran</summary><p class="hint">'+esc(guides[view]||guides.dashboard)+'</p><button class="btn small-btn" data-nav="pilotage">Centre de pilotage</button></details>';}

@@ -8,7 +8,8 @@ import { fetchPublicPage } from "../../../lib/public-feeds.mjs";
 
 // Collecte de publications publiques par le navigateur local. Une plateforme = un adaptateur ci-dessous.
 // Pas de compte, pas de contournement : une page qui demande une connexion ou un CAPTCHA arrête la source.
-const mastodon = (id, name, origin) => ({
+const mastodon = (id, name, origin, suspended) => ({
+  suspended,
   id,
   name,
   origin,
@@ -16,8 +17,13 @@ const mastodon = (id, name, origin) => ({
   permits: (u) => u.pathname.startsWith("/tags/") || !u.pathname.startsWith("/@"),
 });
 export const PLATFORMS = Object.freeze([
-  mastodon("mastodon", "Mastodon (mastodon.social)", "https://mastodon.social"),
-  mastodon("piaille", "Mastodon (piaille.fr)", "https://piaille.fr"),
+  mastodon(
+    "mastodon",
+    "Mastodon (mastodon.social)",
+    "https://mastodon.social",
+    "conditions de lecture automatisée à relire",
+  ),
+  mastodon("piaille", "Mastodon (piaille.fr)", "https://piaille.fr", "conditions de lecture automatisée non vérifiées"),
   { id: "careers", name: "Page carrières d’une entreprise", needsUrl: true },
 ]);
 // Ces réseaux exigent un compte : la publication se colle à la main, jamais par un robot.
@@ -81,6 +87,8 @@ export function publicationCollector(
     resolve = dns.resolve4,
     page = fetchPublicPage,
     clock = Date.now,
+    // Une source suspendue garde son lecteur et ses essais, mais personne ne peut l'activer.
+    platforms = PLATFORMS.filter((p) => !p.suspended),
   },
 ) {
   db.exec(`CREATE TABLE IF NOT EXISTS watch_publication_sources(id TEXT PRIMARY KEY,profile_id TEXT NOT NULL,
@@ -97,6 +105,9 @@ export function publicationCollector(
     auto: !!r.auto,
     lastAttempt: r.last_attempt ? new Date(r.last_attempt).toISOString() : null,
     lastState: r.last_state,
+    suspended: platforms.some((p) => p.id === r.platform)
+      ? ""
+      : PLATFORMS.find((p) => p.id === r.platform)?.suspended || "",
     pausedUntil: r.paused_until > clock() ? new Date(r.paused_until).toISOString() : null,
   });
   const list = (profileId) => rows(profileId).map(view);
@@ -123,7 +134,9 @@ export function publicationCollector(
     return u.href;
   }
   function add(profileId, b) {
-    const platform = PLATFORMS.find((p) => p.id === b.platform);
+    const platform = platforms.find((p) => p.id === b.platform);
+    const known = PLATFORMS.find((p) => p.id === b.platform);
+    if (!platform && known) fail(known.name + " : source suspendue, " + known.suspended + ".", 403);
     if (!platform) fail("Plateforme inconnue.");
     if (b.authorized !== true || typeof b.auto !== "boolean")
       fail("Confirme que ce site autorise la lecture automatisée.", 403);
@@ -207,7 +220,10 @@ export function publicationCollector(
         : ["indisponible", clock() + EVERY];
 
   const ready = (r, scheduled) =>
-    (!scheduled || r.auto) && !(r.paused_until > clock()) && !(r.last_attempt > clock() - EVERY);
+    platforms.some((p) => p.id === r.platform) &&
+    (!scheduled || r.auto) &&
+    !(r.paused_until > clock()) &&
+    !(r.last_attempt > clock() - EVERY);
   const due = (profileId) => external && rows(profileId).some((r) => ready(r, true));
   let busy = false;
   async function collect(profileId, scheduled = false) {
@@ -255,6 +271,6 @@ export function publicationCollector(
     remove,
     collect,
     due,
-    platforms: PLATFORMS.map(({ id, name, needsUrl }) => ({ id, name, needsUrl: !!needsUrl })),
+    platforms: platforms.map(({ id, name, needsUrl }) => ({ id, name, needsUrl: !!needsUrl })),
   };
 }

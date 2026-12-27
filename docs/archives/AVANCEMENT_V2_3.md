@@ -8,7 +8,7 @@
 - Préférences par profil, poids réglables, compatibilité sous forme d'intervalle et couverture des données. Revenu salarié brut, variable, TJM et CA freelance HT explicitement séparés.
 - Brouillons de questions et négociation sur critères déclarés, validation de préparation locale, historique et signalement d'obsolescence. Aucun accès d'agent à l'envoi/acceptation.
 - Journal typé, rappels dédupliqués, sauvegarde locale. Interface PC et API mobile HTTPS en lecture seule avec scope dédié.
-- Guide [NEGOCIATION.md](NEGOCIATION.md). Graphify a servi à la recherche des points d'intégration et tests de la version 2.2 (index de référence c9339ad) ; pas de mesure chiffrée des économies de tokens.
+- Guide [NEGOCIATION.md](../../NEGOCIATION.md). Graphify a servi à la recherche des points d'intégration et tests de la version 2.2 (index de référence c9339ad) ; pas de mesure chiffrée des économies de tokens.
 
 ## Backlog
 

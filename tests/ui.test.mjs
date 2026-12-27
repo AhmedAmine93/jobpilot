@@ -7,7 +7,9 @@ import {AGENTS,agentSettings} from "../lib/agents.mjs";
 import {CERT_CATALOG,scoreCertifications} from "../lib/certifications.mjs";
 
 test("interface : veille, CV, messagerie, agents et certifications se rendent sans erreur",async()=>{
- const nodes=new Map(),events={};const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:"",textContent:"",classList:{add(){},remove(){},toggle(){}},addEventListener(){}});return nodes.get(id);};
+ const nodes=new Map(),events={};const node=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:"",textContent:"",classList:{add(){},remove(){},toggle(){}},addEventListener(){},replaceChildren(...children){this.innerHTML=children.map(c=>c.html).join("");}});return nodes.get(id);};
+ // Pas de vrai arbre ici : le nettoyage du HTML est vérifié dans un navigateur (scripts/test-parcours.mjs).
+ globalThis.DOMParser=class{parseFromString(html){return {body:{querySelectorAll:()=>[],childNodes:[{html}]}};}};
  const profile={id:"principal",version:1,name:"Démo",label:"CV SQL fictif",cv:"CV fictif",family:"Bases de données",hasText:true},second={id:"other",name:"Démo",label:"CV QA fictif",family:"QA / Test / DevOps",hasText:true};
  const watch={id:"principale",label:"SQL fictif",configured:false,keywords:"",location:"",pages:1,days:14,intervalHours:24,auto:false};
  const bootstrap={profile,profiles:[profile,second],jobs:[{id:"fixture",title:"Offre fictive",company:"Entreprise fictive",category:"Bases de données",status:"À étudier",location:"Ville fictive",index:60}],csrf:"test",watch:{...watch,presets:[watch,{...watch,id:"other-watch",label:"QA fictif",keywords:"QA",auto:true}]},outlook:{accountType:"consumers",connected:false},gmail:{configured:false},imap:{configured:false},imapProviders:["yahoo","orange"],inference:{settings:{mode:"local",model:"qwen2.5:1.5b",localLimit:3,context:2048,strategy:false},stats:[]},ai:{configured:false,model:"test"},versions:[{id:"test-version",job_id:"fixture",label:"CV enregistré",profile_label:"CV SQL fictif",created:"2026-01-01"}],events:[],metadata:{importedRows:0,duplicates:0}};

@@ -16,7 +16,7 @@ test("chaque écran de l'application déclare ses modules, et chaque module exis
 
 test("app.mjs n'importe statiquement aucun écran",()=>{
  const imports=[...app.matchAll(/^import .* from "\.\/([\w-]+)\.mjs";/gm)].map(m=>m[1]);
- assert.deepEqual(imports.sort(),["core","features","help","reauth"]);
+ assert.deepEqual(imports.sort(),["core","features","help","mount","reauth"]);
 });
 
 test("un module n'est chargé qu'une fois, après ses dépendances, et un échec peut être retenté",async()=>{

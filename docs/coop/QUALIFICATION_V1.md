@@ -12,6 +12,8 @@ Travail du 26/12/2026, PR #32. Point de départ : 113 tickets V1 dont le code ex
 
 « Testé » veut dire : par un essai automatique que j'ai écrit et lancé. Ce n'est ni ta réception, ni une relecture indépendante.
 
+> **Suite, même jour.** Les décisions demandées plus bas sont prises : sept tickets partent en V2 ([ADR 0009](../adr/0009-perimetre-gele-v1.md)) et les partiels sont terminés ou réduits à une action extérieure. Le bilan à jour est dans le [rapport de livraison](RAPPORT_LIVRAISON_V1.md).
+
 ## Ce que la qualification a trouvé
 
 Écrire les essais a fait sortir de vrais défauts. Tous sont corrigés et gardés par un essai.

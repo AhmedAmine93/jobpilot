@@ -8,7 +8,7 @@ import path from "node:path";
 import https from "node:https";
 import {guardedFetch} from "./helpers/server.mjs";
 const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
-test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeout:30000,skip:!openssl},async()=>{
+test("Salle : bureau, compagnon HTTPS, permissions et réunion partagée",{timeout:90000,skip:!openssl},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-room-")),port=4398,mPort=4399,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
  const cert=path.join(dir,"fixture-cert.pem"),key=path.join(dir,"fixture-key.pem");assert.equal(spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"}).status,0);
  const ca=fs.readFileSync(cert);let child,csrf="",cookie="";

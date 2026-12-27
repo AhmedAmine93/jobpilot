@@ -185,7 +185,7 @@ export class Pilotage {
     from: '',
     to: '',
   };
-  protected readonly page = live(() => this.api.get('/api/pilotage', this.filters));
+  protected readonly page = live(() => this.api.post('/api/pilotage', this.filters));
   protected readonly start = editable(() => {
     const p = this.store.profile();
     return {

@@ -1,6 +1,6 @@
 # JobPilot — Cahier des charges V4 : produit, cybersécurité et qualification
 
-> Référentiel historique V4 : 252 tickets. La référence courante est le [Cahier des charges V5 — 312 tickets](CAHIER_DES_CHARGES_V5.md). Les états et critères de V4 sont conservés.
+> Référentiel historique V4 : 252 tickets. La référence courante est le [Cahier des charges V5 — 312 tickets](../../CAHIER_DES_CHARGES_V5.md). Les états et critères de V4 sont conservés.
 
 **22 décembre 2026 · Branche dev · Référentiel cible V4 (pas une version logicielle livrée)**
 
@@ -603,4 +603,4 @@ Les extensions Career OS sont introduites progressivement après les portes de s
 
 ## 10. Documents associés
 
-[README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](SPEC_CAREER_OS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)
+[README](../../README.md) · [Installation](../../INSTALLATION.md) · [Confidentialité](../../PRIVACY.md) · [Sécurité](SECURITE_DONNEES.md) · [Spécification mobile et agents](SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](SPEC_CAREER_OS.md) · [Registre de réception](SUIVI_TICKETS.md) · [Préparation bêta](RELEASE_PREPARATION.md)

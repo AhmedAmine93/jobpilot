@@ -11,7 +11,8 @@
 | Branche | `coop/local/v1-securite-agents`, sur la PR [#38](https://github.com/AhmedAmine93/jobpilot/pull/38) |
 | PR | [#39](https://github.com/AhmedAmine93/jobpilot/pull/39), brouillon |
 | Départ | `f3faeef0265ecce5b1098bb8539dc128c8b1a7d1` (code du lot 14 : `16ab374`) |
-| **Code à relire et à tester** | `9b16a0e8ba13be4bf33826ea9a696922c217833b` |
+| Contre-revu par ChatGPT | `9b16a0e8ba13be4bf33826ea9a696922c217833b` |
+| **Code corrigé, à relire et à tester** | `a3128810e4ea566657c06e2990465dded1d95523` |
 | Schéma de la base | 3. Copie automatique avant transformation, retour possible |
 | `dev`, `main`, branche de ChatGPT | inchangées |
 
@@ -137,20 +138,20 @@ C'est une correction en plus des trois demandées, dans un commit à part, facil
 
 ## Résultats
 
-Copie propre du commit `9b16a0e`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Relevé GitHub : [RECETTES.csv](../RECETTES.csv).
+Copie propre du commit `a312881`, Linux, 2 cœurs, Node 24.24.0. Journal : [RECETTE_COMPLETE.md](../RECETTE_COMPLETE.md). Relevé GitHub : [RECETTES.csv](../RECETTES.csv).
 
 | Contrôle | Résultat |
 |---|---|
 | `npm run recette` | 15 suites sur 15 |
-| `npm test`, base en clair puis chiffrée | 626 essais : 623 réussis, 0 en échec, 3 non exécutés, deux fois |
+| `npm test`, base en clair puis chiffrée | 638 essais : 635 réussis, 0 en échec, 3 non exécutés, deux fois |
 | Non exécutés | Antivirus réel et coffre du système, absents de ce poste ; présence d'outils, exigée seulement en CI |
 | Interface Angular | 35 essais unitaires, 96 parcours, 11 étapes du commandement |
 | Contre-recette de ChatGPT, inchangée | 20 sur 20 |
 | `recette-contre-revue-*`, inchangés | 27 sur 27 |
 | Parcours du soir, 19 étapes sur ce code | 19 sur 19, aucune erreur de page |
-| Schéma 2 vers 3, puis retour | Données retrouvées dans les deux sens ; l'ancienne version refuse la base récente |
+| Schéma 2 vers 3, puis retour : fait sur `9b16a0e`, non rejoué, code de la base inchangé | Données retrouvées dans les deux sens ; l'ancienne version refuse la base récente |
 | CodeQL étendu, sur mon poste ; Gitleaks depuis `dev` | 0 alerte ; 0 secret |
-| GitHub, Linux, macOS et Windows | 16 contrôles sur 16. Deux relances : l'échec Windows ci-dessous, et une machine macOS que GitHub n'avait pas attribuée |
+| GitHub, Linux, macOS et Windows | 16 contrôles sur 16. Une relance : deux machines macOS que GitHub n'avait pas attribuées |
 
 **L'échec Windows que j'avais laissé est expliqué et corrigé** : voir [CR-05](#cr-05-trouvé-par-moi-corrigé).
 
@@ -161,7 +162,7 @@ Verdicts proposés. Le responsable est toujours Ahmed.
 | | Verdict | Pour | Limites | Prochain test |
 |---|---|---|---|---|
 | 1. Démonstration locale, données fictives, sans action externe | **GO** | Guide figé sur `16ab374`, essais au vert, `npm run demo` ne contacte personne | Vaut pour `16ab374`. Pour ce lot, rejouer l'encart ci-dessous | Étape 1 de la checklist, par Ahmed |
-| 2. Intégration dans `dev` | **GO conditionnel** | Contrôles au vert ; les dix PR forment un seul arbre avec #38 | Contre-revue de ce lot non faite, pages 2 à 4 du guide non reçues, protection des branches **inactive** | Contre-revue de ChatGPT, puis ton accord écrit |
+| 2. Intégration dans `dev` | **GO conditionnel** | Contrôles au vert ; les dix PR forment un seul arbre avec #38 | Corrections de la contre-revue non relues, CR-04 à décider, pages 2 à 4 du guide non reçues, protection des branches **inactive** | Relecture des corrections par ChatGPT, puis ton accord écrit |
 | 3. Actions réelles | **NO-GO** | Accords, arrêt et témoins prouvés avec des services fictifs | JPC-013 non fait, aucun vrai compte essayé | Audit indépendant, puis un essai limité que tu autorises et peux retirer |
 | 4. Publication | **NO-GO** | Archive, SBOM et retour arrière prêts | Clé, juriste, bêta, machines neuves, téléphones | Checklist, étapes 2 à 7 |
 

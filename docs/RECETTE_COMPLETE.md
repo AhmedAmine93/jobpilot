@@ -2,25 +2,25 @@
 
 Généré par `npm run recette`. Données fictives, aucun envoi réel, aucun appel payant.
 
-- Date : 2026-12-27T15:03:15.042Z
-- Commit de départ : 9b16a0e8ba13be4bf33826ea9a696922c217833b
+- Date : 2026-12-27T17:39:56.296Z
+- Commit de départ : a3128810e4ea566657c06e2990465dded1d95523
 - Machine : linux x64, 2 cœurs, Node v24.24.0
 - Résultat : toutes les suites réussissent
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|
-| Serveur, agents et mobile | `npm test` | réussie | tests 626, pass 623, fail 0 | 246 s |
-| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 35 | 13 s |
-| Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 8 s |
-| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 96 réussis, 0 en échec | 118 s |
-| Commandement : délai, arrêt, coupure, deux profils | `npm run test:commandement` | réussie | 11 réussis, 0 en échec | 78 s |
-| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 36 s |
+| Serveur, agents et mobile | `npm test` | réussie | tests 638, pass 635, fail 0 | 229 s |
+| Interface Angular, unités | `npm run desktop:test` | réussie | Tests 35 | 11 s |
+| Qualité du code Angular | `npm run lint --prefix desktop-ui` | réussie | — | 6 s |
+| Parcours de la nouvelle interface | `npm run test:desktop` | réussie | 96 réussis, 0 en échec | 103 s |
+| Commandement : délai, arrêt, coupure, deux profils | `npm run test:commandement` | réussie | 11 réussis, 0 en échec | 77 s |
+| Parcours de l'ancienne interface | `npm run test:parcours` | réussie | — | 35 s |
 | Collecte par navigateur, pages fictives | `npm run test:browser` | réussie | — | 3 s |
-| Extension navigateur, portails fictifs | `npm run test:extension` | réussie | — | 3 s |
-| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 13 réussis, 0 en échec | 78 s |
-| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 43 s |
-| Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 19 s |
-| Redis réel, coupé puis revenu | `node scripts/test-redis.mjs` | réussie | 6 réussis, 0 en échec | 5 s |
+| Extension navigateur, portails fictifs | `npm run test:extension` | réussie | — | 2 s |
+| Compagnon mobile en HTTPS, hors ligne et révocation | `npm run test:mobile` | réussie | 13 réussis, 0 en échec | 77 s |
+| Service sous PM2 réel | `node scripts/test-pm2.mjs` | réussie | 4 réussis, 0 en échec | 41 s |
+| Alertes, Prometheus et Alertmanager réels | `node scripts/test-supervision.mjs` | réussie | 4 réussis, 0 en échec | 18 s |
+| Redis réel, coupé puis revenu | `node scripts/test-redis.mjs` | réussie | 6 réussis, 0 en échec | 4 s |
 | Disque plein réel | `node scripts/test-disk-full.mjs` | réussie | 3 réussis, 0 en échec | 4 s |
 | Installation neuve depuis l'archive de version | `node scripts/test-installation.mjs` | réussie | 7 réussis, 0 en échec | 2 s |
 | Dépendances, licences et alertes | `npm run audit:deps` | réussie | — | 2 s |

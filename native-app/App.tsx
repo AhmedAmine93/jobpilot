@@ -17,8 +17,8 @@ export default function App(){
  const [connection,setConnection]=useState<Connection|null>(null),[origin,setOrigin]=useState(''),[secret,setSecret]=useState(''),[pair,setPair]=useState<Pair|null>(null),[device,setDevice]=useState<Device|null>(null),[events,setEvents]=useState<EventItem[]>([]),[tab,setTab]=useState('activity'),[data,setData]=useState<any>(null),[draft,setDraft]=useState<Draft|null>(null),[review,setReview]=useState<Review|null>(null),[text,setText]=useState(''),[error,setError]=useState(''),[last,setLast]=useState(''),[unread,setUnread]=useState(0),[busy,setBusy]=useState(false),[scan,setScan]=useState(false);
  const [camera,requestCamera]=useCameraPermissions();const lock=useRef(false),epoch=useRef(0);
  useEffect(()=>{restore().then(setConnection).catch(e=>setError(message(e)));},[]);
- const synced=useRef(0),cut=useRef(false),[stale,setStale]=useState(false);
- function clearScreen(){epoch.current++;synced.current=0;setDevice(null);setEvents([]);setData(null);setDraft(null);setReview(null);setText('');setLast('');setUnread(0);setTab('activity');setStale(false);cut.current=false;}
+ const synced=useRef(0),cut=useRef(false),[stale,setStale]=useState(false),[rateLimited,setRateLimited]=useState(false);
+ function clearScreen(){epoch.current++;synced.current=0;setDevice(null);setEvents([]);setData(null);setDraft(null);setReview(null);setText('');setLast('');setUnread(0);setTab('activity');setStale(false);setRateLimited(false);cut.current=false;}
  useEffect(()=>onSessionEnded(()=>{clearScreen();setPair(null);setConnection(null);}),[]);
  const run=async(fn:()=>Promise<void>,raise=false)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(message(e));if(raise)throw e;}finally{lock.current=false;setBusy(false);}};
  async function api<T>(path:string,method='GET',body?:unknown){if(!connection)throw Error('Association requise');const generation=epoch.current;const result=await call<T>(connection.origin,path,connection.session,method,body);if(generation!==epoch.current)throw Object.assign(Error('La session a changé.'),{status:401});return result;}
@@ -30,7 +30,7 @@ export default function App(){
   for(let n=0;n<10;n++){feed=await api<Feed>('/api/v1/events?limit=100'+(after===null?'':'&after='+after));if(!Number.isSafeInteger(feed.cursor)||feed.cursor<0)throw Error('Curseur de synchronisation invalide.');all.push(...feed.events);after=feed.cursor;if(!feed.hasMore)break;}
   if(generation!==epoch.current||!await saveCursor(after??0,connection)||generation!==epoch.current)return;
   setDevice(d);setUnread(feed!.unread);setEvents(old=>[...new Map([...old,...all].map(x=>[x.id,x])).values()].sort((a,b)=>a.sequence-b.sequence).slice(-200));setLast(new Date().toLocaleString('fr-FR'));
-  synced.current=Date.now();setStale(false);
+  synced.current=Date.now();setStale(false);setRateLimited(false);
   // Après une coupure, l'onglet ouvert est relu : ce qui a changé sur le PC remplace l'affichage.
   if(cut.current){cut.current=false;setReview(null);if(!draft&&!['activity','room','watcher'].includes(tab))setData(await api('/api/v1/'+tab));}
  }
@@ -39,7 +39,8 @@ export default function App(){
   const generation=epoch.current;
   try{await run(refresh,true);}catch(e){
    if(generation!==epoch.current||(e as {status?:number}).status===401)return;
-   cut.current=true;setStale(true);
+   if((e as {status?:number}).status===429){cut.current=true;setStale(false);setRateLimited(true);return;}
+   cut.current=true;setRateLimited(false);setStale(true);
    if(synced.current&&Date.now()-synced.current>=OFFLINE_LIMIT){clearScreen();cut.current=true;setStale(true);}
   }
  }
@@ -65,6 +66,7 @@ export default function App(){
  {scan?<CameraView style={{height:260}} barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>{try{const parsed=pairFromQR(data);setOrigin(parsed.origin);setSecret(parsed.secret);setScan(false);}catch(e){setError(message(e));setScan(false);}}}/>:<Button title="Scanner le QR" onPress={()=>run(async()=>{if(camera?.granted||(await requestCamera()).granted)setScan(true);else throw Error('Caméra refusée. Utilise le code manuel.');})}/>}
  {!pair?<><TextInput accessibilityLabel="Adresse HTTPS" style={styles.input} placeholder="https://pc.local:4376" autoCapitalize="none" value={origin} onChangeText={setOrigin}/><TextInput accessibilityLabel="Code temporaire" style={styles.input} secureTextEntry autoCapitalize="none" value={secret} onChangeText={setSecret}/><Button title="Demander l’association" disabled={busy} onPress={()=>run(pairRequest)}/></>:<><Text style={styles.title}>{pair.comparison}</Text><Text>Compare ce code sur le PC. Expire : {new Date(pair.expiresAt).toLocaleTimeString()}</Text><Button title="PC confirmé : connecter" disabled={busy} onPress={()=>run(pairClaim)}/><Button title="Annuler" onPress={()=>setPair(null)}/></>}</>:
  <><Text>{device?.profileLabel||'Connexion en attente'} · {last?'Dernière sync : '+last:'Aucune synchronisation'}</Text>
+ {rateLimited&&<Text accessibilityRole="alert" style={styles.error}>Connecté · synchronisation limitée par le PC. Les informations sont peut-être obsolètes ; réessaie plus tard.</Text>}
  {stale&&<Text accessibilityRole="alert" style={styles.error}>{last?'Hors ligne : ces informations sont peut-être obsolètes. Aucune action n’est enregistrée sans le PC.':'PC inaccessible. Aucune donnée n’est gardée sur ce téléphone ; la connexion reprend seule.'}</Text>}
  <View style={styles.nav}>{[['activity','Activité'],['career','Carrière'],['profile','Profil'],['approvals','CV à valider'],['applications','Dossiers'],['learning','Formation'],['interviews','Entretiens'],['negotiation','Propositions'],['watcher','Guetteur'],['room','Salle des agents']].filter(([k])=>k==='activity'||device?.device.scopes.includes(k==='interviews'?'interview':k==='room'?'control':k)).map(([k,l])=><Button key={k} title={l} disabled={busy} onPress={()=>run(()=>openTab(k))}/>)}</View>
  {tab==='room'&&device?.device.scopes.includes('control')&&connection?<RoomScreen connection={connection}/>:

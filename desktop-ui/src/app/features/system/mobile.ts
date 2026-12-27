@@ -57,14 +57,12 @@ const SCOPES: Record<string, string> = {
           </p>
         } @else {
           <p class="hint">
-            Aucune adresse 100.64.0.0/10 détectée. Si tu utilises Tailscale, active-le sur le PC puis actualise. Un autre
-            VPN peut utiliser une adresse privée classique.
+            Aucune adresse 100.64.0.0/10 détectée. Si tu utilises Tailscale, active-le sur le PC puis actualise. Un
+            autre VPN peut utiliser une adresse privée classique.
           </p>
         }
         @if (m['enabled'] && m['origin']) {
-          <button class="btn" [jpAct]="() => ui.copy(m['origin'], 'Adresse HTTPS copiée.')">
-            Copier l’adresse de connexion
-          </button>
+          <button class="btn" [jpAct]="() => copyOrigin(m['origin'])">Copier l’adresse de connexion</button>
         }
         <p class="hint">
           Le canal actif sur ce PC ne prouve pas que le téléphone peut le joindre. Vérifie la connexion en Wi-Fi puis en
@@ -131,8 +129,8 @@ const SCOPES: Record<string, string> = {
             <div>
               <strong>Invitation temporaire · expire {{ i['expiresAt'] | moment }}</strong>
               <p>
-                Sur le téléphone, scanne le QR avec l’appareil photo ou avec JobPilot natif, ou ouvre cette adresse HTTPS
-                et saisis le code. Ne le partage qu’avec ton propre appareil.
+                Sur le téléphone, scanne le QR avec l’appareil photo ou avec JobPilot natif, ou ouvre cette adresse
+                HTTPS et saisis le code. Ne le partage qu’avec ton propre appareil.
               </p>
               <p>
                 <strong>{{ m['origin'] }}</strong>
@@ -142,7 +140,14 @@ const SCOPES: Record<string, string> = {
                 Copier le code
               </button>
               @if (i['qr']) {
-                <p><img width="240" height="240" alt="Code QR temporaire pour le compagnon web ou natif" [src]="i['qr']" /></p>
+                <p>
+                  <img
+                    width="240"
+                    height="240"
+                    alt="Code QR temporaire pour le compagnon web ou natif"
+                    [src]="i['qr']"
+                  />
+                </p>
               }
             </div>
           </div>
@@ -251,6 +256,9 @@ export class Mobile {
   constructor() {
     const timer = setInterval(() => this.now.set(Date.now()), 5000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+  protected copyOrigin(origin: unknown) {
+    if (typeof origin === 'string' && origin) return this.ui.copy(origin, 'Adresse HTTPS copiée.');
   }
   protected rights(scopes: string[]): string {
     return scopes.map((s) => SCOPES[s] ?? s).join(' · ');

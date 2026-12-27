@@ -1,7 +1,7 @@
 import {mountRoom} from "../public/room-ui.mjs";
 import {watcherScreen} from "./watcher.mjs";
 const $=id=>document.getElementById(id),main=$("main"),nav=$("nav"),connection=$("connection");
-const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],command:null,reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,waiting:false,lastSync:null,epoch:0};
+const state={device:null,profileLabel:"",view:"activity",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],command:null,reporting:null,incidents:null,incident:null,draft:null,draftText:"",prepared:null,online:false,rateLimited:false,waiting:false,lastSync:null,epoch:0};
 let roomDispose=null;
 let pair=null,pairTimer=null,polling=false,messageTimer=null;
 // Le fragment n'est jamais envoyé au serveur ; effacer le code de l'URL avant tout appel réseau.
@@ -25,10 +25,11 @@ const date=v=>v?new Date(v).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle
 function el(tag,props={},...children){const e=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==="class")e.className=v;else if(k.startsWith("on")&&typeof v==="function")e.addEventListener(k.slice(2),v);else if(k==="hidden"||k==="disabled"||k==="checked")e[k]=!!v;else if(v!==null&&v!==undefined)e.setAttribute(k,String(v));}for(const c of children.flat(Infinity))if(c!==null&&c!==undefined)e.append(typeof c==="object"?c:document.createTextNode(String(c)));return e;}
 const card=(...c)=>el("section",{class:"card"},c),txt=(v,cls="")=>el("p",{class:cls},v),pill=(v,cls="")=>el("span",{class:"pill "+cls},v),actions=(...c)=>el("div",{class:"actions"},c),heading=(v,desc)=>el("div",{},el("h1",{},v),txt(desc,"muted"));
 function message(v){$("message").textContent=v;$("message").hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$("message").hidden=true,5000);}
-function status(online){state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");
+function status(online){state.rateLimited=false;state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");
  // Des informations affichées sans le PC sont signalées comme telles, jamais présentées comme à jour.
  const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC.";}}
-function clearPrivate(){scannedInvite=null;pairInput=null;if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
+function limited(){state.online=true;state.rateLimited=true;connection.textContent="Connecté · synchronisation limitée";const stale=$("stale");if(stale){stale.hidden=!state.device;stale.textContent=stale.hidden?"":"Limite de requêtes du PC : informations du "+date(state.lastSync)+", peut-être obsolètes. Réessaie plus tard.";}}
+function clearPrivate(){state.rateLimited=false;scannedInvite=null;pairInput=null;if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
  const writing=method!=="GET",epoch=state.epoch;
  const changed=()=>Object.assign(Error("Session modifiée. Reviens à la connexion actuelle."),{status:409});
@@ -44,6 +45,7 @@ async function api(url,method="GET",payload){
   }
   let v;try{v=await r.json();}catch(e){if(r.ok||controller.signal.aborted)throw e;v={};}
   if(epoch!==state.epoch)throw changed();
+  if(r.status===429)limited();
   if(!r.ok)throw Object.assign(Error(v?.error||"Requête non aboutie ("+r.status+")."),{status:r.status});
   status(true);return v;
  }catch(e){
@@ -300,12 +302,12 @@ async function poll(){
  if(polling||document.hidden)return;polling=true;const epoch=state.epoch;
  try{
   if(!state.device){if(state.waiting)await resume();return;}
-  const cut=!state.online;await api("session");if(epoch!==state.epoch)return;
+  const cut=!state.online||state.rateLimited;await api("session");if(epoch!==state.epoch)return;
   if(cut)return await reread();
   await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();
  }catch(e){
   // HTTP 5xx/rejets de lecture et coupures réseau rendent tous la vue obsolète.
-  if(!state.device||epoch!==state.epoch)return;status(false);
+  if(!state.device||epoch!==state.epoch||e.status===429)return;status(false);
   if(state.lastSync&&Date.now()-Date.parse(state.lastSync)>OFFLINE_LIMIT&&!unsaved()){clearPrivate();offlinePage("Informations effacées de l’écran après quinze minutes sans contact.");}
  }finally{polling=false;}
 }

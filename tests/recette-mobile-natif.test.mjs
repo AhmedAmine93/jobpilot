@@ -175,3 +175,14 @@ test("JP-151 : une écriture native interrompue signale un résultat inconnu et 
     assert.deepEqual(await client.restore(),current);
   } finally { await client.forget(); }
 });
+
+test("JP-151 : une réponse HTTP 429 reste distincte d'une coupure ou révocation", async (t) => {
+  const current={origin,session};
+  await client.remember(current);
+  const fetched=answer(t,429);
+  try {
+    await assert.rejects(client.call(origin,"/api/v1/session",session),{status:429});
+    assert.equal(fetched.mock.callCount(),1);
+    assert.deepEqual(await client.restore(),current);
+  } finally { await client.forget(); }
+});

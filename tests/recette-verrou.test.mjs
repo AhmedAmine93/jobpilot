@@ -64,37 +64,108 @@ test("#35 : tué net, son numéro donné à un programme vivant : le verrou est 
   assert.ok(!fs.existsSync(path.join(dir, LOCK)), "arrêt normal : verrou rendu");
 });
 
-test("#35, JP-166 : coupée pendant qu'elle pose son verrou, l'application redémarre aussitôt", (t) => {
-  for (const cut of ["pendant writeFileSync", "avant linkSync", "après linkSync"]) {
-    const dir = folder(t);
-    // Un processus qui meurt net à l'instant choisi : fichier créé mais vide, puis autour de la pose.
-    const child = spawnSync(
-      process.execPath,
-      [
-        "--input-type=module",
-        "-e",
-        `import fs from "node:fs";
-         import { runtimeLock } from ${JSON.stringify(MODULE)};
-         const die = () => process.kill(process.pid, "SIGKILL");
-         const [when, step, dir] = process.argv.slice(1), real = fs[step];
+// CR-05 : quatre disques possibles, avec ou sans verrou du système, avec ou sans liens physiques.
+const DISKS = [
+  { guard: true, links: true },
+  { guard: true, links: false },
+  { guard: false, links: true },
+  { guard: false, links: false },
+];
+const named = (d) => (d.guard ? "avec" : "sans") + " garde, " + (d.links ? "avec" : "sans") + " liens";
+/**
+ * Un processus qui meurt net pendant la énième écriture ou pose du verrou. `pendant` : fichier créé, encore vide.
+ * Rend `false` quand il n'y a plus de énième appel : tous les instants ont été essayés.
+ */
+function cutDuring(dir, disk, when, nth) {
+  const child = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import fs from "node:fs";
+       import { runtimeLock } from ${JSON.stringify(MODULE)};
+       const [dir, when, nth, guard, links] = process.argv.slice(1);
+       if (links === "false") fs.linkSync = () => { throw Object.assign(Error("liens refusés"), { code: "EPERM" }); };
+       let calls = 0;
+       for (const step of ["writeFileSync", "linkSync", "renameSync"]) {
+         const real = fs[step];
          fs[step] = (file, ...rest) => {
-           if (!String(file).includes(${JSON.stringify(LOCK)})) return real(file, ...rest);
-           if (when === "pendant") fs.closeSync(fs.openSync(file, "a"));
-           if (when === "après") real(file, ...rest);
-           die();
+           const mine = String(file).includes(${JSON.stringify(LOCK)}) && ++calls === Number(nth);
+           if (mine && when === "pendant" && step === "writeFileSync") fs.closeSync(fs.openSync(file, "wx"));
+           if (mine && when === "après") real(file, ...rest);
+           if (mine) process.kill(process.pid, "SIGKILL");
+           return real(file, ...rest);
          };
-         runtimeLock(dir);
-         die();`,
-        ...cut.split(" "),
-        dir,
-      ],
-      { encoding: "utf8", env: { ...process.env, NODE_V8_COVERAGE: "" } },
-    );
-    assert.equal(child.stderr, "", cut);
-    const release = runtimeLock(dir);
-    assert.equal(read(dir).pid, process.pid, cut);
-    release();
-    assert.deepEqual(fs.readdirSync(dir), [".jobpilot.garde"], "aucun reste : " + cut);
+       }
+       runtimeLock(dir, guard === "false" ? { guard: () => null } : {});
+       console.log("posé");
+       process.kill(process.pid, "SIGKILL");`,
+      dir,
+      when,
+      String(nth),
+      String(disk.guard),
+      String(disk.links),
+    ],
+    { encoding: "utf8", env: { ...process.env, NODE_V8_COVERAGE: "" } },
+  );
+  assert.equal(child.stderr, "", named(disk));
+  return !child.stdout.includes("posé");
+}
+const without = (disk) => (disk.guard ? {} : { guard: () => null });
+const locks = (dir) => fs.readdirSync(dir).filter((f) => f.startsWith(LOCK));
+
+test("CR-05, JP-166 : coupée à chaque instant de la pose du verrou, l'application redémarre aussitôt", (t) => {
+  const link = fs.linkSync;
+  t.after(() => (fs.linkSync = link));
+  for (const disk of DISKS) {
+    let cuts = 0;
+    fs.linkSync = disk.links
+      ? link
+      : () => {
+          throw Object.assign(Error("liens refusés"), { code: "EPERM" });
+        };
+    // « déjà coupée » : une préparation vide, laissée par une première coupure, est encore là.
+    for (const [when, again] of ["avant", "pendant", "après"].flatMap((w) => [
+      [w, false],
+      [w, true],
+    ]))
+      for (let nth = 1; ; nth++) {
+        const dir = folder(t),
+          moment = [named(disk), when, nth, again ? "déjà coupée" : ""].join(", ");
+        if (again) fs.writeFileSync(path.join(dir, LOCK + ".0.nouveau"), "");
+        if (!cutDuring(dir, disk, when, nth)) break;
+        cuts++;
+        let release;
+        assert.doesNotThrow(() => (release = runtimeLock(dir, without(disk))), moment);
+        assert.equal(read(dir).pid, process.pid, moment);
+        assert.deepEqual(locks(dir), [LOCK], "aucun reste : " + moment);
+        release();
+        assert.deepEqual(locks(dir), [], "rendu : " + moment);
+      }
+    assert.ok(cuts >= 4, named(disk) + " : " + cuts + " coupures");
+  }
+});
+
+test("CR-05 : un verrou vide sans preuve de coupure, ou préparé par un processus vivant, reste refusé", (t) => {
+  for (const disk of DISKS) {
+    const dir = folder(t),
+      file = path.join(dir, LOCK),
+      closed = () => assert.throws(() => runtimeLock(dir, without(disk)), { code: "EEXIST" }, named(disk)),
+      draft = (name, value) => fs.writeFileSync(file + "." + name + ".nouveau", JSON.stringify(value));
+    fs.writeFileSync(file, "");
+    closed();
+    assert.equal(fs.readFileSync(file, "utf8"), "", "un doute n'efface rien");
+    // Un autre processus, bien vivant, est en train de le remplir.
+    draft("a", { pid: process.ppid, host: os.hostname(), id: "x" });
+    closed();
+    // Le même reste d'une coupure à côté ne donne pas le droit de lui prendre.
+    draft("b", { pid: spawnSync(process.execPath, ["-e", "0"]).pid, host: os.hostname(), id: "y" });
+    closed();
+    // Préparé par une autre machine : rien ne dit d'ici qu'elle est arrêtée.
+    fs.rmSync(file + ".a.nouveau");
+    draft("b", { pid: 1, host: "autre-machine", id: "z" });
+    closed();
+    assert.equal(fs.readFileSync(file, "utf8"), "");
   }
 });
 
@@ -102,8 +173,7 @@ test("#35 : sur un disque sans liens, ou plein, le verrou est posé comme avant,
   const link = fs.linkSync,
     write = fs.writeFileSync;
   t.after(() => Object.assign(fs, { linkSync: link, writeFileSync: write }));
-  const dir = folder(t),
-    locks = (d) => fs.readdirSync(d).filter((f) => f.startsWith(LOCK));
+  const dir = folder(t);
   fs.linkSync = () => {
     throw Object.assign(Error("liens refusés"), { code: "EPERM" });
   };

@@ -57,13 +57,19 @@ function syncFolder(file) {
     fs.closeSync(fd);
   }
 }
+/** Écrit tout le bloc ou échoue : un système plein peut écrire moins que demandé, voire rien, sans signaler d'erreur. */
+function writeAll(fd, data, at = null) {
+  for (let done = 0; done < data.length;) {
+    const written = fs.writeSync(fd, data, done, data.length - done, at === null ? null : at + done);
+    if (!(written > 0)) throw Object.assign(Error("Disque plein : aucune donnée écrite."), { code: "ENOSPC" });
+    done += written;
+  }
+}
 export function writeDurably(file, parts) {
   const temporary = file + ".new";
   const fd = fs.openSync(temporary, "w", 0o600);
   try {
-    // Sur un disque qui se remplit, le système écrit moins que demandé et ne signale rien : on insiste jusqu'à l'erreur.
-    for (const part of parts)
-      for (let done = 0; done < part.length;) done += fs.writeSync(fd, part, done, part.length - done);
+    for (const part of parts) writeAll(fd, part);
     fs.fsyncSync(fd);
   } catch (error) {
     fs.closeSync(fd);
@@ -188,9 +194,7 @@ export class PageJournal {
     const sealed = encrypt(this.key, this.context(this.sequence), plain),
       frame = Buffer.concat([u32(sealed.length), sealed]);
     try {
-      let written = 0;
-      while (written < frame.length)
-        written += fs.writeSync(this.fd, frame, written, frame.length - written, this.size + written);
+      writeAll(this.fd, frame, this.size);
       fs.fdatasyncSync(this.fd);
     } catch (error) {
       try {

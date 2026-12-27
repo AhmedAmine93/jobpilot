@@ -1,5 +1,5 @@
 // Contrôles d'entrée communs : une donnée mal formée doit donner 400, jamais 500.
-import { fail } from "./respond.mjs";
+import { fail } from "./fail.mjs";
 
 // Une clé « toString » ou « valueOf » remplace la conversion en texte et fait échouer le code métier.
 const FORBIDDEN_KEYS = ["toString", "valueOf", "__proto__", "constructor", "prototype"];

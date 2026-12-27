@@ -39,8 +39,9 @@ lignes : elles ne contiennent que des identifiants opaques.
 - Pour les lignes d'observation HTTP et de tâches, un échec d'écriture n'annule pas l'opération.
 - La version n'est renseignée que pour les dossiers et la suppression de profil.
 - Aucune purge automatique.
-- Au redémarrage, un envoi resté `sending` passe à `uncertain`. Pour les mails de compte et les contacts
-  recruteur, ce passage n'est **pas** audité (dette JP-143).
+- Au redémarrage, un envoi resté `sending` passe à `uncertain` : dossiers, réponses, mails de compte et contacts
+  recruteur. Ce passage laisse une seule trace, dans la même transaction, et rien n'est renvoyé, même après plusieurs
+  redémarrages (`tests/recette-securite.test.mjs`, `tests/recette-contre-revue-socle.test.mjs`).
 
 ## Suppression du PDF d'un profil
 

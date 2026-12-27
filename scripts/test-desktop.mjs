@@ -395,6 +395,34 @@ try {
     await toast("Profil activé.");
     assert.ok((await get("/api/bootstrap")).profiles.some((p) => p.label === "Second profil"));
   });
+  await step("comparer avec le CV d’un autre profil se lit, puis se travaille en l’activant", async () => {
+    const { profiles, profile } = await get("/api/bootstrap");
+    const second = profiles.find((p) => p.label === "Second profil");
+    await open("jobs");
+    await button("Poste de parcours").click();
+    await dialog.getByRole("tab", { name: /CV/ }).click();
+    await button("Enregistrer cette version", dialog).waitFor();
+    await dialog.locator(".list-grid > *").filter({ hasText: "Second profil" }).getByRole("button").click();
+    await dialog.getByText("Tu compares avec « Second profil »").waitFor();
+    assert.equal(await button("Enregistrer cette version", dialog).count(), 0);
+    assert.ok(await button("CV IA ciblé", dialog).isDisabled());
+    assert.equal((await get("/api/bootstrap")).profile.id, profile.id, "comparer n’active rien");
+    await button("Activer ce profil", dialog).click();
+    await toast("Profil activé.");
+    assert.equal((await get("/api/bootstrap")).profile.id, second.id);
+    await dialog.getByLabel("CV ciblé").fill("Personne fictive, CV du second profil");
+    await button("Enregistrer cette version", dialog).click();
+    await toast("Version enregistrée.");
+    assert.equal((await get("/api/bootstrap")).versions[0].profile_id, second.id);
+    await page.keyboard.press("Escape");
+    // Une invitation de téléphone s'ouvre pour le profil actif, sans choix d'un autre.
+    await open("mobile");
+    await panel("Nouvelle invitation").getByText("Second profil").waitFor();
+    await open("cv");
+    const first = main.locator(".preset-card").filter({ hasText: profile.label });
+    await first.getByRole("button", { name: "Activer" }).click();
+    await toast("Profil activé.");
+  });
   await step("ajouter une compétence au profil", async () => {
     await open("candidate");
     await panel("Compétences").getByRole("button", { name: "+ Ajouter" }).click();

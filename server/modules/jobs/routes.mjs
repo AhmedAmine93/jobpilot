@@ -79,13 +79,15 @@ export function createJobsRoutes(deps) {
       const j = requiredJob(decodeURIComponent(p.slice(14))),
         profile = profiles.requireProfile(u.searchParams.get("profileId")),
         cv = profile.cv;
-      activity.emit("cv.analysis.completed", {
-        actor: "analyst",
-        profileId: profile.id,
-        entityKind: "job",
-        entityId: j.id,
-        dedup: profile.version + ":" + j.id + ":" + (j.updatedAt || j.imported || ""),
-      });
+      // Comparer avec le CV d'un autre profil le lit, sans rien écrire dans sa chronologie.
+      if (profile.id === profiles.active().id)
+        activity.emit("cv.analysis.completed", {
+          actor: "analyst",
+          profileId: profile.id,
+          entityKind: "job",
+          entityId: j.id,
+          dedup: profile.version + ":" + j.id + ":" + (j.updatedAt || j.imported || ""),
+        });
       return response(res, 200, {
         ...recommend(j, cv),
         ...candidateSkillEvidence(profile, j),
@@ -114,6 +116,7 @@ export function createJobsRoutes(deps) {
     if (p.startsWith("/api/versions/") && req.method === "GET") {
       const v = db.prepare("SELECT * FROM versions WHERE id=?").get(p.slice(14));
       if (!v) fail("Version introuvable", 404);
+      profiles.own(v.profile_id);
       return response(res, 200, v);
     }
     if (p === "/api/ai/config" && req.method === "POST") {

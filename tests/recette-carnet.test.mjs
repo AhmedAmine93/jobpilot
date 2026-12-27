@@ -113,7 +113,7 @@ test("JP-012/096/331 : supprimer un profil vide toutes ses tables, y compris les
     "workspace_notes",
   ])
     assert.ok(before[other.id].has(table), table);
-  const { version } = (await s.call("GET", "/api/candidate?profileId=" + other.id)).data;
+  const { version } = (await s.call("GET", "/api/privacy/profile?id=" + other.id)).data;
   const gone = await s.call("DELETE", "/api/privacy/profile", {
     body: { profileId: other.id, label: "Profil jetable", expectedVersion: version, confirm: true },
   });

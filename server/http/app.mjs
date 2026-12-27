@@ -29,6 +29,13 @@ function staticFile(p) {
   return served && fs.statSync(target).isFile() && inside(fs.realpathSync(target)) ? target : null;
 }
 
+// Une requête ne travaille que sur le profil actif, même si elle en nomme un autre. Seules exceptions, revérifiées par
+// leur route : comparer le CV d'un autre profil à une offre, et supprimer un profil.
+const NAMES_ANOTHER = [
+  ["GET", /^\/api\/analysis\/[^/]+$/],
+  ["DELETE", /^\/api\/privacy\/profile$/],
+];
+
 // Contrôles de sécurité communs, routes des modules, puis fichiers statiques.
 const MAX_ACTIVE = 48;
 export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, counters, health, support }) {
@@ -107,6 +114,10 @@ export function createHttpServer({ routes, csrf, log, audit, profiles, reauth, c
             activeLabel: label,
             error: "Le profil actif a changé dans un autre onglet. Rien n’a été modifié.",
           });
+      }
+      if (p.startsWith("/api/") && !NAMES_ANOTHER.some(([method, path]) => method === req.method && path.test(p))) {
+        for (const id of u.searchParams.getAll("profileId")) profiles.refuseOther(id);
+        if (hasBody && !["GET", "HEAD"].includes(req.method)) profiles.refuseOther((await body(req)).profileId);
       }
       const locked = reauth?.missing(req.method, p, req.headers["x-jobpilot-unlock"]);
       if (locked)

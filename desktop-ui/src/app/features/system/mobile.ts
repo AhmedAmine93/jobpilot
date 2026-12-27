@@ -113,11 +113,11 @@ const SCOPES: Record<string, string> = {
         }
       </section>
       <section jpPanel="Nouvelle invitation">
-        <label class="field">Profil associé<select [jpSelect]="profiles()" [(value)]="profile"></select></label>
+        <div [jpRow]="store.profile().label || 'CV principal'" detail="Profil associé : le profil actif"></div>
         <p class="hint">
-          L’activité est obligatoire. Les autres permissions sont facultatives et ne pourront pas être augmentées par le
-          téléphone. Le compagnon ne montre que les dossiers, les notifications et les comptes explicitement rattachés à
-          ce profil.
+          Pour un autre profil, active-le d’abord. L’activité est obligatoire. Les autres permissions sont facultatives
+          et ne pourront pas être augmentées par le téléphone. Le compagnon ne montre que les dossiers, les
+          notifications et les comptes explicitement rattachés à ce profil.
         </p>
         @for (s of scopes; track s[0]) {
           <label class="check"
@@ -228,7 +228,7 @@ const SCOPES: Record<string, string> = {
 })
 export class Mobile {
   private readonly api = inject(Api);
-  private readonly store = inject(Store);
+  protected readonly store = inject(Store);
   protected readonly ui = inject(Ui);
   protected readonly scopes = Object.entries(SCOPES);
   protected readonly granted: Record<string, boolean> = { activity: true };
@@ -241,10 +241,6 @@ export class Mobile {
       const [a, b] = address.split('.').map(Number);
       return a === 100 && b >= 64 && b <= 127;
     }),
-  );
-  protected readonly profile = signal(this.store.profile().id);
-  protected readonly profiles = computed(() =>
-    (this.page.value()?.['profiles'] ?? []).map((p: Payload) => [p['id'] as string, p['label'] as string] as const),
   );
   private readonly created = signal<Payload | null>(null);
   private readonly now = signal(Date.now());
@@ -271,7 +267,9 @@ export class Mobile {
     const question = 'Créer une invitation temporaire avec ces permissions ? Toute invitation précédente sera annulée.';
     if (!this.ui.confirm(question)) return;
     const scopes = Object.keys(SCOPES).filter((s) => this.granted[s]);
-    this.created.set(await this.api.post('/api/mobile/invite', { confirm: true, profileId: this.profile(), scopes }));
+    this.created.set(
+      await this.api.post('/api/mobile/invite', { confirm: true, profileId: this.store.profile().id, scopes }),
+    );
     await this.page.reload();
   };
   protected readonly certify = async (): Promise<void> => {

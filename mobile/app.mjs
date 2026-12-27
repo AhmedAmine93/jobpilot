@@ -27,8 +27,10 @@ const card=(...c)=>el("section",{class:"card"},c),txt=(v,cls="")=>el("p",{class:
 function message(v){$("message").textContent=v;$("message").hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$("message").hidden=true,5000);}
 function status(online){state.rateLimited=false;state.online=online;if(online)state.lastSync=new Date().toISOString();connection.textContent=online?"Connecté · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Hors ligne"+(state.lastSync?" · "+new Date(state.lastSync).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"");
  // Des informations affichées sans le PC sont signalées comme telles, jamais présentées comme à jour.
- const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC.";}}
-function limited(){state.online=true;state.rateLimited=true;connection.textContent="Connecté · synchronisation limitée";const stale=$("stale");if(stale){stale.hidden=!state.device;stale.textContent=stale.hidden?"":"Limite de requêtes du PC : informations du "+date(state.lastSync)+", peut-être obsolètes. Réessaie plus tard.";}}
+ const stale=$("stale");if(stale){stale.hidden=online||!state.device;stale.textContent=stale.hidden?"":"Hors ligne : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée sans le PC."+eraseNote();}}
+function limited(){state.online=true;state.rateLimited=true;connection.textContent="Connecté · synchronisation limitée";const stale=$("stale");if(stale){stale.hidden=!state.device;stale.textContent=stale.hidden?"":"Limite de requêtes du PC : informations du "+date(state.lastSync)+", peut-être obsolètes. Réessaie plus tard."+eraseNote();}}
+// Le PC répond, mais refuse cet appareil ou cette adresse : ni une coupure, ni une session révoquée.
+function refused(){status(false);connection.textContent="Accès refusé par le PC";const stale=$("stale");if(stale&&!stale.hidden)stale.textContent="Le PC refuse l’accès de cet appareil : informations du "+date(state.lastSync)+", peut-être obsolètes. Aucune action n’est enregistrée."+eraseNote();}
 function clearPrivate(){state.rateLimited=false;scannedInvite=null;pairInput=null;if($("stale"))$("stale").hidden=true;roomDispose?.();roomDispose=null;state.epoch++;Object.assign(state,{device:null,profileLabel:"",events:[],cursor:null,latest:0,unread:0,hasMore:false,alerts:{unread:0,items:[]},career:null,queue:null,profile:null,dirty:false,push:null,applications:[],application:null,learning:null,interviews:null,interviewSession:null,negotiation:null,proposal:null,approvals:[],draft:null,draftText:"",prepared:null,reporting:null,incidents:null,incident:null,watcher:null,command:null,lastSync:null});nav.replaceChildren();nav.hidden=true;pair=null;clearTimeout(pairTimer);$("message").hidden=true;}
 async function api(url,method="GET",payload){
  const writing=method!=="GET",epoch=state.epoch;
@@ -283,14 +285,35 @@ async function navigate(view){
  if(view==="activity")await refreshActivity();if(view==="account")state.push=await api("push");if(view==="approvals")await refreshApprovals();if(view==="applications"){const packets=await api("applications");if(epoch!==state.epoch||!state.device)return;state.applications=packets.dossiers;state.application=null;}if(view==="career")state.career=await api("career");if(view==="control"){state.queue=await api("agents");state.command=await api("command").catch(()=>null);}if(view==="profile"&&!state.profile){state.profile=await api("profile");state.dirty=false;}
  if(epoch!==state.epoch||!state.device)return;state.view=view;render();window.scrollTo(0,0);
 }
-// Au-delà, les données privées quittent l'écran et la mémoire ; la session reste, tout se relit au retour du PC.
+// Au-delà, toutes les données privées quittent l'écran et la mémoire, texte non enregistré compris ; la session reste.
 const OFFLINE_LIMIT=15*60_000;
 const unsaved=()=>state.dirty||!!state.draft;
-function offlinePage(note){state.waiting=true;nav.hidden=true;connection.textContent="Hors ligne";main.replaceChildren(heading("PC inaccessible",note),card(txt("Aucune donnée n’est gardée sur ce téléphone et aucune action n’est mise en attente. La connexion reprend seule dès que le PC répond."),actions(button("Réessayer",resume,"primary"))));}
+function eraseNote(){return state.lastSync?" Sans contact, tout est effacé de ce téléphone à "+new Date(Date.parse(state.lastSync)+OFFLINE_LIMIT).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+", y compris un texte non enregistré.":"";}
+/** Applique l'échéance sans attendre une réponse du PC ni le retour au premier plan. */
+function expire(){
+ const age=state.device&&state.lastSync?Date.now()-Date.parse(state.lastSync):0;
+ if(age<OFFLINE_LIMIT&&age>-60_000)return; // une horloge reculée ne prolonge pas l'affichage
+ const lost=unsaved();clearPrivate();
+ state.notice="Informations effacées de l’écran après quinze minutes sans contact."+(lost?" Ton texte non enregistré a été effacé aussi.":"");
+ waitPage();
+}
+// Le PC compte ses requêtes par minute : insister après une limite ou un refus ne ferait que la prolonger.
+const RETRY_AFTER=60_000;
+const WAITS={
+ 429:["Connecté · synchronisation limitée","Le PC limite les demandes","Trop de demandes en peu de temps. Nouvel essai automatique dans une minute."],
+ 403:["Accès refusé par le PC","Le PC refuse l’accès","Ouvre exactement l’adresse affichée sur le PC, dans Compagnon mobile, ou vérifie les autorisations de cet appareil. La session n’est pas révoquée."],
+ offline:["Hors ligne","PC inaccessible","Vérifie que le PC est allumé, que JobPilot est lancé et que le Wi-Fi local ou le VPN privé est connecté."]
+};
+function waitPage(e){
+ const known=WAITS[e?.status],[label,title,help]=known||WAITS.offline;
+ if(state.device)clearPrivate(); // ouverture interrompue : pas de session à moitié chargée
+ state.waiting=true;state.retryAt=known?Date.now()+RETRY_AFTER:0;nav.hidden=true;connection.textContent=label;
+ main.replaceChildren(heading(title,state.notice||help),card(state.notice?txt(help):null,txt("Aucune donnée n’est gardée sur ce téléphone et aucune action n’est mise en attente. La connexion reprend seule dès que le PC l’accepte."),actions(button("Réessayer",resume,"primary"))));
+}
 let resumeFlight=null;
 function resume(){
  if(resumeFlight)return resumeFlight;
- resumeFlight=(async()=>{try{await startSession();state.waiting=false;}catch(e){if(e.status!==401)throw e;state.waiting=false;renderPair();}})().finally(()=>{resumeFlight=null;});
+ resumeFlight=(async()=>{try{await startSession();}catch(e){if(e.status!==401){waitPage(e);throw e;}renderPair();}state.waiting=false;state.notice="";})().finally(()=>{resumeFlight=null;});
  return resumeFlight;
 }
 // Après une coupure, l'écran est relu : ce qui a changé sur le PC remplace ce qui était affiché.
@@ -299,20 +322,22 @@ async function reread(){
  state.profile=null;await navigate(state.view);message("Connexion rétablie, informations relues sur le PC.");
 }
 async function poll(){
- if(polling||document.hidden)return;polling=true;const epoch=state.epoch;
+ expire();
+ if(polling||document.hidden||!state.device&&Date.now()<state.retryAt)return;
+ polling=true;const epoch=state.epoch;
  try{
   if(!state.device){if(state.waiting)await resume();return;}
   const cut=!state.online||state.rateLimited;await api("session");if(epoch!==state.epoch)return;
   if(cut)return await reread();
   await refreshActivity();if(epoch===state.epoch&&state.view==="activity")render();
  }catch(e){
-  // HTTP 5xx/rejets de lecture et coupures réseau rendent tous la vue obsolète.
-  if(!state.device||epoch!==state.epoch||e.status===429)return;status(false);
-  if(state.lastSync&&Date.now()-Date.parse(state.lastSync)>OFFLINE_LIMIT&&!unsaved()){clearPrivate();offlinePage("Informations effacées de l’écran après quinze minutes sans contact.");}
+  // HTTP 5xx/rejets de lecture et coupures réseau rendent tous la vue obsolète ; l'échéance est vue au prochain passage.
+  if(!state.device||epoch!==state.epoch||e.status===429)return;
+  if(e.status===403)refused();else status(false);
  }finally{polling=false;}
 }
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
-startSession().catch(e=>{if(e.status===401)renderPair();else offlinePage("Vérifie que le PC est allumé, que JobPilot est lancé et que le Wi-Fi local ou le VPN privé est connecté.");});
+resume().catch(()=>{});
 setInterval(poll,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});
 // Thème clair/sombre mémorisé sur l'appareil, sans donnée personnelle.
 const themeButton=$("theme");

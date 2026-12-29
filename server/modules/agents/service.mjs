@@ -46,7 +46,13 @@ export function createAgentsService(deps) {
     scanPublications: async (trigger) => {
       const p = profiles.active().id,
         r = await collectPublications(p, trigger === "planifié");
-      return { ...r, ...watcher.scan(p) };
+      const known = deps.companies(p);
+      return {
+        ...r,
+        ...watcher.scan(p),
+        companies: known.length,
+        suggestions: known.filter((c) => c.suggestion).length,
+      };
     },
     onHandoffs: (profile, role) => {
       try {
@@ -147,7 +153,7 @@ export function createAgentsService(deps) {
   function relay(task, result) {
     const profileId = profiles.active().id,
       found = result.result ?? {};
-    if (task.role === "hunter") retryPaused(task, found);
+    if (["hunter", "watcher"].includes(task.role)) retryPaused(task, found);
     if (task.team_id && queue.team(task.team_id).some((t) => t.state === "queued" && t.id !== task.id)) return;
     if (task.role === "hunter" && found.added) team.relay(profileId, OFFER_CHAIN);
     if (task.role === "watcher" && found.imported) team.relay(profileId, OFFER_CHAIN);
@@ -177,6 +183,39 @@ export function createAgentsService(deps) {
         },
       },
     );
+  }
+
+  /**
+   * Pause, reprise ou fermeture d'une fenêtre. Reprendre une session déjà finie relance sa seule source : le blocage est
+   * levé parce que le candidat le demande, jamais tout seul. Un quota du site reste respecté.
+   */
+  async function steerBrowser(profileId, id, op) {
+    if (op === "pause") return deps.browsers.pause(profileId, id);
+    if (op === "close") return deps.browsers.close(profileId, id);
+    const session = deps.browsers.resume(profileId, id);
+    if (!session.ended) return session;
+    const [kind, ref] = session.sourceKey.split(":");
+    if (session.agent === "watcher") {
+      if (!deps.publications.lift(profileId, ref))
+        throw Object.assign(Error("Ce site a demandé une pause : elle est respectée."), { status: 409 });
+      return { ...session, task: queue.enqueue("watcher").task };
+    }
+    const paused = deps.providerPauses.detail(session.sourceKey);
+    if (paused?.kind === "quota")
+      throw Object.assign(
+        Error(
+          "Quota du site : reprise à " +
+            new Date(paused.until).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) +
+            ".",
+        ),
+        { status: 409 },
+      );
+    deps.providerPauses.lift(session.sourceKey);
+    if (!["browser", "careers"].includes(kind)) throw Object.assign(Error("Source inconnue."), { status: 404 });
+    return {
+      ...session,
+      task: queue.enqueue("hunter", { presetId: huntable()[0].id, sources: [session.sourceKey] }).task,
+    };
   }
 
   const workerTimer = setInterval(() => {
@@ -217,5 +256,5 @@ export function createAgentsService(deps) {
       } catch {}
   }, 60000);
   agentTimer.unref();
-  return { agents, queue, room, team };
+  return { agents, queue, room, team, steerBrowser };
 }

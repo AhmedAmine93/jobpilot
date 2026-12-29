@@ -163,10 +163,14 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
     // Aucun compte d'agenda ni publication réelle dans cet essai.
     "calendar.sync lit disponibilités",
     "calendar.sync écrit disponibilités",
+    // Aucune page ouverte dans cet essai : voir scripts/test-navigateur.mjs.
+    "hunter.hunt écrit fenêtres du navigateur",
     "hunter.hunt écrit pauses des sources",
     // Reçu de la route, déjà lu.
     "predictive.score lit profil actif",
     "security.watchAudit écrit alertes de sécurité",
+    "watcher.scanPublications écrit fenêtres du navigateur",
+    "watcher.scanPublications écrit offres",
     "watcher.scanPublications écrit publications",
   ]);
   // Elle lit des fichiers livrés avec JobPilot, pas la base.

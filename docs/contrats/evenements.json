@@ -87,6 +87,7 @@
   "search.browser.failed",
   "search.browser.partial",
   "search.browser.started",
+  "search.browser.waiting",
   "search.completed",
   "search.failed",
   "search.started",

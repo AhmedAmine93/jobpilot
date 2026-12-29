@@ -1,10 +1,10 @@
+import { extractPosting } from "../lib/browser-search.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { activityRepository } from "../lib/activity.mjs";
 import { recruiterWatch } from "../lib/recruiter-watch.mjs";
 import {
-  careerPosting,
   MANUAL_PLATFORMS,
   PLATFORMS,
   publicationCollector,
@@ -82,7 +82,8 @@ test("JP-313 : publication d'un réseau ouvert, triée ensuite par les règles d
     },
   });
   x.publications.add("p1", { platform: "mastodon", auto: false, authorized: true });
-  assert.deepEqual(await x.publications.collect("p1"), { collected: 1, sources: 1 });
+  const first = await x.publications.collect("p1");
+  assert.deepEqual([first.collected, first.sources, first.report[0].state], [1, 1, "ok"]);
   assert.deepEqual(visits, ["https://mastodon.social/tags/supportsql"]);
   assert.deepEqual(x.watcher.scan("p1").leads, 1);
   const [post] = x.watcher.list("p1").publications;
@@ -90,7 +91,8 @@ test("JP-313 : publication d'un réseau ouvert, triée ensuite par les règles d
   // Six heures entre deux lectures de la même source.
   assert.equal((await x.publications.collect("p1")).sources, 0);
   x.tick(6 * HOUR);
-  assert.deepEqual(await x.publications.collect("p1"), { collected: 0, sources: 1 }, "pas de doublon");
+  const second = await x.publications.collect("p1");
+  assert.deepEqual([second.collected, second.sources], [0, 1], "pas de doublon");
   assert.equal((await x.publications.collect("p2")).sources, 0, "autre profil : aucune source");
 });
 
@@ -116,15 +118,23 @@ test("JP-313 : connexion demandée ou CAPTCHA, la source s'arrête sans insister
 
 test("JP-313 : page carrières, offre structurée et non expirée seulement", () => {
   const doc = (job) => ({ jsonld: [JSON.stringify({ "@type": "JobPosting", ...job })] });
-  const found = careerPosting(
+  const found = extractPosting(
     "https://example.com/jobs/1",
     doc({ title: "Support SQL", description: "<p>Oracle &amp; SQL</p>", datePosted: "2026-12-01" }),
     "Société fictive",
   );
   assert.equal(found.company, "Société fictive");
-  assert.match(found.text, /Nous recrutons : Support SQL\nOracle & SQL/);
-  assert.equal(careerPosting("u", doc({ title: "X", description: "Y", validThrough: "2020-01-01" }), "S"), null);
-  assert.equal(careerPosting("u", { jsonld: [] }, "S"), null, "une page sans offre explicite n'est pas devinée");
+  assert.equal(found.title, "Support SQL");
+  assert.match(found.description, /Oracle & SQL/);
+  assert.equal(
+    extractPosting("https://example.com/2", doc({ title: "X", description: "Y", validThrough: "2020-01-01" }), "S"),
+    null,
+  );
+  assert.equal(
+    extractPosting("https://example.com/3", { jsonld: [] }, "S"),
+    null,
+    "une page sans offre explicite n'est pas devinée",
+  );
 });
 
 test("JP-313 : sources refusées : sans accord, adresse privée, réseau à compte, plus de dix", () => {
@@ -243,7 +253,7 @@ test("JP-018 : une source suspendue ne s'ajoute plus, et celle qui existait déj
   const x = setup({ open: async () => (opened++, { visit: async () => ({ posts: [] }), close: async () => {} }) });
   x.publications.add("p1", { platform: "piaille", auto: true, authorized: true });
   const real = publicationCollector(x.db, { watcher: x.watcher, activity: {}, external: true, open: () => opened++ });
-  assert.deepEqual(await real.collect("p1"), { collected: 0, sources: 0 });
+  assert.deepEqual(await real.collect("p1"), { collected: 0, sources: 0, imported: 0, report: [] });
   assert.equal(real.due("p1"), false);
   assert.equal(opened, 0);
   assert.match(real.list("p1")[0].suspended, /conditions/);

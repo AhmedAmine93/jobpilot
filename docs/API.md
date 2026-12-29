@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-326 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+331 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -97,6 +97,10 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/jobs/availability/check` | POST |
 | `/api/jobs/import` | POST |
 | `/api/predictive` | GET |
+| `/api/browser` | GET, PATCH |
+| `/api/browser/sessions/:id/close` | POST |
+| `/api/browser/sessions/:id/pause` | POST |
+| `/api/browser/sessions/:id/resume` | POST |
 | `/api/versions` | POST |
 | `/api/versions/:id` | GET |
 | `/api/watch/alerts` | POST |
@@ -107,6 +111,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/watch/delete` | POST |
 | `/api/watch/france-travail` | POST |
 | `/api/watch/search` | POST |
+| `/api/watch/sites` | POST |
 | `/api/watch/select` | POST |
 
 ### Candidatures et garde des envois
@@ -464,6 +469,6 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/support/diagnostic` | causes, groups, notice, since |
 | `GET /api/support/maintenance` | checkedAt, ready, services |
 | `GET /api/support/security` | alerts, notice, policy |
-| `GET /api/watcher` | accounts, contacts, feeds, firmKinds, firms, links, manualPlatforms, outreach, platforms, publications, roles, settings, sources, versions |
+| `GET /api/watcher` | accounts, companies, contacts, feeds, firmKinds, firms, links, manualPlatforms, outreach, platforms, publications, roles, settings, sources, versions |
 | `GET /api/workers` | events, origin, profileId, tasks, workers |
 | `GET /api/workshop` | privacy, profileId, profileVersion, resource, runtime, skillReference, sourceRegistry, workspace |

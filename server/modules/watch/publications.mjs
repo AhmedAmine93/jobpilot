@@ -1,10 +1,9 @@
-import { checkAutomaticSource } from "../../../lib/source-policy.mjs";
 import dns from "node:dns/promises";
 import { randomUUID } from "node:crypto";
 import { fail } from "../../http/respond.mjs";
 import { normalize } from "../../../public/core.mjs";
-import { openPublicSite, parsedJobs } from "../../../lib/browser-search.mjs";
-import { plainText } from "../../../lib/plain-text.mjs";
+import { openPublicSite } from "../../../lib/browser-search.mjs";
+import { careersUrl, readCareers } from "../../../lib/career-sites.mjs";
 import { fetchPublicPage } from "../../../lib/public-feeds.mjs";
 
 // Collecte de publications publiques par le navigateur local. Une plateforme = un adaptateur ci-dessous.
@@ -33,8 +32,7 @@ export const MANUAL_PLATFORMS = ["LinkedIn", "Facebook", "Bluesky", "X"];
 const HOUR = 3600000,
   EVERY = 6 * HOUR,
   MAX_SOURCES = 10,
-  MAX_ITEMS = 20,
-  MAX_PAGES = 8;
+  MAX_ITEMS = 20;
 
 // Coordonnées et comptes de personnes : retirés avant tout enregistrement.
 export const withoutPersonalData = (text) =>
@@ -44,7 +42,6 @@ export const withoutPersonalData = (text) =>
     .replace(/(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{1,4}\)?[\s.-]?){3,6}\d{2}\b/g, (m) =>
       m.replace(/\D/g, "").length >= 9 ? "[téléphone masqué]" : m,
     );
-const plain = (html) => plainText(html, { lines: true });
 
 /** Exécuté dans la page : aucun accès à Node. Le nom de l'auteur n'est pas lu. */
 export function readPosts() {
@@ -66,18 +63,14 @@ export function readPosts() {
   return { title: document.title.slice(0, 300), body: text(document.body, 1800), posts };
 }
 
-export function careerPosting(url, doc, company) {
-  const jobs = parsedJobs(doc);
-  const job = jobs.length === 1 ? jobs[0] : jobs.length ? null : doc.domKind ? doc.domJob : null;
-  if (!job?.title || !job.description) return null;
-  if (Number.isFinite(Date.parse(job.validThrough)) && Date.parse(job.validThrough) < Date.now()) return null;
-  return {
-    url,
-    company: String(job.hiringOrganization?.name || company).slice(0, 200),
-    published: Number.isFinite(Date.parse(job.datePosted)) ? new Date(job.datePosted).toISOString() : "",
-    text: "Nous recrutons : " + plain(job.title).slice(0, 300) + "\n" + plain(job.description),
-  };
-}
+/** Une annonce structurée, sous la forme d'une publication : même tri et même quarantaine que les autres. */
+const asPublication = (job) => ({
+  url: job.url,
+  company: job.company,
+  published: job.published,
+  text: "Nous recrutons : " + job.title + "\n" + job.description,
+  job,
+});
 export function publicationCollector(
   db,
   {
@@ -88,6 +81,9 @@ export function publicationCollector(
     resolve = dns.resolve4,
     page = fetchPublicPage,
     clock = Date.now,
+    // Offres décrites par une page carrières, et fenêtre suivie par le candidat pour chaque lecture.
+    importOffer = null,
+    supervise = null,
     // Une source suspendue garde son lecteur et ses essais, mais personne ne peut l'activer.
     platforms = PLATFORMS.filter((p) => !p.suspended),
   },
@@ -113,26 +109,6 @@ export function publicationCollector(
   });
   const list = (profileId) => rows(profileId).map(view);
 
-  function careersUrl(value) {
-    let u;
-    try {
-      u = new URL(value);
-    } catch {
-      fail("Adresse HTTPS de la page carrières requise.");
-    }
-    checkAutomaticSource(u);
-    if (
-      u.protocol !== "https:" ||
-      u.username ||
-      u.port ||
-      !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ||
-      /\.(?:local|test|internal|localhost)$/i.test(u.hostname) ||
-      u.href.length > 500
-    )
-      fail("Adresse HTTPS de la page carrières requise.");
-    u.hash = "";
-    return u.href;
-  }
   function add(profileId, b) {
     const platform = platforms.find((p) => p.id === b.platform);
     const known = PLATFORMS.find((p) => p.id === b.platform);
@@ -162,7 +138,7 @@ export function publicationCollector(
     return { sources: list(profileId) };
   }
 
-  async function readSocial(source, keywords) {
+  async function readSocial(source, keywords, session) {
     const platform = PLATFORMS.find((p) => p.id === source.platform);
     const permit = (value) => {
       const u = URL.canParse(value) ? new URL(value) : null;
@@ -172,7 +148,7 @@ export function publicationCollector(
       const timeout = Math.max(1, Math.min(6000, remaining()));
       await page.waitForSelector?.("article time[datetime]", { timeout }).catch(() => {});
     };
-    const site = await open(platform.origin, { permit, ready });
+    const site = await open(platform.origin, { permit, ready, session });
     try {
       const { posts } = await site.visit(platform.search(keywords), { read: readPosts });
       return posts.filter((p) => p.url.startsWith(platform.origin + "/") && p.text).slice(0, MAX_ITEMS);
@@ -180,33 +156,9 @@ export function publicationCollector(
       await site.close();
     }
   }
-  async function readCareers(source) {
-    const start = new URL(careersUrl(source.url));
-    const permit = (value) => {
-      const u = URL.canParse(value) ? new URL(value) : null;
-      return u?.origin === start.origin && !u.username && !u.password ? checkAutomaticSource(u) : null;
-    };
-    const site = await open(start.origin, { permit, transport: (u) => page(u, { resolve }) });
-    const found = [];
-    try {
-      const first = await site.visit(start.href);
-      const own = careerPosting(start.href, first, source.company);
-      if (own) return [own];
-      const links = [...new Set(first.links.map((l) => permit(l)?.href.split("#")[0]).filter(Boolean))]
-        .filter((l) => l !== start.href && /offre|job|emploi|poste|career|carriere|position/i.test(new URL(l).pathname))
-        .slice(0, MAX_PAGES);
-      for (const link of links) {
-        const posting = careerPosting(link, await site.visit(link), source.company);
-        if (posting) found.push(posting);
-      }
-      return found;
-    } catch (e) {
-      // Un refus en cours de route garde ce qui a déjà été lu, puis la source est mise en pause.
-      if (!found.length) throw e;
-      return Object.assign(found, { stopped: e });
-    } finally {
-      await site.close();
-    }
+  async function readCareerPage(source, session) {
+    const { found, stopped } = await readCareers(source, { open, resolve, page, session });
+    return Object.assign(found.map(asPublication), { stopped });
   }
   const finish = (id, state, pausedUntil = null) =>
     db
@@ -216,8 +168,18 @@ export function publicationCollector(
     [401, 403].includes(e.status)
       ? ["acces-refuse", clock() + 7 * 24 * HOUR]
       : e.status === 429
-        ? ["trop-de-requetes", clock() + 24 * HOUR]
+        ? ["trop-de-requetes", e.retryAt ?? clock() + 24 * HOUR]
         : ["indisponible", clock() + EVERY];
+  const STATES = {
+    "acces-refuse": ["refused", "access"],
+    "trop-de-requetes": ["paused", "quota"],
+    indisponible: ["failed", "outage"],
+  };
+  const at = (ms) => new Date(ms).toISOString();
+  function setback(state, until, reason) {
+    const [name, kind] = STATES[state] ?? ["failed", "outage"];
+    return { state: name, kind, reason: String(reason).slice(0, 200), resumeAt: name === "refused" ? null : at(until) };
+  }
 
   const ready = (r, scheduled) =>
     platforms.some((p) => p.id === r.platform) &&
@@ -227,18 +189,46 @@ export function publicationCollector(
   const due = (profileId) => external && rows(profileId).some((r) => ready(r, true));
   let busy = false;
   async function collect(profileId, scheduled = false) {
-    if (!external || busy) return { collected: 0, sources: 0 };
+    if (!external || busy) return { collected: 0, sources: 0, imported: 0, report: [] };
     const keywords = watcher.list(profileId).settings.keywords;
     busy = true;
     let collected = 0,
-      sources = 0;
+      sources = 0,
+      imported = 0;
+    const report = [];
+    const label = (r) =>
+      (r.company || PLATFORMS.find((p) => p.id === r.platform)?.name || r.platform) +
+      (r.platform === "careers" ? " · Page carrières" : "");
     try {
+      // Sources en pause : elles ne sont pas relues, mais elles sont dites.
+      for (const r of rows(profileId))
+        if (r.paused_until > clock())
+          report.push({
+            key: "page:" + r.id,
+            name: label(r),
+            found: 0,
+            ...setback(r.last_state, r.paused_until, "Le site a demandé une pause ou refusé la lecture."),
+          });
       for (const source of rows(profileId).filter((r) => ready(r, scheduled))) {
         if (source.platform !== "careers" && !keywords) continue;
         db.prepare("UPDATE watch_publication_sources SET last_attempt=? WHERE id=?").run(clock(), source.id);
         sources++;
+        const line = {
+          key: "page:" + source.id,
+          name: label(source),
+          state: "ok",
+          kind: null,
+          found: 0,
+          reason: null,
+          resumeAt: null,
+        };
+        report.push(line);
+        let session = null;
         try {
-          const items = await (source.platform === "careers" ? readCareers(source) : readSocial(source, keywords));
+          session = (await supervise?.({ profileId, sourceKey: line.key, source: line.name })) ?? null;
+          const items = await (source.platform === "careers"
+            ? readCareerPage(source, session)
+            : readSocial(source, keywords, session));
           for (const item of items) {
             try {
               const saved = watcher.capture(profileId, {
@@ -249,23 +239,52 @@ export function publicationCollector(
                 confirmPublic: true,
               });
               if (!saved.duplicate) collected++;
+              line.found++;
+              // Décrite par le site de l'entreprise et non suspecte : elle rejoint les offres sans confirmation à la main.
+              if (item.job && !["quarantine", "promoted"].includes(saved.state) && importOffer) {
+                imported += importOffer([{ ...item.job, source: "Guetteur · " + label(source) }], profileId).added;
+                watcher.markImported(profileId, saved.id);
+              }
             } catch {
               // Une publication illisible n'empêche pas de lire les suivantes.
             }
           }
-          if (items.stopped) finish(source.id, ...refusal(items.stopped));
-          else finish(source.id, items.length ? "ok" : "rien-trouve");
+          if (items.stopped) {
+            const why = refusal(items.stopped);
+            finish(source.id, ...why);
+            Object.assign(line, setback(...why, items.stopped.message));
+          } else finish(source.id, items.length ? "ok" : "rien-trouve");
+          session?.end(items.stopped ?? null);
         } catch (e) {
-          finish(source.id, ...refusal(e));
+          session?.end(e);
+          if (["stopped", "emergency", "profile_changed", "timeout"].includes(e.code)) throw e;
+          if (e.byUser) {
+            // Fermée par le candidat : la source reste libre, elle sera relue à sa prochaine heure.
+            finish(source.id, "ferme");
+            Object.assign(line, { state: "stopped", kind: "user", reason: e.message });
+            continue;
+          }
+          const why = refusal(e);
+          finish(source.id, ...why);
+          Object.assign(line, setback(...why, e.message));
         }
       }
     } finally {
       busy = false;
     }
     if (collected) activity.emit("watcher.publications.collected", { profileId, actor: "watcher" });
-    return { collected, sources };
+    return { collected, sources, imported, report };
+  }
+  /** Geste du candidat après un refus : une nouvelle lecture est permise tout de suite. Un quota, lui, se respecte. */
+  function lift(profileId, id) {
+    return !!db
+      .prepare(
+        "UPDATE watch_publication_sources SET paused_until=NULL,last_attempt=NULL WHERE profile_id=? AND id=? AND last_state<>'trop-de-requetes'",
+      )
+      .run(profileId, id).changes;
   }
   return {
+    lift,
     list,
     add,
     remove,

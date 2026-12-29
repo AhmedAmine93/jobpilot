@@ -4,7 +4,7 @@ import {browserSettings,robotsPolicy,extractBrowserJob,browserDetailLinks,search
 import {searchSources} from "../lib/sources.mjs";
 const query={keywords:"SQL",location:"Paris",days:7,pages:2};
 const url="https://candidat.francetravail.fr/offres/recherche/detail/123456";
-const searchUrl="https://candidat.francetravail.fr/offres/recherche?motsCles=SQL";
+const searchUrl="https://candidat.francetravail.fr/offres/recherche?motsCles=SQL&emission=7&offresPartenaires=true";
 const listing={title:"Offres fictives",body:"Liste",links:[url,url+"?tracking=x","https://evil.invalid/offres/recherche/detail/123456"],next:"",jsonld:[]};
 const schema={"@type":"JobPosting",title:"Support SQL fictif",hiringOrganization:{name:"Entreprise fictive"},jobLocation:{address:{addressLocality:"Paris",addressCountry:"FR"}},description:"Support SQL, 2 ans d'expérience.",datePosted:new Date().toISOString(),employmentType:"CDI",baseSalary:{currency:"EUR",value:{minValue:35000,maxValue:40000,unitText:"YEAR"}},url};
 const detail={title:"Annonce fictive",body:"Description",links:[],next:"",jsonld:[JSON.stringify(schema)]};

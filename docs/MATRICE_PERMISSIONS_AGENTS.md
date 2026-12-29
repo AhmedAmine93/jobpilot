@@ -14,10 +14,10 @@
 
 | Rôle | Outil | Emprunté à | Action | Lit | Écrit | Destinations | Transmis |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| watcher | `scanPublications` | — | réseau | publications, réglages du Guetteur, contacts recruteurs | publications | Page publique, Navigateur, Mastodon, Annuaire public | adresses des pages suivies |
+| watcher | `scanPublications` | — | réseau | publications, réglages du Guetteur, contacts recruteurs, offres, dossiers | publications, offres, fenêtres du navigateur | Page publique, Navigateur, Mastodon, Annuaire public | adresses des pages suivies |
 | predictive | `score` | — | lecture | offres, profil actif, résultats de candidature, contacts recruteurs | — | — | — |
 | predictive | `modelStatus` | — | lecture | résultats de candidature | — | — | — |
-| hunter | `hunt` | — | réseau | offres, pauses des sources | offres, derniers états, pauses des sources | Greenhouse, Lever, France Travail, Adzuna, Navigateur | mots-clés et critères de la recherche |
+| hunter | `hunt` | — | réseau | offres, pauses des sources | offres, derniers états, pauses des sources, fenêtres du navigateur | Greenhouse, Lever, France Travail, Adzuna, Navigateur | mots-clés et critères de la recherche |
 | hunter | `checkAvailability` | availability | réseau | offres, pauses des sources | offres, pauses des sources | Greenhouse, Lever, France Travail | référence publique de l’annonce |
 | availability | `checkAvailability` | — | réseau | offres, pauses des sources | offres, pauses des sources | Greenhouse, Lever, France Travail | référence publique de l’annonce |
 | analyst | `rank` | — | lecture | offres, profil actif | — | — | — |
@@ -84,6 +84,7 @@ Un essai fait tourner les outils et relève les tables vraiment lues et écrites
 | constats de qualité | `quality_resolutions` |
 | file des tâches | `career_tasks` |
 | pauses des sources | `provider_pauses` |
+| fenêtres du navigateur | `browser_sessions` |
 | appareils associés | `mobile_devices`, `mobile_invites` |
 | alertes de sécurité | `security_alerts` |
 | journal d’audit | `audit_log` |

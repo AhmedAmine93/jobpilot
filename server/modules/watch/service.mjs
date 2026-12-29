@@ -1,5 +1,7 @@
 import { currentRun } from "../../../lib/run-context.mjs";
-import { BROWSER_SITES, browserDefaults, isBrowserInstalled } from "../../../lib/browser-search.mjs";
+import { BROWSER_SITES, browserDefaults, isBrowserInstalled, searchBrowser } from "../../../lib/browser-search.mjs";
+import { browserService } from "../../../lib/browser-service.mjs";
+import { assistedSearches, searchCareerSite } from "../../../lib/career-sites.mjs";
 import {
   CLOSED_AVAILABILITY,
   applyVerification,
@@ -9,6 +11,7 @@ import {
   verifyJobAvailability,
 } from "../../../lib/offer-health.mjs";
 import { DEMO } from "../../config.mjs";
+import { hiringCompanies } from "./companies.mjs";
 import { firmWatch } from "./firms.mjs";
 import { publicationCollector } from "./publications.mjs";
 import { agentContext } from "../../../lib/agent-contracts.mjs";
@@ -63,13 +66,50 @@ export function createWatchService(deps) {
     companyOpposed: (profileId, company) => firms.opposed(profileId, company),
   });
   const firms = firmWatch(db, { watcher, demo: DEMO });
-  const publications = publicationCollector(db, { watcher, activity, external: !DEMO });
+  // Une fenêtre par lecture, au nom de l'agent qui la demande. Le Hunter et le Guetteur ont chacun les leurs.
+  const browsers = browserService(db, { get, set, activity });
+  const supervised = (agent) => (where) => browsers.open({ agent, taskId: currentRun()?.taskId ?? null, ...where });
+  const publications = publicationCollector(db, {
+    watcher,
+    activity,
+    external: !DEMO,
+    importOffer: importJobs,
+    supervise: supervised("watcher"),
+  });
+  /** Lecture du Hunter dans une fenêtre suivie. La session est close quoi qu'il arrive, avec sa raison. */
+  async function browse(profileId, sourceKey, source, read) {
+    const session = await supervised("hunter")({ profileId, sourceKey, source });
+    try {
+      const result = await read(session);
+      session.end(null, result.partialError);
+      return result;
+    } catch (e) {
+      session.end(e);
+      throw e;
+    }
+  }
   // Flux autorisés, puis pages publiques : même passage, mêmes règles de tri ensuite.
   async function collectPublications(profileId, scheduled = false) {
     deps.privacy?.assertAllowed("recruitment");
     const feeds = await watcher.collect(profileId, scheduled),
       pages = await publications.collect(profileId, scheduled);
-    return { collected: feeds.collected + pages.collected, sources: feeds.sources + pages.sources };
+    return {
+      collected: feeds.collected + pages.collected,
+      imported: pages.imported,
+      sources: [...feeds.report, ...pages.report],
+    };
+  }
+  /** Entreprises qui recrutent, vues par le Guetteur dans ce que JobPilot a déjà lu pour ce profil. */
+  function companies(profileId) {
+    const { publications: seen, contacts, settings } = watcher.list(profileId);
+    return hiringCompanies({
+      jobs: allJobs(),
+      publications: seen,
+      firms: firms.list(profileId),
+      contacts,
+      dossiers: deps.applicationsOf(profileId),
+      wanted: settings.keywords || watches.selected().keywords || "",
+    });
   }
   const publicationsDue = (profileId) => watcher.due(profileId) || publications.due(profileId);
   // En base, par fournisseur : une pause ne bloque que sa source et survit au redémarrage.
@@ -90,6 +130,7 @@ export function createWatchService(deps) {
     DEMO ||
     Boolean(
       browserWatch().sites.length ||
+      get("hunterSites", []).length ||
       (browserWatch().includeApis &&
         (get("watchCredentials") || get("franceTravailCredentials") || get("boards", []).length)),
     );
@@ -106,6 +147,8 @@ export function createWatchService(deps) {
       franceTravailConfigured: Boolean(get("franceTravailCredentials")),
       adzunaConfigured: Boolean(get("watchCredentials")),
       boards: get("boards", []),
+      careerSites: get("hunterSites", []),
+      assisted: assistedSearches(watches.selected()),
       availabilitySchedule: availabilityMonitor.status(),
       presets: watches.all(),
       pauses: healthProviderPause.list(),
@@ -154,6 +197,15 @@ export function createWatchService(deps) {
             franceTravail: browserWatch().includeApis && get("franceTravailCredentials") ? franceTravail : null,
             boards: browserWatch().includeApis ? get("boards", []) : [],
             browserSites: browserWatch().sites,
+            browserSearch: (id, query) =>
+              browse(searchProfileId, "browser:" + id, BROWSER_SITES.find((s) => s.id === id).name, (session) =>
+                searchBrowser(id, query, { session }),
+              ),
+            careerSites: get("hunterSites", []),
+            careerSearch: (site, query) =>
+              browse(searchProfileId, "careers:" + site.id, site.company, (session) =>
+                searchCareerSite(site, query, { session }),
+              ),
             query: q,
             providerPause: healthProviderPause,
             only: input.sources ?? null,
@@ -321,10 +373,12 @@ export function createWatchService(deps) {
   return {
     watchState,
     providerPauses: healthProviderPause,
+    browsers,
     watcher,
     firms,
     publications,
     collectPublications,
+    companies,
     publicationsDue,
     availabilityMonitor,
     availabilityConfig,

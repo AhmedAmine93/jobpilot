@@ -216,6 +216,11 @@
   "/api/v1/approvals/:id/execute",
   "/api/v1/approvals/:id/prepare",
   "/api/v1/career",
+  "/api/browser",
+  "/api/browser/sessions",
+  "/api/browser/sessions/:id/close",
+  "/api/browser/sessions/:id/pause",
+  "/api/browser/sessions/:id/resume",
   "/api/team",
   "/api/team/agents",
   "/api/team/agents/:id",
@@ -274,6 +279,7 @@
   "/api/watch/delete",
   "/api/watch/france-travail",
   "/api/watch/search",
+  "/api/watch/sites",
   "/api/watch/select",
   "/api/watcher",
   "/api/watcher/block",
@@ -592,6 +598,7 @@
    "versions": [],
    "watch": {
     "adzunaConfigured": "boolean",
+    "assisted": [],
     "auto": "boolean",
     "availabilitySchedule": {
      "batchSize": "number",
@@ -615,6 +622,7 @@
      "modeSaved": "boolean",
      "sites": []
     },
+    "careerSites": [],
     "configured": "boolean",
     "contract": "string",
     "days": "number",
@@ -1708,6 +1716,26 @@
   },
   "GET /api/watcher": {
    "accounts": [],
+   "companies": [
+    {
+     "applied": "boolean",
+     "company": "string",
+     "contacts": "number",
+     "followed": "boolean",
+     "lastSeen": "string",
+     "offers": "number",
+     "opposed": "boolean",
+     "publications": "number",
+     "sources": [
+      "string"
+     ],
+     "suggestion": {
+      "reason": "string",
+      "role": "string",
+      "url": "string"
+     }
+    }
+   ],
    "contacts": [],
    "feeds": [],
    "firmKinds": {

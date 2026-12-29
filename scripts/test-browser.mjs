@@ -53,7 +53,7 @@ try{
  collector.add("p1",{platform:"mastodon",auto:false,authorized:true});
  collector.add("p1",{platform:"careers",url:career+"/jobs",company:"Société fictive",auto:false,authorized:true});
  collector.add("p1",{platform:"careers",url:closed+"/jobs",company:"Site fermé",auto:false,authorized:true});
- visited.length=0;assert.deepEqual(await collector.collect("p1"),{collected:2,sources:3});
+ visited.length=0;const read=await collector.collect("p1");assert.deepEqual([read.collected,read.sources],[2,3]);
  assert.deepEqual(saved.map(x=>x.url),[social+"/@societe/1",career+"/jobs/1"]);
  assert.equal(saved[0].text,"Nous recrutons : support SQL. [adresse masquée]");assert.match(saved[1].text,/Nous recrutons : Support SQL\nOracle SQL/);
  assert.deepEqual(collector.list("p1").map(x=>x.lastState),["ok","acces-refuse","acces-refuse"]);

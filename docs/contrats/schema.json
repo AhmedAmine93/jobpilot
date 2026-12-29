@@ -28,6 +28,7 @@
   "agent_runs": "lib/agents.mjs",
   "agent_trace": "lib/agent-trace.mjs",
   "audit_log": "lib/audit.mjs",
+  "browser_sessions": "lib/browser-service.mjs",
   "career_activity": "lib/activity.mjs",
   "career_activity_outbox": "lib/activity.mjs",
   "career_activity_reads": "lib/activity.mjs",
@@ -165,6 +166,26 @@
    "target": "TEXT",
    "target_version": "TEXT",
    "ts": "TEXT NOT NULL"
+  },
+  "browser_sessions": {
+   "agent": "TEXT NOT NULL",
+   "ended_at": "TEXT",
+   "engine": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "kept": "INTEGER NOT NULL",
+   "pages": "INTEGER NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "reason": "TEXT",
+   "seen": "INTEGER NOT NULL",
+   "source": "TEXT NOT NULL",
+   "source_key": "TEXT NOT NULL",
+   "started_at": "TEXT NOT NULL",
+   "state": "TEXT NOT NULL",
+   "step": "TEXT",
+   "task_id": "TEXT",
+   "updated_at": "TEXT NOT NULL",
+   "url": "TEXT",
+   "visible": "INTEGER NOT NULL"
   },
   "career_activity": {
    "actor": "TEXT NOT NULL",
@@ -612,6 +633,7 @@
    "id": "TEXT PK",
    "last_attempt": "TEXT",
    "last_state": "TEXT",
+   "paused_until": "TEXT",
    "payload": "TEXT NOT NULL",
    "profile_id": "TEXT NOT NULL",
    "source_hash": "TEXT NOT NULL"
@@ -823,6 +845,7 @@
  },
  "indexes": {
   "agent_drafts_status": "agent_drafts : CREATE INDEX agent_drafts_status ON agent_drafts(status,created)",
+  "browser_sessions_profile": "browser_sessions : CREATE INDEX browser_sessions_profile ON browser_sessions(profile_id,started_at DESC)",
   "career_activity_profile": "career_activity : CREATE INDEX career_activity_profile ON career_activity(profile_id,sequence)",
   "career_applications_profile": "career_applications : CREATE INDEX career_applications_profile ON career_applications(profile_id,updated_at)",
   "career_incidents_open": "career_incidents : CREATE UNIQUE INDEX career_incidents_open ON career_incidents(profile_id, job_id, kind) WHERE state='open'",

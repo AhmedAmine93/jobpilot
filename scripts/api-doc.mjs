@@ -19,7 +19,7 @@ const FAMILIES = [
     "Démarrage, profils et réglages",
     /^\/api\/(?:bootstrap|backup|profile|profiles|candidate|configuration|onboarding|privacy|hardware|diagnostics|show|tags|components)\b/,
   ],
-  ["Offres, veille et sources", /^\/api\/(?:jobs|watch|analysis|predictive|versions|cv|generate|ai)\b/],
+  ["Offres, veille et sources", /^\/api\/(?:jobs|watch|browser|analysis|predictive|versions|cv|generate|ai)\b/],
   ["Candidatures et garde des envois", /^\/api\/(?:applications|quality|emergency|incidents)\b/],
   [
     "Messagerie, réponses et agenda",
@@ -45,7 +45,7 @@ const BY_HAND = {
   "GET, POST": /^\/api\/accounts$/,
   DELETE: /^\/api\/accounts\/:id$/,
   PATCH: /^\/api\/team\/agents\/:id$/,
-  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
+  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/browser\/sessions\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
 };
 /** Méthodes lues dans le code : route entière, puis dernière partie, puis préfixe commun à une famille. */
 function methods(route, texts) {
@@ -94,6 +94,7 @@ export function apiPage() {
     "/api/mobile/devices",
     "/api/mobile/push",
     "/api/team/agents",
+    "/api/browser/sessions",
     "/api/show",
     "/api/tags",
     "/api/chat",

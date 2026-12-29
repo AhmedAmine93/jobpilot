@@ -3,6 +3,7 @@ import { onlyKeys } from "../../http/validate.mjs";
 import { DEMO } from "../../config.mjs";
 import { alertDecision, alertQueue } from "../../../lib/pilotage.mjs";
 import { boardSettings } from "../../../lib/sources.mjs";
+import { careerSites } from "../../../lib/career-sites.mjs";
 import { body, clean, fail, response } from "../../http/respond.mjs";
 import { browserSettings } from "../../../lib/browser-search.mjs";
 import { FIRM_KINDS, PROFESSIONAL_ROLES } from "./firms.mjs";
@@ -17,6 +18,7 @@ export function createWatchRoutes(deps) {
     activity,
     availabilityMonitor,
     browserWatch,
+    browsers,
     db,
     firms,
     franceTravail,
@@ -69,6 +71,7 @@ export function createWatchRoutes(deps) {
         platforms: publications.platforms,
         manualPlatforms: MANUAL_PLATFORMS,
         firms: firms.list(profiles.active().id),
+        companies: deps.companies(profiles.active().id),
         firmKinds: FIRM_KINDS,
         roles: PROFESSIONAL_ROLES,
         versions: db
@@ -113,6 +116,25 @@ export function createWatchRoutes(deps) {
       set("browserWatch", b);
       if (!watchConfigured()) watches.disableAll();
       return response(res, 200, publicWatch());
+    }
+    if (p === "/api/watch/sites" && req.method === "POST") {
+      if (watchState.watchBusy || watchState.healthBusy)
+        fail("Attends la fin de la recherche ou de la vérification.", 409);
+      set("hunterSites", careerSites(await body(req)));
+      if (!watchConfigured()) watches.disableAll();
+      return response(res, 200, publicWatch());
+    }
+    if (p === "/api/browser" && req.method === "GET")
+      return response(res, 200, await browsers.overview(profiles.active().id));
+    if (p === "/api/browser" && req.method === "PATCH") {
+      browsers.configure(await body(req));
+      return response(res, 200, await browsers.overview(profiles.active().id));
+    }
+    if (p.startsWith("/api/browser/sessions/") && req.method === "POST") {
+      const [id, op] = p.slice("/api/browser/sessions/".length).split("/");
+      onlyKeys(await body(req));
+      if (["pause", "resume", "close"].includes(op))
+        return response(res, 200, await deps.steerBrowser(profiles.active().id, id, op));
     }
     if (p === "/api/watch/boards" && req.method === "POST") {
       if (watchState.watchBusy || watchState.healthBusy)

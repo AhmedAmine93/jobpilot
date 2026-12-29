@@ -214,14 +214,12 @@ export function createCycles(deps) {
       return {
         groups: groups.length,
         failures: groups.reduce((n, g) => n + g.count, 0),
-        top: groups
-          .slice(0, 5)
-          .map((g) => ({
-            label: g.label,
-            count: g.count,
-            cause: causes[g.cause]?.label ?? null,
-            next: causes[g.cause]?.procedure[0] ?? null,
-          })),
+        top: groups.slice(0, 5).map((g) => ({
+          label: g.label,
+          count: g.count,
+          cause: causes[g.cause]?.label ?? null,
+          next: causes[g.cause]?.procedure[0] ?? null,
+        })),
       };
     }),
     documentation: step("documentation", "searchDocs", async () => {

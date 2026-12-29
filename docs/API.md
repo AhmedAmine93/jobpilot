@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-321 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+326 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -235,6 +235,11 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/room/convene` | POST |
 | `/api/room/goals` | POST |
 | `/api/room/note` | POST |
+| `/api/team` | GET |
+| `/api/team/agents/:id` | PATCH |
+| `/api/team/agents/:id/run` | POST |
+| `/api/team/start` | POST |
+| `/api/team/stop` | POST |
 | `/api/workers` | GET |
 | `/api/workers/cancel` | POST |
 | `/api/workers/enroll` | POST |
@@ -428,7 +433,7 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/accounts` | accounts |
 | `GET /api/activity` | cursor, events, hasMore, latest, readThrough, unread |
 | `GET /api/activity/health` | orphaned, pending, schemaVersion, unknownVersions |
-| `GET /api/agents/status` | agents, busyElsewhere, cloud, drafts, inference, lastDaily, logs, mail, pending, performance, ranking, running, settings, skills |
+| `GET /api/agents/status` | agents, busyElsewhere, cloud, drafts, inference, lastDaily, logs, mail, pending, performance, ranking, running, runningAll, settings, skills |
 | `GET /api/applications` | dossiers |
 | `GET /api/bootstrap` | ai, applications, categories, csrf, demo, events, gmail, imap, imapProviders, inference, jobs, metadata, onboarded, outlook, profile, profiles, statuses, version, versions, watch |
 | `GET /api/calendar` | blocks, freshMinutes, snapshots, sources |
@@ -450,7 +455,7 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/pilotage` | alerts, benchmark, hardware, onboarded, tracking |
 | `GET /api/privacy/purge` | counts, cutoff, kept |
 | `GET /api/protection` | documents, encryption, key, password, passwordRequired |
-| `GET /api/queue` | counts, paused, profilePaused, resource, running, step, tasks |
+| `GET /api/queue` | capacity, counts, paused, profilePaused, resource, running, step, steps, tasks |
 | `GET /api/replies` | drafts |
 | `GET /api/reporting` | settings, turns |
 | `GET /api/reporting/metrics` | asOf, filters, lastEventAt, metrics, omittedEvents, reconciliation, unknownCompatibility |

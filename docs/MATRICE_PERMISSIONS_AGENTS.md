@@ -17,9 +17,9 @@
 | watcher | `scanPublications` | — | réseau | publications, réglages du Guetteur, contacts recruteurs | publications | Page publique, Navigateur, Mastodon, Annuaire public | adresses des pages suivies |
 | predictive | `score` | — | lecture | offres, profil actif, résultats de candidature, contacts recruteurs | — | — | — |
 | predictive | `modelStatus` | — | lecture | résultats de candidature | — | — | — |
-| hunter | `hunt` | — | réseau | offres | offres, derniers états | Greenhouse, Lever, France Travail, Adzuna, Navigateur | mots-clés et critères de la recherche |
-| hunter | `checkAvailability` | availability | réseau | offres | offres | Greenhouse, Lever, France Travail | référence publique de l’annonce |
-| availability | `checkAvailability` | — | réseau | offres | offres | Greenhouse, Lever, France Travail | référence publique de l’annonce |
+| hunter | `hunt` | — | réseau | offres, pauses des sources | offres, derniers états, pauses des sources | Greenhouse, Lever, France Travail, Adzuna, Navigateur | mots-clés et critères de la recherche |
+| hunter | `checkAvailability` | availability | réseau | offres, pauses des sources | offres, pauses des sources | Greenhouse, Lever, France Travail | référence publique de l’annonce |
+| availability | `checkAvailability` | — | réseau | offres, pauses des sources | offres, pauses des sources | Greenhouse, Lever, France Travail | référence publique de l’annonce |
 | analyst | `rank` | — | lecture | offres, profil actif | — | — | — |
 | cv | `rank` | analyst | lecture | offres, profil actif | — | — | — |
 | cv | `prepare` | — | brouillon | offres, profil actif, brouillons de CV | brouillons de CV | — | — |
@@ -35,7 +35,7 @@
 | negotiation | `prepareNegotiation` | — | brouillon | propositions, brouillons de négociation | brouillons de négociation | — | — |
 | reply | `prepare` | — | brouillon | messagerie, brouillons de réponse | brouillons de réponse | — | — |
 | application | `plan` | — | lecture | offres, profil actif, dossiers, envois passés, résultats de candidature, contacts recruteurs | — | — | — |
-| application | `prepare` | — | brouillon | offres, profil actif, dossiers, envois passés, résultats de candidature, contacts recruteurs | dossiers | — | — |
+| application | `prepare` | — | brouillon | offres, profil actif, dossiers, envois passés, résultats de candidature, contacts recruteurs, brouillons de CV | dossiers | — | — |
 | calendar | `check` | — | lecture | disponibilités | — | — | — |
 | calendar | `sync` | — | réseau | disponibilités | disponibilités | Google, Microsoft | période à lire |
 | quality | `inspectDossier` | — | lecture | offres, profil actif, dossiers, constats de qualité | — | — | — |
@@ -43,7 +43,7 @@
 | maintenance | `inspectServices` | — | lecture | file des tâches, appareils associés | appareils associés | — | — |
 | diagnostic | `explainFailures` | — | lecture | file des tâches | — | — | — |
 | documentation | `searchDocs` | — | lecture | documentation livrée | — | — | — |
-| security | `watchAudit` | — | lecture | alertes de sécurité | — | — | — |
+| security | `watchAudit` | — | lecture | alertes de sécurité, journal d’audit, file des tâches | alertes de sécurité | — | — |
 | daily | `rank` | analyst | lecture | offres, profil actif | — | — | — |
 | daily | `prepare` | cv | brouillon | offres, profil actif, brouillons de CV | brouillons de CV | — | — |
 | daily | `refineLocal` | cv | modèle local | offres, profil actif, brouillons de CV | brouillons de CV, compteurs d’appels IA | Ollama local | extraits du CV, texte de l’offre |
@@ -52,6 +52,8 @@
 | daily | `skillsReport` | skills | lecture | offres, profil actif, certifications | — | — | — |
 | daily | `performance` | performance | lecture | offres | — | — | — |
 | daily | `supervise` | — | payant | compteurs d’appels IA | compteurs d’appels IA, derniers états | OpenAI | totaux par famille de métier |
+| daily | `coordinate` | — | lecture | pauses des sources, disponibilités | — | — | — |
+| reporting | `brief` | — | lecture | file des tâches, offres, dossiers, brouillons de CV | — | — | — |
 
 Tous lisent en plus un socle commun : `cv_profiles`, `settings`, `privacy_consents`, `resource_egress`, `career_queue_config`, `career_queue_profile_pauses` (profil actif, réglages, accords, plafonds, pauses). Tous écrivent le journal : `career_activity`, `career_activity_outbox`, `agent_trace`.
 
@@ -81,8 +83,10 @@ Un essai fait tourner les outils et relève les tables vraiment lues et écrites
 | brouillons de négociation | `negotiation_drafts` |
 | constats de qualité | `quality_resolutions` |
 | file des tâches | `career_tasks` |
+| pauses des sources | `provider_pauses` |
 | appareils associés | `mobile_devices`, `mobile_invites` |
 | alertes de sécurité | `security_alerts` |
+| journal d’audit | `audit_log` |
 | derniers états | `settings` |
 | documentation livrée | fichiers livrés |
 

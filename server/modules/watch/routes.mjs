@@ -23,6 +23,7 @@ export function createWatchRoutes(deps) {
     get,
     outreachGuard,
     profiles,
+    providerPauses,
     publicWatch,
     publications,
     runWatch,
@@ -130,7 +131,7 @@ export function createWatchRoutes(deps) {
         storeSecret("franceTravailCredentials", null);
         franceTravail.clear();
         if (!watchConfigured()) watches.disableAll();
-        set("watchPausedUntil", null);
+        providerPauses.forget("francetravail");
         return response(res, 200, publicWatch());
       }
       const clientId = clean(b.clientId, 250),
@@ -139,7 +140,7 @@ export function createWatchRoutes(deps) {
         fail("Identifiants et autorisation d’accès France Travail requis.");
       storeSecret("franceTravailCredentials", { clientId, clientSecret });
       franceTravail.clear();
-      set("watchPausedUntil", null);
+      providerPauses.forget("francetravail");
       return response(res, 200, publicWatch());
     }
     if (p === "/api/watch/config" && req.method === "POST") {
@@ -150,7 +151,7 @@ export function createWatchRoutes(deps) {
       if (b.remove) {
         storeSecret("watchCredentials", null);
         if (!watchConfigured()) watches.disableAll();
-        set("watchPausedUntil", null);
+        providerPauses.forget("adzuna");
         return response(res, 200, publicWatch());
       }
       const previous = secrets("watchCredentials"),
@@ -163,7 +164,7 @@ export function createWatchRoutes(deps) {
       watches.save(b);
       if (b.appId || b.appKey) {
         storeSecret("watchCredentials", { appId, appKey });
-        if (appId !== previous?.appId || appKey !== previous?.appKey) set("watchPausedUntil", null);
+        if (appId !== previous?.appId || appKey !== previous?.appKey) providerPauses.forget("adzuna");
       }
       return response(res, 200, publicWatch());
     }

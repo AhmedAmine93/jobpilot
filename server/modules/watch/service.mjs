@@ -22,6 +22,8 @@ import { fail } from "../../http/respond.mjs";
 import { franceTravailClient } from "../../../lib/france-travail.mjs";
 import { now } from "../../shared/dates.mjs";
 import { offerIndex } from "../../../lib/job-identity.mjs";
+import { Deferred, NeedsUser } from "../../../lib/deferral.mjs";
+import { providerPauses } from "../../../lib/provider-pauses.mjs";
 import { randomUUID } from "node:crypto";
 import { recruiterWatch } from "../../../lib/recruiter-watch.mjs";
 import { searchSources } from "../../../lib/sources.mjs";
@@ -70,7 +72,8 @@ export function createWatchService(deps) {
     return { collected: feeds.collected + pages.collected, sources: feeds.sources + pages.sources };
   }
   const publicationsDue = (profileId) => watcher.due(profileId) || publications.due(profileId);
-  const healthProviderPause = new Map();
+  // En base, par fournisseur : une pause ne bloque que sa source et survit au redémarrage.
+  const healthProviderPause = providerPauses(db);
   const availabilityMonitor = availabilitySchedule({ get, set });
   const availabilityConfig = () => ({
     boards: get("boards", []),
@@ -105,20 +108,32 @@ export function createWatchService(deps) {
       boards: get("boards", []),
       availabilitySchedule: availabilityMonitor.status(),
       presets: watches.all(),
-      pausedUntil: get("watchPausedUntil"),
+      pauses: healthProviderPause.list(),
     };
   }
   async function runWatch(input, autoImport = false) {
     deps.privacy?.assertAllowed("recruitment");
-    if (watchState.watchBusy || watchState.healthBusy) fail("Une recherche ou vérification est déjà en cours.", 409);
+    if (watchState.watchBusy || watchState.healthBusy)
+      throw new Deferred("Une recherche ou vérification est déjà en cours.", {
+        until: Date.now() + 15000,
+        kind: "spacing",
+        status: 409,
+      });
     const credentials = secrets("watchCredentials"),
       preset = watches.requirePreset(input.id),
       q = watchSettings(preset);
-    if (!watchConfigured() || !q.keywords) fail("Configure une source et les mots-clés dans Veille.");
-    const last = get("watchLastRun");
-    if (Date.now() < Date.parse(get("watchPausedUntil", "")))
-      fail("La veille attend la fin de la pause imposée par le fournisseur. Vérifie les quotas.", 429);
-    if (last && Date.now() - Date.parse(last) < 10000) fail("Attends dix secondes avant une nouvelle recherche.", 429);
+    if (!watchConfigured() || !q.keywords)
+      throw new NeedsUser("Configure une source et les mots-clés dans Veille.", {
+        status: 400,
+        source: "Veille",
+        action: "Ouvre Veille, choisis une source et écris tes mots-clés.",
+      });
+    const last = Date.parse(get("watchLastRun") ?? "");
+    if (Date.now() - last < 10000)
+      throw new Deferred("Attends dix secondes avant une nouvelle recherche.", {
+        until: last + 10000,
+        kind: "spacing",
+      });
     watchState.watchBusy = true;
     set("watchLastRun", now());
     watches.mark(preset.id, { lastRun: now(), lastError: "" });
@@ -141,6 +156,7 @@ export function createWatchService(deps) {
             browserSites: browserWatch().sites,
             query: q,
             providerPause: healthProviderPause,
+            only: input.sources ?? null,
             onBrowserEvent: (id, phase) =>
               activity.emit("search.browser." + phase, {
                 actor: "hunter",
@@ -188,8 +204,8 @@ export function createWatchService(deps) {
         lastError: e.message,
         lastResult: Array.isArray(e.sources) ? { found: 0, sources: e.sources, autoImport } : null,
       });
-      if (e.status === 429) set("watchPausedUntil", new Date(Date.now() + 6 * 3600000).toISOString());
-      if (e.status === 401 || e.status === 403) set("watchPausedUntil", new Date(Date.now() + 3600000).toISOString());
+      // Report ou action attendue : la raison et l'heure remontent telles quelles jusqu'à la file et à l'écran.
+      if (["deferred", "needs_user"].includes(e.code)) throw e;
       fail(e.message, e.status === 429 ? 429 : 502);
     } finally {
       watchState.watchBusy = false;
@@ -286,8 +302,9 @@ export function createWatchService(deps) {
       watchState.healthBusy = false;
     }
   }
-  function runAvailabilityCycle() {
+  function runAvailabilityCycle({ force = false } = {}) {
     return executeAvailabilityCycle({
+      force,
       monitor: availabilityMonitor,
       jobs: allJobs,
       config: availabilityConfig,
@@ -303,6 +320,7 @@ export function createWatchService(deps) {
   }
   return {
     watchState,
+    providerPauses: healthProviderPause,
     watcher,
     firms,
     publications,

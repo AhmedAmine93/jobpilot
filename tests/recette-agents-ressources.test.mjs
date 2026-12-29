@@ -48,6 +48,9 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
   const me = "profileId=" + s.a;
   const run = (agent) => use("POST", "/api/agents/run", { agent });
 
+  // Une offre trouvée appelle aussitôt les agents suivants. Ici chaque outil est appelé à son tour, un par un.
+  for (const role of ["antifraud", "analyst", "predictive", "cv", "application", "quality"])
+    await s.ok("PATCH", "/api/team/agents/" + role, { enabled: false });
   await s.ok("POST", "/api/agents/config", { cloudReview: true, cloudDailyLimit: 5, cloudConsent: true, minScore: 20 });
   for (const agent of ["analyst", "cv", "mail", "skills", "performance", "watcher"]) await run(agent);
   // Moteur local, puis avis stratégique : deux réglages que la reformulation payante exclut.
@@ -109,6 +112,15 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
   await use("POST", "/api/replies", { mailId: s.mail.id });
   for (const name of ["maintenance", "diagnostic", "security"]) await s.ok("GET", "/api/support/" + name);
   await use("POST", "/api/support/ask", { question: "Comment faire une sauvegarde ?" });
+  // Les agents d'équipe : le tour de l'orchestrateur, le point de Reporting et les cycles qui n'ont pas d'écran.
+  for (const role of ["daily", "reporting", "application", "antifraud", "predictive", "quality", "security"]) {
+    await s.ok("POST", "/api/team/agents/" + role + "/run", { confirm: true });
+    for (let i = 0; i < 100; i++) {
+      const { task } = (await s.ok("GET", "/api/team")).agents.find((a) => a.role === role);
+      if (!["queued", "running"].includes(task?.state)) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
 
   const seen = {},
     undeclared = [];
@@ -146,15 +158,19 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
     ];
   });
   assert.deepEqual(idle.sort(), [
+    // Aucun quota atteint et aucune anomalie de sécurité ici : voir recette-equipe-pauses et recette-securite.
+    "availability.checkAvailability écrit pauses des sources",
     // Aucun compte d'agenda ni publication réelle dans cet essai.
     "calendar.sync lit disponibilités",
     "calendar.sync écrit disponibilités",
+    "hunter.hunt écrit pauses des sources",
     // Reçu de la route, déjà lu.
     "predictive.score lit profil actif",
+    "security.watchAudit écrit alertes de sécurité",
     "watcher.scanPublications écrit publications",
   ]);
-  // Le premier reçoit l'offre déjà lue par la route ; le second lit des fichiers livrés avec JobPilot.
-  assert.deepEqual(unseen, ["antifraud.assessOffer", "documentation.searchDocs"]);
+  // Elle lit des fichiers livrés avec JobPilot, pas la base.
+  assert.deepEqual(unseen, ["documentation.searchDocs"]);
   assert.ok(
     seen["skills.skillsReport"].includes("lit certifications"),
     "la lecture de la contre-revue est bien observée",

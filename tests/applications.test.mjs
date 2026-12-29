@@ -110,3 +110,13 @@ test("Échec Outlook ou redémarrage pendant l’envoi : état incertain, pas de
  const restarted=applicationRepository(f.db,f.options);assert.equal(restarted.detail(secondApproved.id).state,"uncertain");assert.equal(f.calls.length,1);
  f.db.close();
 });
+test("Dépôt déclaré juste après minuit : la date du jour est celle du candidat, pas celle de Londres",()=>{
+ const zone=process.env.TZ;process.env.TZ="Europe/Paris";const f=setup();
+ try{
+  let d=f.create();d=f.repo.edit(d.id,form(d));d=f.repo.approve(d.id,approve(d));
+  f.tick(Date.parse("2026-12-29T23:30:00Z")-start);
+  const record=day=>f.repo.record(d.id,{...expected(d),confirm:true,channel:"portal",date:day,reference:"Accusé fictif"});
+  assert.throws(()=>record("2026-12-31"),/Date de dépôt invalide/);
+  assert.equal(record("2026-12-30").state,"recorded","il est 0 h 30 à Paris");
+ }finally{if(zone===undefined)delete process.env.TZ;else process.env.TZ=zone;f.db.close();}
+});

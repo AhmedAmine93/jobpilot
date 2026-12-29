@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "migrations": [
   {
    "version": 1,
@@ -14,6 +14,11 @@
   {
    "version": 3,
    "name": "Propriétaire des cycles d’agents, arrêt demandé d’une tâche, chronologie des agents",
+   "owner": "agents"
+  },
+  {
+   "version": 4,
+   "name": "Équipe de 22 agents : passages, rythmes et dépendances ; reports et pauses par fournisseur",
    "owner": "agents"
   }
  ],
@@ -71,6 +76,7 @@
   "ops_incidents": "lib/ops-runtime.mjs",
   "predictive_outcomes": "lib/predictive.mjs",
   "privacy_consents": "lib/privacy.mjs",
+  "provider_pauses": "lib/provider-pauses.mjs",
   "quality_resolutions": "lib/quality-review.mjs",
   "recruiter_contacts": "lib/recruiter-watch.mjs",
   "recruiter_feeds": "lib/recruiter-watch.mjs",
@@ -89,6 +95,9 @@
   "service_runs": "lib/service-health.mjs",
   "setting_changes": "server/storage/setting-history.mjs",
   "settings": "server/storage/database.mjs",
+  "team_runs": "lib/team.mjs",
+  "team_schedules": "lib/team.mjs",
+  "team_state": "lib/team.mjs",
   "versions": "server/storage/database.mjs",
   "watch_firms": "server/modules/watch/firms.mjs",
   "watch_publication_sources": "server/modules/watch/publications.mjs",
@@ -310,15 +319,21 @@
    "updated_at": "TEXT NOT NULL"
   },
   "career_tasks": {
+   "action": "TEXT",
    "attempt": "INTEGER NOT NULL",
    "created_at": "TEXT NOT NULL",
    "dedup": "TEXT NOT NULL",
+   "defer_kind": "TEXT",
    "defer_reason": "TEXT",
+   "defer_source": "TEXT",
+   "deferrals": "INTEGER",
+   "depends_on": "TEXT",
    "error_code": "TEXT",
    "finished_at": "TEXT",
    "id": "TEXT PK",
    "input": "TEXT NOT NULL",
    "not_before": "TEXT",
+   "outcome": "TEXT",
    "parent_id": "TEXT",
    "priority": "INTEGER NOT NULL",
    "result": "TEXT",
@@ -327,6 +342,7 @@
    "started_at": "TEXT",
    "state": "TEXT NOT NULL",
    "stop_requested_at": "TEXT",
+   "team_id": "TEXT",
    "trigger": "TEXT NOT NULL"
   },
   "certification_link_reviews": {
@@ -567,6 +583,13 @@
    "kind": "TEXT NOT NULL",
    "version": "TEXT NOT NULL"
   },
+  "provider_pauses": {
+   "kind": "TEXT NOT NULL",
+   "provider": "TEXT PK",
+   "reason": "TEXT NOT NULL",
+   "since": "INTEGER NOT NULL",
+   "until": "INTEGER NOT NULL"
+  },
   "quality_resolutions": {
    "at": "TEXT NOT NULL",
    "dossier_id": "TEXT NOT NULL PK",
@@ -710,6 +733,28 @@
    "key": "TEXT PK",
    "value": "TEXT NOT NULL"
   },
+  "team_runs": {
+   "absent": "TEXT NOT NULL",
+   "finished_at": "TEXT",
+   "id": "TEXT PK",
+   "outcome": "TEXT",
+   "profile_id": "TEXT NOT NULL",
+   "roles": "TEXT NOT NULL",
+   "started_at": "TEXT NOT NULL",
+   "trigger": "TEXT NOT NULL"
+  },
+  "team_schedules": {
+   "enabled": "INTEGER NOT NULL",
+   "every_minutes": "INTEGER NOT NULL",
+   "next_at": "TEXT",
+   "profile_id": "TEXT NOT NULL PK",
+   "role": "TEXT NOT NULL PK"
+  },
+  "team_state": {
+   "active": "INTEGER NOT NULL",
+   "profile_id": "TEXT PK",
+   "since": "TEXT NOT NULL"
+  },
   "versions": {
    "created": "TEXT",
    "id": "TEXT PK",
@@ -805,7 +850,8 @@
   "room_messages_profile": "room_messages : CREATE INDEX room_messages_profile ON room_messages(profile_id,seq)",
   "room_open_meeting": "room_meetings : CREATE UNIQUE INDEX room_open_meeting ON room_meetings(profile_id) WHERE closed_at IS NULL",
   "security_alerts_open": "security_alerts : CREATE UNIQUE INDEX security_alerts_open ON security_alerts(code, subject) WHERE state='open'",
-  "sends_job_id": "sends : CREATE INDEX sends_job_id ON sends(job_id,kind)"
+  "sends_job_id": "sends : CREATE INDEX sends_job_id ON sends(job_id,kind)",
+  "team_runs_profile": "team_runs : CREATE INDEX team_runs_profile ON team_runs(profile_id,started_at DESC)"
  },
  "triggers": {
   "audit_log_no_delete": "audit_log : CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log en ajout seul'); END",

@@ -1,5 +1,7 @@
 import { agentEngine } from "../../../lib/agents.mjs";
+import { OFFER_CHAIN, teamPlanner, together } from "../../../lib/team.mjs";
 import { clean } from "../../http/respond.mjs";
+import { createCycles } from "./cycles.mjs";
 import { controlRoom } from "../../../lib/control-room.mjs";
 import { setDirectRun } from "../../../lib/agent-contracts.mjs";
 import { createRun } from "../../../lib/agent-runtime.mjs";
@@ -35,7 +37,10 @@ export function createAgentsService(deps) {
     watcher,
     watches,
   } = deps;
+  const { cycles, readiness, risky } = createCycles(deps);
   const agents = agentEngine(db, {
+    cycles,
+    refused: risky,
     inference,
     activity,
     scanPublications: async (trigger) => {
@@ -58,7 +63,7 @@ export function createAgentsService(deps) {
     jobById,
     profiles,
     certifications,
-    hunt: (presetId) => runWatch({ id: presetId }, true),
+    hunt: (presetId, sources) => runWatch({ id: presetId, sources }, true),
     aiAvailable: () => Boolean(get("ai")),
     aiRewrite: (job, profile) => aiText(job, "cv", profile),
     saveVersion: (draft, text) => {
@@ -70,7 +75,7 @@ export function createAgentsService(deps) {
       return id;
     },
   });
-  // A single local worker executes persisted tasks, never external writes.
+  // Un seul serveur exécute la file. Aucune tâche n’écrit à l’extérieur.
   const taskScope = () => ({ profileId: profiles.active().id, profileVersion: profiles.active().version });
   const queue = taskQueue(db, {
     log: deps.log,
@@ -81,8 +86,16 @@ export function createAgentsService(deps) {
     perDay: () => resources.settings().tasksPerDay,
     draining: () => deps.health.stopping(),
     run: (role, input, trigger) =>
-      role === "availability" ? runAvailabilityCycle() : agents.run(role, input, trigger),
-    busy: () => agents.busy() || watchState.watchBusy || watchState.healthBusy,
+      role === "availability"
+        ? runAvailabilityCycle({ force: ["équipe", "relais", "manuel"].includes(trigger) })
+        : agents.run(role, input, trigger),
+    busy: () => watchState.watchBusy || watchState.healthBusy,
+    // Deux agents de voies différentes avancent ensemble. La recherche et la vérification partagent les mêmes sites.
+    capacity: () => (resources.pressure().blocked ? 1 : resources.settings().parallelAgents),
+    compatible: (role, running) =>
+      together(role, running) &&
+      (!["hunter", "availability"].includes(role) || (!watchState.watchBusy && !watchState.healthBusy)),
+    onFinished: (task, result) => relay(task, result),
     activity,
     trace: agentTrace.record,
     halted: () => deps.emergencyActive(),
@@ -112,21 +125,74 @@ export function createAgentsService(deps) {
   }, 3000);
   roomTimer.unref();
 
+  const team = teamPlanner(db, {
+    queue,
+    activity,
+    ready: readiness,
+    // Le Hunter a une tâche par recherche enregistrée : l'une peut être reportée pendant que l'autre avance.
+    inputs: (role) =>
+      role === "daily" ? [{ team: true }] : role === "hunter" ? huntable().map((p) => ({ presetId: p.id })) : [{}],
+  });
+  const huntable = () => {
+    const all = watches.all().filter((p) => p.keywords),
+      planned = all.filter((p) => p.auto);
+    return planned.length
+      ? planned
+      : all
+          .filter((p) => p.id === watches.selected().id)
+          .concat(all)
+          .slice(0, 1);
+  };
+  /** Ce qu'un agent vient de trouver part aux suivants, sauf si l'équipe entière est déjà en route derrière lui. */
+  function relay(task, result) {
+    const profileId = profiles.active().id,
+      found = result.result ?? {};
+    if (task.role === "hunter") retryPaused(task, found);
+    if (task.team_id && queue.team(task.team_id).some((t) => t.state === "queued" && t.id !== task.id)) return;
+    if (task.role === "hunter" && found.added) team.relay(profileId, OFFER_CHAIN);
+    if (task.role === "watcher" && found.imported) team.relay(profileId, OFFER_CHAIN);
+    if (task.role === "mail" && found.relevant) team.relay(profileId, ["reply", "interview"]);
+  }
+  /** Une source en pause est redemandée seule, à l'heure qu'elle a donnée. Les autres ne sont pas sollicitées deux fois. */
+  function retryPaused(task, found) {
+    const waiting = (found.sources ?? []).filter(
+      (s) => s.resumeAt && ["paused", "failed", "partial"].includes(s.state),
+    );
+    if (!waiting.length || task.attempt >= 3) return;
+    const at = waiting.map((s) => s.resumeAt).sort()[0];
+    queue.enqueue(
+      "hunter",
+      { presetId: task.input.presetId, sources: [...new Set(waiting.map((s) => s.key))] },
+      "relay",
+      {
+        attempt: task.attempt + 1,
+        notBefore: at,
+        reason: {
+          kind: waiting[0].kind === "internal" ? "internal" : "provider",
+          source: waiting
+            .map((s) => s.name)
+            .join(", ")
+            .slice(0, 80),
+          message: waiting[0].reason ?? "Source en pause.",
+        },
+      },
+    );
+  }
+
   const workerTimer = setInterval(() => {
-    queue.execute().catch(() => {});
+    try {
+      queue.pump();
+    } catch {
+      deps.log.warn("agents.queue.unavailable");
+    }
   }, 1000);
   workerTimer.unref();
   const agentTimer = setInterval(() => {
     if (queue.paused() || queue.profilePaused(profiles.active().id)) return;
-    const next = watches.due()[0],
-      last = get("watchLastRun");
-    if (
-      next &&
-      !watchState.watchBusy &&
-      watchConfigured() &&
-      !(Date.now() < Date.parse(get("watchPausedUntil", ""))) &&
-      (!last || Date.now() - Date.parse(last) >= 10000)
-    ) {
+    // Équipe démarrée : un seul calendrier pour tous. Sinon, les anciennes planifications continuent, une par une.
+    if (team.active(profiles.active().id)) return void team.tick(profiles.active().id);
+    const next = watches.due()[0];
+    if (next && watchConfigured() && !queue.hasActive("hunter")) {
       try {
         queue.enqueue("hunter", { presetId: next.id }, "scheduled");
       } catch {}
@@ -151,5 +217,5 @@ export function createAgentsService(deps) {
       } catch {}
   }, 60000);
   agentTimer.unref();
-  return { agents, queue, room };
+  return { agents, queue, room, team };
 }

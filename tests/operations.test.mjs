@@ -15,7 +15,7 @@ test("file durable : priorité, déduplication, pause, annulation et reprise man
  let q=taskQueue(db,deps);
  const cv=q.enqueue("cv").task,mail=q.enqueue("mail").task;
  assert.equal(q.enqueue("cv").task.id,cv.id);assert.equal(q.enqueue("cv").duplicate,true);
- assert.throws(()=>q.enqueue("reply"));assert.throws(()=>q.enqueue("hunter",{}));
+ assert.throws(()=>q.enqueue("inconnu"));assert.throws(()=>q.enqueue("hunter",{}));
  q.setPaused(true);assert.equal(await q.execute(),null);assert.equal(q.cancel(cv.id).state,"canceled");
  q=taskQueue(db,deps);assert.equal(q.status().paused,true);assert.equal(q.status().counts.queued,1);
  q.setPaused(false);const result=await q.execute();assert.equal(result.task.id,mail.id);assert.deepEqual(result.task.result,{runId:"run-fictif",status:"terminé"});

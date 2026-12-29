@@ -216,6 +216,12 @@
   "/api/v1/approvals/:id/execute",
   "/api/v1/approvals/:id/prepare",
   "/api/v1/career",
+  "/api/team",
+  "/api/team/agents",
+  "/api/team/agents/:id",
+  "/api/team/agents/:id/run",
+  "/api/team/start",
+  "/api/team/stop",
   "/api/v1/command",
   "/api/v1/command/timeline",
   "/api/v1/emergency",
@@ -416,6 +422,7 @@
    "performance": "null",
    "ranking": "null",
    "running": "null",
+   "runningAll": [],
    "settings": {
     "auto": "boolean",
     "cloudDailyLimit": "number",
@@ -625,7 +632,7 @@
     "maxHours": "null",
     "minSalary": "null",
     "pages": "number",
-    "pausedUntil": "null",
+    "pauses": [],
     "presets": [
      {
       "auto": "boolean",
@@ -1197,6 +1204,7 @@
      "maxLoadPerCore": "number",
      "minAvailableMiB": "number",
      "minFreeDiskMiB": "number",
+     "parallelAgents": "number",
      "sendsPerDay": "number",
      "tasksPerDay": "number"
     }
@@ -1388,6 +1396,7 @@
    "passwordRequired": "boolean"
   },
   "GET /api/queue": {
+   "capacity": "number",
    "counts": {},
    "paused": "boolean",
    "profilePaused": "boolean",
@@ -1404,6 +1413,7 @@
    },
    "running": "boolean",
    "step": "null",
+   "steps": [],
    "tasks": []
   },
   "GET /api/replies": {
@@ -1773,6 +1783,7 @@
      "maxLoadPerCore": "number",
      "minAvailableMiB": "number",
      "minFreeDiskMiB": "number",
+     "parallelAgents": "number",
      "sendsPerDay": "number",
      "tasksPerDay": "number"
     },

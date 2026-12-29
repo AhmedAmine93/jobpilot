@@ -25,7 +25,7 @@ const FAMILIES = [
     "Messagerie, réponses et agenda",
     /^\/api\/(?:mail|outlook|gmail|imap|accounts|replies|calendar|activity|notifications)\b|^\/oauth/,
   ],
-  ["Agents, file et moteur", /^\/api\/(?:agents|queue|inference|command|chat|workers|room|reporting|pilotage)\b/],
+  ["Agents, file et moteur", /^\/api\/(?:agents|team|queue|inference|command|chat|workers|room|reporting|pilotage)\b/],
   ["Guetteur et carnet", /^\/api\/watcher\b/],
   ["Entretiens, formation et négociation", /^\/api\/(?:interviews|learning|certifications|negotiation|workshop)\b/],
   ["Protection, support et exploitation", /^\/api\/(?:protection|support|ops|mobile)\b/],
@@ -44,7 +44,8 @@ const BY_HAND = {
   GET: /^\/api\/accounts\/:id\/(?:messages|files|intents)$|^\/api\/v1\/(?:incidents|interviews|negotiation)\/:id$|^\/api\/v1\/watcher(?:\/draft\/:id)?$/,
   "GET, POST": /^\/api\/accounts$/,
   DELETE: /^\/api\/accounts\/:id$/,
-  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
+  PATCH: /^\/api\/team\/agents\/:id$/,
+  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
 };
 /** Méthodes lues dans le code : route entière, puis dernière partie, puis préfixe commun à une famille. */
 function methods(route, texts) {
@@ -69,11 +70,13 @@ function methods(route, texts) {
     // Module dont toutes les écritures sont des POST, filtrées en tête.
     () => (own.some((text) => text.includes('if (req.method !== "POST") return;')) ? ["POST"] : []),
   ];
+  const relu = Object.keys(BY_HAND).find((name) => BY_HAND[name].test(route));
+  if (relu) return relu;
   for (const attempt of tries) {
     const found = new Set(attempt());
     if (found.size) return VERBS.filter((name) => found.has(name)).join(", ");
   }
-  return Object.keys(BY_HAND).find((name) => BY_HAND[name].test(route)) ?? "—";
+  return "—";
 }
 const keys = (shape) =>
   Array.isArray(shape) ? "liste" : typeof shape === "object" ? Object.keys(shape).join(", ") : String(shape);
@@ -90,6 +93,7 @@ export function apiPage() {
     "/api/agents/drafts",
     "/api/mobile/devices",
     "/api/mobile/push",
+    "/api/team/agents",
     "/api/show",
     "/api/tags",
     "/api/chat",

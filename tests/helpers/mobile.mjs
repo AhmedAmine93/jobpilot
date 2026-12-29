@@ -1,5 +1,4 @@
 // Compagnon HTTPS réel avec un certificat éphémère de test ; la connexion vérifie ce certificat.
-import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
 import https from "node:https";
@@ -7,23 +6,13 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { checkServerIdentity } from "node:tls";
+import { testCertificate } from "./certificat.mjs";
 import { startServer } from "./server.mjs";
-
-export const hasOpenssl = spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
 
 /** `env` : réglages en plus pour le serveur, par exemple une messagerie fictive ou un dossier de données gardé. */
 export async function startMobile(env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-tls-"));
-  const cert = path.join(dir, "cert.pem");
-  const key = path.join(dir, "key.pem");
-  const made = spawnSync(
-    "openssl",
-    "req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=fixture -addext subjectAltName=IP:127.0.0.1"
-      .split(" ")
-      .concat("-keyout", key, "-out", cert),
-    { stdio: "ignore" },
-  );
-  if (made.status !== 0) throw Error("Certificat de test impossible.");
+  const { cert, key, ca } = testCertificate(dir);
   const probe = net.createServer();
   probe.listen(0, "127.0.0.1");
   await once(probe, "listening");
@@ -39,7 +28,6 @@ export async function startMobile(env = {}) {
     JOBPILOT_MOBILE_KEY: key,
     ...env,
   });
-  const ca = fs.readFileSync(cert);
   const phone = (method, url, { cookie, body, headers = {} } = {}) =>
     new Promise((resolve, reject) => {
       const raw = method === "GET" ? undefined : JSON.stringify(body ?? {});

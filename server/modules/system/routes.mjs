@@ -2,7 +2,10 @@ import { onlyKeys } from "../../http/validate.mjs";
 import { DATA } from "../../config.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 import { hardwareInfo } from "../../../lib/hardware.mjs";
+import { MODEL_AGENTS } from "../../../lib/inference.mjs";
 import { placement, tierTable } from "../../../lib/resource-plan.mjs";
+
+const ENGINE_KEYS = "mode model localLimit minutesPerDay context keepMinutes agents strategy confirm".split(" ");
 
 // Santé, exploitation, matériel et inférence.
 export function createSystemRoutes(deps) {
@@ -17,8 +20,17 @@ export function createSystemRoutes(deps) {
     return {
       reachable: !!installed,
       settings,
+      state: await deps.engineState(),
+      gpus: deps.gpus.cards(),
+      loaded: installed ? await inference.loaded().catch(() => []) : [],
+      usage: inference.usage(),
+      agents: MODEL_AGENTS,
       plan,
-      tiers: tierTable(installed || [], { totalGiB, measures: inference.measures() }),
+      tiers: tierTable(installed || [], {
+        totalGiB,
+        measures: inference.measures(),
+        vramMiB: deps.gpus.best()?.vramMiB ?? 0,
+      }),
       placement: placement(settings.mode === "rules" ? { ...plan, engine: "rules" } : plan, online),
       pool: inference.status().pool,
       measures: inference.measures().slice(0, 10),
@@ -74,9 +86,7 @@ export function createSystemRoutes(deps) {
       return response(res, 200, await components.revoke(onlyKeys(await body(req), "id", "confirm")));
     if (p === "/api/inference/config" && req.method === "POST") {
       if (agents.busy()) fail("Attends la fin du cycle.", 409);
-      const result = inference.configure(
-        onlyKeys(await body(req), "mode", "model", "localLimit", "context", "strategy", "confirm"),
-      );
+      const result = inference.configure(onlyKeys(await body(req), ...ENGINE_KEYS));
       set("hardwarePreset", "custom");
       if (result.settings.mode !== "rules" && agents.settings().cloudReview) agents.configure({ cloudReview: false });
       return response(res, 200, result);

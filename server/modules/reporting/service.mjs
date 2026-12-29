@@ -1,3 +1,5 @@
+import { agentContext } from "../../../lib/agent-contracts.mjs";
+import { createAssistant } from "./assistant.mjs";
 import { reportingRepository } from "../../../lib/reporting.mjs";
 
 // Reporting : lecture seule sur les données du profil demandé.
@@ -25,5 +27,7 @@ export function createReportingService(deps) {
       }
   }, 15 * 60000);
   timer.unref();
-  return { reporting };
+  // Toute question au modèle passe par le contrôle des droits de Reporting, comme pour un autre agent.
+  deps.asReporting = (capability, work) => agentContext("reporting", { [capability]: work }).call(capability);
+  return { reporting, assistant: createAssistant(deps) };
 }

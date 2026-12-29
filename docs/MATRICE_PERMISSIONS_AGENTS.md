@@ -54,6 +54,7 @@
 | daily | `supervise` | — | payant | compteurs d’appels IA | compteurs d’appels IA, derniers états | OpenAI | totaux par famille de métier |
 | daily | `coordinate` | — | lecture | pauses des sources, disponibilités | — | — | — |
 | reporting | `brief` | — | lecture | file des tâches, offres, dossiers, brouillons de CV | — | — | — |
+| reporting | `converse` | — | modèle local | — | compteurs d’appels IA | Ollama local | faits du suivi, ta question, l’échange en cours |
 
 Tous lisent en plus un socle commun : `cv_profiles`, `settings`, `privacy_consents`, `resource_egress`, `career_queue_config`, `career_queue_profile_pauses` (profil actif, réglages, accords, plafonds, pauses). Tous écrivent le journal : `career_activity`, `career_activity_outbox`, `agent_trace`.
 

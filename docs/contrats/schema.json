@@ -27,6 +27,9 @@
   "agent_drafts": "lib/agents.mjs",
   "agent_runs": "lib/agents.mjs",
   "agent_trace": "lib/agent-trace.mjs",
+  "assistant_conversations": "lib/assistant.mjs",
+  "assistant_memories": "lib/assistant.mjs",
+  "assistant_messages": "lib/assistant.mjs",
   "audit_log": "lib/audit.mjs",
   "browser_sessions": "lib/browser-service.mjs",
   "career_activity": "lib/activity.mjs",
@@ -151,6 +154,30 @@
    "task_id": "TEXT",
    "tokens": "INTEGER",
    "tool": "TEXT"
+  },
+  "assistant_conversations": {
+   "created_at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "profile_id": "TEXT NOT NULL",
+   "title": "TEXT NOT NULL",
+   "updated_at": "TEXT NOT NULL"
+  },
+  "assistant_memories": {
+   "at": "TEXT NOT NULL",
+   "id": "TEXT PK",
+   "profile_id": "TEXT NOT NULL",
+   "text": "TEXT NOT NULL"
+  },
+  "assistant_messages": {
+   "at": "TEXT NOT NULL",
+   "author": "TEXT NOT NULL",
+   "channel": "TEXT NOT NULL",
+   "conversation_id": "TEXT NOT NULL",
+   "extra": "TEXT NOT NULL",
+   "id": "TEXT NOT NULL",
+   "profile_id": "TEXT NOT NULL",
+   "seq": "INTEGER PK",
+   "text": "TEXT NOT NULL"
   },
   "audit_log": {
    "action": "TEXT NOT NULL",
@@ -434,6 +461,8 @@
    "context": "INTEGER",
    "created": "TEXT NOT NULL",
    "day": "TEXT NOT NULL",
+   "error": "TEXT",
+   "gpu_percent": "INTEGER",
    "id": "TEXT PK",
    "input_tokens": "INTEGER",
    "kind": "TEXT NOT NULL",
@@ -443,8 +472,10 @@
    "role": "TEXT",
    "seconds": "REAL",
    "status": "TEXT NOT NULL",
+   "task_id": "TEXT",
    "tokens_per_second": "REAL",
-   "used_mib": "INTEGER"
+   "used_mib": "INTEGER",
+   "vram_mib": "INTEGER"
   },
   "jobs": {
    "id": "TEXT PK",
@@ -845,6 +876,8 @@
  },
  "indexes": {
   "agent_drafts_status": "agent_drafts : CREATE INDEX agent_drafts_status ON agent_drafts(status,created)",
+  "assistant_conversations_profile": "assistant_conversations : CREATE INDEX assistant_conversations_profile ON assistant_conversations(profile_id,updated_at DESC)",
+  "assistant_messages_conversation": "assistant_messages : CREATE INDEX assistant_messages_conversation ON assistant_messages(conversation_id,seq)",
   "browser_sessions_profile": "browser_sessions : CREATE INDEX browser_sessions_profile ON browser_sessions(profile_id,started_at DESC)",
   "career_activity_profile": "career_activity : CREATE INDEX career_activity_profile ON career_activity(profile_id,sequence)",
   "career_applications_profile": "career_applications : CREATE INDEX career_applications_profile ON career_applications(profile_id,updated_at)",

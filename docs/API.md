@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-331 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+338 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -240,6 +240,13 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/room/convene` | POST |
 | `/api/room/goals` | POST |
 | `/api/room/note` | POST |
+| `/api/assistant` | GET |
+| `/api/assistant/conversations` | POST |
+| `/api/assistant/conversations/:id` | GET, PATCH, DELETE |
+| `/api/assistant/conversations/:id/messages` | POST |
+| `/api/assistant/memories` | POST |
+| `/api/assistant/memories/:id` | DELETE |
+| `/api/assistant/messages/:id/accept` | POST |
 | `/api/team` | GET |
 | `/api/team/agents/:id` | PATCH |
 | `/api/team/agents/:id/run` | POST |
@@ -448,9 +455,9 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/configuration` | checks, history, sections |
 | `GET /api/diagnostics` | checkedAt, checks, ready |
 | `GET /api/emergency` | active, at |
-| `GET /api/hardware` | arch, availableGiB, cores, diskFreeGiB, gpu, node, note, platform, presets, recommended, runtimeCandidates, selected, totalGiB |
+| `GET /api/hardware` | arch, availableGiB, cores, diskFreeGiB, gpu, gpus, node, note, platform, presets, recommended, runtimeCandidates, selected, totalGiB |
 | `GET /api/incidents` | incidents, kinds, suspects |
-| `GET /api/inference/engine` | components, measures, placement, plan, pool, reachable, settings, tiers |
+| `GET /api/inference/engine` | agents, components, gpus, loaded, measures, placement, plan, pool, reachable, settings, state, tiers, usage |
 | `GET /api/interviews` | profileId, profileVersion, sessions |
 | `GET /api/learning` | history, plan, profileId, profileVersion, progress, revision, stale |
 | `GET /api/mobile/status` | addresses, certificate, configured, devices, enabled, error, origin, ownFiles, pending, profiles, push |

@@ -112,6 +112,11 @@ test("CR-03 : aucun outil ne lit ni n'écrit une donnée absente de la matrice",
   await use("POST", "/api/replies", { mailId: s.mail.id });
   for (const name of ["maintenance", "diagnostic", "security"]) await s.ok("GET", "/api/support/" + name);
   await use("POST", "/api/support/ask", { question: "Comment faire une sauvegarde ?" });
+  // Une question à Reporting, posée au modèle local simulé.
+  const chat = await s.ok("POST", "/api/assistant/conversations", {});
+  await s.server.call("POST", "/api/assistant/conversations/" + chat.id + "/messages", {
+    body: { text: "où en est-on ?" },
+  });
   // Les agents d'équipe : le tour de l'orchestrateur, le point de Reporting et les cycles qui n'ont pas d'écran.
   for (const role of ["daily", "reporting", "application", "antifraud", "predictive", "quality", "security"]) {
     await s.ok("POST", "/api/team/agents/" + role + "/run", { confirm: true });

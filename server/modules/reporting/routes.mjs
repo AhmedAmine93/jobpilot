@@ -1,9 +1,41 @@
 import { body, response } from "../../http/respond.mjs";
+import { onlyKeys } from "../../http/validate.mjs";
+import { converse } from "./stream.mjs";
 
 // Dialogue, indicateurs, explications et rapports du profil actif.
 export function createReportingRoutes(deps) {
-  const { profiles, reporting } = deps;
+  const { assistant, profiles, reporting } = deps;
+  const { repo, turns, overview } = assistant;
+  async function assistantRoutes({ p, req, res }) {
+    const profileId = profiles.active().id;
+    if (p === "/api/assistant" && req.method === "GET") return response(res, 200, await overview(profileId));
+    if (p === "/api/assistant/conversations" && req.method === "POST") {
+      onlyKeys(await body(req));
+      return response(res, 201, repo.create(profileId));
+    }
+    if (p === "/api/assistant/memories" && req.method === "POST")
+      return response(res, 201, { memories: repo.remember(profileId, onlyKeys(await body(req), "text").text) });
+    if (p.startsWith("/api/assistant/memories/") && req.method === "DELETE") {
+      repo.forget(profileId, { id: p.slice("/api/assistant/memories/".length) });
+      return response(res, 200, { memories: repo.memories(profileId) });
+    }
+    if (p.startsWith("/api/assistant/messages/") && req.method === "POST") {
+      const [id, op] = p.slice("/api/assistant/messages/".length).split("/");
+      if (op === "accept")
+        return response(res, 200, await turns.accept(profileId, id, onlyKeys(await body(req), "confirm", "index")));
+    }
+    if (p.startsWith("/api/assistant/conversations/")) {
+      const [id, op] = p.slice("/api/assistant/conversations/".length).split("/");
+      if (!op && req.method === "GET")
+        return response(res, 200, { ...repo.view(repo.row(profileId, id)), messages: repo.messages(id) });
+      if (!op && req.method === "PATCH")
+        return response(res, 200, repo.rename(profileId, id, onlyKeys(await body(req), "title").title));
+      if (!op && req.method === "DELETE") return response(res, 200, repo.remove(profileId, id, await body(req)));
+      if (op === "messages" && req.method === "POST") return converse(req, res, turns, profileId, id, await body(req));
+    }
+  }
   return async function reportingRoutes({ p, req, res, u }) {
+    if (p.startsWith("/api/assistant")) return assistantRoutes({ p, req, res });
     if (!p.startsWith("/api/reporting")) return;
     const id = profiles.active().id;
     const filters = () =>

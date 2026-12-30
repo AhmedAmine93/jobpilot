@@ -50,7 +50,8 @@ Deux agents partent ensemble s'ils n'utilisent pas la même « voie » (réseau,
 | Brique | Rôle |
 |---|---|
 | `lib/assistant-intents.mjs` | Ce que la phrase demande, lu par des règles. Liste fermée d'actions |
-| `lib/assistant.mjs` | Conversations, mémoire, relecture de ce que le modèle affirme |
+| `lib/assistant-review.mjs` | Relecture de chaque phrase du modèle : acte impossible, travail non lancé, nombre inventé |
+| `lib/assistant.mjs` | Conversations, mémoire, déroulé d'un échange |
 | `server/modules/reporting/assistant.mjs` | Faits donnés au modèle, exécution des actions |
 | `server/http/converse.mjs` | Réponse au fil de l'eau, pour le PC et le téléphone |
 | `lib/voice.mjs`, `lib/voice-worker.mjs` | Whisper et Piper dans un processus à part, sans réseau ni fichier |

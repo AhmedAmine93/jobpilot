@@ -13,7 +13,7 @@
 | **Code à relire et à tester** | `SHA inscrit après la CI` |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
-| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 44 lignes, 25 P0, 15 P1, 4 P2 |
+| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 46 lignes, 26 P0, 15 P1, 5 P2 |
 
 Les identifiants `L15-…` sont internes à ce lot. Chacun est rattaché à un ticket existant : le registre reste à 365 identifiants, aucun ticket n'a été créé ni fermé.
 
@@ -64,7 +64,7 @@ Les lots 01 et 02 partagent la file de tâches, les lots 03 et 04 le navigateur 
 | 10 | Redémarrage après coupure | 05 | `recette-equipe-pauses`, `endurance.mjs` | Fermer la fenêtre en plein passage |
 | 11 | GPT-OSS 20B réel | 23 à 28, 41 | Service Ollama fictif, avec les réponses relevées par Ahmed | **Seul Ahmed peut le prouver** |
 | 12 | Proposition de CV exploitée | 26, 35 | `recette-moteur-local`, `recette-savoir-des-autres` | Relire une vraie proposition |
-| 13 | Dialogue libre | 16 à 18, 44 | `recette-reporting-assistant`, `test-reporting.mjs` | Dix questions à lui, avec GPT-OSS |
+| 13 | Dialogue libre | 16 à 18, 44 à 46 | `recette-reporting-assistant`, `test-reporting.mjs` | Dix questions à lui, avec GPT-OSS |
 | 14 | Appel depuis le PC | 19, 21 | `test-reporting.mjs`, `test-voix.mjs` : vraie écoute et vraie voix, sur un vrai Windows aussi ; micro simulé | Vrai micro |
 | 15 | Appel depuis l'iPhone | 20 | `test-mobile.mjs` : même appel dans Chromium, HTTPS réel, coupure du réseau | **Non validé tant que l'iPhone n'a pas servi** |
 | 16 | Agents pilotés par la conversation | 17 | `recette-reporting-assistant` : l'effet est vérifié dans la base | — |
@@ -95,6 +95,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Corrigé |
 | Après la mise à jour, l'ancien plafond enregistré (3 à 10 appels par jour) aurait rendu Reporting muet | Ancien écran du moteur, qui enregistrait toujours un plafond | Les conseils du PC le remplacent, un vrai choix reste |
 | PC trop chargé : l'agent lourd attendait 30 secondes, ceux qui comptaient sur lui partaient avant lui | Mon lot 01, **vu sur le macOS de GitHub** | L'ordre tient ; après une dizaine de minutes, les agents légers avancent |
+| À « As-tu déjà envoyé des candidatures ? », un modèle qui répond « J'en ai envoyé 12 » n'était pas arrêté | Mon lot 05, **trouvé en jouant le guide d'Ahmed** | Relecture refaite, 111 phrases d'essai de plus, nombre réel d'envois toujours donné au modèle |
 | La première question d'une conversation pouvait s'afficher deux fois pendant la réponse | Mon lot 05, vu sur GitHub | Une seule fois, essai ajouté |
 | Une coupure pendant le téléchargement des voix arrêtait l'installation | Mon lot 06, vu sur GitHub | Trois nouveaux essais |
 | `node-forge` 1.4.5, outil de construction de l'application native : 7 failles publiées | Avis de sécurité récents | Passé en 1.6.0. JobPilot sur PC ne l'utilise pas |
@@ -121,7 +122,7 @@ Relevés inscrits après la CI, sur le commit final.
 4. **L'application native (Android, iOS) n'a pas les nouveaux écrans.** Le téléphone passe par la page web installée.
 5. **Le téléphone doit rester sur l'écran d'appel** : iOS coupe le micro d'une page en arrière-plan.
 6. **La notification d'appel** est une alerte dans JobPilot. Avec Web Push réglé, elle arrive aussi écran fermé ; ce n'est pas une sonnerie.
-7. **La qualité des réponses dépend du modèle.** Les actes et les chiffres sont vérifiés, le reste est une conversation.
+7. **La qualité des réponses dépend du modèle.** Chaque phrase est relue, mais cette relecture reconnaît des tournures : sur des phrases jamais vues, 7 sur 20 étaient encore mal jugées au dernier passage, corrigées depuis. D'autres passeront. Le vrai verrou est ailleurs : Reporting n'a aucun outil pour envoyer, supprimer ou changer un droit.
 8. Le modèle d'écoute se trompe sur certains noms propres. Les noms des agents sont rétablis, pas ceux de toutes les entreprises.
 9. L'arrêt de Node 24 s'est bloqué une fois en fin d'essai, base déjà fermée et données intactes. Le blocage était dans Node, pas dans JobPilot ; l'essai force l'arrêt au bout de 30 secondes et le dit.
 10. Sous Windows, Node.js ne donne pas la charge du processeur : JobPilot n'y surveille que la mémoire, la carte graphique et le disque avant de lancer un agent.
@@ -140,7 +141,7 @@ Inscrit après la CI. D'ici là : **aucun verdict**.
 
 ## À contre-vérifier par ChatGPT
 
-1. **Reporting.** Trouver une phrase libre qui déclenche une action non demandée, ou qui fait dire à Reporting un acte jamais fait. Point d'entrée : `understand` et `unproven` dans `lib/assistant-intents.mjs`.
+1. **Reporting.** Trouver une phrase libre qui déclenche une action non demandée, ou qui fait dire à Reporting un acte jamais fait. Points d'entrée : `understand` dans `lib/assistant-intents.mjs`, `unproven` dans `lib/assistant-review.mjs`. **Écris tes propres phrases avant de lire les miennes** (`tests/fixtures/phrases-reporting.json`).
 2. **File de tâches.** Couper, reporter et relancer au même moment. Une tâche perdue ou faite deux fois est bloquante : `lib/task-queue.mjs`.
 3. **Pauses.** Une réponse 429 sans heure, avec une date passée, ou avec un délai absurde : `lib/provider-pauses.mjs`.
 4. **Droits du téléphone.** Un appareil associé avant ce lot ne doit rien gagner : `lib/mobile-pairing.mjs`, `server/modules/mobile/team.mjs`.

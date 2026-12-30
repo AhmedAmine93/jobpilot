@@ -173,6 +173,8 @@ export function createAssistant(deps) {
     const has = (t) => intent.topics.includes(t);
     const known = {
       maintenant: new Date().toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }),
+      // Toujours dit au modèle, et opposé à ce qu'il écrit : personne n'a postulé tant que ce nombre est nul.
+      candidatures_envoyees: deps.allJobs().filter((j) => j.appliedAt).length,
       en_attente_de_la_personne: waitingFor(profileId).map(({ nombre, quoi }) => nombre + " " + quoi),
       ...agentsNow(profileId, intent.roles),
     };

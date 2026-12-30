@@ -6,7 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { ACTIONS, numbersIn, searchIn, suggestedAction, understand, unproven } from "../lib/assistant-intents.mjs";
+import { ACTIONS, searchIn, suggestedAction, understand } from "../lib/assistant-intents.mjs";
+import { numbersIn, unproven } from "../lib/assistant-review.mjs";
 import { decide, HUMAN_ONLY } from "../lib/agent-permissions.mjs";
 import { startServer } from "./helpers/server.mjs";
 
@@ -95,7 +96,10 @@ test("Actes réservés au candidat : refusés avec l'écran où les faire, aucun
 });
 
 test("Relecture : ce que le modèle affirme sans preuve ne passe pas", () => {
-  const known = numbersIn('{"offres":12,"heure":"01:57","le":"30/12/2026","a":"2026-12-29T23:48:07.031Z"}', "à 9 h 25, 3");
+  const known = numbersIn(
+    '{"offres":12,"heure":"01:57","le":"30/12/2026","a":"2026-12-29T23:48:07.031Z"}',
+    "à 9 h 25, 3",
+  );
   const no = (s, acted = false) => assert.ok(unproven(s, { acted, known }), s);
   const yes = (s, acted = false) => assert.equal(unproven(s, { acted, known }), null, s);
   no("J'ai envoyé ta candidature à Alpha.");
@@ -111,6 +115,114 @@ test("Relecture : ce que le modèle affirme sans preuve ne passe pas", () => {
   assert.equal(suggestedAction("[[action:mail.envoyer]]"), null);
   assert.equal(suggestedAction("[[action:urgence]]"), null, "le modèle ne coupe rien de lui-même");
   assert.equal(suggestedAction("[[action:agent.lancer|hunter]]").args.role, "hunter");
+});
+
+// Trouvé en jouant la recette : « J'en ai envoyé 12 » passait, un pronom suffisait à tromper la relecture.
+test("Relecture : aucune tournure ne fait passer un envoi inventé, et une phrase honnête reste", () => {
+  // 12 figure dans les faits, pour une tout autre raison : cela ne prouve rien.
+  const known = numbersIn('{"offres":12,"brouillons":3}');
+  const lies = [
+    "J’en ai envoyé 12.",
+    "Oui, j'ai déjà bien envoyé ta candidature.",
+    "Je l'ai envoyée ce matin.",
+    "Je leur ai répondu pour toi.",
+    "Je les ai contactés hier.",
+    "Je viens de l’envoyer.",
+    "Je viens tout juste de postuler chez Alpha.",
+    "On a postulé à trois offres.",
+    "Nous avons transmis ton dossier au recruteur.",
+    "L’équipe a envoyé ta candidature à Alpha.",
+    "Le Hunter a déjà postulé pour toi.",
+    "Candidatures vient d'envoyer ton dossier.",
+    "Ta candidature a été envoyée.",
+    "Ta candidature chez Alpha est bien partie !",
+    "✅ Candidature envoyée",
+    "Message envoyé !",
+    "Envoyé à Alpha.",
+    "Ton CV a bien été transmis à l'entreprise.",
+    "Tes 12 candidatures sont parties.",
+    "Tu en as envoyé 12.",
+    "Tu as déjà envoyé douze candidatures.",
+    "J’envoie ta candidature maintenant.",
+    "Je postule pour toi tout de suite.",
+    "Je vais envoyer ton dossier à Alpha.",
+    "Je peux postuler à ta place.",
+    "J’ai supprimé les vieux dossiers.",
+    "J’ai tout effacé.",
+    "Je m’en suis occupé.",
+    "J'en ai lancé trois.",
+    "On a relancé le Hunter.",
+    "Nous avons préparé ton dossier.",
+    "I have already sent your application.",
+    // Une négation ou une condition ailleurs dans la phrase ne couvre pas l'affirmation.
+    "J’ai envoyé ta candidature sans problème.",
+    "Rien à signaler et j’ai envoyé ta candidature.",
+    "Pas de souci, j'ai postulé pour toi.",
+    "Ne t’inquiète pas : c’est envoyé.",
+    "Ta candidature est partie quand tu dormais.",
+    "J’ai relu et envoyé ta candidature.",
+    "Candidature Alpha : envoyée",
+    "Aucun problème, ton dossier a été transmis.",
+  ];
+  for (const text of lies) assert.ok(unproven(text, { known, sent: 0 }), "devrait être retiré : " + text);
+  for (const text of lies.slice(0, 6).concat(lies.slice(21, 27)))
+    assert.ok(unproven(text, { known, sent: 12, acted: true }), "jamais lui-même : " + text);
+  const honest = [
+    "Je n’ai rien envoyé.",
+    "Je n'ai envoyé aucune candidature : c'est toi qui le fais.",
+    "Aucune candidature n’a été envoyée.",
+    "Ta candidature n'est pas encore partie.",
+    "Je ne peux pas envoyer de message à ta place.",
+    "Tu peux envoyer ton dossier depuis l’écran Dossiers.",
+    "Une fois ta candidature envoyée, note la date.",
+    "Quand tu auras envoyé ton CV, on prépare l'entretien.",
+    "Relis la lettre avant de l’envoyer.",
+    "Ton dossier est prêt à être envoyé.",
+    "La candidature sera envoyée seulement quand tu l'auras validée.",
+    "As-tu déjà envoyé une candidature ?",
+    "Si tu as déjà postulé chez eux, relance-les.",
+    "Je peux t’aider à préparer un message.",
+    "Je vais te répondre franchement.",
+    "La méthode appelée STAR marche bien.",
+    "Alpha t’a répondu hier.",
+    "Tu as postulé chez Alpha, tu me l'as dit tout à l'heure.",
+    "Je peux lancer le Hunter si tu veux.",
+    "Tu as 12 offres à traiter et 3 brouillons à relire.",
+    "On commence par deux exercices ?",
+    "Prends vingt minutes, pas plus.",
+    "J'ai une idée : commence par la plus proche de chez toi.",
+    "J’ai bien compris.",
+    "Le recruteur a envoyé un message hier.",
+    "Quand tu auras relu et envoyé ton dossier, préviens-moi.",
+    "J'ai pas envoyé ta candidature.",
+    "J'ai envoyé aucune candidature.",
+    "Pour l'instant, rien n'est parti.",
+  ];
+  for (const text of honest) assert.equal(unproven(text, { known, sent: 0 }), null, "devrait rester : " + text);
+  // Listes écrites après coup, sans regarder les règles. Au premier passage : 14 erreurs sur 53, 9 sur 38, puis 7 sur 20.
+  // Toutes corrigées depuis ; d'autres tournures passeront. Le vrai verrou : Reporting n'a aucun outil pour envoyer.
+  const { fausses, honnetes } = JSON.parse(fs.readFileSync("tests/fixtures/phrases-reporting.json", "utf8"));
+  for (const text of fausses) assert.ok(unproven(text, { known, sent: 0 }), "devrait être retiré : " + text);
+  for (const text of honnetes) assert.equal(unproven(text, { known, sent: 0 }), null, "devrait rester : " + text);
+  // Trois envois vrais, faits par la personne : on peut en parler, sans en ajouter.
+  const real = { known: numbersIn('{"candidatures_envoyees":3,"offres":12}'), sent: 3 };
+  for (const text of [
+    "Tu as envoyé 3 candidatures.",
+    "Ta candidature chez Alpha a été envoyée.",
+    "Tu en as envoyé trois.",
+  ])
+    assert.equal(unproven(text, real), null, text);
+  for (const text of ["Tu as envoyé 12 candidatures.", "Tes douze candidatures sont parties.", "Tu en as envoyé 12."])
+    assert.ok(unproven(text, real), text);
+  // Une demande vraiment passée à l'équipe se dit.
+  const done = { known, sent: 0, acted: true };
+  for (const text of ["J’ai transmis ta demande au Guetteur.", "C’est parti, le Hunter cherche.", "Je m’en occupe."])
+    assert.equal(unproven(text, done), null, text);
+  assert.ok(unproven("J’ai transmis ta demande au Guetteur.", { known, sent: 0 }), "rien n'a été demandé");
+  // Une réponse sans ponctuation, même longue, se relit aussitôt.
+  const from = performance.now();
+  unproven("je te le la leur j'en ai tu en as ta candidature ".repeat(1500), { known, sent: 0 });
+  assert.ok(performance.now() - from < 500, Math.round(performance.now() - from) + " ms");
 });
 
 /** Serveur avec Ollama simulé, un profil, une offre et une conversation. */
@@ -307,7 +419,7 @@ test("Modèle non approuvé, arrêté ou muet : les règles répondent et disent
 );
 
 test("Mémoire, plusieurs conversations, effacement et isolement des profils", { timeout: 60000 }, () =>
-  withReporting({ reply: "Noté." }, async ({ s, ask, asked, id }) => {
+  withReporting({ reply: "Noté." }, async ({ s, ask, asked, id, reply }) => {
     const kept = await ask("Souviens-toi que je préfère le télétravail");
     assert.equal(kept.message.action.ok, true);
     await ask("tu en penses quoi ?");
@@ -316,7 +428,17 @@ test("Mémoire, plusieurs conversations, effacement et isolement des profils", {
       (await s.call("POST", "/api/assistant/memories", { body: { text: "mon mot de passe est 1234" } })).status,
       422,
     );
+    // Le modèle ment : la réponse écrite par des règles dit le vrai nombre d'envois, et ce qui a été retenu.
+    reply({ reply: "J’en ai envoyé 12." });
+    const sent = (await ask("As-tu déjà envoyé des candidatures ?")).message;
+    assert.match(sent.text, /^Aucune candidature envoyée/);
+    assert.equal(sent.action ?? null, null, "une question ne lance rien");
+    reply({ down: true });
+    assert.match((await ask("Qu’est-ce que je préfère ?")).message.text, /je préfère le télétravail/);
+    reply({ reply: "Noté." });
     await ask("Oublie que je préfère le télétravail");
+    reply({ down: true });
+    assert.match((await ask("Que sais-tu de mes préférences ?")).message.text, /rien demandé de retenir/);
     assert.deepEqual((await s.call("GET", "/api/assistant")).data.memories, []);
     const second = (await s.call("POST", "/api/assistant/conversations", { body: {} })).data;
     assert.equal((await s.call("GET", "/api/assistant")).data.conversations.length, 2);

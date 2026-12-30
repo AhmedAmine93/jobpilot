@@ -217,17 +217,29 @@ export function createSpeech({ TEAM }) {
       if (has("skills")) (parts.push(skills(known)), link("Certifications", "certifications"));
       else if (has("offers")) (parts.push(offers(known)), link("Offres", "jobs"));
       if (has("applications") && !has("decide")) {
-        const n = Object.entries(known.chiffres ?? {}).map(([k, v]) => v + " " + k);
+        const n = Object.entries(known.chiffres ?? {}).map(([k, v]) => v + " " + k),
+          sent = known.candidatures_envoyees;
         parts.push(
-          (n.length
-            ? "Chiffres " + intent.period.label + " : " + join(n) + ". "
-            : "Aucune activité comptée " + intent.period.label + ". ") +
+          (sent > 1
+            ? sent + " candidatures envoyées par toi. "
+            : sent
+              ? "Une candidature envoyée par toi. "
+              : "Aucune candidature envoyée ; moi, je n’en envoie jamais. ") +
+            (n.length
+              ? "Chiffres " + intent.period.label + " : " + join(n) + ". "
+              : "Aucune activité comptée " + intent.period.label + ". ") +
             (known.en_attente_de_la_personne.length
               ? "En attente de toi : " + join(known.en_attente_de_la_personne) + "."
               : ""),
         );
         link("Dossiers", "pipeline");
       }
+      if (has("memory"))
+        parts.push(
+          known.retenu.length
+            ? "Tu m’as demandé de retenir : " + join(known.retenu.map((text) => "« " + text + " »")) + "."
+            : "Tu ne m’as encore rien demandé de retenir. Dis par exemple : « souviens-toi que je préfère le télétravail ».",
+        );
       if (has("interview")) {
         const e = known.entretiens;
         parts.push(

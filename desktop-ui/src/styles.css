@@ -71,6 +71,13 @@ button[aria-busy='true'] {
   min-width: 0;
   resize: vertical;
 }
+/* Les retours à la ligne du message comptent, pas ceux du gabarit autour. */
+.talk .bubble:not(.mine) {
+  white-space: normal;
+}
+.talk .said {
+  white-space: pre-wrap;
+}
 .talk-item {
   display: grid;
   gap: 2px;

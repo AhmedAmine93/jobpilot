@@ -85,7 +85,7 @@ interface Draft {
                       {{ a.label }}
                     </p>
                   }
-                  {{ m['text'] }}
+                  <div class="said">{{ m['text'] }}</div>
                   @for (s of m['suggestions'] ?? []; track $index) {
                     <div class="actions">
                       <button class="btn small-btn" [disabled]="s.done" [jpAct]="() => accept(m['id'], $index)">
@@ -119,7 +119,7 @@ interface Draft {
                 @if (x.action) {
                   <p class="fact">{{ x.action }}</p>
                 }
-                {{ x.text || 'Reporting réfléchit…' }}
+                <div class="said">{{ x.text || 'Reporting réfléchit…' }}</div>
               </div>
             }
           </div>

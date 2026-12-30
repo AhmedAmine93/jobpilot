@@ -51,7 +51,7 @@ J'écris un jeu de phrases, je le passe **une fois**, je note, puis je corrige. 
 | Savoir d'un autre attribué au candidat | 18 sur 20 | Première correction : 12 sur 30, **insuffisant**. Règle renversée : 6 sur 30, 5 sur 25, 2 sur 20, puis **1 sur 20** |
 | Lignes honnêtes de CV mises « à confirmer » | — | 5 sur 25, 3 sur 20, 0 sur 15, 1 sur 15 |
 
-**Ce que ces chiffres disent : il en reste.** Une phrase tordue peut encore passer pour F1, environ une sur vingt. Pour Reporting, un mensonge retiré de l'écran ne peut plus non plus agir : il n'a aucun outil d'envoi, de suppression ni de droit.
+**Ce que ces chiffres disent : il en reste.** Une phrase tordue peut encore passer pour F1, environ une sur vingt. Pour Reporting, un mensonge qui passerait encore serait faux à l'écran, sous « Avis du modèle », mais ne ferait rien : il n'a aucun outil d'envoi, de suppression ni de droit.
 
 ### Ce que j'avais écrit trop vite
 

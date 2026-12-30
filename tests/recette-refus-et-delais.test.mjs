@@ -1,6 +1,7 @@
 // CR15-04 et 05 : un délai demandé est lu à un seul endroit, un refus d'accès dure jusqu'au geste du candidat.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -445,7 +446,7 @@ test(
     timeout: 90000,
   },
   async (t) => {
-    const box = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "jp-refus-")),
+    const box = fs.mkdtempSync(path.join(os.tmpdir(), "jp-refus-")),
       plan = path.join(box, "plan.json"),
       say = (next) => fs.writeFileSync(plan, JSON.stringify(next));
     say({ greenhouse: { status: 403 } });

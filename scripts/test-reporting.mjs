@@ -89,15 +89,25 @@ try {
       await new Promise((r) => setTimeout(r, 250));
       await route.continue();
     });
+    // Tout ce qui passe à l'écran est noté : l'essai ne dépend pas d'un texte visible un cinquième de seconde.
     await page.evaluate(() => {
       window.mostMine = 0;
-      const count = () =>
-        (window.mostMine = Math.max(window.mostMine, document.querySelectorAll(".bubble.mine").length));
-      new MutationObserver(count).observe(document.body, { childList: true, subtree: true });
+      window.live = [];
+      const look = () => {
+        window.mostMine = Math.max(window.mostMine, document.querySelectorAll(".bubble.mine").length);
+        const text = document.querySelector('.bubble[aria-busy="true"]')?.innerText.trim();
+        if (text && text !== window.live.at(-1)) window.live.push(text);
+      };
+      new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
     });
     await say(page, "Salut, tu vas bien ?");
-    await page.locator('.bubble[aria-busy="true"]').getByText("Salut Camille").waitFor();
     await last(page).getByText("On regarde quoi ensemble").waitFor();
+    const live = await page.evaluate(() => window.live);
+    assert.match(live[0], /réfléchit/);
+    assert.ok(
+      live.some((t) => t.includes("Salut Camille") && !t.includes("On regarde quoi")),
+      "le début s'affiche avant la fin : " + live.join(" / "),
+    );
     assert.equal(await page.evaluate(() => window.mostMine), 1, "la question n'apparaît qu'une fois");
     await page.unroute(slow);
     plan({ reply: "Une très longue réponse. ".repeat(60), delay: 60 });

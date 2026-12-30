@@ -10,7 +10,8 @@
 |---|---|
 | Branche | `coop/local/v1-lot15-reception` |
 | Départ | `e56c6ff`, PR #39 |
-| **Code à relire et à tester** | `SHA inscrit après la CI` |
+| **Code à relire et à tester** | `b0bc977c7140b9fbd74cf322af71c35a1ec9d683` |
+| Commits suivants | documents et relevés seulement |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
 | Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 48 lignes, 26 P0, 16 P1, 6 P2 |
@@ -106,7 +107,30 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 
 ## Résultats des essais
 
-Relevés inscrits après la CI, sur le commit final.
+Sur `b0bc977`, sauf mention contraire. « Vrai Windows » veut dire une machine Windows Server de GitHub, pas le PC d'Ahmed.
+
+| Où | Quoi | Résultat |
+|---|---|---|
+| Ici, Linux, copie propre | `npm run recette`, 17 suites, dont PM2, Prometheus, Redis et disque plein réels | **17 sur 17**. [Journal](../RECETTE_COMPLETE.md) |
+| Ici | `npm test` | 703 essais, 700 réussis, 0 échec, 3 non exécutés |
+| Ici | `npm test` sur une machine simulée en surcharge, sur `524c565` | 703, 700, 0, 3 |
+| Vrai Windows | `npm test` | 703 essais, 692 réussis, 0 échec, 11 non exécutés |
+| Vrai Windows | Navigateur visible avec Chrome, puis avec Edge | 9 sur 9, deux fois |
+| Vrai Windows | Voix : ce que le PC lit, il doit le comprendre | 9 phrases sur 9 |
+| Vrai Windows | Les six parcours de la recette d'Ahmed | réussis |
+| macOS de GitHub | `npm test`, chiffrement, installation | 703 essais, 694 réussis, 0 échec, 9 non exécutés ; le reste réussi |
+| GitHub | Tous les contrôles de la PR | **20 sur 20** |
+| Ici | Interface sur 41 écrans, dans Chromium ; Firefox sur GitHub | 102 étapes sur 102 |
+| Ici | Contre-recette de ChatGPT, non modifiée | 20 sur 20 |
+| Ici | Témoins F1 et F2 de ChatGPT | 30 sur 30 ; adresse et souhait absents |
+| Ici | Endurance sur `fa41275`, 60 min, 1 000 offres, 30 passages, 3 redémarrages, sans modèle | réussie : 0 erreur, 0 doublon, mémoire de 108 à 101 Mio |
+| Ici | Endurance sur `b0bc977`, 45 min, même charge, 4 redémarrages dont 2 coupures nettes | réussie : 23 passages, 0 erreur, 1 000 offres sur 1 000, mémoire de 109 à 94 Mio, reprise en 0,3 s |
+| Ici | Mise à jour depuis `e56c6ff` avec des données, puis retour en arrière | réussie, données et réglages gardés |
+| Ici | Gitleaks sur tout l'historique ; CodeQL, 87 règles, sur `fb8bcc1` | 0 secret, 0 alerte. Depuis, seuls des essais ont changé |
+
+Les essais « non exécutés » demandent un outil absent : antivirus fictif POSIX, bubblewrap, Poppler, Tesseract, signaux Unix. Chacun dit lequel.
+
+**Échecs rencontrés pendant le lot.** La CI a échoué plusieurs fois avant ce résultat. Chaque cause est dans le tableau des défauts ci-dessus, ou venait des essais eux-mêmes : témoin aléatoire pris pour un téléphone, port libre repris par un essai voisin, machine d'essai surchargée, texte guetté pendant un cinquième de seconde, serveur interrogé 90 ms trop tôt après une coupure. Cette dernière erreur touchait aussi l'outil d'endurance d'Ahmed : elle est corrigée. Aucun essai n'a été supprimé ni assoupli pour passer.
 
 ## Ce qui n'a pas été essayé
 
@@ -115,6 +139,8 @@ Relevés inscrits après la CI, sur le commit final.
 - **Les vrais sites d'emploi.** Tout a été lu sur des sites fictifs. Le premier essai réel demande l'accord d'Ahmed, sur une page carrières qui l'autorise.
 - **24 h et 72 h.** L'outil est prêt : `npm run endurance -- --heures 24`.
 - **Une personne qui n'a jamais vu JobPilot.**
+
+Le guide d'Ahmed (`JobPilot-Recette-complete.pdf`, 31 pages) reprend ces points un par un, avec les commandes PowerShell. J'ai joué moi-même ses parties 3 et 6 sur l'interface, avec un modèle simulé : c'est ce qui a révélé trois des défauts ci-dessus.
 
 ## Limites à connaître
 
@@ -139,7 +165,17 @@ Relevés inscrits après la CI, sur le commit final.
 
 ## Verdict
 
-Inscrit après la CI. D'ici là : **aucun verdict**.
+**Mon avis : la V1 est prête à être recettée par Ahmed. Elle n'est pas encore à recevoir.**
+
+Pourquoi elle est prête : les 23 scénarios ont chacun une preuve automatique rejouable, ou une preuve sur un vrai Windows. Toutes les anomalies de la première recette sont corrigées, sauf CR-06, qui attend une décision. Aucun défaut bloquant connu n'est ouvert.
+
+Pourquoi je ne la dis pas reçue :
+
+1. Cinq preuves n'existent que chez Ahmed : GPT-OSS sur sa carte, son micro, son iPhone, un vrai site carrières, 24 h puis 72 h.
+2. Je ne réceptionne pas mon propre travail. La contre-revue de ChatGPT sur ce lot n'est pas faite.
+3. JPC-013 demande un tiers indépendant. Ses critères ne sont pas remplis : il reste ouvert.
+
+Recevable **avec réserves** si les parties 1 à 8 du guide passent et si la contre-revue ne trouve rien de bloquant. Réserves proposées : 72 h, application native, visioconférence à plusieurs. **À reprendre** au premier envoi non demandé, à la première donnée vue sur le mauvais profil, ou si Reporting affirme un acte jamais fait.
 
 ## À contre-vérifier par ChatGPT
 

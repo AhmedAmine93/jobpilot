@@ -122,6 +122,13 @@ body.dark .call-bar {
   display: grid;
   gap: 2px;
 }
+.call-who.with-face {
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+}
+.with-face .face {
+  grid-row: span 2;
+}
 .call-line {
   margin: 0;
   font-size: 14px;
@@ -144,4 +151,66 @@ body.dark .call-line.warn {
 .mic.on {
   background: #c62828;
   box-shadow: 0 0 0 calc(var(--level, 0) * 8px) rgb(198 40 40 / 30%);
+}
+
+/* Visage de Reporting : il écoute, réfléchit et parle pour de vrai, jamais par simple décor. */
+.face {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #fff, #c0f1ff 16%, #90acff 38%, #8d77e3 68%, #625bb2);
+  transition: box-shadow 0.2s;
+}
+.face::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 15px;
+  width: 4px;
+  height: 7px;
+  border-radius: 4px;
+  background: #1c2f66;
+  box-shadow: 14px 0 #1c2f66;
+}
+.face i {
+  position: absolute;
+  left: 16px;
+  top: 28px;
+  width: 12px;
+  height: 3px;
+  border-radius: 6px;
+  background: #1c2f66;
+}
+.face[data-phase='hearing'] {
+  box-shadow: 0 0 0 4px rgb(198 40 40/35%);
+}
+.face[data-phase='thinking']::before {
+  animation: look 1.6s ease-in-out infinite;
+}
+.face[data-phase='speaking'] i {
+  animation: speak 0.32s ease-in-out infinite alternate;
+}
+.face[data-phase='muted'],
+.face[data-phase='ended'],
+.face[data-phase='reconnecting'] {
+  filter: grayscale(1);
+}
+@keyframes speak {
+  to {
+    height: 9px;
+    top: 26px;
+  }
+}
+@keyframes look {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face::before,
+  .face i {
+    animation: none !important;
+  }
 }

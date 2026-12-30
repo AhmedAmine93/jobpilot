@@ -1,3 +1,4 @@
+import { rhythmLabel } from "../../../lib/assistant-intents.mjs";
 import { assistantRepository, assistantTurns } from "../../../lib/assistant.mjs";
 import { describeRun, missingSources, worthTelling } from "../../../lib/run-summary.mjs";
 import { memberOf, TEAM, TEAM_ROLES } from "../../../lib/team.mjs";
@@ -242,13 +243,13 @@ export function createAssistant(deps) {
                 .join(", ") +
               "."
             : ""),
-        [link("Suivre l’équipe", "agents")],
+        [link("Suivre l’équipe", "team")],
       );
     }
     if (name === "equipe.suspendre") {
       deps.team.stop(profileId, { confirm: true, cancel: true });
       return ok("L’équipe est en pause. Rien n’est perdu, elle repartira quand tu voudras.", [
-        link("L’équipe", "agents"),
+        link("L’équipe", "team"),
       ]);
     }
     if (name === "agent.lancer" || name === "guetteur.elargir") {
@@ -257,7 +258,7 @@ export function createAssistant(deps) {
       deps.team.runOne(profileId, role, { confirm: true });
       if (role !== "watcher")
         return ok(memberOf(role).name + " est lancé. Son résultat s’affichera dans l’équipe.", [
-          link("L’équipe", "agents"),
+          link("L’équipe", "team"),
         ]);
       const list = deps.publications.list(profileId).length + deps.watcher.list(profileId).feeds.length;
       return ok(
@@ -276,7 +277,19 @@ export function createAssistant(deps) {
           (name === "agent.activer"
             ? " est de retour dans l’équipe."
             : " ne travaillera plus avec l’équipe jusqu’à ce que tu le remettes."),
-        [link("L’équipe", "agents")],
+        [link("L’équipe", "team")],
+      );
+    }
+    if (name === "agent.frequence") {
+      if (!TEAM_ROLES.includes(args.role)) fail("Agent inconnu.");
+      const { active } = deps.team.configure(profileId, args.role, { enabled: true, everyMinutes: args.minutes });
+      return ok(
+        "C’est réglé : " +
+          memberOf(args.role).name +
+          " travaille " +
+          rhythmLabel(args.minutes) +
+          (active ? "." : ", dès que l’équipe est démarrée. Dis « lance l’équipe » quand tu veux."),
+        [link("L’équipe", "team")],
       );
     }
     if (name === "recherche.lancer") {

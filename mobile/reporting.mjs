@@ -111,6 +111,7 @@ export function reportingScreen({ api, stream, ui, show, redraw, openView }) {
       el(
         "div",
         { class: "call-who" },
+        el("span", { class: "face", "data-phase": live.phase, "aria-hidden": "true" }, el("i")),
         el("span", { class: "mic" + (live.mic ? " on" : ""), "aria-hidden": "true" }),
         el("strong", {}, "Reporting"),
         el("small", { role: "status" }, PHASES[live.phase] + " · " + (live.mic ? "micro ouvert" : "micro fermé")),

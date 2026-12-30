@@ -25,7 +25,8 @@ import { KIT } from './kit';
     }
     @if (call.call(); as c) {
       <section class="call-bar" role="region" aria-label="Appel avec Reporting">
-        <div class="call-who">
+        <div class="call-who with-face">
+          <span class="face" [attr.data-phase]="c.phase" aria-hidden="true"><i></i></span>
           <strong>
             <span class="mic" [class.on]="c.mic" [style.--level]="level()" aria-hidden="true"></span>
             Reporting

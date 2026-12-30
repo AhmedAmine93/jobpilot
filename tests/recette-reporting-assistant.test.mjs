@@ -27,6 +27,13 @@ test("Demandes d'Ahmed : chacune est comprise en langage libre", () => {
   assert.equal(act("Demande au Guetteur de rechercher davantage de recruteurs.").name, "guetteur.elargir");
   assert.ok(understand("Quelles compétences dois-je apprendre en priorité ?").topics.includes("skills"));
   assert.equal(act("Prépare-moi pour mon prochain entretien.").name, "entretien.preparer");
+  for (const [text, minutes] of [
+    ["Relance le Guetteur toutes les 6 heures", 360],
+    ["mets le Hunter deux fois par jour", 720],
+    ["je veux que l’agent messagerie tourne chaque heure", 60],
+  ])
+    assert.deepEqual([act(text)?.name, act(text)?.args.minutes], ["agent.frequence", minutes], text);
+  assert.equal(act("est-ce que le Hunter tourne toutes les 6 heures ?"), null, "une question ne règle rien");
 });
 
 test("Une question, une négation ou un récit ne lance rien", () => {
@@ -129,7 +136,8 @@ async function withReporting(plan, work, { approve = true } = {}) {
       },
     });
     assert.equal(
-      (await s.call("POST", "/api/inference/config", { body: { mode: "local", model: "gpt-oss:20b", keepMinutes: 5 } })).status,
+      (await s.call("POST", "/api/inference/config", { body: { mode: "local", model: "gpt-oss:20b", keepMinutes: 5 } }))
+        .status,
       200,
     );
     if (approve) {
@@ -323,6 +331,18 @@ test("Mémoire, plusieurs conversations, effacement et isolement des profils", {
     await s.call("POST", "/api/profiles/activate", { body: { id: other.id } });
     assert.equal((await s.call("GET", "/api/assistant/conversations/" + id)).status, 404);
     assert.deepEqual((await s.call("GET", "/api/assistant")).data.conversations, []);
+  }),
+);
+
+test("Fréquence demandée de vive voix : réglée pour de vrai, dans les bornes de l'agent", { timeout: 60000 }, () =>
+  withReporting({ reply: "C’est noté." }, async ({ s, ask }) => {
+    const rhythm = async () =>
+      (await s.call("GET", "/api/team")).data.agents.find((a) => a.role === "watcher").everyMinutes;
+    assert.equal((await ask("Relance le Guetteur toutes les 6 heures")).message.action.ok, true);
+    assert.equal(await rhythm(), 360);
+    const refused = (await ask("Relance le Guetteur toutes les 5 minutes")).message.action;
+    assert.deepEqual([refused.ok, await rhythm()], [false, 360]);
+    assert.match(refused.result, /60 minutes/);
   }),
 );
 

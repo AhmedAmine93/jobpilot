@@ -210,7 +210,7 @@ export function createSpeech({ TEAM }) {
       if (has("activity") && !intent.roles.length) {
         parts.push(activity(known, intent.period));
         if (known.equipe !== "démarrée") suggestions.push(action("equipe.lancer", "Lancer toute l’équipe"));
-        link("L’équipe", "agents");
+        link("L’équipe", "team");
       }
       if (has("decide") && !has("skills")) (parts.push(decide(known)), link("Dossiers", "pipeline"));
       else if (has("strategy")) (parts.push(strategy(known)), link("Indicateurs", "report"));

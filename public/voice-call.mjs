@@ -131,6 +131,7 @@ export function createCall({
     queue = Promise.resolve(),
     playing = null,
     alive = false,
+    awake = null,
     shownLevel = 0;
   const set = (changes) => {
     Object.assign(state, changes);
@@ -277,6 +278,13 @@ export function createCall({
     }
     if (event?.type === "end") event.pcm ? void utterance(event.pcm) : idle();
   }
+  // Téléphone : l'écran reste allumé pendant l'appel, et le son repart au retour dans l'application.
+  const stayAwake = async () => {
+    if (!alive || document.hidden) return;
+    void context?.resume().catch(() => {});
+    awake = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
+    if (!alive) void awake?.release();
+  };
   async function start({ pcVoice = false } = {}) {
     if (alive) return;
     alive = true;
@@ -303,7 +311,13 @@ export function createCall({
       node.port.onmessage = (e) => frame(e.data);
       source.connect(node);
       // Micro retiré par le système (appel téléphonique, casque débranché) : on le dit au lieu d'écouter dans le vide.
-      stream.getAudioTracks()[0].onended = () => alive && hangup("Le micro a été coupé par l’appareil.");
+      const [track] = stream.getAudioTracks();
+      track.onended = () => alive && hangup("Le micro a été coupé par l’appareil.");
+      track.onmute = () =>
+        alive && set({ mic: false, error: "Micro suspendu par l’appareil : reviens dans JobPilot." });
+      track.onunmute = () => alive && set({ mic: !state.muted, error: "" });
+      document.addEventListener("visibilitychange", stayAwake);
+      void stayAwake();
       await steady(() => link.warm());
       if (!alive) return;
       set({ startedAt: now() });
@@ -321,11 +335,14 @@ export function createCall({
     }
   }
   function release() {
+    globalThis.document?.removeEventListener("visibilitychange", stayAwake);
+    void awake?.release().catch(() => {});
+    awake = null;
     source?.disconnect();
     node?.port.close();
     node = source = null;
     for (const track of stream?.getTracks() ?? []) {
-      track.onended = null;
+      track.onended = track.onmute = track.onunmute = null;
       track.stop();
     }
     stream = null;

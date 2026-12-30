@@ -222,6 +222,7 @@ test("Appel : micro refusé dit clairement, réseau coupé puis repris, son jama
   const refuse = async () => {
     throw Object.assign(Error("no"), { name: "NotAllowedError" });
   };
+  globalThis.document ??= { hidden: false, addEventListener() {}, removeEventListener() {} };
   globalThis.AudioContext = class {
     resume = async () => {};
     close = async () => {};

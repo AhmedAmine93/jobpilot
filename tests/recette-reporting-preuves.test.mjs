@@ -37,7 +37,7 @@ test("Ordres : seuls ceux qui en sont agissent ; une envie ou une opération gé
 });
 
 test("Un oui est un oui, mot pour mot", () => {
-  for (const t of ["oui", "Ouais vas-y", "ok", "D'accord.", "je confirme", "Oui, fais-le !"])
+  for (const t of ["oui", "Ouais vas-y", "ok", "D'accord.", "je confirme", "Oui, fais-le !", "Oui, fait le."])
     assert.equal(answerIn(t), "oui", t);
   for (const t of ["non", "non merci", "pas maintenant", "laisse tomber", "surtout pas"])
     assert.equal(answerIn(t), "non", t);

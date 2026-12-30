@@ -209,6 +209,13 @@ try {
     const call = await open(sound);
     const bar = call.page.getByRole("region", { name: "Appel avec Reporting" }),
       before = (await s.call("GET", "/api/executions?role=watcher")).data.executions.length;
+    // En cas d'échec, dire ce que le PC a entendu : une phrase mal comprise n'est pas une phrase perdue.
+    const opened = Date.now(),
+      heard = [];
+    call.page.on("response", async (r) => {
+      if (/\/api\/voice\/(?:hear|warm)$/.test(r.url()))
+        heard.push(Date.now() - opened + " ms " + r.status() + " " + (await r.text().catch(() => "")).slice(0, 120));
+    });
     await step(
       "appel : micro signalé ouvert, phrase transcrite sur ce PC, action répétée puis faite sur un « oui », voix lue",
       async () => {
@@ -249,6 +256,7 @@ try {
       const kept = fs.readdirSync(s.dir, { recursive: true }).filter((f) => /\.(wav|pcm|webm|ogg|mp3)$/i.test(f));
       assert.deepEqual(kept, []);
     });
+    if (failed) console.log("      Entendu : " + (heard.join(" | ") || "rien"));
     assert.deepEqual(call.errors, [], "erreurs dans la console pendant l'appel");
   }
 } finally {

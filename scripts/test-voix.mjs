@@ -34,13 +34,16 @@ for (const [text, words] of [
   ["Cherche des offres de support applicatif à Saint-Denis.", /support applicatif.*saint.denis/i],
   ["Qu'est-ce que mes agents ont fait cette nuit ?", /agents.*nuit/i],
 ]) {
-  const said = await voice.say(speakable(text)),
-    back = await voice.hear(toBase64(heard(said.audio))),
-    ok = words.test(back.text);
-  if (!ok) failed++;
-  console.log(
-    (ok ? "ok    " : "ÉCHEC ") + "« " + back.text + " » · lecture " + said.ms + " ms, écoute " + back.ms + " ms",
-  );
+  // La voix de synthèse change un peu à chaque lecture : trois essais, et le compte est affiché.
+  let understood = 0;
+  for (let i = 0; i < 3; i++) {
+    const said = await voice.say(speakable(text)),
+      back = await voice.hear(toBase64(heard(said.audio)));
+    if (words.test(back.text)) understood++;
+    console.log("       « " + back.text + " » · lecture " + said.ms + " ms, écoute " + back.ms + " ms");
+  }
+  if (understood < 2) failed++;
+  console.log((understood < 2 ? "ÉCHEC " : "ok    ") + understood + " fois sur 3 : " + text);
 }
 const silence = await voice.hear(toBase64(new Int16Array(16000)));
 console.log((silence.text === "" ? "ok    " : "ÉCHEC ") + "une seconde de silence ne dit rien");

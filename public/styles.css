@@ -89,7 +89,7 @@ input,select,textarea{border-radius:15px;border-color:var(--line);background-col
 .kanban-col,.kanban-card,.detail,.subsection,.task-card,.preset-card,.candidate-row,.table th{border-radius:17px;background:var(--glass);border-color:var(--line)}
 .table th{border-radius:0}
 .dialog{border-radius:28px;background:#f5f8ffee;backdrop-filter:blur(35px);border:1px solid #fff8}
-.dialog-header{background:transparent}
+.dialog-header{background:inherit}
 .toast{border-radius:22px;background:#243757e8}
 .aurora-hero{grid-template-columns:minmax(0,1fr) 220px;min-height:220px;padding:30px 32px;border-radius:32px}
 .aurora-orb{position:relative;width:142px;height:142px;display:flex;align-items:center;justify-content:center;gap:13px;outline-offset:14px}

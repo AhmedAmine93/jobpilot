@@ -7,6 +7,7 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { ROLES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 import { AgentEngine } from './agent-engine';
 
@@ -58,7 +59,9 @@ const TONES: Record<string, string> = {
         ></article>
       </div>
       @if (a['running']) {
-        <div jpNotice>Agent {{ a['running'].kind }} en cours. Actualise pour suivre le résultat.</div>
+        <div jpNotice>
+          {{ roles[a['running'].kind] ?? a['running'].kind }} en cours. Actualise pour suivre le résultat.
+        </div>
       }
       <jp-agent-engine [inference]="a['inference'] ?? store.data()['inference']" [done]="reload" />
       <div class="settings-grid">
@@ -361,6 +364,7 @@ const TONES: Record<string, string> = {
   `,
 })
 export class Agents {
+  protected readonly roles = ROLES;
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   private readonly router = inject(Router);

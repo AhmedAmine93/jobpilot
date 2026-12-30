@@ -1,3 +1,4 @@
+import {DEFAULT_NOTIFICATIONS} from "../lib/notifications.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -5,13 +6,14 @@ import {activityRepository} from "../lib/activity.mjs";
 import {mobilePairing} from "../lib/mobile-pairing.mjs";
 import {privateBind,mobileConfig} from "../lib/mobile-server.mjs";
 import {emptyCandidate} from "../lib/candidate-profile.mjs";
-import {spawn,spawnSync} from "node:child_process";
+import {spawn} from "node:child_process";
 import {once} from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import https from "node:https";
 import {checkServerIdentity} from "node:tls";
+import {testCertificate} from "./helpers/certificat.mjs";
 import {guardedFetch} from "./helpers/server.mjs";
 
 test("mobile : association à usage unique, comparaison, expiration, scopes et révocation",()=>{
@@ -47,12 +49,9 @@ test("mobile : écoute privée explicite, HTTPS et configuration désactivée pa
  assert.throws(()=>mobileConfig({JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_ORIGIN:"http://127.0.0.1:4376"}));
 });
 
-const openssl=spawnSync("openssl",["version"],{stdio:"ignore"}).status===0;
-test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuvé, push désactivé et révocation",{timeout:90000,skip:!openssl&&"OpenSSL absent : génération TLS de test indisponible"},async()=>{
+test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuvé, push désactivé et révocation",{timeout:90000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jp-mobile-")),port=4390,mPort=4391,origin="http://localhost:"+port,mOrigin="https://127.0.0.1:"+mPort;
- const cert=path.join(dir,"fixture-cert.pem"),key=path.join(dir,"fixture-key.pem");
- const gen=spawnSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=JobPilot fixture","-addext","subjectAltName=IP:127.0.0.1","-keyout",key,"-out",cert],{stdio:"ignore"});assert.equal(gen.status,0);
- const ca=fs.readFileSync(cert);
+ const {cert,key,ca}=testCertificate(dir);
  let child,csrf,sessionCookie="";
  const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const guarded=guardedFetch(origin);
@@ -64,6 +63,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   req.on("error",reject);req.on("timeout",()=>req.destroy(Error("Timeout")));req.end(raw||undefined);
  });
  const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
+  await admin("/api/notifications/preferences","PATCH",{...DEFAULT_NOTIFICATIONS,mode:"all"});
   for(let i=0;i<30;i++){const m=(await admin("/api/mobile/status")).data;if(m.enabled)return;await new Promise(r=>setTimeout(r,100));}throw Error("TLS absent");
  };
  async function pair(scopes,profileId="principal"){

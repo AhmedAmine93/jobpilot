@@ -7,7 +7,7 @@ import {zipStored} from "../lib/office-docs.mjs";
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url))),pkg=JSON.parse(fs.readFileSync(path.join(root,"package.json"))),files=[];
 function visit(dir){
  for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){
-  if(e.name.startsWith(".")||["node_modules","runtime","private","data","dist","android","ios","build"].includes(e.name))continue;
+  if(e.name.startsWith(".")||["node_modules","voix","runtime","private","data","dist","android","ios","build"].includes(e.name))continue;
   const rel=path.join(dir,e.name);if(e.isDirectory())visit(rel);else if(e.isFile()&&/\.(mjs|cjs|js|ts|tsx|css|html|json|csv|txt|md|sh|ps1|webmanifest|svg|bat|bin)$/.test(e.name))files.push(rel.replaceAll(path.sep,"/"));
  }
 }

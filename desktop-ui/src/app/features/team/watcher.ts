@@ -5,7 +5,10 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { CODES, POSTS } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
+import { refreshEvery } from '../../shared/refresh';
+import { Companies } from './companies';
 import { ContactDraft } from './contact-draft';
 import { Firms } from './firms';
 import { Promote } from './promote';
@@ -22,7 +25,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
 
 @Component({
   selector: 'jp-watcher',
-  imports: [KIT, ContactDraft, Firms, Promote, PublicSources],
+  imports: [KIT, Companies, ContactDraft, Firms, Promote, PublicSources],
   template: `
     <div
       jpHead="Guetteur · publications et recruteurs"
@@ -73,9 +76,23 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (f of d['feeds'] ?? []; track f.id) {
           <div
             [jpRow]="f.company"
-            [detail]="(f.auto ? 'Automatique' : 'Manuel') + ' · ' + (f.lastState || 'Jamais collecté')"
+            [detail]="
+              (f.auto ? 'Automatique' : 'Manuel') +
+              ' · ' +
+              (f.refused
+                ? 'Accès refusé : plus aucune lecture tant que tu n’as pas vérifié'
+                : f.lastState || 'Jamais collecté')
+            "
           >
             <div class="actions">
+              @if (f.refused) {
+                <button
+                  class="btn small-btn"
+                  [jpAct]="() => confirmed('Tu as vérifié que ce flux t’est ouvert ?', 'reopen-feed/' + f.id)"
+                >
+                  Réactiver
+                </button>
+              }
               <a class="btn small-btn" target="_blank" rel="noopener noreferrer" [href]="f.url | safe">Ouvrir</a>
               <button class="btn small-btn" [jpAct]="() => confirmed('Retirer ce flux ?', 'delete-feed/' + f.id)">
                 Retirer
@@ -106,7 +123,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (p of posts(); track p['id']) {
           <div class="task-card stack">
             <strong>{{ p['company'] || 'Entreprise à confirmer' }}</strong>
-            <span class="pill">{{ p['state'] }}</span>
+            <span class="pill">{{ posted[p['state']] ?? p['state'] }}</span>
             <p class="muted">{{ p['author'] || 'Auteur non renseigné' }}</p>
             <p>{{ p['text'] || 'Contenu isolé ou absent.' }}</p>
             <div class="actions">
@@ -128,8 +145,9 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
           <p class="hint">Aucune publication.</p>
         }
       </section>
+      <jp-companies [data]="d" [use]="useCompany" />
       <jp-firms [data]="d" [done]="page.reload" />
-      <section jpPanel="Enregistrer un canal professionnel">
+      <section jpPanel="Enregistrer un canal professionnel" id="watcher-contact">
         <div class="split">
           <label class="field">Entreprise<input [(ngModel)]="contact.company" /></label>
           <label class="field">Nom professionnel (facultatif)<input [(ngModel)]="contact.name" /></label>
@@ -161,7 +179,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (c of contacts(); track c['id']) {
           <div class="task-card stack">
             <strong>{{ c['name'] ? c['name'] + ' · ' + c['company'] : c['company'] }}</strong>
-            <p>{{ c['role'] }} · {{ c['channel'] }}</p>
+            <p>{{ c['role'] }} · {{ codes[c['channel']] ?? c['channel'] }}</p>
             <span class="pill" [class.rose]="c['blocked']">{{
               c['blocked'] ? 'Opposition' : 'Vérifié par candidat'
             }}</span>
@@ -225,6 +243,8 @@ export class Watcher {
   private readonly api = inject(Api);
   private readonly store = inject(Store);
   private readonly ui = inject(Ui);
+  protected readonly codes = CODES;
+  protected readonly posted = POSTS;
   protected readonly outcomes = OUTCOMES;
   protected readonly outcomeFilters = [...OUTCOMES, ['unknown', 'Non renseigné']] as const;
   protected readonly channels = [
@@ -247,6 +267,10 @@ export class Watcher {
   protected readonly outcome = signal('');
   protected readonly draft = signal<{ contact: Payload; draft: Payload } | null>(null);
   protected readonly page = live(() => this.api.get('/api/watcher'));
+  constructor() {
+    // Le Guetteur travaille en file : son résultat arrive après le clic.
+    refreshEvery(this.page, 5000);
+  }
   private readonly rows = (key: string): Payload[] => this.page.value()?.[key] ?? [];
 
   protected readonly search = editable(() => {
@@ -257,9 +281,11 @@ export class Watcher {
     () => this.rows('publications').filter((p) => ['lead', 'review'].includes(p['state'])).length,
   );
   protected readonly blocked = computed(() => this.rows('contacts').filter((c) => c['blocked']).length);
-  protected readonly postStates = computed(() => [
-    ...new Set(this.rows('publications').map((p) => p['state'] as string)),
-  ]);
+  protected readonly postStates = computed(() =>
+    [...new Set(this.rows('publications').map((p) => p['state'] as string))].map(
+      (state) => [state, POSTS[state] ?? state] as const,
+    ),
+  );
   protected readonly posts = computed(() =>
     this.rows('publications').filter((p) => !this.postState() || p['state'] === this.postState()),
   );
@@ -293,6 +319,11 @@ export class Watcher {
     await this.page.reload();
     return true;
   }
+  /** Reprend le nom et la source : le canal, lui, reste à trouver et à vérifier par le candidat. */
+  protected readonly useCompany = (c: Payload): void => {
+    this.contact = { ...newContact(), company: c['company'], sourceUrl: c['suggestion']?.url ?? '' };
+    document.getElementById('watcher-contact')?.scrollIntoView({ block: 'start' });
+  };
   protected readonly saveSearch = async (): Promise<void> => {
     await this.search.save((f) => this.call('config', f));
     await this.page.reload();

@@ -78,7 +78,7 @@ test("JP-018 : pages, flux et anciennes sources interdits avant tout accès rés
   await watcher.collect("p", true);
   assert.equal(
     db.prepare("SELECT last_state FROM recruiter_feeds").get().last_state,
-    "blocked",
+    "refused",
   );
   assert.equal(calls, 0);
 });

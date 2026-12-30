@@ -44,10 +44,13 @@ export class ModelsDialog {
             >Modèle Ollama installé<input placeholder="qwen2.5:1.5b" [(ngModel)]="form().model"
           /></label>
           <label class="field"
-            >Propositions Ollama / jour (1–10)<input type="number" min="1" max="10" [(ngModel)]="form().localLimit"
+            >Appels au modèle par jour<input type="number" min="1" max="2000" [(ngModel)]="form().localLimit"
           /></label>
           <label class="field"
-            >Contexte du modèle<select [jpSelect]="['1024', '2048', '4096']" [(value)]="form().context"></select
+            >Contexte du modèle<select
+              [jpSelect]="['1024', '2048', '4096', '8192', '16384', '32768']"
+              [(value)]="form().context"
+            ></select
           ></label>
         </div>
         <label class="check"

@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { hasOpenssl, startMobile } from "./helpers/mobile.mjs";
+import { startMobile } from "./helpers/mobile.mjs";
 import { startServer } from "./helpers/server.mjs";
 
 const root = path.dirname(import.meta.dirname);
@@ -17,7 +17,7 @@ const HOUR = 3600000;
 
 test(
   "cycle complet : profil, recherche, dossier, envoi autorisé, réponse, entretien, suivi, incident, sauvegarde",
-  { timeout: 240000, skip: !hasOpenssl && "OpenSSL absent" },
+  { timeout: 240000 },
   async (t) => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "jp-cycle-"));
     const box = path.join(work, "boite");

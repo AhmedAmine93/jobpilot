@@ -41,6 +41,7 @@ Un document à jour par sujet. Les archives, en bas, décrivent ce qui était vr
 
 ## Livrer et prouver
 
+- **[Lot final avant réception](coop/RAPPORT_LOT15_RECEPTION.md)**, [ses tickets](coop/TICKETS_LOT15.csv)
 - [Durcissement des agents](coop/RAPPORT_DURCISSEMENT_V1.md), [grille de livraison V1](coop/GRILLE_LIVRAISON_V1.md)
 - [Rapport de livraison V1](coop/RAPPORT_LIVRAISON_V1.md), [rapport de stabilisation](coop/RAPPORT_STABILISATION_V1.md), [ce qu'Ahmed doit faire](CHECKLIST_AHMED.md)
 - [Notes de version, brouillon](NOTES_VERSION_V1.md), [signer et publier](MISES_A_JOUR.md)

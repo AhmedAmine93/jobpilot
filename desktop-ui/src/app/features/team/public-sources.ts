@@ -8,7 +8,7 @@ import { KIT } from '../../shared/kit';
 const STATES: Record<string, string> = {
   ok: 'Dernière lecture réussie',
   'rien-trouve': 'Rien de lisible trouvé',
-  'acces-refuse': 'Lecture automatisée refusée : en pause une semaine',
+  'acces-refuse': 'Accès refusé : plus aucune lecture tant que tu n’as pas vérifié',
   'trop-de-requetes': 'Trop de demandes : en pause une journée',
   indisponible: 'Page indisponible',
 };
@@ -37,6 +37,9 @@ const blank = () => ({ platform: '', url: '', company: '', auto: 'false' });
       <button class="btn" [jpAct]="add">Ajouter cette source</button>
       @for (s of data()['sources']; track s.id) {
         <div [jpRow]="s.company || s.name" [detail]="detail(s)">
+          @if (s.refused) {
+            <button class="btn small-btn" [jpAct]="() => reopen(s)">Réactiver {{ s.company || s.name }}</button>
+          }
           <button class="btn small-btn" [jpAct]="() => remove(s)">Retirer {{ s.company || s.name }}</button>
         </div>
       } @empty {
@@ -78,6 +81,11 @@ export class PublicSources {
     this.form = blank();
     await this.done()();
   };
+  protected async reopen(s: Payload): Promise<void> {
+    if (!this.ui.confirm('Tu as vérifié que ce site t’est ouvert et accepte cette lecture ?')) return;
+    await this.call('reopen-source/' + s['id'], { confirm: true });
+    await this.done()();
+  }
   protected async remove(s: Payload): Promise<void> {
     if (!this.ui.confirm('Retirer cette source ?')) return;
     await this.call('delete-source/' + s['id'], { confirm: true });

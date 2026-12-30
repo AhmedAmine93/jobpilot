@@ -99,7 +99,10 @@ test("file suspendue pendant un cycle : le travail local se termine, aucune nouv
   const { task } = await s.ok("POST", "/api/queue/tasks", { agent: "daily" });
   await s.ok("PATCH", "/api/queue/config", { paused: true });
   await wait(1500);
-  const state = (await taskOf(s, task.id)).state;
+  const state = await until(async () => {
+    const now = (await taskOf(s, task.id)).state;
+    return now !== "running" && now;
+  }, "travail local terminé");
   assert.ok(["queued", "succeeded"].includes(state), state);
   if (state === "queued") assert.deepEqual(b.requests(), [], "rien n'est parti");
   const n = b.requests().length;
@@ -109,7 +112,7 @@ test("file suspendue pendant un cycle : le travail local se termine, aucune nouv
 
 test("profil figé pendant un cycle : ni changement, ni modification ; l'autre profil n'est jamais lu", async (t) => {
   const b = bench(t);
-  b.set({ attente: { "api.openai.com": 900 } });
+  b.set({ retenu: ["api.openai.com"] });
   const s = await twoProfiles(t, b);
   await s.ok("POST", "/api/agents/config", CLOUD);
   const { task } = await s.ok("POST", "/api/queue/tasks", { agent: "daily" });
@@ -118,6 +121,7 @@ test("profil figé pendant un cycle : ni changement, ni modification ; l'autre p
   const change = { id: s.a, headline: "Titre corrigé", expectedVersion: profile.version };
   assert.equal((await s.server.call("POST", "/api/profiles/activate", { body: { id: s.b } })).status, 409);
   assert.equal((await s.server.call("PATCH", "/api/profile", { body: change })).status, 409);
+  b.set({});
   const done = await until(async () => {
     const found = await taskOf(s, task.id);
     return !["running", "queued"].includes(found.state) && found;

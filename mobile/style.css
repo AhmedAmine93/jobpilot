@@ -64,3 +64,39 @@ body.dark .nav-sheet{background:#16243af7;border-color:var(--border)}
 body.dark :is(.info,.cv-review){background:#1c2b42;color:var(--ink)}
 @media(max-width:500px){nav{overflow:visible;justify-content:space-around}nav>button{flex:1 1 0;min-width:0}}
 .minutes{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Équipe et Reporting. */
+.agent{padding:12px 0;border-top:1px solid var(--border);min-width:0}.agent:first-of-type{border-top:0}
+.agent>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
+.agent>summary::-webkit-details-marker{display:none}.agent>summary::after{content:"▾";color:var(--muted)}.agent[open]>summary::after{content:"▴"}
+.agent>summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.talk{display:grid;gap:10px;margin:12px 0;min-width:0}
+.bubble{justify-self:start;max-width:90%;min-width:0;padding:11px 14px;border:1px solid var(--border);border-radius:20px 20px 20px 5px;background:var(--glass);white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.mine{justify-self:end;border-radius:20px 20px 5px;background:#3956d0;color:#fff}
+.bubble p{white-space:pre-wrap}.bubble small{display:block;margin-top:6px}
+.composer{display:flex;gap:8px;align-items:flex-end}.composer textarea{flex:1;min-width:0;resize:vertical}
+/* Au-dessus de tout : le micro peut être ouvert. */
+#call{position:fixed;left:12px;right:12px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:20;max-width:456px;max-height:52vh;overflow:auto;margin:auto;padding:14px;border:1px solid var(--border);border-radius:22px;background:#fff;color:#17243a;box-shadow:0 18px 50px #14204a55}
+#call[hidden]{display:none}body.dark #call{background:#16243d;color:#eef3ff}
+.call-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mic{width:10px;height:10px;border-radius:50%;background:#8a94a6}.mic.on{background:#c62828;animation:mic 1.4s ease-in-out infinite}
+@keyframes mic{50%{box-shadow:0 0 0 6px #c6282840}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+
+/* Largeur : une adresse, un mot ou un tableau très long se coupe dans sa carte, il n'élargit jamais l'écran. */
+main{grid-template-columns:minmax(0,1fr)}
+main *{min-width:0}
+main :is(h1,h2,h3,p,strong,small,span,li,summary,label,button){overflow-wrap:anywhere}
+main :is(img,video,canvas){max-width:100%}
+
+/* Visage de Reporting : il écoute, réfléchit et parle pour de vrai, jamais par simple décor. */
+.face{position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff,#c0f1ff 16%,#90acff 38%,#8d77e3 68%,#625bb2);transition:box-shadow .2s}
+.face::before{content:"";position:absolute;left:13px;top:15px;width:4px;height:7px;border-radius:4px;background:#1c2f66;box-shadow:14px 0 #1c2f66}
+.face i{position:absolute;left:16px;top:28px;width:12px;height:3px;border-radius:6px;background:#1c2f66}
+.face[data-phase=hearing]{box-shadow:0 0 0 4px rgb(198 40 40/35%)}
+.face[data-phase=thinking]::before{animation:look 1.6s ease-in-out infinite}
+.face[data-phase=speaking] i{animation:speak .32s ease-in-out infinite alternate}
+.face[data-phase=muted],.face[data-phase=ended],.face[data-phase=reconnecting]{filter:grayscale(1)}
+@keyframes speak{to{height:9px;top:26px}}@keyframes look{50%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.face::before,.face i{animation:none!important}}
+.bubble .advice{padding-left:10px;border-left:3px solid var(--accent);font-style:italic}

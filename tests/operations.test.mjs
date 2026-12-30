@@ -15,7 +15,7 @@ test("file durable : priorité, déduplication, pause, annulation et reprise man
  let q=taskQueue(db,deps);
  const cv=q.enqueue("cv").task,mail=q.enqueue("mail").task;
  assert.equal(q.enqueue("cv").task.id,cv.id);assert.equal(q.enqueue("cv").duplicate,true);
- assert.throws(()=>q.enqueue("reply"));assert.throws(()=>q.enqueue("hunter",{}));
+ assert.throws(()=>q.enqueue("inconnu"));assert.throws(()=>q.enqueue("hunter",{}));
  q.setPaused(true);assert.equal(await q.execute(),null);assert.equal(q.cancel(cv.id).state,"canceled");
  q=taskQueue(db,deps);assert.equal(q.status().paused,true);assert.equal(q.status().counts.queued,1);
  q.setPaused(false);const result=await q.execute();assert.equal(result.task.id,mail.id);assert.deepEqual(result.task.result,{runId:"run-fictif",status:"terminé"});
@@ -109,7 +109,7 @@ test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons p
  let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const guarded=guardedFetch(origin);
  const req=async(url,method="GET",body,valid=true)=>{const r=await guarded(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
- const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);};
+ const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);await req("/api/notifications/preferences","PATCH",{...DEFAULT_NOTIFICATIONS,mode:"all"});};
  try{
   await startServer();assert.equal((await req("/api/queue/config","PATCH",{paused:true},false)).status,403);
   assert.equal((await req("/api/queue/config","PATCH",{paused:true})).data.paused,true);

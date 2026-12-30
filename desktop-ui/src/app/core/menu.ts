@@ -29,9 +29,9 @@ export const MENU: { group: string; screens: Screen[] }[] = [
       {
         id: 'report',
         icon: '◉',
-        label: 'Reporting IA',
-        title: 'Reporting IA',
-        help: 'Pose une question puis précise-la : « Et hier ? », « Lesquelles ? », « Pourquoi Novalys ? ». Chaque chiffre montre ses sources.',
+        label: 'Reporting',
+        title: 'Reporting',
+        help: 'Écris ou appelle. Pose une question, précise-la, ou demande une action : « Lance l’équipe », « Pourquoi le Hunter est bloqué ? ». Il ne peut ni envoyer un message ni supprimer une donnée.',
       },
       {
         id: 'pilotage',
@@ -61,6 +61,27 @@ export const MENU: { group: string; screens: Screen[] }[] = [
   {
     group: 'Équipe & échanges',
     screens: [
+      {
+        id: 'team',
+        icon: '⬡',
+        label: 'L’équipe',
+        title: 'L’équipe',
+        help: 'Démarre les 22 agents ensemble ou un par un, règle leur fréquence et vois ce qui retient chacun. Un quota atteint reporte l’agent, il ne l’arrête pas.',
+      },
+      {
+        id: 'browser',
+        icon: '⌖',
+        label: 'Navigateur',
+        title: 'Navigateur des agents',
+        help: 'Suis chaque page lue par un agent. Mets en pause, reprends la main ou ferme. Un CAPTCHA ou une connexion est toujours laissé à toi.',
+      },
+      {
+        id: 'executions',
+        icon: '≡',
+        label: 'Exécutions',
+        title: 'Exécutions',
+        help: 'Chaque passage d’un agent : résultat réel, modèle utilisé, durée, sources et ce qui reste à faire.',
+      },
       {
         id: 'room',
         icon: '◉',

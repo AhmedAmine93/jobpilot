@@ -7,6 +7,7 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { CODES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 const newAccount = () => ({
@@ -91,7 +92,7 @@ const newMessage = () => ({ to: '', subject: '', body: '', versionId: '' });
               (a.send ? ' · Envoi autorisé à configurer' : ' · Lecture')
             "
           >
-            <p more class="hint">{{ a.redirect || 'IMAP TLS' }}</p>
+            <p more class="hint">{{ a.refused || a.redirect || 'IMAP TLS' }}</p>
             <div class="actions">
               <button class="btn small-btn" [jpAct]="() => open(a.id)">Ouvrir</button>
               @if (a.provider !== 'imap') {
@@ -169,13 +170,14 @@ const newMessage = () => ({ to: '', subject: '', body: '', versionId: '' });
         }
         <h3>Journal des tentatives</h3>
         @for (d of attempts(); track $index) {
-          <p>{{ d['created'] }} — {{ d['state'] }}</p>
+          <p>{{ d['created'] | moment }} — {{ codes[d['state']] ?? d['state'] }}</p>
         }
       </section>
     }
   `,
 })
 export class Accounts {
+  protected readonly codes = CODES;
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   private readonly files = inject(Files);

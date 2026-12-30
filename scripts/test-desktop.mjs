@@ -39,7 +39,10 @@ try {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  page.on(
+    "console",
+    (message) => message.type() === "error" && errors.push(message.text() + " " + message.location().url),
+  );
   let answer = "";
   const questions = [];
   let refuse = false;
@@ -83,7 +86,7 @@ try {
     }
   };
 
-  assert.equal(screens.length, 38, "le menu doit lister les 38 écrans");
+  assert.equal(screens.length, 41, "le menu doit lister les 41 écrans");
   for (const screen of screens)
     await step("écran " + screen, async () => {
       await open(screen);
@@ -350,9 +353,16 @@ try {
     await open("incidents");
     await main.getByLabel("Ce qui ne va pas (10 caractères minimum)").fill("Salaire inadapté au profil");
     await button("Ouvrir l’incident").click();
+    // PC lent : le deuxième clic arrive avant la fin de la réunion. Il attend son tour, il n'est pas perdu.
+    const slow = "**/api/incidents/*/meeting";
+    await page.route(slow, async (route) => {
+      await new Promise((r) => setTimeout(r, 700));
+      await route.continue();
+    });
     await button("Ouvrir la réunion maintenant").click();
     await button("Simuler avec les critères actuels").click();
     await main.getByText(/Le même cas/).waitFor();
+    await page.unroute(slow);
     await main.getByLabel("Conclusion (10 caractères minimum)").fill("Critères revus par le parcours");
     const risk = main.getByLabel("J’accepte que ce cas puisse se reproduire");
     if (await risk.count()) await risk.check();
@@ -512,10 +522,15 @@ try {
   // --- Pilotage ---
   await step("interroger Reporting", async () => {
     await open("report");
-    await main.getByLabel("Question à Reporting").fill("Combien de candidatures cette semaine ?");
+    await main.getByLabel("Message à Reporting").fill("Combien de candidatures cette semaine ?");
     await page.keyboard.press("Enter");
     await main.locator(".bubble.mine").waitFor();
-    await main.getByText(/^Reporting · /).waitFor();
+    await main
+      .locator(".bubble:not(.mine):not([aria-busy])")
+      .getByText(/^Règles · /)
+      .waitFor();
+    const { conversations } = await get("/api/assistant");
+    assert.equal((await get("/api/assistant/conversations/" + conversations[0].id)).messages.length, 2);
   });
   await step("tout arrêter puis reprendre", async () => {
     await open("command");
@@ -640,7 +655,7 @@ try {
   });
   await step("lire l'état du moteur, changer un réglage puis revenir en arrière", async () => {
     await open("engine");
-    await main.getByText("Ollama ne répond pas sur ce PC.").waitFor();
+    await main.locator("#engine-state").getByText("Aucun modèle local choisi : les règles répondent.").waitFor();
     await main.locator(".pill", { hasText: "Hypothèse" }).first().waitFor();
     await panel("Modes selon la mémoire").getByText("ce PC").waitFor();
     await open("agents");
@@ -745,6 +760,36 @@ try {
     const refresh = main.getByRole("button").first();
     await refresh.waitFor();
     await reach(refresh);
+  });
+  await step("capturer une publication : lue par le Guetteur, entreprise repérée, états en français", async () => {
+    await open("watcher");
+    await main.getByLabel("Lien public HTTPS").fill("https://exemple.invalid/annonce");
+    await main.getByLabel("Entreprise (si indiquée)").fill("Société Fictive G");
+    await main
+      .getByLabel("Texte public à analyser")
+      .fill("Société Fictive G recrute un technicien support applicatif à Paris, en CDI. SQL et incidents.");
+    await button("Ajouter à la file").click();
+    await main.locator(".pill").getByText("À lire par le Guetteur").first().waitFor();
+    await button("Lancer le guetteur").click();
+    await main.locator("jp-companies").getByText("Société Fictive G").first().waitFor({ timeout: 20000 });
+  });
+  await step("aucun code interne n'apparaît à l'écran", async () => {
+    const codes =
+      /(?<![\w-])(?:pending|queued|running|succeeded|failed|cancell?ed|interrupted|scheduled|manual|accepted|declared|uncertain|idle|quarantine|promoted|(?:task|worker)_[a-z]+)(?![\w-])/;
+    const seen = [];
+    for (const screen of screens) {
+      await open(screen);
+      await page.waitForTimeout(250);
+      const text = await main.evaluate((root) => {
+        const copy = root.cloneNode(true);
+        for (const x of copy.querySelectorAll("code, pre, textarea, script, style")) x.remove();
+        for (const x of copy.querySelectorAll("*")) x.append(" ");
+        return copy.textContent;
+      });
+      const found = codes.exec(text);
+      if (found) seen.push(screen + " : " + text.slice(Math.max(0, found.index - 40), found.index + 30).trim());
+    }
+    assert.deepEqual(seen, []);
   });
   await step("chercher dans la documentation et analyser la sécurité", async () => {
     await open("assist");
@@ -897,8 +942,12 @@ try {
       await audit("mode support, " + tab);
       assert.doesNotMatch(await page.locator("body").innerText(), /exemple fictif|Candidat fictif/, tab);
     }
-    // Un onglet resté sur les offres se ferme à son premier appel.
-    await other.locator('[data-nav="mail"]').first().click();
+    // Un onglet resté sur les offres se ferme à son premier appel : ce clic, ou la relève périodique si elle passe avant.
+    await other
+      .locator('[data-nav="mail"]')
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
     await other.getByText("JobPilot · mode support").waitFor();
     assert.doesNotMatch(await other.locator("body").innerText(), /exemple fictif/);
     await other.close();

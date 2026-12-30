@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { DEFAULT_NOTIFICATIONS } from "../lib/notifications.mjs";
 import { openData, startServer, workspace } from "./helpers/server.mjs";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,7 +29,10 @@ test(
         db.close();
       }
     };
-    await (await start(env)).stop();
+    // Chaque événement est routé : c'est le débit complet qui est éprouvé, pas le tri par défaut.
+    const first = await start(env);
+    await first.call("PATCH", "/api/notifications/preferences", { body: { ...DEFAULT_NOTIFICATIONS, mode: "all" } });
+    await first.stop();
     sql(`CREATE TRIGGER panne_fictive BEFORE INSERT ON career_notifications
     BEGIN SELECT RAISE(ABORT,'contenu prive fictif'); END`);
     let server = await start(env);

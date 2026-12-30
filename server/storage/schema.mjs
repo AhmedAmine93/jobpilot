@@ -20,6 +20,12 @@ export const MIGRATIONS = Object.freeze([
     name: "Propriétaire des cycles d’agents, arrêt demandé d’une tâche, chronologie des agents",
     owner: "agents",
   },
+  {
+    version: 4,
+    name: "Équipe de 22 agents : passages, rythmes et dépendances ; reports et pauses par fournisseur",
+    owner: "agents",
+  },
+  { version: 5, name: "Refus d’accès sans date de fin ; accords de Reporting à usage unique", owner: "agents" },
 ]);
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 

@@ -5,8 +5,31 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTRACTS } from "../lib/agent-contracts.mjs";
 import { COMMON, HUMAN_ONLY, maxSeconds, RESOURCES, ruleFor } from "../lib/agent-permissions.mjs";
+import { ACTIONS } from "../lib/assistant-intents.mjs";
 import { confinement } from "../lib/confinement.mjs";
+import { MOBILE_SCOPES } from "../lib/mobile-pairing.mjs";
 
+/** Droits du téléphone, dits en clair. L'essai de chaque route est dans tests/recette-mobile-sessions.test.mjs. */
+const PHONE = {
+  activity: ["Journal, alertes, notifications", "—"],
+  career: ["Offres liées au profil, sujets des mails, versions de CV, échéances", "—"],
+  profile: ["Profil professionnel", "Modifier ce profil, sur la version lue"],
+  control: ["File, salle, incidents, commandement", "Suspendre la file, lancer quatre agents locaux, tout arrêter"],
+  approvals: ["Brouillons de CV", "Valider ou écarter, texte exact"],
+  applications: ["Dossiers préparés", "Valider une révision, sans envoi"],
+  learning: ["Plan de formation", "Déclarer une progression"],
+  interview: ["Séances d’entretien", "Répondre"],
+  negotiation: ["Propositions, brouillons", "—"],
+  watcher: ["Pistes et contacts", "Envoyer une prise de contact relue, une par une"],
+  team: [
+    "Les 22 agents, leur navigateur, leurs exécutions",
+    "Démarrer, régler, suspendre ; mettre en pause ou fermer une page",
+  ],
+  assistant: [
+    "Conversations avec Reporting et faits du profil",
+    "Écrire, appeler, demander une action de la liste ci-dessous",
+  ],
+};
 const list = (items) => items.join(", ") || "—";
 const table = (head, rows) =>
   [head, head.map(() => "---"), ...rows].map((cells) => "| " + cells.join(" | ") + " |").join("\n");
@@ -86,6 +109,23 @@ ${table(
 ${HUMAN_ONLY.map((act) => "- " + act).join("\n")}
 
 Ces actes passent par un écran, avec l'accord du candidat lié au contenu exact.
+
+## Ce que Reporting peut faire quand tu le demandes
+
+Liste fermée (\`lib/assistant-intents.mjs\`). La demande est lue par des règles dans ta phrase, jamais dans la réponse du modèle.
+
+${Object.values(ACTIONS)
+  .map((label) => "- " + label)
+  .join("\n")}
+
+## Droits d'un téléphone
+
+Refus par défaut. Chaque permission se coche sur le PC au moment d'associer l'appareil ; une nouvelle permission n'est jamais donnée aux appareils déjà associés.
+
+${table(
+  ["Permission", "Lit", "Peut faire"],
+  MOBILE_SCOPES.map((scope) => ["`" + scope + "`", ...PHONE[scope]]),
+)}
 
 ## Confinement par famille et par système
 

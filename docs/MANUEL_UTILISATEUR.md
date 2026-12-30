@@ -11,7 +11,7 @@ Le menu de gauche a cinq groupes. Chaque écran a une aide en haut. `Ctrl+K` che
 | 2 | Ajouter deux ou trois offres à la main, lire l'analyse | Offres d'emploi |
 | 3 | Configurer une source permise, lancer une recherche | Veille et recherche |
 | 4 | Préparer un premier dossier | Candidatures |
-| 7 | Sauvegarder, puis regarder tes chiffres | [Sauvegarde](SAUVEGARDE_REPRISE.md), Reporting IA |
+| 7 | Sauvegarder, puis regarder tes chiffres | [Sauvegarde](SAUVEGARDE_REPRISE.md), Reporting |
 
 ## Candidater
 
@@ -42,9 +42,34 @@ Le menu de gauche a cinq groupes. Chaque écran a une aide en haut. `Ctrl+K` che
 
 ## Les agents
 
-Ils exécutent des règles, pas des conversations. **Agents IA** règle leur rythme. **File des agents** montre leur travail. **Salle des agents** montre leurs passages de relais. **Commandement** montre leur dernier résultat réel et contient l'arrêt d'urgence.
+**L'équipe** : démarre les 22 agents ensemble ou un par un, et règle leur rythme. **Navigateur** : regarde ce qu'ils lisent, mets en pause ou ferme. **Exécutions** : ce que chaque passage a vraiment produit. **Commandement** : l'arrêt d'urgence. Détail : [superviser](SUPERVISION_AGENTS.md).
 
-**Reporting** répond à des questions comme « Combien de candidatures cette semaine ? » puis « Et la semaine dernière ? ». Chaque chiffre a ses sources. Il dit quand il ne sait pas.
+Aucun agent n'envoie quoi que ce soit sans ton accord.
+
+## Reporting
+
+C'est ton interlocuteur. Écris ou appelle, sans formule imposée :
+
+- « Qu'est-ce que mes agents ont fait cette nuit ? »
+- « Pourquoi le Hunter est bloqué ? »
+- « Cherche des offres DBA autour de Paris »
+- « Mets le Guetteur toutes les six heures »
+- « Réunis l'équipe », « Prépare-moi pour mon entretien »
+- « Souviens-toi que je préfère le télétravail »
+
+Un ordre clair est exécuté tout de suite et marqué « Fait » ou « Pas fait », avec la raison. Reporting demande d'abord ton « oui » quand :
+
+- l'ordre touche tout : lancer ou arrêter l'équipe, arrêt d'urgence ;
+- tu dis une envie (« il faudrait… ») ou un ordre pour plus tard ;
+- tu parles au téléphone : il répète ce qu'il a compris, puis attend.
+
+Une question ne fait jamais rien. Une idée venue du modèle reste une proposition, avec un bouton.
+
+Chaque réponse a deux parts. Les **faits** (offres, candidatures, agents) sont écrits par JobPilot à partir de tes données. L'**avis du modèle**, en italique, donne des conseils : s'il affirme quelque chose sur ton dossier, la phrase est retirée, et c'est dit. Il ne peut ni envoyer un message, ni déposer une candidature, ni supprimer une donnée, même si tu le lui demandes : il t'ouvre le bon écran.
+
+Sans modèle local, il répond avec des règles, plus simplement. Pour une vraie conversation : [IA locale](IA_LOCALE.md).
+
+**Appeler** demande un module : `npm run setup -- voice`. L'écoute et la voix sont calculées sur ton PC. Le voyant rouge dit quand le micro est ouvert. Aucun son n'est gardé, seulement le texte.
 
 ## Le Guetteur
 

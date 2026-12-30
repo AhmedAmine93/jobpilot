@@ -70,7 +70,8 @@ test("Job Hunter : appel injecté, import et verrou d'exécution",async()=>{
  let release;const f=fixture({hunt:async()=>new Promise(r=>{release=r;})});
  try{
   const running=f.engine.run("hunter",{presetId:"recherche"},"manuel");
-  await assert.rejects(f.engine.run("analyst"),/déjà en cours/);
+  await assert.rejects(f.engine.run("hunter",{presetId:"recherche"}),/déjà en cours/);
+  assert.equal((await f.engine.run("analyst")).status,"terminé","un autre agent travaille pendant la recherche");
   release({results:[job],stats:{added:1,duplicates:0}});assert.equal((await running).result.added,1);
  }finally{f.db.close();}
 });

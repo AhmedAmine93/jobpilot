@@ -3,6 +3,7 @@ import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { CODES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 @Component({
@@ -61,7 +62,7 @@ import { KIT } from '../../shared/kit';
       </section>
       <section jpPanel="Journal de corrélation">
         @for (e of s['events']; track $index) {
-          <p>{{ e.at | moment }} · {{ e.kind }} · {{ e.task_id || e.worker_id || '' }}</p>
+          <p>{{ e.at | moment }} · {{ codes[e.kind] ?? e.kind }} · {{ e.task_id || e.worker_id || '' }}</p>
         } @empty {
           <p class="hint">Aucun événement.</p>
         }
@@ -72,6 +73,7 @@ import { KIT } from '../../shared/kit';
   `,
 })
 export class Workers {
+  protected readonly codes = CODES;
   private readonly api = inject(Api);
   private readonly store = inject(Store);
   private readonly ui = inject(Ui);

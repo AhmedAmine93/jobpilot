@@ -12,8 +12,10 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - **Candidature** : CV ciblé sans compétence inventée, lettre, dossier figé, validation de la version exacte, envoi à usage unique ou dépôt déclaré.
 - **Suivi** : Gmail, Outlook et IMAP, classement des réponses, relances, agenda, notifications sur PC et téléphone.
 - **Préparation** : fiches d'entretien, exercices, formations, comparaison de propositions.
-- **Agents** : règles locales, modèle Ollama facultatif, [suivi en direct, pause et arrêt](SUPERVISION_AGENTS.md), salle des agents, reporting avec preuves.
-- **Téléphone** : compagnon web installable et application Android et iOS, à construire soi-même.
+- **Équipe** : 22 agents lancés ensemble ou un par un, chacun à son rythme, avec [suivi en direct, pause et arrêt](SUPERVISION_AGENTS.md). Une source en quota est reportée, les autres continuent.
+- **Reporting** : une conversation libre, par écrit ou au téléphone, qui agit quand tu le demandes. Modèle et voix sur ton PC.
+- **Navigateur** : France Travail et pages carrières lues dans une fenêtre que tu peux voir, mettre en pause ou fermer.
+- **Téléphone** : compagnon web installable, avec l'équipe, Reporting et les appels ; application Android et iOS à construire soi-même, sans ces trois écrans.
 - **Exploitation, en option** : PM2, Docker, Prometheus, Grafana, Alertmanager, Redis.
 
 ## Sécurité
@@ -32,11 +34,15 @@ JobPilot cherche, trie, prépare et suit tes candidatures depuis ton PC, sans ri
 - L'extension refuse ces sites, ainsi que LinkedIn.
 - Sous Windows, les PDF scannés demandent l'outil de capture du système.
 - La nouvelle interface est sous `/app/`. L'ancienne reste à la racine.
+- Les notifications ne signalent plus chaque étape d'un agent, sauf si tu choisis « Chaque événement ».
+- Un téléphone associé avant cette version doit l'être de nouveau pour l'équipe et Reporting.
 
 ## Limites connues
 
 - Une personne, un PC. Interface en français seulement.
-- Aucun essai avec de vrais comptes, de vrais téléphones ni un vrai modèle d'IA avant la fin de la [checklist](CHECKLIST_AHMED.md).
+- Pas encore d'essai avec de vrais comptes, ni d'appel depuis un vrai téléphone : [checklist](CHECKLIST_AHMED.md).
+- LinkedIn, Indeed, HelloWork, Welcome to the Jungle et Apec s'ouvrent, mais ne se lisent pas tout seuls : leurs conditions l'interdisent ou n'ont pas pu être lues.
+- Pas de visioconférence avec les agents : appel vocal avec Reporting, réunion par écrit.
 - Pas de second facteur.
 - Les agents tournent dans le processus du serveur : leurs droits sont contrôlés par le code, pas par une cloison du système.
 - Une même annonce republiée sur deux sites sans identifiant commun reste en double.

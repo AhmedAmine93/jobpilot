@@ -31,7 +31,7 @@ export function createCareerRoutes(deps) {
       const family = u.searchParams.get("family") || "",
         q = profiles.requireProfile(u.searchParams.get("profileId"));
       if (family && !CATEGORIES.includes(family)) fail("Famille invalide.");
-      const today = new Date().toISOString().slice(0, 10),
+      const today = new Date().toLocaleDateString("en-CA"),
         r = scoreCertifications(certifications.all(q.id), allJobs(), q, family, today);
       return response(res, 200, {
         ...r,

@@ -18,22 +18,52 @@ export const openData = (dir) =>
     ? new SealedDatabase(dir, useKey(loadMaster(dir), "base"), { readOnly: true })
     : new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
 
-/** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
-export async function startServer(env = {}) {
-  const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
+const CALM = " --import=" + new URL("../fixtures/calm-load.mjs", import.meta.url).href;
+const TAKEN = /"process\.crash"[^\n]*EADDRINUSE/;
+async function freePort() {
   const probe = net.createServer();
   probe.listen(0, "localhost");
   await once(probe, "listening");
-  const port = probe.address().port;
+  const { port } = probe.address();
   await new Promise((resolve) => probe.close(resolve));
-  const child = spawn(process.execPath, ["server.mjs"], {
-    cwd: new URL("../..", import.meta.url),
-    env: { ...process.env, PORT: String(port), JOBPILOT_DATA: dir, JOBPILOT_MOBILE: "0", JOBPILOT_PUSH: "0", JOBPILOT_ANTIVIRUS: "0", ...env },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let output = "";
-  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (output += chunk));
-  await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => Promise.reject(Error(output)))]);
+  return port;
+}
+/** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
+export async function startServer({ realLoad = false, ...env } = {}) {
+  const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
+  const launch = () => {
+    const started = spawn(process.execPath, ["server.mjs"], {
+      cwd: new URL("../..", import.meta.url),
+      env: {
+        ...process.env,
+        PORT: String(port),
+        JOBPILOT_DATA: dir,
+        JOBPILOT_MOBILE: "0",
+        JOBPILOT_PUSH: "0",
+        JOBPILOT_ANTIVIRUS: "0",
+        ...env,
+        // Une machine d'essai surchargée ferait attendre les agents : la charge a ses propres essais. L'endurance la garde.
+        ...(realLoad ? {} : { NODE_OPTIONS: ((env.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? "") + CALM).trim() }),
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    for (const stream of [started.stdout, started.stderr]) stream.on("data", (chunk) => (output += chunk));
+    return started;
+  };
+  let child, port, output;
+  // Le port libre trouvé peut être pris par un essai voisin avant que le serveur ne l'ouvre : on en demande un autre.
+  for (let attempt = 1; ; attempt++) {
+    port = await freePort();
+    output = "";
+    child = launch();
+    try {
+      await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => Promise.reject(Error(output)))]);
+      if (!TAKEN.test(output)) break;
+      throw Error(output);
+    } catch (error) {
+      if (attempt === 4 || env.PORT || !TAKEN.test(output)) throw error;
+    }
+  }
   const origin = "http://localhost:" + port;
   let csrf = "";
   let unlock = "";
@@ -94,7 +124,17 @@ export async function startServer(env = {}) {
       outgoing.end(payload);
     });
   // Un arrêt au démarrage écrit aussi une ligne : c'est elle qui explique l'échec.
-  const boot = await call("GET", "/api/bootstrap").catch(async (e) => {
+  // Après une coupure, le journal parle avant que le serveur n'écoute : tant qu'il vit, on redemande.
+  const ready = async (until) => {
+    try {
+      return await call("GET", "/api/bootstrap");
+    } catch (e) {
+      if (e.code !== "ECONNREFUSED" || child.exitCode !== null || Date.now() > until) throw e;
+      await new Promise((r) => setTimeout(r, 25));
+      return ready(until);
+    }
+  };
+  const boot = await ready(Date.now() + 15000).catch(async (e) => {
     if (child.exitCode === null) await Promise.race([once(child, "exit"), new Promise((r) => setTimeout(r, 2000))]);
     throw Error(output || e.message);
   });
@@ -118,7 +158,14 @@ export async function startServer(env = {}) {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, "exit");
       child.kill();
+      // Vu une fois : Node 24 reste bloqué en quittant, base fermée, sur l'attente d'un de ses propres fils. L'essai le
+      // dit et continue, au lieu de retenir toute la suite. L'arrêt lui-même est éprouvé dans recette-service.
+      const stuck = setTimeout(() => {
+        console.error("Serveur d'essai bloqué à la sortie depuis 30 s, tué : pid " + child.pid);
+        child.kill("SIGKILL");
+      }, 30000);
       await exited;
+      clearTimeout(stuck);
     }
     if (!env.JOBPILOT_DATA) fs.rmSync(dir, { recursive: true, force: true });
   }

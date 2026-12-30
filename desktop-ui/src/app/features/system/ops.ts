@@ -5,6 +5,7 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Session } from '../../core/session';
 import { Ui } from '../../core/ui';
+import { STATES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 const CODES = [
@@ -46,7 +47,7 @@ const REASONS: Record<string, string> = {
       <section jpPanel="État du service">
         <p>{{ round(d['uptimeSeconds'] / 60) }} min d’activité · File : {{ d['paused'] ? 'suspendue' : 'active' }}</p>
         @for (q of queue(); track q[0]) {
-          <p>{{ q[0] }} : {{ q[1] }}</p>
+          <p>{{ states[q[0]]?.[0] ?? q[0] }} : {{ q[1] }}</p>
         }
         <div class="actions">
           <button class="btn" [jpAct]="page.reload">Actualiser</button>
@@ -156,6 +157,7 @@ const REASONS: Record<string, string> = {
   `,
 })
 export class Ops {
+  protected readonly states = STATES;
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   /** Le support voit et répare ; il ne règle pas le service et n'ouvre pas les autres écrans. */

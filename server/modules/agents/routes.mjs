@@ -4,8 +4,22 @@ import { dispatchScopedMessage, validateAgentRequest } from "../../../lib/agent-
 
 // Agents, file de tâches et salle.
 export function createAgentsRoutes(deps) {
-  const { agents, aiText, db, event, inference, mailReport, profiles, queue, requiredJob, room, set } = deps;
-  return async function agentsRoutes({ p, req, res }) {
+  const {
+    agents,
+    aiText,
+    db,
+    event,
+    inference,
+    mailReport,
+    profiles,
+    queue,
+    requiredJob,
+    room,
+    set,
+    team,
+    executions,
+  } = deps;
+  return async function agentsRoutes({ p, req, res, u }) {
     if (p === "/api/room" && req.method === "GET") return response(res, 200, room.snapshot(profiles.active().id));
     if (p.startsWith("/api/room/") && req.method === "POST") {
       const b = await body(req),
@@ -16,6 +30,32 @@ export function createAgentsRoutes(deps) {
       if (op === "convene") return response(res, 201, room.convene(id, b));
       if (op === "close") return response(res, 200, room.close(id, b));
       if (op === "note") return response(res, 200, room.note(id, b));
+    }
+    if (p === "/api/executions" && req.method === "GET") {
+      const role = u.searchParams.get("role"),
+        limit = Number(u.searchParams.get("limit") ?? 60);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 200) fail("Limite de 1 à 200.");
+      return response(
+        res,
+        200,
+        executions.list(profiles.active().id, { role, state: u.searchParams.get("state"), limit }),
+      );
+    }
+    if (p.startsWith("/api/executions/") && req.method === "GET")
+      return response(res, 200, executions.detail(profiles.active().id, p.slice("/api/executions/".length)));
+    if (p === "/api/team" && req.method === "GET") return response(res, 200, team.view(profiles.active().id));
+    if (p === "/api/team/start" && req.method === "POST")
+      return response(res, 202, team.start(profiles.active().id, onlyKeys(await body(req), "confirm")));
+    if (p === "/api/team/stop" && req.method === "POST")
+      return response(res, 200, team.stop(profiles.active().id, onlyKeys(await body(req), "confirm", "cancel")));
+    if (p.startsWith("/api/team/agents/") && req.method === "PATCH") {
+      const role = p.slice("/api/team/agents/".length);
+      return response(res, 200, team.configure(profiles.active().id, role, await body(req)));
+    }
+    if (p.startsWith("/api/team/agents/") && req.method === "POST") {
+      const [role, op] = p.slice("/api/team/agents/".length).split("/");
+      const b = onlyKeys(await body(req), "confirm");
+      if (op === "run") return response(res, 202, team.runOne(profiles.active().id, role, b));
     }
     if (p === "/api/queue" && req.method === "GET") return response(res, 200, queue.status(profiles.active().id));
     if (p === "/api/queue/config" && req.method === "PATCH") {

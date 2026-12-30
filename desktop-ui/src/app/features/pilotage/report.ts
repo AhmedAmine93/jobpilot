@@ -1,131 +1,184 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ADVICE_LABEL, offerOf, partsOf } from '../../../../../public/voice-call.mjs';
+import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { Api } from '../../core/api';
-import { Files } from '../../core/files';
+import { Assistant } from '../../core/assistant';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
-import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
+import { ReportMetrics } from './report-metrics';
+import { ReportSettings } from './report-settings';
 
-const day = (offset = 0): string =>
-  new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+/** Réponse en train d'arriver, tant qu'elle n'est pas enregistrée. */
+interface Draft {
+  question: string;
+  text: string;
+  advice: string;
+  action: string;
+}
 
 @Component({
   selector: 'jp-report',
-  imports: [KIT],
+  imports: [KIT, ReportMetrics, ReportSettings],
   template: `
-    <div jpHead="Reporting IA" desc="Pose tes questions, enchaîne les précisions et vérifie chaque chiffre."></div>
+    <div
+      jpHead="Reporting"
+      desc="Parle-lui comme à un collègue : il connaît le travail de tes agents, répond avec des faits, donne son avis à part et n’agit que sur un ordre clair."
+    >
+      <button class="btn" [jpAct]="fresh">Nouvelle conversation</button>
+      <button
+        class="btn primary"
+        type="button"
+        [disabled]="assistant.inCall() || !assistant.voice()"
+        (click)="assistant.start()"
+      >
+        Appeler
+      </button>
+    </div>
     @if (page.value(); as d) {
-      <div class="split">
-        <section jpPanel="Conversation">
-          <div class="chat-feed" role="log" #feed>
-            @for (turn of d['turns']; track turn.at) {
-              <div class="bubble mine">{{ turn.message }}</div>
-              <div class="bubble">
-                {{ turn.answer.text }}
-                @for (fact of turn.answer.facts; track $index) {
-                  <p class="fact">
-                    <span class="pill" [class]="tones[fact.type]">{{ fact.type }}</span> {{ fact.text }}
-                  </p>
-                }
-                @if (turn.answer.options.length) {
-                  <div class="actions">
-                    @for (option of turn.answer.options; track option) {
-                      <button class="btn small-btn" [jpAct]="() => send(option)">{{ option }}</button>
-                    }
-                  </div>
-                }
-                @if (turn.answer.sources.length) {
-                  <details>
-                    <summary>{{ turn.answer.sources.length }} événement(s) source</summary>
-                    @for (s of turn.answer.sources; track s.eventId) {
-                      <small>{{ s.at | moment }} · {{ s.type }} · {{ s.eventId }}</small>
-                    }
-                  </details>
-                }
-                <small>Reporting · {{ turn.at | moment }}</small>
-              </div>
-            } @empty {
-              <p class="hint">
-                Exemple : « Combien de candidatures cette semaine ? », puis « Et la semaine dernière ? ».
-              </p>
-            }
-          </div>
-          <div class="actions">
-            @for (text of suggestions; track text) {
-              <button class="btn small-btn" [jpAct]="() => send(text)">{{ text }}</button>
-            }
-          </div>
-          <div class="chat-form">
-            <input
-              maxlength="240"
-              placeholder="Ex. Pourquoi l’offre de Novalys a été écartée ?"
-              aria-label="Question à Reporting"
-              [(ngModel)]="question"
-              (keydown.enter)="submit.click()"
-            />
-            <button #submit class="btn primary" [jpAct]="() => send(question())">Envoyer</button>
-          </div>
-          <details>
-            <summary>Réglages de la conversation</summary>
-            <label class="field"
-              >Synthèse périodique (notification locale)
-              <select
-                [jpSelect]="digests"
-                [value]="d['settings'].digest"
-                (valueChange)="settings.digest = $event"
-              ></select>
-            </label>
-            <label class="field"
-              >Conserver les échanges (jours)
-              <input
-                type="number"
-                min="1"
-                max="365"
-                [ngModel]="d['settings'].retentionDays"
-                (ngModelChange)="settings.retentionDays = $event"
-              />
-            </label>
-            <div class="actions">
-              <button class="btn small-btn" [jpAct]="saveSettings">Enregistrer</button>
-              <button class="btn small-btn" [jpAct]="clear">Effacer la conversation</button>
-            </div>
-          </details>
-        </section>
-        <section jpPanel="Indicateurs">
-          <div class="filter-row">
-            <label class="field">Du<input type="date" [(ngModel)]="filters.from" /></label>
-            <label class="field">Au<input type="date" [(ngModel)]="filters.to" /></label>
-            <label class="field"
-              >Métier<select
-                [jpSelect]="store.data().categories"
-                blank="Tous les métiers"
-                [(value)]="filters.category"
-              ></select
-            ></label>
-            <button class="btn small-btn primary" [jpAct]="metrics.reload">Appliquer</button>
-            <button class="btn small-btn" [jpAct]="exportReport">Exporter (Markdown)</button>
-          </div>
-          @if (metrics.value(); as m) {
-            <div class="aurora-report-grid">
-              @for (kpi of kpis(); track kpi['label']) {
-                <article [jpKpi]="kpi['label']" [value]="kpi['count']"></article>
-              }
-            </div>
-            <p class="small">
-              {{ m['unknownCompatibility'] }} offre(s) de compatibilité inconnue. « — » : mesure non rattachée à un
-              métier.
-            </p>
-            @if (gap()) {
-              <p class="notice warn">
-                {{ gap() }} écart(s) entre le journal et les dossiers : à vérifier dans Candidatures.
-              </p>
-            }
-          } @else {
-            <jp-wait [source]="metrics" />
+      @if (d['engine'].code !== 'ready') {
+        <div [jpNotice]="d['engine'].code === 'rules' ? '' : 'warn'">
+          {{ d['engine'].message }} {{ d['engine'].action }}
+          <button class="btn small-btn" jpNav="engine">Moteur local</button>
+        </div>
+      }
+      @for (a of d['attention']; track $index) {
+        <div jpNotice="warn">
+          {{ a.text }}
+          @if (a.route) {
+            <button class="btn small-btn" [jpNav]="a.route">Ouvrir</button>
+          }
+        </div>
+      }
+      <div class="talk">
+        <section jpPanel="Conversations">
+          @for (c of d['conversations']; track c.id) {
+            <button
+              class="talk-item"
+              type="button"
+              [class.selected]="c.id === assistant.current()"
+              [attr.aria-current]="c.id === assistant.current() ? 'true' : null"
+              (click)="open(c.id)"
+            >
+              <strong>{{ c.title }}</strong><small>{{ c.updatedAt | moment }}</small>
+            </button>
+          } @empty {
+            <p class="hint">Aucune conversation.</p>
           }
         </section>
+        <section [jpPanel]="title()">
+          <div controls class="actions">
+            @if (assistant.current()) {
+              <button class="btn small-btn" [jpAct]="rename">Renommer</button>
+              <button class="btn small-btn danger" [jpAct]="remove">Supprimer</button>
+            }
+          </div>
+          <div class="chat-feed" role="log" aria-live="polite" #feed>
+            @for (m of messages(); track m['id']) {
+              @if (m['author'] === 'call') {
+                <p class="hint">{{ m['text'] }} · {{ m['at'] | moment }}</p>
+              } @else if (m['author'] === 'candidate') {
+                <div class="bubble mine">{{ m['text'] }}</div>
+              } @else {
+                <div class="bubble">
+                  @if (m['action']; as a) {
+                    <p class="fact">
+                      <span class="pill" [class]="a.ok ? 'green' : 'amber'">{{ a.ok ? 'Fait' : 'Pas fait' }}</span>
+                      {{ a.label }}
+                    </p>
+                  }
+                  @if (parts(m); as p) {
+                    @if (p.facts) {
+                      <div class="said">{{ p.facts }}</div>
+                    }
+                    @if (p.advice) {
+                      <p class="fact">{{ adviceLabel }}</p>
+                      <div class="said advice">{{ p.advice }}</div>
+                    }
+                  }
+                  @for (s of m['suggestions'] ?? []; track $index) {
+                    @if (offer(s); as o) {
+                      <div class="actions">
+                        <button
+                          class="btn small-btn"
+                          [class.primary]="s.ask && !o.closed"
+                          [disabled]="o.closed"
+                          [jpAct]="() => accept(m['id'], $index)"
+                        >
+                          {{ o.label }}
+                        </button>
+                      </div>
+                    }
+                  }
+                  @if (m['links']?.length) {
+                    <div class="actions">
+                      @for (l of m['links']; track l.route) {
+                        <button class="btn small-btn" [jpNav]="l.route">{{ l.label }}</button>
+                      }
+                    </div>
+                  }
+                  @for (n of m['notes'] ?? []; track $index) {
+                    <p class="fact">{{ n }}</p>
+                  }
+                  <small
+                    >{{ m['channel'] === 'voice' ? 'Appel · ' : '' }}{{ m['engine'] }} · {{ m['at'] | moment }}</small
+                  >
+                </div>
+              }
+            } @empty {
+              @if (!draft()) {
+                <p class="hint">Écris ce que tu veux savoir ou faire. Tu peux répondre, préciser, changer de sujet.</p>
+              }
+            }
+            @if (draft(); as x) {
+              <div class="bubble mine">{{ x.question }}</div>
+              <div class="bubble" aria-busy="true">
+                @if (x.action) {
+                  <p class="fact">{{ x.action }}</p>
+                }
+                @if (x.text || !x.advice) {
+                  <div class="said">{{ x.text || 'Reporting réfléchit…' }}</div>
+                }
+                @if (x.advice) {
+                  <p class="fact">{{ adviceLabel }}</p>
+                  <div class="said advice">{{ x.advice }}</div>
+                }
+              </div>
+            }
+          </div>
+          @if (!messages().length && !draft()) {
+            <div class="actions">
+              @for (text of d['starters']; track text) {
+                <button class="btn small-btn" type="button" (click)="send(text)">{{ text }}</button>
+              }
+            </div>
+          }
+          <div class="chat-form">
+            <textarea
+              rows="2"
+              maxlength="2000"
+              placeholder="Écris à Reporting…"
+              aria-label="Message à Reporting"
+              [(ngModel)]="question"
+              (keydown.enter)="enter($event)"
+            ></textarea>
+            @if (draft()) {
+              <button class="btn" type="button" (click)="stop()">Arrêter</button>
+            } @else {
+              <button class="btn primary" type="button" (click)="send(question())">Envoyer</button>
+            }
+          </div>
+          <p class="hint">
+            Reporting peut lancer ou suspendre des agents quand tu le demandes. Il ne peut ni envoyer un message, ni
+            déposer une candidature, ni supprimer une donnée.
+          </p>
+        </section>
       </div>
+      <details class="panel help">
+        <summary>Voix, mémoire et synthèses</summary>
+        <jp-report-settings [overview]="d" [done]="page.reload" />
+      </details>
+      <jp-report-metrics />
     } @else {
       <jp-wait [source]="page" />
     }
@@ -134,68 +187,123 @@ const day = (offset = 0): string =>
 export class Report {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
-  private readonly files = inject(Files);
-  protected readonly store = inject(Store);
+  protected readonly assistant = inject(Assistant);
   private readonly feed = viewChild<ElementRef<HTMLElement>>('feed');
+  private writing: AbortController | null = null;
 
-  protected readonly filters = { from: day(-6), to: day(), category: '' };
-  protected readonly settings: { digest?: string; retentionDays?: number } = {};
   protected readonly question = signal('');
-  protected readonly tones: Record<string, string> = { constat: 'green', hypothèse: 'amber', inconnu: '' };
-  protected readonly suggestions = [
-    'Bilan',
-    'Candidatures cette semaine',
-    'Offres compatibles ce mois',
-    'Erreurs hier',
-  ];
-  protected readonly digests = [
-    ['off', 'Aucune'],
-    ['daily', 'Chaque jour'],
-    ['weekly', 'Chaque semaine'],
-  ] as const;
+  protected readonly draft = signal<Draft | null>(null);
+  protected readonly parts = partsOf;
+  protected readonly offer = offerOf;
+  protected readonly adviceLabel = ADVICE_LABEL;
+  private readonly opened = signal<Payload | null>(null);
+  protected readonly page = live(() => this.api.get('/api/assistant'));
+  protected readonly messages = computed((): Payload[] => this.opened()?.['messages'] ?? []);
+  protected readonly title = computed(() => (this.opened()?.['title'] as string) ?? 'Nouvelle conversation');
 
-  protected readonly page = live(() => this.api.get('/api/reporting'));
-  protected readonly metrics = live(() => this.api.get('/api/reporting/metrics', this.filters));
-  protected readonly kpis = computed(() => Object.values<Payload>(this.metrics.value()?.['metrics'] ?? {}));
-  protected readonly gap = computed(() => {
-    const r = this.metrics.value()?.['reconciliation'];
-    return r ? r.missingEvents.length + r.missingDossiers.length : 0;
-  });
-
-  protected async send(message: string): Promise<void> {
-    if (!message.trim()) return;
-    await this.api.post('/api/reporting/ask', { message });
-    this.question.set('');
-    await this.page.reload();
+  constructor() {
+    // Conversation choisie, puis complétée par un appel : relue au bon moment.
+    effect(() => {
+      const id = this.assistant.current();
+      this.assistant.changes();
+      untracked(() => void this.read(id));
+    });
+    void this.assistant.loadVoice().catch(() => {});
+  }
+  /** Tant qu'une réponse arrive, la question est déjà à l'écran : seule la lecture finale remplace l'échange. */
+  private async read(id: string, final = false): Promise<void> {
+    if (!id) return this.opened.set(null);
+    try {
+      const conversation = await this.api.get('/api/assistant/conversations/' + encodeURIComponent(id));
+      if (this.assistant.current() !== id || (this.draft() && !final)) return;
+      this.opened.set(conversation);
+      if (final) this.draft.set(null);
+      this.bottom();
+    } catch (error) {
+      this.assistant.current.set('');
+      this.ui.fail(error);
+    }
+  }
+  private bottom(): void {
     setTimeout(() => this.feed()?.nativeElement.scrollTo({ top: 1e6 }));
   }
-  protected readonly saveSettings = async (): Promise<void> => {
-    const page = this.page.value()!;
-    const next = { ...page['settings'], ...this.settings };
-    if (
-      next.digest !== 'off' &&
-      next.digest !== page['settings'].digest &&
-      !this.ui.confirm('Recevoir cette synthèse dans les notifications ?')
-    )
-      return;
-    const settings = await this.api.patch('/api/reporting/settings', {
-      digest: next.digest,
-      retentionDays: Number(next.retentionDays),
-      confirm: true,
-    });
-    this.page.set({ ...page, settings });
-    this.ui.toast('Réglages enregistrés.');
+  protected open(id: string): void {
+    this.stop();
+    this.assistant.current.set(id);
+  }
+  protected readonly fresh = (): void => {
+    this.stop();
+    this.assistant.current.set('');
+    this.question.set('');
   };
-  protected readonly clear = async (): Promise<void> => {
-    if (!this.ui.confirm('Effacer toute la conversation avec Reporting ?')) return;
-    await this.api.post('/api/reporting/clear', { confirm: true });
+  protected enter(event: Event): void {
+    if ((event as KeyboardEvent).shiftKey) return;
+    event.preventDefault();
+    void this.send(this.question());
+    (event.target as HTMLTextAreaElement).value = '';
+  }
+  protected async send(text: string): Promise<void> {
+    if (!text.trim() || this.draft()) return;
+    this.draft.set({ question: text.trim(), text: '', advice: '', action: '' });
+    this.question.set('');
+    this.bottom();
+    const mine = (this.writing = new AbortController());
+    const change = (part: (x: Draft) => Partial<Draft>): void =>
+      this.draft.update((x) => (x ? { ...x, ...part(x) } : x));
+    try {
+      const id = await this.assistant.ensure();
+      await this.assistant.ask(
+        id,
+        text.trim(),
+        (event) => {
+          if (event.type === 'text')
+            change((x) =>
+              event.kind === 'avis' ? { advice: (x.advice + event.text).trimStart() } : { text: x.text + event.text },
+            );
+          if (event.type === 'restart') change(() => ({ text: '', advice: '' }));
+          if (event.type === 'action') change(() => ({ action: ((event as Payload)['action']?.label ?? '') + '…' }));
+          if (event.type === 'error') this.ui.toast(event.error!, true);
+          this.bottom();
+        },
+        mine.signal,
+      );
+    } catch (error) {
+      if (!mine.signal.aborted) {
+        this.ui.fail(error);
+        this.question.set(text);
+      }
+    } finally {
+      await this.read(this.assistant.current(), true);
+      this.draft.set(null);
+      void this.page.reload();
+    }
+  }
+  protected stop(): void {
+    this.writing?.abort();
+  }
+  protected async accept(messageId: string, index: number): Promise<void> {
+    try {
+      await this.api.post('/api/assistant/messages/' + encodeURIComponent(messageId) + '/accept', {
+        index,
+        confirm: true,
+      });
+    } finally {
+      // Même refusée, la proposition a changé d'état : l'écran le montre.
+      await this.read(this.assistant.current());
+    }
+  }
+  private readonly at = (): string => '/api/assistant/conversations/' + encodeURIComponent(this.assistant.current());
+  protected readonly rename = async (): Promise<void> => {
+    const title = this.ui.prompt('Nom de la conversation', this.title());
+    if (!title?.trim()) return;
+    await this.api.patch(this.at(), { title });
+    await this.read(this.assistant.current());
     await this.page.reload();
   };
-  protected readonly exportReport = async (): Promise<void> => {
-    const { content } = await this.api.get<{ content: string }>('/api/reporting/report', {
-      ...this.filters,
-      format: 'markdown',
-    });
-    this.files.save('Rapport-JobPilot.md', content, 'text/markdown');
+  protected readonly remove = async (): Promise<void> => {
+    if (!this.ui.confirm('Supprimer cette conversation ? Elle ne pourra pas être retrouvée.')) return;
+    await this.api.delete(this.at(), { confirm: true });
+    this.assistant.current.set('');
+    await this.page.reload();
   };
 }

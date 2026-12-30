@@ -6,7 +6,7 @@ Interface Angular sous `/app/`, comparée à la maquette de référence « Auror
 
 - 28 écrans de la maquette et 38 écrans Angular capturés en clair et en sombre, en 1 280 px et en 390 px, soit 264 images regardées côte à côte.
 - Plus de 95 étapes automatiques dans un vrai navigateur : `npm run test:desktop`. Chaque action est vérifiée sur le serveur.
-- Règles WCAG A et AA vérifiables par un outil : 38 écrans, deux thèmes, aucun défaut grave (`axe-core`).
+- Règles WCAG A et AA vérifiables par un outil : 41 écrans, deux thèmes, aucun défaut grave (`axe-core`).
 - Largeurs de 390, 820 et 1 100 px : aucun débordement.
 
 Cela ne remplace **ni un vrai téléphone, ni un lecteur d'écran, ni ton avis**. Ces trois points restent ouverts plus bas.
@@ -57,7 +57,7 @@ La maquette affiche des chiffres inventés. L'application n'affiche que des chif
 
 | Famille | Vérifié |
 |---|---|
-| Navigation | 38 écrans, ancien lien `#settings`, retour arrière, recherche d'écran, Ctrl+K, clavier seul |
+| Navigation | 41 écrans, ancien lien `#settings`, retour arrière, recherche d'écran, Ctrl+K, clavier seul |
 | Fenêtres | Focus gardé dedans, Échap, retour du focus, fermeture en changeant d'écran |
 | Formulaires | Saisie gardée en cas de refus, message du serveur affiché, sortie avec une saisie en cours confirmée |
 | Conflits | Deux onglets, deux profils : rien n'est écrasé |

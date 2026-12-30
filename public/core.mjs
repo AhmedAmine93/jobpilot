@@ -1,3 +1,5 @@
+import {notMine} from "./cv-owner.mjs";
+import {reader} from "./cv-shown.mjs";
 export const STATUSES = ["À étudier","À reprendre","À préparer","Candidature envoyée","Réponse reçue","Entretien","Offre reçue","Refus","Archivée"];
 export const CATEGORIES = ["Support / SI","QA / Test / DevOps","Bases de données","Développement","Data / BI","Hôtellerie / restauration","Finance / gestion","Commerce / vente","Logistique / transport","RH / administration","Santé / social","Industrie / BTP","Autres métiers"];
 export const normalize = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9+#]+/g," ").trim();
@@ -56,14 +58,14 @@ const RESERVED=[
 const DOUBT=/\b(?:novices?|inexperi\w*|inexperienced|ignoran\w*|incompeten\w*|enrolled|taking an? \w+ course|limited|to be acquired|reste a|me manque|i'd (?:like|love)|tentee? par|inconnue?|nulle?s?|serait utile|entendu parler|a construire|aspirante?s?|aspiring|futurs?|futures?|prochaine?(?:s|ment)?|bientot|soon|upcoming|prevue?s?|scheduled|planned|envisagee?s?|voulu|hate|intention|envie|interessee?s?|interested|survolee?s?|exposure|absente?s?|manquante?s?|missing|non remplie?s?|to-do|besoin de pratique\w*|would (?:love|like)|hoping|etudie|studying|to be trained|jamais|never|not (?:yet|my)|pas encore|apprendre|decouvrir|me former|sans connaitre|en apprentissage|en formation|a venir|beginner|debutante?|rarement|rarely|started learning)\b|\b(?:notions?|scolaire|basique|basic)\s*$|^\s*(?:ouverte? a|open to)\b/;
 const DONE=/\b(?:permis d'apprendre|fait (?:apprendre|decouvrir)|livre|obtenu|reussi|valide|suivie?s?|en production|depuis|ans|annees|years|built|taught)\b/;
 // Rien ne dit une pratique : un goût, l'outil d'une autre équipe, une formation dont on ignore l'issue, une note inconnue.
-const VAGUE=/\b(?:passionnee?s?|curiosite|attrait|appetence|gout|allergi\w*|refuse|exclue?s?|would be|mes collegues|my colleagues|(?:autre|equipe) (?:equipe|voisine)|another team|self-study|autodidacte)\b/;
+const VAGUE=/\b(?:passionnee?s?|curiosite|attrait|appetence|gout|allergi\w*|refuse|exclue?s?|would be|tout (?:est|etait) en|(?:autre|equipe) (?:equipe|voisine)|another team|self-study|autodidacte)\b/;
 const TRAINING=/\b(?:(?:auto)?formation|certification|mooc|(?<!en )cours|tutoriels?|tutos?|bootcamp|training|course|apprentissage)\b/;
-const GIVEN=/\b(?:suivie?s?|validee?s?|obtenue?s?|obtained|completed|passed|reussie?s?|acquise?s?|terminee?s?|donnee?s?|dispensee?s?|animee?s?|animation|format(?:eur|rice)|en production|quotidien\w*|ans|taught|given|(?:19|20)\d\d|\d+ ?h|de debutants?|des utilisateurs|interne)\b/;
+const GIVEN=/\b(?:suivie?s?|validee?s?|delivree?s?|obtenue?s?|obtained|completed|passed|reussie?s?|acquise?s?|terminee?s?|donnee?s?|dispensee?s?|animee?s?|animation|format(?:eur|rice)|en production|quotidien\w*|ans|taught|given|(?:19|20)\d\d|\d+ ?h|de debutants?|des utilisateurs|de (?:mes|nos) [a-z]+|(?:de|des|du|aux?) (?:nouve\w+|equipes?|collegues|utilisateurs|clients|stagiaires|salaries|agents|apprentis|collaborateurs|personnels?)|interne)\b/;
 const NOT_GIVEN=/\bnon (?:suivi|valid|obtenu|termin|acquis)/;
 const GRADE=/^\s*(?:(?:tres )?bon\w*|avance\w*|expert\w*|confirme\w*|courant\w*|maitris\w*|pratiqu\w*|operationnel\w*|autonom\w*|intermediaire|professionnel\w*|natif|oui|yes|advanced|good|strong|fluent|intermediate|proficient|native|[abc][12]\b|\d)/;
 // Une phrase à la première personne n'affirme que si ses mots le disent (« Je jongle avec … ») ; une question n'affirme rien.
 const FIRST=/\b(?:je |j'|i |i'm|i've)/;
-const ASSERTS=/\b(?:j'ai|je suis|i am|i'm|i've|i have|mon|ma|mes|my|experience|expert|specialist|certifi|diplom|maitris|connai|pratiqu|utilis|develop|ger|administr|realis|travaill|cod|programm|configur|deploi|deploy|exploit|anim|assur|redig|ecri|conc|cree|encadr|pilot|mainten|maintien|enseign|install|optimis|automatis|test|analys|trait|support|use|know|work|buil|manag|led |writ|wrote|run |ran |teach|interv|particip|contribu)/;
+const ASSERTS=/\b(?:re)?(?:j'ai|je suis|i am|i'm|i've|i have|mon|ma|mes|my|experience|expert|specialist|certifi|diplom|maitris|connai|pratiqu|utilis|develop|ger|administr|realis|travaill|cod|programm|configur|deploi|deploy|exploit|anim|assur|redig|ecri|conc|cree|encadr|pilot|mainten|maintien|enseign|install|optimis|automatis|test|analys|trait|support|use|know|work|buil|manag|led |writ|wrote|run |ran |teach|interv|particip|contribu|m'occup|m'en occup|en charge|charge d|integr|interrog|je fai|corrig|apport|verifi|control|param|document|diagnos|execut|trait|supervis|migr|prepar|depann|repar|repond|lanc|relis|garde|handle|own|fix|maintain|charge|recett|import|export|extrai|croise|calcul|mesur|produi|livr|nettoi|agreg|adapt)/;
 const HEADER=/^[\s•*-]*(?:(?:competences?|connaissances?|technologies|formations?|skills?) )?(?:(souhaite\w*|manquante?s?|a acquerir|a apprendre|a developper|visee?s?|missing|to learn|desired(?: skills?)?)|notions?|en cours d(?:e |')\w+|centres? d'interets?|loisirs|hobbies|interests)\s*(:|$)/i;
 const BARE=new Set(normalizedDict.flatMap(([,terms])=>terms));
 /** Début de l'énumération qui précède : seulement des noms seuls, « SQL au quotidien » l'arrête. */
@@ -84,7 +86,7 @@ function cvContext(cv){
  let context=cvContexts.get(cv);if(context)return context;
  const source=String(cv??"").normalize("NFC");
  const flat=source.replace(/[^\x00-\x7f]/g,c=>{if(c==="’")return "'";const plain=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");return plain.length===1?plain:" ";}).toLowerCase();
- const ranges=[];let start=0;
+ const ranges=[],ends=[];let start=0;
  for(const end of [...[...flat.matchAll(BUT)].map(m=>m.index),flat.length]){
   const clause=flat.slice(start,end);
   for(const [kind,rules] of [["denied",DENIED],["wished",WISHED],["reserved",RESERVED]])for(const [pattern,reach] of rules)for(const m of clause.matchAll(pattern)){
@@ -102,12 +104,13 @@ function cvContext(cv){
    if(VAGUE.test(part))ranges.push([from,from+part.length,"unclear"]);
    from+=part.length+1;
   }
+  for(const [at,to,kind] of notMine(clause,source.slice(start,end)))ranges.push([start+at,start+to,kind]);
   if(TRAINING.test(clause)&&(!GIVEN.test(clause)||NOT_GIVEN.test(clause)))ranges.push([start,end,"unclear"]);
   // « Python : bof » : après un nom seul, une note courte doit être reconnue pour compter.
   const note=/^([^:,]{1,40}):([^:,]*)$/.exec(clause);
   if(note&&BARE.has(normalize(note[1]))&&!GRADE.test(note[2])&&normalize(note[2]).split(" ").length<3&&!normalizedDict.some(([,terms])=>terms.some(t=>(" "+normalize(note[2])+" ").includes(" "+t+" "))))ranges.push([start,end,"unclear"]);
   if(flat[end]==="?"||FIRST.test(clause)&&!ASSERTS.test(clause))ranges.push([start,end,"unclear"]);
-  start=end;
+  ends.push(end);start=end;
  }
  // Une croix ou des étoiles vides : ce qui précède, jusqu'à la marque d'avant.
  for(const m of source.matchAll(/[❌✗✘✖]|(?<![★☆])☆/g)){let from=m.index;while(from>0&&!/[\n✅✔✓★☆❌✗✘✖]/.test(source[from-1]))from--;ranges.push([from,m.index,"denied"]);}
@@ -123,19 +126,24 @@ function cvContext(cv){
  // Chaque mot avec sa place : une expression du CV se cherche mot à mot, sans construire de motif à partir d'un texte.
  const words=[...flat.matchAll(/[a-z0-9+#]+/g)].map(m=>({text:m[0],from:m.index,to:m.index+m[0].length})),places=new Map();
  words.forEach((w,i)=>{if(!places.has(w.text))places.set(w.text,[]);places.get(w.text).push(i);});
- context={source,flat,ranges,words,places,known:new Map()};
+ // Les savoirs connus de la phrase, puis une lecture par phrase : au candidat seulement si elle le montre.
+ for(const [,terms] of normalizedDict)for(const term of terms){const wanted=term.split(" ");for(const i of places.get(wanted[0])||[])if(wanted.every((w,k)=>words[i+k]?.text===w&&(!k||GAP.test(flat.slice(words[i+k-1].to,words[i+k].from)))))for(let k=0;k<wanted.length;k++){words[i+k].skill=true;words[i+k].span??=i;}}
+ const readers=[];let first=0;
+ for(const end of ends){let n=first;while(n<words.length&&words[n].from<end)n++;const own=words.slice(first,n);for(let k=first;k<n;k++){words[k].reader=readers.length;words[k].rank=k-first;}
+  readers.push(reader(own,k=>flat.slice(own[k].to,own[k+1]?.from),k=>source.slice(own[k].from,own[k].to)));first=n;}
+ context={source,flat,ranges,words,places,readers,known:new Map()};
  if(cvContexts.size>100)cvContexts.clear();cvContexts.set(cv,context);return context;
 }
-const CAUTION=["absent","denied","wished","reserved","unclear"];
+const CAUTION=["absent","others","denied","wished","reserved","unclear"];
 /** Les deux états qu'un texte affirme vraiment. */
 export const AFFIRMED=["declared","suggested"];
 /**
  * Ce que le CV dit d'une compétence, avec ses propres mots : « declared », « suggested » (un mot voisin, à confirmer),
  * « unclear » (une phrase qui n'affirme rien), « reserved » (en cours, notions, intérêt), « wished » (souhaitée,
- * à apprendre), « denied » ou « absent ». Seules les deux premières peuvent être citées.
+ * à apprendre), « denied », « others » (le savoir de quelqu'un d'autre) ou « absent ». Seules les deux premières peuvent être citées.
  */
 export function skillInCv(cv,skill){
- const {source,flat,ranges,words,places,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
+ const {source,flat,ranges,words,places,readers,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
  const label=normalize(skill),parts=skill.split("/").map(normalize),said=[];let state="absent";
  for(const term of new Set([label,...(termsOf.get(skill)||[]).map(normalize)])){
   if(!term)continue;
@@ -144,6 +152,7 @@ export function skillInCv(cv,skill){
    const found=words.slice(i,i+wanted.length);
    if(found.length<wanted.length||!found.every((w,k)=>w.text===wanted[k]&&(!k||GAP.test(flat.slice(found[k-1].to,w.from)))))continue;
    const at=found[0].from,kinds=ranges.filter(([from,to])=>at>=from&&at<to).map(r=>r[2]);
+   if(!kinds.length&&!readers[found[0].reader](found[0].rank,found.at(-1).rank))kinds.push("unclear");
    if(kinds.length){const kind=CAUTION.find(k=>kinds.includes(k));if(CAUTION.indexOf(kind)>CAUTION.indexOf(state))state=kind;continue;}
    const longer=LONGER.exec(flat.slice(at,at+40)),begin=/(?:^|[^a-z0-9+#])\.$/.test(flat.slice(Math.max(0,at-2),at))?at-1:at; // « .NET »
    said.push({words:source.slice(begin,longer?at+longer[0].length:found.at(-1).to).replace(/\s+/g," "),same:!longer&&(term===label||parts.includes(term)||SPELLINGS.has(term)),exact:!longer&&term===label});
@@ -156,7 +165,7 @@ export function skillInCv(cv,skill){
  known.set(skill,result);return result;
 }
 /** Ni niée, ni seulement souhaitée : la compétence peut compter dans un rapprochement. */
-export const isHeld=(cv,skill)=>!["denied","wished"].includes(skillInCv(cv,skill).state);
+export const isHeld=(cv,skill)=>!["denied","wished","others"].includes(skillInCv(cv,skill).state);
 /** Compétences reconnues dans un texte, sans celles qu'il nie ou ne fait que souhaiter. */
 export const heldSkills=cv=>extractSkills(cv).filter(s=>isHeld(cv,s));
 /**

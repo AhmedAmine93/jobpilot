@@ -8,6 +8,7 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { CODES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 const totals = (x: Payload): string =>
@@ -149,7 +150,7 @@ const totals = (x: Payload): string =>
           test GPU.
         </div>
         <p>
-          État : {{ b.state }} · {{ b.completed ?? 0 }} / {{ b.count ?? 0 }}
+          État : {{ codes[b.state] ?? b.state }} · {{ b.completed ?? 0 }} / {{ b.count ?? 0 }}
           @if (b.elapsedMs !== null && b.elapsedMs !== undefined) {
             · {{ b.elapsedMs }} ms · {{ b.msPerAnalysis ?? '—' }} ms/analyse · RSS max {{ b.peakRssMiB }} Mio
           }
@@ -168,6 +169,7 @@ const totals = (x: Payload): string =>
   `,
 })
 export class Pilotage {
+  protected readonly codes = CODES;
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   private readonly files = inject(Files);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { MOBILE_SCOPES, mobilePairing } from "../lib/mobile-pairing.mjs";
 import { ROUTE_TEMPLATES } from "../lib/route-templates.mjs";
-import { hasOpenssl, startMobile } from "./helpers/mobile.mjs";
+import { startMobile } from "./helpers/mobile.mjs";
 
 // Permission exigée par chaque route du compagnon. Une route absente d'ici fait échouer le test.
 const REQUIRED = {
@@ -54,6 +54,33 @@ const REQUIRED = {
     "GET command",
     "GET command/timeline",
   ],
+  // Démarrer les agents et tenir leur navigateur : à part de « control », accordé quand quatre agents seulement partaient.
+  team: [
+    "GET team",
+    "POST team/start",
+    "POST team/stop",
+    "PATCH team/agents/:id",
+    "POST team/agents/:id/run",
+    "GET browser",
+    "POST browser/sessions/:id/pause",
+    "POST browser/sessions/:id/resume",
+    "POST browser/sessions/:id/close",
+    "GET executions",
+    "GET executions/:id",
+  ],
+  assistant: [
+    "GET assistant",
+    "POST assistant/conversations",
+    "GET assistant/conversations/:id",
+    "DELETE assistant/conversations/:id",
+    "POST assistant/conversations/:id/messages",
+    "POST assistant/conversations/:id/call",
+    "POST assistant/messages/:id/accept",
+    "GET voice",
+    "POST voice/warm",
+    "POST voice/hear",
+    "POST voice/say",
+  ],
 };
 const OPEN = [
   "session",
@@ -67,92 +94,83 @@ const OPEN = [
   "worker/complete",
 ];
 
-test(
-  "JP-114/115 : chaque route mobile exige sa permission, refus par défaut",
-  { skip: !hasOpenssl, timeout: 90000 },
-  async (t) => {
-    const x = await startMobile();
-    t.after(x.stop);
-    const known = new Set([
-      ...OPEN,
-      ...Object.values(REQUIRED)
-        .flat()
-        .map((r) => r.split(" ")[1]),
-    ]);
-    const declared = ROUTE_TEMPLATES.filter((r) => r.startsWith("/api/v1/")).map((r) => r.slice(8));
-    const missing = declared.filter((r) => !known.has(r) && !declared.some((o) => o.startsWith(r + "/")));
-    assert.deepEqual(missing, [], "routes mobiles sans permission déclarée");
-    // Un appareil n'ayant que « activity » est refusé partout ailleurs.
-    const minimal = await x.pair(["activity"]);
-    let count = 0;
-    for (const [scope, routes] of Object.entries(REQUIRED))
-      for (const route of routes) {
-        const [method, name] = route.split(" ");
-        const url = "/api/v1/" + name.replace(":id", "inconnu");
-        if (count++ % 70 === 69) await new Promise((resolve) => setTimeout(resolve, 100));
-        assert.equal((await x.phone(method, url)).status, 401, "sans session : " + route);
-        const res = await x.phone(method, url, { cookie: minimal.cookie });
-        if (scope !== "activity") assert.equal(res.status, 403, route + " → " + res.status);
-        else assert.notEqual(res.status, 401, route);
-      }
-    assert.deepEqual(Object.keys(REQUIRED).sort(), [...MOBILE_SCOPES].sort());
-  },
-);
+test("JP-114/115 : chaque route mobile exige sa permission, refus par défaut", { timeout: 90000 }, async (t) => {
+  const x = await startMobile();
+  t.after(x.stop);
+  const known = new Set([
+    ...OPEN,
+    ...Object.values(REQUIRED)
+      .flat()
+      .map((r) => r.split(" ")[1]),
+  ]);
+  const declared = ROUTE_TEMPLATES.filter((r) => r.startsWith("/api/v1/")).map((r) => r.slice(8));
+  const missing = declared.filter((r) => !known.has(r) && !declared.some((o) => o.startsWith(r + "/")));
+  assert.deepEqual(missing, [], "routes mobiles sans permission déclarée");
+  // Un appareil n'ayant que « activity » est refusé partout ailleurs.
+  const minimal = await x.pair(["activity"]);
+  let count = 0;
+  for (const [scope, routes] of Object.entries(REQUIRED))
+    for (const route of routes) {
+      const [method, name] = route.split(" ");
+      const url = "/api/v1/" + name.replace(":id", "inconnu");
+      if (count++ % 70 === 69) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal((await x.phone(method, url)).status, 401, "sans session : " + route);
+      const res = await x.phone(method, url, { cookie: minimal.cookie });
+      if (scope !== "activity") assert.equal(res.status, 403, route + " → " + res.status);
+      else assert.notEqual(res.status, 401, route);
+    }
+  assert.deepEqual(Object.keys(REQUIRED).sort(), [...MOBILE_SCOPES].sort());
+});
 
-test(
-  "JP-115 : un appareil lié au profil A ne lit ni ne modifie rien du profil B",
-  { skip: !hasOpenssl, timeout: 60000 },
-  async (t) => {
-    const x = await startMobile();
-    t.after(x.stop);
-    const call = (method, url, body) => x.server.call(method, url, { body });
-    await call("POST", "/api/jobs", {
-      title: "Offre fictive",
-      company: "Société fictive",
-      category: "Bases de données",
-      description: "SQL",
-    });
-    const job = (await call("GET", "/api/bootstrap")).data.jobs[0];
-    const incident = (
-      await call("POST", "/api/incidents", {
-        jobId: job.id,
-        kind: "other",
-        reason: "Motif fictif du profil A",
-        confirm: true,
+test("JP-115 : un appareil lié au profil A ne lit ni ne modifie rien du profil B", { timeout: 60000 }, async (t) => {
+  const x = await startMobile();
+  t.after(x.stop);
+  const call = (method, url, body) => x.server.call(method, url, { body });
+  await call("POST", "/api/jobs", {
+    title: "Offre fictive",
+    company: "Société fictive",
+    category: "Bases de données",
+    description: "SQL",
+  });
+  const job = (await call("GET", "/api/bootstrap")).data.jobs[0];
+  const incident = (
+    await call("POST", "/api/incidents", {
+      jobId: job.id,
+      kind: "other",
+      reason: "Motif fictif du profil A",
+      confirm: true,
+    })
+  ).data;
+  await call("POST", "/api/reporting/ask", { message: "bilan" });
+  const other = (await call("POST", "/api/profiles", { label: "Profil fictif B", cv: "CV fictif B", activate: false }))
+    .data;
+  const b = await x.pair(MOBILE_SCOPES, other.id);
+  assert.deepEqual((await x.phone("GET", "/api/v1/incidents", { cookie: b.cookie })).data.incidents, []);
+  assert.equal((await x.phone("GET", "/api/v1/incidents/" + incident.id, { cookie: b.cookie })).status, 404);
+  assert.equal(
+    (
+      await x.phone("POST", "/api/v1/incidents/" + incident.id + "/say", {
+        cookie: b.cookie,
+        body: { expectedVersion: 1, text: "x" },
       })
-    ).data;
-    await call("POST", "/api/reporting/ask", { message: "bilan" });
-    const other = (
-      await call("POST", "/api/profiles", { label: "Profil fictif B", cv: "CV fictif B", activate: false })
-    ).data;
-    const b = await x.pair(MOBILE_SCOPES, other.id);
-    assert.deepEqual((await x.phone("GET", "/api/v1/incidents", { cookie: b.cookie })).data.incidents, []);
-    assert.equal((await x.phone("GET", "/api/v1/incidents/" + incident.id, { cookie: b.cookie })).status, 404);
-    assert.equal(
-      (
-        await x.phone("POST", "/api/v1/incidents/" + incident.id + "/say", {
-          cookie: b.cookie,
-          body: { expectedVersion: 1, text: "x" },
-        })
-      ).status,
-      404,
-    );
-    assert.deepEqual((await x.phone("GET", "/api/v1/reporting", { cookie: b.cookie })).data.turns, []);
-    assert.equal((await x.phone("GET", "/api/v1/profile", { cookie: b.cookie })).data.id, other.id);
-    const a = await x.pair(MOBILE_SCOPES);
-    assert.equal((await x.phone("GET", "/api/v1/incidents", { cookie: a.cookie })).data.incidents.length, 1);
-    const said = await x.phone("POST", "/api/v1/incidents/" + incident.id + "/say", {
-      cookie: a.cookie,
-      body: { expectedVersion: incident.version, text: "Vu depuis le téléphone" },
-    });
-    assert.equal(said.status, 200);
-    assert.match(said.data.minutes, /Vu depuis le téléphone/);
-  },
-);
+    ).status,
+    404,
+  );
+  assert.deepEqual((await x.phone("GET", "/api/v1/reporting", { cookie: b.cookie })).data.turns, []);
+  assert.equal((await x.phone("GET", "/api/v1/profile", { cookie: b.cookie })).data.id, other.id);
+  const a = await x.pair(MOBILE_SCOPES);
+  assert.equal((await x.phone("GET", "/api/v1/incidents", { cookie: a.cookie })).data.incidents.length, 1);
+  const said = await x.phone("POST", "/api/v1/incidents/" + incident.id + "/say", {
+    cookie: a.cookie,
+    body: { expectedVersion: incident.version, text: "Vu depuis le téléphone" },
+  });
+  assert.equal(said.status, 200);
+  assert.match(said.data.minutes, /Vu depuis le téléphone/);
+});
 
 test(
   "JP-116/156 : rotation, rejeu, révocation et déconnexion coupent l'accès immédiatement",
-  { skip: !hasOpenssl, timeout: 60000 },
+  { timeout: 60000 },
   async (t) => {
     const x = await startMobile();
     t.after(x.stop);

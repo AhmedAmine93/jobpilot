@@ -2,7 +2,9 @@ import { DATA, DEMO, ORIGIN } from "../config.mjs";
 import os from "node:os";
 import { activityRepository } from "../../lib/activity.mjs";
 import { componentRegistry } from "../../lib/components.mjs";
-import { localPlan } from "../../lib/resource-plan.mjs";
+import { gpuWatch } from "../../lib/gpu.mjs";
+import { machineGpus } from "../../lib/hardware.mjs";
+import { localPlan, machineDefaults } from "../../lib/resource-plan.mjs";
 import { certificationRepository } from "../../lib/certifications.mjs";
 import { createCvPdf } from "../../lib/cv-pdf.mjs";
 import { fail } from "../http/respond.mjs";
@@ -56,6 +58,7 @@ export function createRepositories(deps) {
   const resources = resourceRepository(db, { get, set, disk });
   const components = componentRegistry({ get, set, models: () => inference.models() });
   const totalGiB = Math.min(os.totalmem(), process.constrainedMemory() || Infinity) / 1073741824;
+  const gpus = DEMO ? gpuWatch({ detect: async () => [] }) : machineGpus();
   function inferencePlan({ model = null, context } = {}) {
     const { freeMiB, loadPerCore } = resources.pressure();
     return localPlan({
@@ -67,6 +70,7 @@ export function createRepositories(deps) {
       model,
       context,
       measures: inference.measures(),
+      vramMiB: gpus.best()?.shared ? 0 : (gpus.best()?.vramMiB ?? 0),
     });
   }
   const noEngine = async () => fail("Moteur local désactivé en démonstration.", 403);
@@ -77,9 +81,33 @@ export function createRepositories(deps) {
     cloudCredentials: () => (allowed("cloud") ? secrets("ai") : null),
     resource: resources,
     plan: inferencePlan,
+    defaults: () => machineDefaults({ totalGiB, vramMiB: gpus.best()?.shared ? 0 : (gpus.best()?.vramMiB ?? 0) }),
     approved: components.requireModel,
   });
+  /** Pourquoi le modèle répond, ou pas. La même phrase sert à l'écran, à Reporting et au journal des agents. */
+  async function engineState(role = "cv") {
+    const { mode, model } = inference.forAgent(role);
+    const say = (code, message, action = null) => ({ code, model: mode === "rules" ? null : model, message, action });
+    if (mode === "rules")
+      return say("rules", "Aucun modèle local choisi : les règles répondent.", "Choisis un modèle dans Moteur local.");
+    const installed = await inference.models().catch(() => null);
+    if (!installed) return say("unreachable", "Ollama ne répond pas sur ce PC.", "Lance Ollama, puis réessaie.");
+    const found = installed.find((m) => m.name === model || m.name === model + ":latest");
+    if (!found)
+      return say("absent", "Le modèle " + model + " n’est pas installé.", "Dans PowerShell : ollama pull " + model);
+    try {
+      components.requireModel(found);
+    } catch (e) {
+      // Première utilisation : l'accord manque. C'est une étape normale, pas une panne.
+      return say("approval", e.message, "Ouvre Moteur local, vérifie la licence, puis approuve " + model + ".");
+    }
+    const plan = inferencePlan({ model: found, context: inference.forAgent(role).context });
+    if (plan.engine === "rules")
+      return say("resources", plan.reasons.join(" "), "Ferme un programme lourd ou choisis un modèle plus petit.");
+    return say("ready", "Le modèle " + model + " est prêt.");
+  }
   return {
+    engineState,
     benchmark,
     profiles,
     activity,
@@ -92,6 +120,7 @@ export function createRepositories(deps) {
     pdfBusy,
     resources,
     components,
+    gpus,
     totalGiB,
     inferencePlan,
     inference,

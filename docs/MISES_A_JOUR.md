@@ -28,6 +28,38 @@ Un dossier de développement Git est refusé : il se met à jour avec Git.
 
 `npm run update -- rollback`, JobPilot arrêté. L'ancienne version revient, et la base d'avant avec elle si le schéma avait changé. Ce qui a été saisi depuis la mise à jour est gardé dans `avant-migration/remplacee-…`, mais n'est plus visible dans l'ancienne version.
 
+## Depuis un clone Git, sans perdre tes données
+
+Les données sont dans `runtime/`, ou dans le dossier donné par `JOBPILOT_DATA`. Git n'y touche pas. JobPilot doit être arrêté.
+
+```powershell
+# Windows, dans le dossier de JobPilot
+$env:JOBPILOT_BACKUP_PASSWORD = Read-Host "Phrase de sauvegarde"
+node scripts/maintenance.mjs backup "$HOME\Documents\avant-mise-a-jour.jpbak"
+git fetch origin
+git switch --detach origin/NOM-DE-LA-BRANCHE
+npm.cmd run desktop:build
+npm.cmd run setup -- browser qr voice
+npm.cmd run doctor
+npm.cmd start
+```
+
+Au premier démarrage, la base est copiée dans `avant-migration/`, puis transformée. À vérifier : tes offres, ton profil, tes dossiers et tes réglages sont là ; l'équipe est **en pause**, elle ne démarre jamais seule après une mise à jour.
+
+Une seule chose change d'elle-même : les limites du modèle local. L'ancien écran enregistrait toujours un plafond, 10 appels par jour et 4 096 jetons au plus. Celles conseillées pour ton PC les remplacent ; **Moteur local** permet de les régler.
+
+Revenir en arrière, JobPilot arrêté :
+
+```powershell
+node scripts/maintenance.mjs undo-update --confirm
+git switch --detach ANCIEN-COMMIT
+npm.cmd run desktop:build
+```
+
+Ce que tu as saisi depuis la mise à jour est gardé dans `avant-migration/remplacee-…`, mais n'est plus visible dans l'ancienne version.
+
+Un téléphone déjà associé reste connecté avec ses anciens droits. Pour l'équipe et Reporting : révoque-le, puis associe-le de nouveau.
+
 ## Publier une version signée — à faire par Ahmed
 
 Aucune clé de publication n'existe encore. Tant que `lib/release-keys.mjs` est vide, toute archive est refusée.

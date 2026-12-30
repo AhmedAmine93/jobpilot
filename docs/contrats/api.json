@@ -78,6 +78,8 @@
   "/api/gmail/connect",
   "/api/gmail/disconnect",
   "/api/gmail/sync",
+  "/api/executions",
+  "/api/executions/:id",
   "/api/hardware",
   "/api/hardware/benchmark",
   "/api/hardware/preset",
@@ -116,6 +118,7 @@
   "/api/mobile/authority",
   "/api/mobile/cancel",
   "/api/mobile/certificate",
+  "/api/mobile/channel",
   "/api/mobile/confirm",
   "/api/mobile/devices",
   "/api/mobile/devices/:id",
@@ -187,6 +190,7 @@
   "/api/room/convene",
   "/api/room/goals",
   "/api/room/note",
+  "/api/ps",
   "/api/show",
   "/api/support/ask",
   "/api/support/audit",
@@ -216,6 +220,50 @@
   "/api/v1/approvals/:id/execute",
   "/api/v1/approvals/:id/prepare",
   "/api/v1/career",
+  "/api/assistant",
+  "/api/assistant/conversations",
+  "/api/assistant/conversations/:id",
+  "/api/assistant/conversations/:id/call",
+  "/api/assistant/conversations/:id/messages",
+  "/api/assistant/memories",
+  "/api/assistant/memories/:id",
+  "/api/assistant/messages",
+  "/api/assistant/messages/:id/accept",
+  "/api/browser",
+  "/api/browser/sessions",
+  "/api/browser/sessions/:id/close",
+  "/api/browser/sessions/:id/pause",
+  "/api/browser/sessions/:id/resume",
+  "/api/team",
+  "/api/team/agents",
+  "/api/team/agents/:id",
+  "/api/team/agents/:id/run",
+  "/api/team/start",
+  "/api/team/stop",
+  "/api/v1/assistant",
+  "/api/v1/assistant/conversations",
+  "/api/v1/assistant/conversations/:id",
+  "/api/v1/assistant/conversations/:id/call",
+  "/api/v1/assistant/conversations/:id/messages",
+  "/api/v1/assistant/messages",
+  "/api/v1/assistant/messages/:id/accept",
+  "/api/v1/browser",
+  "/api/v1/browser/sessions",
+  "/api/v1/browser/sessions/:id/close",
+  "/api/v1/browser/sessions/:id/pause",
+  "/api/v1/browser/sessions/:id/resume",
+  "/api/v1/executions",
+  "/api/v1/executions/:id",
+  "/api/v1/team",
+  "/api/v1/team/agents",
+  "/api/v1/team/agents/:id",
+  "/api/v1/team/agents/:id/run",
+  "/api/v1/team/start",
+  "/api/v1/team/stop",
+  "/api/v1/voice",
+  "/api/v1/voice/hear",
+  "/api/v1/voice/say",
+  "/api/v1/voice/warm",
   "/api/v1/command",
   "/api/v1/command/timeline",
   "/api/v1/emergency",
@@ -260,14 +308,20 @@
   "/api/v1/worker/complete",
   "/api/versions",
   "/api/versions/:id",
+  "/api/voice",
+  "/api/voice/hear",
+  "/api/voice/say",
+  "/api/voice/warm",
   "/api/watch/alerts",
   "/api/watch/availability",
   "/api/watch/boards",
+  "/api/watch/reopen",
   "/api/watch/browser",
   "/api/watch/config",
   "/api/watch/delete",
   "/api/watch/france-travail",
   "/api/watch/search",
+  "/api/watch/sites",
   "/api/watch/select",
   "/api/watcher",
   "/api/watcher/block",
@@ -401,13 +455,49 @@
      "waiting": "number"
     },
     "settings": {
+     "agents": {
+      "cv": {
+       "callsPerDay": "null",
+       "context": "null",
+       "minutesPerDay": "null",
+       "model": "null"
+      },
+      "reporting": {
+       "callsPerDay": "null",
+       "context": "null",
+       "minutesPerDay": "null",
+       "model": "null"
+      }
+     },
      "context": "number",
+     "keepMinutes": "number",
      "localLimit": "number",
+     "minutesPerDay": "number",
      "mode": "string",
      "model": "string",
      "strategy": "boolean"
     },
-    "stats": []
+    "stats": [],
+    "usage": {
+     "cv": {
+      "calls": "number",
+      "failed": "number",
+      "limit": "number",
+      "minutes": "number",
+      "minutesLimit": "number",
+      "model": "string",
+      "tokens": "number"
+     },
+     "reporting": {
+      "calls": "number",
+      "failed": "number",
+      "limit": "number",
+      "minutes": "number",
+      "minutesLimit": "number",
+      "model": "string",
+      "tokens": "number"
+     }
+    }
    },
    "lastDaily": "null",
    "logs": [],
@@ -416,6 +506,7 @@
    "performance": "null",
    "ranking": "null",
    "running": "null",
+   "runningAll": [],
    "settings": {
     "auto": "boolean",
     "cloudDailyLimit": "number",
@@ -484,13 +575,49 @@
      "waiting": "number"
     },
     "settings": {
+     "agents": {
+      "cv": {
+       "callsPerDay": "null",
+       "context": "null",
+       "minutesPerDay": "null",
+       "model": "null"
+      },
+      "reporting": {
+       "callsPerDay": "null",
+       "context": "null",
+       "minutesPerDay": "null",
+       "model": "null"
+      }
+     },
      "context": "number",
+     "keepMinutes": "number",
      "localLimit": "number",
+     "minutesPerDay": "number",
      "mode": "string",
      "model": "string",
      "strategy": "boolean"
     },
-    "stats": []
+    "stats": [],
+    "usage": {
+     "cv": {
+      "calls": "number",
+      "failed": "number",
+      "limit": "number",
+      "minutes": "number",
+      "minutesLimit": "number",
+      "model": "string",
+      "tokens": "number"
+     },
+     "reporting": {
+      "calls": "number",
+      "failed": "number",
+      "limit": "number",
+      "minutes": "number",
+      "minutesLimit": "number",
+      "model": "string",
+      "tokens": "number"
+     }
+    }
    },
    "jobs": [
     {
@@ -585,6 +712,7 @@
    "versions": [],
    "watch": {
     "adzunaConfigured": "boolean",
+    "assisted": [],
     "auto": "boolean",
     "availabilitySchedule": {
      "batchSize": "number",
@@ -608,6 +736,7 @@
      "modeSaved": "boolean",
      "sites": []
     },
+    "careerSites": [],
     "configured": "boolean",
     "contract": "string",
     "days": "number",
@@ -625,7 +754,7 @@
     "maxHours": "null",
     "minSalary": "null",
     "pages": "number",
-    "pausedUntil": "null",
+    "pauses": [],
     "presets": [
      {
       "auto": "boolean",
@@ -915,6 +1044,7 @@
    "cores": "number",
    "diskFreeGiB": "number",
    "gpu": "string",
+   "gpus": [],
    "node": "string",
    "note": "string",
    "platform": "string",
@@ -969,6 +1099,10 @@
    "suspects": []
   },
   "GET /api/inference/engine": {
+   "agents": {
+    "cv": "string",
+    "reporting": "string"
+   },
    "components": [
     {
      "approvedAt": "null",
@@ -984,6 +1118,8 @@
      "use": "string"
     }
    ],
+   "gpus": [],
+   "loaded": [],
    "measures": [],
    "placement": [
     {
@@ -1002,11 +1138,13 @@
     "measured": "null",
     "neededMiB": "number",
     "parallel": "number",
+    "place": "null",
     "reasons": [
      "string"
     ],
     "threads": "number",
-    "tier": "string"
+    "tier": "string",
+    "vramMiB": "null"
    },
    "pool": {
     "loaded": [],
@@ -1016,26 +1154,70 @@
    },
    "reachable": "boolean",
    "settings": {
+    "agents": {
+     "cv": {
+      "callsPerDay": "null",
+      "context": "null",
+      "minutesPerDay": "null",
+      "model": "null"
+     },
+     "reporting": {
+      "callsPerDay": "null",
+      "context": "null",
+      "minutesPerDay": "null",
+      "model": "null"
+     }
+    },
     "context": "number",
+    "keepMinutes": "number",
     "localLimit": "number",
+    "minutesPerDay": "number",
     "mode": "string",
     "model": "string",
     "strategy": "boolean"
    },
+   "state": {
+    "action": "string",
+    "code": "string",
+    "message": "string",
+    "model": "null"
+   },
    "tiers": [
     {
      "basis": "string",
+     "callsPerDay": "number",
      "context": "number",
      "current": "boolean",
      "id": "string",
      "label": "string",
      "measured": "null",
+     "minutesPerDay": "number",
      "model": "null",
      "modelMiB": "number",
      "parallel": "number",
      "seconds": "number"
     }
-   ]
+   ],
+   "usage": {
+    "cv": {
+     "calls": "number",
+     "failed": "number",
+     "limit": "number",
+     "minutes": "number",
+     "minutesLimit": "number",
+     "model": "string",
+     "tokens": "number"
+    },
+    "reporting": {
+     "calls": "number",
+     "failed": "number",
+     "limit": "number",
+     "minutes": "number",
+     "minutesLimit": "number",
+     "model": "string",
+     "tokens": "number"
+    }
+   }
   },
   "GET /api/interviews": {
    "profileId": "string",
@@ -1059,7 +1241,9 @@
    "configured": "boolean",
    "devices": [],
    "enabled": "boolean",
-   "error": "null",
+   "error": "string",
+   "forced": "boolean",
+   "networks": [],
    "origin": "null",
    "ownFiles": "boolean",
    "pending": [],
@@ -1072,7 +1256,8 @@
    "push": {
     "available": "boolean",
     "reason": "string"
-   }
+   },
+   "wanted": "boolean"
   },
   "GET /api/negotiation": {
    "offers": [],
@@ -1197,6 +1382,7 @@
      "maxLoadPerCore": "number",
      "minAvailableMiB": "number",
      "minFreeDiskMiB": "number",
+     "parallelAgents": "number",
      "sendsPerDay": "number",
      "tasksPerDay": "number"
     }
@@ -1223,6 +1409,7 @@
     "cores": "number",
     "diskFreeGiB": "number",
     "gpu": "string",
+    "gpus": [],
     "node": "string",
     "note": "string",
     "platform": "string",
@@ -1388,6 +1575,7 @@
    "passwordRequired": "boolean"
   },
   "GET /api/queue": {
+   "capacity": "number",
    "counts": {},
    "paused": "boolean",
    "profilePaused": "boolean",
@@ -1404,6 +1592,7 @@
    },
    "running": "boolean",
    "step": "null",
+   "steps": [],
    "tasks": []
   },
   "GET /api/replies": {
@@ -1698,6 +1887,26 @@
   },
   "GET /api/watcher": {
    "accounts": [],
+   "companies": [
+    {
+     "applied": "boolean",
+     "company": "string",
+     "contacts": "number",
+     "followed": "boolean",
+     "lastSeen": "string",
+     "offers": "number",
+     "opposed": "boolean",
+     "publications": "number",
+     "sources": [
+      "string"
+     ],
+     "suggestion": {
+      "reason": "string",
+      "role": "string",
+      "url": "string"
+     }
+    }
+   ],
    "contacts": [],
    "feeds": [],
    "firmKinds": {
@@ -1773,6 +1982,7 @@
      "maxLoadPerCore": "number",
      "minAvailableMiB": "number",
      "minFreeDiskMiB": "number",
+     "parallelAgents": "number",
      "sendsPerDay": "number",
      "tasksPerDay": "number"
     },
@@ -1784,6 +1994,7 @@
     "cores": "number",
     "diskFreeGiB": "number",
     "gpu": "string",
+    "gpus": [],
     "node": "string",
     "note": "string",
     "platform": "string",

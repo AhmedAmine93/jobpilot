@@ -1,6 +1,6 @@
 // Test uniquement : OpenAI et Ollama fictifs, et un collecteur. Rien ne sort du PC : toute autre adresse échoue.
 // Le collecteur note l'hôte, l'heure et le NOM des témoins vus dans la demande, jamais leur valeur ni le contenu.
-// `pages` donne la réponse JSON d'un autre site, par nom d'hôte.
+// `retenu` garde la réponse d'un service jusqu'au réglage suivant ; `sourd` l'imite sans même entendre la demande d'arrêt. `pages` donne la réponse JSON d'un autre site, par nom d'hôte.
 // Le dossier JOBPILOT_TEST_FOURNISSEURS contient temoins.json (nom → valeur), reglages.json et demandes.jsonl.
 import fs from "node:fs";
 import path from "node:path";
@@ -27,14 +27,21 @@ if (box) {
       .map(([name]) => name);
     const service = local ? "ollama" : url.hostname;
     note({ service, path: url.pathname, seen, at: Date.now() });
-    const { attente = {}, muet = [], refus = [], reponse = {}, pages = {} } = read("reglages.json", {});
+    const { attente = {}, muet = [], sourd = [], refus = [], reponse = {}, pages = {} } = read("reglages.json", {});
     const signal = options.signal;
     const stop = () => note({ service, path: url.pathname, arret: true, at: Date.now() });
+    while (sourd.includes(service) && read("reglages.json", {}).sourd?.includes(service))
+      await new Promise((resolve) => setTimeout(resolve, 25));
     await new Promise((resolve, reject) => {
       const abort = () => (stop(), reject(signal.reason));
       if (signal?.aborted) return abort();
       signal?.addEventListener("abort", abort, { once: true });
-      if (!muet.includes(service)) setTimeout(resolve, attente[service] ?? 0);
+      // `retenu` : la réponse attend que l'essai la libère, quelle que soit la lenteur de la machine.
+      const answer = () =>
+        read("reglages.json", {}).retenu?.includes(service)
+          ? setTimeout(answer, 25)
+          : setTimeout(resolve, attente[service] ?? 0);
+      if (!muet.includes(service)) answer();
     });
     if (refus.includes(service)) return json({ error: "refus fictif" }, 500);
     if (local && url.pathname === "/api/tags")

@@ -17,6 +17,12 @@ export const ROLES: Record<string, string> = {
   calendar: 'Calendrier',
   quality: 'Contrôle Qualité',
   antifraud: 'Anti-arnaque',
+  maintenance: 'Maintenance',
+  diagnostic: 'Diagnostic',
+  documentation: 'Documentation',
+  security: 'Sécurité',
+  reporting: 'Reporting',
+  learning: 'Formation',
   candidate: 'Toi',
 };
 export const STATES: Record<string, [string, string]> = {
@@ -34,6 +40,54 @@ export const STATES: Record<string, [string, string]> = {
   interrupted: ['Interrompue', 'amber'],
   uncertain: ['Résultat inconnu', 'rose'],
   declared: ['Déclarée par toi', 'blue'],
+};
+/** État lisible d'une tâche, tel que le serveur le déduit : le libellé vient de lui, la couleur d'ici. */
+export const TASK_TONES: Record<string, string> = {
+  queued: 'amber',
+  running: 'blue',
+  deferred: 'amber',
+  waiting: 'violet',
+  partial: 'amber',
+  degraded: 'amber',
+  done: 'green',
+  failed: 'rose',
+  interrupted: 'amber',
+  canceled: '',
+};
+/** Autres codes du serveur montrés dans une liste ou un journal. */
+export const CODES: Record<string, string> = {
+  manual: 'Lancée par toi',
+  scheduled: 'Planifiée',
+  retry: 'Nouvel essai',
+  team: 'Équipe',
+  relay: 'Passage de relais',
+  pending: 'En attente',
+  email: 'Email',
+  phone: 'Téléphone',
+  platform: 'Plateforme',
+  idle: 'Pas encore lancé',
+  running: 'En cours',
+  done: 'Terminé',
+  failed: 'Échec',
+  cancelled: 'Arrêté',
+  sending: 'Envoi en cours',
+  accepted: 'Accepté par le fournisseur',
+  uncertain: 'Résultat inconnu',
+  task_queued: 'Tâche ajoutée',
+  task_leased: 'Tâche prise par un PC',
+  task_cancelled: 'Tâche annulée',
+  task_stale: 'Tâche dépassée',
+  task_done: 'Tâche terminée',
+  worker_enrolled: 'PC associé',
+  worker_revoked: 'PC révoqué',
+};
+/** Publications du Guetteur. */
+export const POSTS: Record<string, string> = {
+  pending: 'À lire par le Guetteur',
+  lead: 'Offre repérée',
+  review: 'À vérifier',
+  quarantine: 'Mise à l’écart',
+  promoted: 'Ajoutée aux offres',
 };
 export const TOOLS: Record<string, string> = {
   scanPublications: 'Lecture des publications',

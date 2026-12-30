@@ -2,6 +2,37 @@
 
 Pour la personne qui utilise JobPilot. Les droits exacts sont dans la [matrice des permissions](MATRICE_PERMISSIONS_AGENTS.md).
 
+## L'équipe
+
+**L'équipe** montre les 22 agents, par étape : collecte, vérification, analyse, préparation, suivi, exploitation, coordination.
+
+| Geste | Effet |
+|---|---|
+| Démarrer l'équipe | Tous partent dans l'ordre de leurs dépendances. Ceux qui ne se gênent pas travaillent en même temps |
+| Lancer, sur une carte | Cet agent seul, tout de suite |
+| Fréquence | Son rythme, dans des bornes propres à chaque agent |
+| Suspendre | Il sort de l'équipe, les autres continuent |
+| Mettre en pause | Plus rien ne repart seul. Les tâches en file se terminent |
+
+Un agent « À préparer » dit ce qui lui manque et ouvre l'écran où le régler. Les agents travaillent aussi sans nouvelle offre : relances, sécurité, sauvegardes, formation.
+
+**Navigateur** montre chaque page lue : site, étape, annonces trouvées. Pause, reprise et fermeture à tout moment. Un CAPTCHA ou une connexion est laissé à toi, et n'arrête que ce site.
+
+**Exécutions** garde un passage par ligne : ce qui a été produit, le modèle qui a vraiment répondu, les jetons, la durée, les tentatives, les sources et ce qui reste à faire.
+
+### Reporté, en attente, en échec
+
+| État | Sens | Suite |
+|---|---|---|
+| Reportée | Quota ou panne passagère d'un service. La source, la raison et l'heure sont affichées | Repart seule, sans perdre de tentative. Les autres sources continuent |
+| En attente de toi | Clé ou accès refusé, accord manquant, connexion demandée | Fais l'action affichée. Pour une source refusée : « J'ai vérifié, réactiver » dans Veille. Rien ne repart seul |
+| Annulée, « déjà fini quand l'arrêt a pris effet » | L'arrêt est arrivé pendant la dernière étape | Le résultat reste, la suite n'est pas lancée |
+| Terminée en partie | Une source n'a pas répondu | Le reste est gardé |
+| Terminée en mode réduit | Le modèle n'a pas répondu, les règles ont fait le travail | Voir Exécutions |
+| Échec | Erreur | « Nouvelle tentative » |
+
+« Limite de JobPilot » : réglable dans l'Atelier. « Quota atteint » avec le nom d'un service : imposé par lui, JobPilot attend.
+
 ## Regarder
 
 Ouvre **Commandement**. L'écran se met à jour chaque seconde tant qu'il est visible.
@@ -9,7 +40,7 @@ Ouvre **Commandement**. L'écran se met à jour chaque seconde tant qu'il est vi
 | Zone | Ce qu'elle dit |
 |---|---|
 | Pastille en haut | « En direct », ou « Vue périmée depuis N s » : le serveur ne répond plus, ne te fie pas au reste |
-| Tâche en cours | L'agent, l'étape, l'heure de départ. Une seule tâche tourne à la fois |
+| Tâche en cours | L'agent, l'étape, l'heure de départ. Les autres sont dans L'équipe |
 | Chronologie | Chaque étape du profil actif : heure, agent, état, moteur, destination, durée. 200 lignes à l'écran, 5 000 lignes ou 30 jours en base |
 | Actes vers l'extérieur | Ce qui attend ton accord, ce qui part, ce qui est parti, ce dont le résultat est inconnu |
 | Protection sur ce PC | Ce qui enferme vraiment chaque programme sur ce système |
@@ -20,7 +51,7 @@ Ouvre **Commandement**. L'écran se met à jour chaque seconde tant qu'il est vi
 
 **Ce que l'écran ne montre pas**, exprès : CV, mail, lettre, adresse, texte écrit par un modèle, raisonnement, clé. Le serveur ne les envoie pas ; ils ne sont pas seulement cachés à l'affichage.
 
-**Sur le téléphone** : tâche en cours et dernières étapes, en lecture seule, au moment de l'actualisation. Seuls gestes permis : suspendre la file, lancer quatre agents locaux, tout arrêter.
+**Sur le téléphone** : la même équipe et le même navigateur, avec la permission « L'équipe ». Reporting et les appels demandent la permission « Reporting ». Un téléphone associé avant ce lot garde ses anciens droits : révoque-le puis associe-le de nouveau.
 
 ## Arrêter
 
@@ -57,9 +88,9 @@ Un clic n'est pas un arrêt : attends « Arrêt confirmé ». Une tâche qui ne 
 | profil modifié | Relance : la tâche utilisera la nouvelle version |
 | file suspendue | Reprends la file, puis relance |
 | durée maximale atteinte | Regarde **Machine** ; un modèle local trop lourd est la cause la plus fréquente |
-| JobPilot redémarré | Relance : une tâche interrompue n'est jamais rejouée seule |
+| JobPilot redémarré | Une tâche de l'équipe ou planifiée est refaite seule, sans envoi possible. Une tâche lancée à la main t'attend. Une tâche que tu avais arrêtée reste annulée |
 | outil hors du rôle, destination non autorisée | Ce n'est pas normal. Arrête tout et [ouvre un signalement privé](../SECURITY.md) |
-| quota atteint | Attends demain, ou change la limite dans l'Atelier |
+| quota atteint | Rien : elle repart à l'heure affichée |
 
 ## Pour vérifier soi-même
 

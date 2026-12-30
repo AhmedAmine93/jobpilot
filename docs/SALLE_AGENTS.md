@@ -27,7 +27,10 @@ Reporting participe à chaque réunion. Un candidat peut convoquer un agent, ou 
 - La reconnaissance vocale locale est expérimentale et dépend du navigateur/plateforme. Si indisponible, la messagerie reste fonctionnelle. Les tests automatisés couvrent l'API et les droits, pas les périphériques physiques ni les moteurs vocaux.
 - Le client natif présente les avatars, les messages et les réunions mais ne propose pas encore de caméra ou de synthèse/dictée.
 
+## Parler à l'équipe
+L'appel vocal se fait avec Reporting (écran Reporting, PC et compagnon web) : écoute et voix calculées sur le PC, visage animé, interruption, reprise après coupure. En appel ou par écrit, « réunis l'équipe » ouvre la réunion de cette salle.
+
 ## Phase suivante
-Vraie conférence audio/vidéo bidirectionnelle avec rendu animé avancé, ASR/TTS natifs locaux et prise en charge Android/iOS, pas de relais cloud implicite. Ajouter un canal WebSocket authentifié avec reprise de curseur si la charge justifie le remplacement de l'actualisation. Définir un ordonnanceur de quotas journaliers pour les tâches (sans contourner les validations externes), un bus d'inbox pour tous les rôles et un mode de coordination autonome sous budget après objectifs, avec contrôle d'accès OS par processus. La V1 ne réalise pas une conversation libre entre LLM ni une conférence réseau WebRTC.
+Visioconférence avec plusieurs agents qui parlent à tour de rôle, partage d'écran, et appel dans l'application native Android/iOS. Ajouter un canal WebSocket authentifié avec reprise de curseur si la charge justifie le remplacement de l'actualisation. Définir un ordonnanceur de quotas journaliers pour les tâches (sans contourner les validations externes), un bus d'inbox pour tous les rôles et un mode de coordination autonome sous budget après objectifs, avec contrôle d'accès OS par processus. La V1 ne réalise pas une conversation libre entre LLM ni une conférence réseau WebRTC.
 
 Références : [Web Speech API — traitement local](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally), [disponibilité des modèles locaux](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static).

@@ -1,6 +1,6 @@
 # Notice de confidentialité
 
-Notice technique, version `2026-12-26-v2`. Elle décrit ce que le code fait réellement. **Elle n'a pas été relue par un juriste** : cette validation reste ouverte (JP-145) et doit précéder toute publication.
+Notice technique, version `2026-12-30-v3`. Elle décrit ce que le code fait réellement. **Elle n'a pas été relue par un juriste** : cette validation reste ouverte (JP-145) et doit précéder toute publication.
 
 JobPilot fonctionne sur ton PC. Il n'existe aucun serveur JobPilot : ni compte, ni télémétrie, ni collecte par l'auteur. Rien ne sort du PC tant que tu n'actives pas un des flux ci-dessous.
 
@@ -11,6 +11,8 @@ JobPilot fonctionne sur ton PC. Il n'existe aucun serveur JobPilot : ni compte, 
 | Profils, offres, dossiers, entretiens, préparation | base locale `data/` | chiffrée en AES-256-GCM d'office depuis la 3.1 ; une installation plus ancienne l'active dans Sécurité → Protection | jusqu'à suppression par toi |
 | PDF des CV | `data/cv/` | chiffrés avec la base | jusqu'à suppression par toi |
 | Messages lus | base locale : métadonnées, aperçu et classement, jamais les pièces jointes entières | contenu chiffré, sauf ceux de l'ancien connecteur Outlook, protégés seulement par le chiffrement de la base | durée choisie dans l'Atelier ; suppression toujours confirmée |
+| Conversations avec Reporting et préférences retenues | base locale | chiffrées avec la base | durée choisie dans Reporting, 30 jours au départ ; effaçables une par une ou toutes |
+| Ta voix pendant un appel | mémoire vive du PC, le temps d'une phrase | jamais écrite sur le disque, jamais envoyée sur Internet | aucune : seul le texte est gardé, avec la conversation |
 | Jetons et mots de passe d'application | base locale | toujours chiffrés | jusqu'au retrait du compte |
 | Clé de chiffrement | coffre du système, mot de passe maître ou fichier local, au choix | voir `docs/PROTECTION_DES_DONNEES.md` | jusqu'à la rotation |
 | Journaux et audit | `logs/` et base locale | expurgés : ni contenu, ni adresse, ni jeton | rotation automatique, audit purgé avec prévisualisation |
@@ -34,6 +36,8 @@ Chaque ligne est désactivée au départ. « Accord » renvoie aux décisions de
 | Notifications du téléphone | Expo — `exp.host`, ou le service de notification du navigateur | un jeton d'appareil et un message générique : ni offre, ni nom, ni sujet de mail | mobile | révoquer l'appareil ; retirer l'accord révoque tous les appareils |
 | Compagnon mobile | ton téléphone, par HTTPS, sur ton réseau | les éléments autorisés pour cet appareil | mobile | révoquer l'appareil sur le PC |
 | Agents sur une autre machine | la machine que tu associes | une tâche autorisée et des catégories de compétences ; jeton de 24 h | — | révoquer l'agent |
+
+Le module de voix est téléchargé une fois depuis GitHub, à ta demande ; ensuite il ne parle à personne. Pendant un appel depuis le téléphone, le son passe par ton réseau privé, en HTTPS.
 
 L'IA locale (Ollama) et la supervision locale (Prometheus, Grafana, Redis) restent sur ta machine ou ton réseau. Les métriques n'ont ni contenu ni identifiant de personne.
 

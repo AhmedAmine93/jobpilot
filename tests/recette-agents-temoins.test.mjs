@@ -79,8 +79,8 @@ test(
     const activate = (id) => ok("POST", "/api/profiles/activate", { id });
 
     await t.test("concurrence : ce que les écrans lisent pendant un cycle ne contient que des codes", async () => {
-      b.set({ attente: { "api.openai.com": 600 } });
-      await ok("POST", "/api/queue/tasks", { agent: "daily" });
+      b.set({ retenu: ["api.openai.com"] });
+      const { task } = await ok("POST", "/api/queue/tasks", { agent: "daily" });
       const watched = [
         "/api/command",
         "/api/command/timeline",
@@ -96,6 +96,12 @@ test(
       }
       assert.deepEqual(b.found(texts.pendant), []);
       assert.ok(texts.pendant.includes('"tool":"refineCloud"'), "le cycle a bien été observé en route");
+      b.set({});
+      for (let i = 0; i < 400; i++) {
+        const { state } = (await ok("GET", "/api/queue")).tasks.find((x) => x.id === task.id);
+        if (!["queued", "running"].includes(state)) break;
+        await wait(50);
+      }
     });
     await t.test("profil propriétaire : chaque témoin reste à sa place", async () =>
       assert.deepEqual(await scan(OWN), []),

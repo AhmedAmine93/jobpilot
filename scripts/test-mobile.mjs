@@ -57,8 +57,8 @@ async function step(name, run) {
     );
   }
 }
-const until = async (check, what) => {
-  for (let i = 0; i < 100; i++) {
+const until = async (check, what, seconds = 20) => {
+  for (let i = 0; i < seconds * 5; i++) {
     if (await check()) return;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -307,7 +307,15 @@ try {
             before = await runs();
           await tab.getByRole("button", { name: "Appeler", exact: true }).click();
           await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
-          await until(async () => /Toi : .*guetteur/i.test(await bar.innerText()), "phrase transcrite");
+          // La phrase est dite six secondes après l'ouverture du micro, puis transcrite par le PC, qui peut être occupé.
+          let seen = "";
+          await until(
+            async () => /Toi : .*guetteur/i.test((seen = await bar.innerText())),
+            "phrase transcrite",
+            60,
+          ).catch((e) => {
+            throw Error(e.message + " ; affiché : " + seen.replace(/\s+/g, " "));
+          });
           await bar.getByText(/Reporting parle/).waitFor({ timeout: 40000 });
           await until(async () => /je le fais/.test(await bar.innerText()), "ordre répété");
           assert.equal(await runs(), before, "rien n'est lancé sans un « oui »");

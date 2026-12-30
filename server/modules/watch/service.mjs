@@ -137,8 +137,35 @@ export function createWatchService(deps) {
   const sourceName = (key) => {
     const [kind, id] = key.split(":");
     if (kind === "careers") return get("hunterSites", []).find((s) => s.id === id)?.company ?? "Site carrières";
-    return { adzuna: "Adzuna", francetravail: "France Travail", browser: "France Travail (navigateur)" }[kind] ?? key;
+    if (kind === "browser") return (BROWSER_SITES.find((s) => s.id === id)?.name ?? "Site") + " (navigateur)";
+    const known = {
+        adzuna: "Adzuna",
+        francetravail: "France Travail",
+        greenhouse: "Greenhouse",
+        lever: "Lever",
+        "lever-eu": "Lever EU",
+      },
+      board = id && get("boards", []).find((b) => b.provider === kind && b.slug === id);
+    return (known[kind] ?? kind) + (id ? " · " + (board?.company ?? id) : "");
   };
+  /** Pauses des sources d'offres, avec leur nom. Celles des messageries se règlent dans Paramètres. */
+  const sourcePauses = () =>
+    healthProviderPause
+      .list()
+      .filter((x) => !x.provider.startsWith("mail:"))
+      .map((x) => ({ ...x, name: sourceName(x.provider) }));
+  /** Geste du candidat : il a vérifié l'accès ou la clé. Rien n'est lancé, la source redevient seulement lisible. */
+  function reopenSource({ source, confirm }) {
+    const held = sourcePauses().find((x) => x.provider === source);
+    if (!held) throw Object.assign(Error("Cette source n’est pas en pause."), { status: 404 });
+    if (confirm !== true)
+      throw Object.assign(Error("Confirme que tu as vérifié l’accès à cette source."), { status: 400 });
+    if (!healthProviderPause.lift(source))
+      throw Object.assign(Error("Ce service a demandé une pause : elle est respectée."), { status: 409 });
+    if (source === "francetravail") franceTravail.clear();
+    activity.emit("search.source.reopened", { actor: "candidate", entityKind: "search", entityId: source });
+    return publicWatch();
+  }
   function publicWatch() {
     return {
       ...watches.selected(),
@@ -156,7 +183,7 @@ export function createWatchService(deps) {
       assisted: assistedSearches(watches.selected()),
       availabilitySchedule: availabilityMonitor.status(),
       presets: watches.all(),
-      pauses: healthProviderPause.list().map((x) => ({ ...x, name: sourceName(x.provider) })),
+      pauses: sourcePauses(),
     };
   }
   async function runWatch(input, autoImport = false) {
@@ -365,7 +392,7 @@ export function createWatchService(deps) {
       monitor: availabilityMonitor,
       jobs: allJobs,
       config: availabilityConfig,
-      paused: () => queue.paused(),
+      paused: () => queue.paused() || queue.profilePaused(profiles.active().id),
       coolingDown: () => Date.now() - watchState.healthLastAt < 10000,
       check: (ids, canContinue) => {
         const ctx = agentContext("availability", {
@@ -378,6 +405,8 @@ export function createWatchService(deps) {
   return {
     watchState,
     providerPauses: healthProviderPause,
+    sourcePauses,
+    reopenSource,
     browsers,
     watcher,
     firms,

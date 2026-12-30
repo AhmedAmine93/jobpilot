@@ -80,7 +80,11 @@ export function createSpeech({ TEAM }) {
       return (
         "Rien n’est bloqué en ce moment." +
         (known.pauses?.length
-          ? " Une source est en pause : " + join(known.pauses.map((p) => p.service + " jusqu’à " + p.jusqu_a)) + "."
+          ? " Source en pause : " +
+            join(
+              known.pauses.map((p) => p.service + (p.jusqu_a ? " jusqu’à " + p.jusqu_a : ", accès refusé à vérifier")),
+            ) +
+            "."
           : "")
       );
     return rows.slice(0, 5).map(status).join("\n");

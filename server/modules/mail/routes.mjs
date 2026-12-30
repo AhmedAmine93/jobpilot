@@ -109,6 +109,7 @@ export function createMailRoutes(deps) {
     }
     if (p === "/oauth/gmail/callback" && req.method === "GET") {
       await gmail.callback(u.searchParams);
+      deps.mailHolds.forget("mail:gmail");
       res.writeHead(303, { Location: returnLocation(u.searchParams, "mail"), "Referrer-Policy": "no-referrer" });
       return res.end();
     }
@@ -143,6 +144,7 @@ export function createMailRoutes(deps) {
         set("imapError", "");
       }
       storeSecret("imapConfig", { provider, user, password, auto: b.auto === true });
+      deps.mailHolds.forget("mail:imap");
       return response(res, 200, imapStatus());
     }
     if (p === "/api/imap/sync" && req.method === "POST") return response(res, 200, await syncImap());
@@ -242,6 +244,7 @@ export function createMailRoutes(deps) {
       calendar.clear("outlook");
       mailState.sessionGeneration++;
       storeSecret("outlookToken", token);
+      deps.mailHolds.forget("mail:outlook");
       set("outlookAccount", data.mail || data.userPrincipalName || data.displayName);
       set("outlookAccountId", data.id);
       res.writeHead(303, { Location: returnLocation(u.searchParams, "mail"), "Referrer-Policy": "no-referrer" });

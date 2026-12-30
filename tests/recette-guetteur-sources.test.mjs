@@ -112,6 +112,9 @@ test("JP-313 : connexion demandée ou CAPTCHA, la source s'arrête sans insister
     await x.publications.collect("p1");
     assert.equal(opened, before, "aucune nouvelle tentative pendant la pause");
     x.tick(2 * HOUR);
+    // Un quota a une fin ; un refus attend le candidat (CR15-05 : avant, la source repartait seule après sept jours).
+    assert.equal(x.publications.due("p1"), status === 429);
+    if (status === 403) x.publications.reopen("p1", x.publications.list("p1")[0].id, { confirm: true });
     assert.equal(x.publications.due("p1"), true);
   }
 });

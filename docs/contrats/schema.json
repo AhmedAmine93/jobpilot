@@ -637,6 +637,7 @@
    "version": "TEXT NOT NULL"
   },
   "provider_pauses": {
+   "doubtful": "INTEGER NOT NULL",
    "kind": "TEXT NOT NULL",
    "provider": "TEXT PK",
    "reason": "TEXT NOT NULL",

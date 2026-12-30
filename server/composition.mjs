@@ -78,7 +78,7 @@ export async function compose({ isListening }) {
     app,
     createWatchService({
       ...app,
-      queue: { paused: () => app.queue.paused() },
+      queue: { paused: () => app.queue.paused(), profilePaused: (id) => app.queue.profilePaused(id) },
       applicationsOf: (id) => app.applications.list(id),
     }),
   );

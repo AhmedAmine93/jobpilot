@@ -123,8 +123,16 @@ export class WatchNew {
     }
     @for (p of w['pauses'] ?? []; track p.provider) {
       <div jpNotice="warn">
-        {{ p.name ?? p.provider }} en pause jusqu’au {{ p.until | moment }} : {{ p.reason }} Les autres sources
-        continuent.
+        @if (p.until) {
+          {{ p.name ?? p.provider }} en pause jusqu’au {{ p.until | moment }} : {{ p.reason }} Les autres sources
+          continuent.
+        } @else {
+          {{ p.name ?? p.provider }} : accès refusé le {{ p.since | moment }}. {{ p.reason }} JobPilot ne redemande rien
+          tant que tu n’as pas vérifié la clé ou l’accès. Les autres sources continuent.
+        }
+        @if (p.liftable) {
+          <button class="btn small-btn" [jpAct]="() => reopen(p)">J’ai vérifié, réactiver</button>
+        }
       </div>
     }
     <section jpPanel="Recherche France Travail, Adzuna & sites carrières">
@@ -402,6 +410,13 @@ export class Watch {
     this.results.value.set(null);
     await this.store.refresh();
     this.ui.toast('Recherche retirée.');
+  }
+  /** Seul moyen de relire une source refusée. Rien n'est lancé : la prochaine recherche la reprendra. */
+  protected async reopen(p: Payload): Promise<void> {
+    if (!this.ui.confirm('Tu as vérifié que ' + (p['name'] ?? p['provider']) + ' t’est bien accessible ?')) return;
+    await this.api.post('/api/watch/reopen', { source: p['provider'], confirm: true });
+    await this.store.refresh();
+    this.ui.toast('Source réactivée. Elle sera lue à la prochaine recherche.');
   }
   protected readonly save = async (): Promise<void> => {
     await this.saveForm();

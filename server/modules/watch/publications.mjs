@@ -1,6 +1,7 @@
 import dns from "node:dns/promises";
 import { randomUUID } from "node:crypto";
 import { fail } from "../../http/respond.mjs";
+import { isRefusal } from "../../../lib/deferral.mjs";
 import { normalize } from "../../../public/core.mjs";
 import { openPublicSite } from "../../../lib/browser-search.mjs";
 import { careersUrl, readCareers } from "../../../lib/career-sites.mjs";
@@ -32,7 +33,9 @@ export const MANUAL_PLATFORMS = ["LinkedIn", "Facebook", "Bluesky", "X"];
 const HOUR = 3600000,
   EVERY = 6 * HOUR,
   MAX_SOURCES = 10,
-  MAX_ITEMS = 20;
+  MAX_ITEMS = 20,
+  // Un refus n'a pas d'heure de fin : la source attend que le candidat ait vérifié.
+  REFUSED = "acces-refuse";
 
 // Coordonnées et comptes de personnes : retirés avant tout enregistrement.
 export const withoutPersonalData = (text) =>
@@ -102,10 +105,11 @@ export function publicationCollector(
     auto: !!r.auto,
     lastAttempt: r.last_attempt ? new Date(r.last_attempt).toISOString() : null,
     lastState: r.last_state,
+    refused: r.last_state === REFUSED,
     suspended: platforms.some((p) => p.id === r.platform)
       ? ""
       : PLATFORMS.find((p) => p.id === r.platform)?.suspended || "",
-    pausedUntil: r.paused_until > clock() ? new Date(r.paused_until).toISOString() : null,
+    pausedUntil: r.last_state !== REFUSED && r.paused_until > clock() ? new Date(r.paused_until).toISOString() : null,
   });
   const list = (profileId) => rows(profileId).map(view);
 
@@ -165,13 +169,13 @@ export function publicationCollector(
       .prepare("UPDATE watch_publication_sources SET last_state=?,paused_until=? WHERE id=?")
       .run(state, pausedUntil, id);
   const refusal = (e) =>
-    [401, 403].includes(e.status)
-      ? ["acces-refuse", clock() + 7 * 24 * HOUR]
+    isRefusal(e)
+      ? [REFUSED, null]
       : e.status === 429
-        ? ["trop-de-requetes", e.retryAt ?? clock() + 24 * HOUR]
+        ? ["trop-de-requetes", Number.isFinite(e.retryAt) ? e.retryAt : clock() + 24 * HOUR]
         : ["indisponible", clock() + EVERY];
   const STATES = {
-    "acces-refuse": ["refused", "access"],
+    [REFUSED]: ["refused", "access"],
     "trop-de-requetes": ["paused", "quota"],
     indisponible: ["failed", "outage"],
   };
@@ -184,6 +188,7 @@ export function publicationCollector(
   const ready = (r, scheduled) =>
     platforms.some((p) => p.id === r.platform) &&
     (!scheduled || r.auto) &&
+    r.last_state !== REFUSED &&
     !(r.paused_until > clock()) &&
     !(r.last_attempt > clock() - EVERY);
   const due = (profileId) => external && rows(profileId).some((r) => ready(r, true));
@@ -202,12 +207,18 @@ export function publicationCollector(
     try {
       // Sources en pause : elles ne sont pas relues, mais elles sont dites.
       for (const r of rows(profileId))
-        if (r.paused_until > clock())
+        if (r.last_state === REFUSED || r.paused_until > clock())
           report.push({
             key: "page:" + r.id,
             name: label(r),
             found: 0,
-            ...setback(r.last_state, r.paused_until, "Le site a demandé une pause ou refusé la lecture."),
+            ...setback(
+              r.last_state,
+              r.paused_until,
+              r.last_state === REFUSED
+                ? "Le site a refusé la lecture. Vérifie l’accès, puis réactive cette source."
+                : "Le site a demandé une pause.",
+            ),
           });
       for (const source of rows(profileId).filter((r) => ready(r, scheduled))) {
         if (source.platform !== "careers" && !keywords) continue;
@@ -275,16 +286,25 @@ export function publicationCollector(
     if (collected) activity.emit("watcher.publications.collected", { profileId, actor: "watcher" });
     return { collected, sources, imported, report };
   }
-  /** Geste du candidat après un refus : une nouvelle lecture est permise tout de suite. Un quota, lui, se respecte. */
+  /** Seule façon de relire après un refus : le geste du candidat. Un quota, lui, se respecte. */
   function lift(profileId, id) {
     return !!db
       .prepare(
-        "UPDATE watch_publication_sources SET paused_until=NULL,last_attempt=NULL WHERE profile_id=? AND id=? AND last_state<>'trop-de-requetes'",
+        "UPDATE watch_publication_sources SET paused_until=NULL,last_attempt=NULL,last_state=NULL WHERE profile_id=? AND id=? AND last_state<>'trop-de-requetes'",
       )
       .run(profileId, id).changes;
   }
+  function reopen(profileId, id, b) {
+    if (b.confirm !== true) fail("Confirme que tu as vérifié l’accès à ce site.");
+    if (!rows(profileId).some((r) => r.id === id)) fail("Source introuvable.", 404);
+    if (!rows(profileId).some((r) => r.id === id && r.last_state === REFUSED))
+      fail("Cette source n’est pas refusée : elle repart seule à son heure.", 409);
+    lift(profileId, id);
+    return { sources: list(profileId) };
+  }
   return {
     lift,
+    reopen,
     list,
     add,
     remove,

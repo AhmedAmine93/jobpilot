@@ -3,6 +3,8 @@ import { agentMailView, secureMail, secureStoredMail } from "../../../lib/mail-s
 import { calendarRepository, outlookBusy } from "../../../lib/calendar.mjs";
 import { clean, fail, redactError } from "../../http/respond.mjs";
 import { errorFields } from "../../../lib/logger.mjs";
+import { isRefusal } from "../../../lib/deferral.mjs";
+import { providerPauses } from "../../../lib/provider-pauses.mjs";
 import { gmailService, imapInbox } from "../../../lib/mail-providers.mjs";
 import { graphRequest, inboxPages } from "../../../lib/outlook.mjs";
 import { now } from "../../shared/dates.mjs";
@@ -20,7 +22,8 @@ export function createMailService(deps) {
     sessionGeneration: 0,
     calendarSyncBusy: false,
   };
-  const oauth = new Map();
+  const oauth = new Map(),
+    holds = providerPauses(db);
   function oauthConfig() {
     return {
       clientId: "",
@@ -196,6 +199,7 @@ export function createMailService(deps) {
       set("lastSync", now());
       set("syncDetails", result);
       set("syncError", "");
+      holds.forget("mail:outlook");
       activity.emit("mail.sync.completed", { actor: "connector" });
       return result;
     } catch (e) {
@@ -231,7 +235,10 @@ export function createMailService(deps) {
     secrets,
     storeSecret,
     origin: ORIGIN,
-    persist: persistProviderMails,
+    persist: (messages) => {
+      persistProviderMails(messages);
+      holds.forget("mail:gmail");
+    },
     clear: clearProviderMails,
     clearCalendar: () => calendar.clear("google"),
   });
@@ -327,6 +334,7 @@ export function createMailService(deps) {
     try {
       const r = await imapInbox(c);
       persistProviderMails(r.messages);
+      holds.forget("mail:imap");
       set("imapLastSync", now());
       set("imapError", "");
       return { count: r.messages.length, truncated: r.truncated };
@@ -340,18 +348,32 @@ export function createMailService(deps) {
   // Rien d'automatique ne part pendant un arrêt d'urgence, ni pour un profil en pause. Un essai refusé marquerait
   // le compte en erreur pour rien. Ces trois boîtes appartiennent au profil principal.
   const quiet = () => deps.emergencyActive() || deps.queue?.profilePaused("principal");
+  /**
+   * Lecture automatique d'une boîte. Un accès refusé l'arrête : répéter un mauvais mot de passe finit par bloquer le compte.
+   * Elle repart après une lecture réussie à la main ou une nouvelle connexion.
+   */
+  const automatic = (box, errorKey, read) => {
+    if (holds.has(box)) return;
+    read().catch((e) => {
+      if (isRefusal(e)) {
+        holds.refuse(box, redactError(e.message));
+        set(errorKey, redactError(e.message) + " Lecture automatique arrêtée : corrige l’accès, puis relis à la main.");
+      } else if (e.status === 429 && Number.isFinite(e.retryAt))
+        holds.set(box, e.retryAt, { reason: redactError(e.message), doubtful: !!e.doubtful });
+    });
+  };
   const otherMailTimer = setInterval(
     () => {
       if (quiet()) return;
-      if (gmail.status().auto && gmail.status().connected) gmail.sync().catch(() => {});
-      if (imapStatus().auto && imapStatus().configured) syncImap().catch(() => {});
+      if (gmail.status().auto && gmail.status().connected) automatic("mail:gmail", "gmailError", gmail.sync);
+      if (imapStatus().auto && imapStatus().configured) automatic("mail:imap", "imapError", syncImap);
     },
     15 * 60 * 1000,
   );
   otherMailTimer.unref();
   const timer = setInterval(
     () => {
-      if (!quiet() && oauthConfig().auto && get("outlookToken")) syncMail().catch(() => {});
+      if (!quiet() && oauthConfig().auto && get("outlookToken")) automatic("mail:outlook", "syncError", syncMail);
     },
     5 * 60 * 1000,
   );
@@ -386,6 +408,7 @@ export function createMailService(deps) {
     };
   }
   return {
+    mailHolds: holds,
     mailState,
     oauth,
     oauthConfig,

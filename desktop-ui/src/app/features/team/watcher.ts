@@ -76,9 +76,23 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (f of d['feeds'] ?? []; track f.id) {
           <div
             [jpRow]="f.company"
-            [detail]="(f.auto ? 'Automatique' : 'Manuel') + ' · ' + (f.lastState || 'Jamais collecté')"
+            [detail]="
+              (f.auto ? 'Automatique' : 'Manuel') +
+              ' · ' +
+              (f.refused
+                ? 'Accès refusé : plus aucune lecture tant que tu n’as pas vérifié'
+                : f.lastState || 'Jamais collecté')
+            "
           >
             <div class="actions">
+              @if (f.refused) {
+                <button
+                  class="btn small-btn"
+                  [jpAct]="() => confirmed('Tu as vérifié que ce flux t’est ouvert ?', 'reopen-feed/' + f.id)"
+                >
+                  Réactiver
+                </button>
+              }
               <a class="btn small-btn" target="_blank" rel="noopener noreferrer" [href]="f.url | safe">Ouvrir</a>
               <button class="btn small-btn" [jpAct]="() => confirmed('Retirer ce flux ?', 'delete-feed/' + f.id)">
                 Retirer

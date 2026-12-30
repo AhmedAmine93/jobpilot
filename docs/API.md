@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-367 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+368 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -106,6 +106,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/watch/alerts` | POST |
 | `/api/watch/availability` | POST |
 | `/api/watch/boards` | POST |
+| `/api/watch/reopen` | POST |
 | `/api/watch/browser` | POST |
 | `/api/watch/config` | POST |
 | `/api/watch/delete` | POST |

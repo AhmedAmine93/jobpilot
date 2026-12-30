@@ -87,6 +87,8 @@ export function createWatchRoutes(deps) {
       delete b.profileId;
       if (op === "config") return response(res, 200, watcher.config(id, b));
       if (op === "feed") return response(res, 201, watcher.addFeed(id, b));
+      if (op === "reopen-feed") return response(res, 200, watcher.reopenFeed(id, ref, b));
+      if (op === "reopen-source") return response(res, 200, publications.reopen(id, ref, b));
       if (op === "delete-feed") return response(res, 200, watcher.delFeed(id, ref, b));
       if (op === "capture") return response(res, 201, watcher.capture(id, b));
       if (op === "promote") return response(res, 200, watcher.promote(id, ref, b));
@@ -136,6 +138,8 @@ export function createWatchRoutes(deps) {
       if (["pause", "resume", "close"].includes(op))
         return response(res, 200, await deps.steerBrowser(profiles.active().id, id, op));
     }
+    if (p === "/api/watch/reopen" && req.method === "POST")
+      return response(res, 200, deps.reopenSource(onlyKeys(await body(req), "source", "confirm")));
     if (p === "/api/watch/boards" && req.method === "POST") {
       if (watchState.watchBusy || watchState.healthBusy)
         fail("Attends la fin de la recherche ou de la vérification.", 409);

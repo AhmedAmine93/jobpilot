@@ -187,9 +187,11 @@ export function createAssistant(deps) {
     if (has("activity") || has("applications"))
       known.chiffres = numbers(profileId, { semaine: 7, mois: 30 }[intent.period.id]);
     if (has("blocked"))
-      known.pauses = deps.providerPauses
-        .list()
-        .map((p) => ({ service: p.provider, cause: p.label, jusqu_a: local(p.until) }));
+      known.pauses = deps.sourcePauses().map((p) => ({
+        service: p.name,
+        cause: p.label,
+        ...(p.until ? { jusqu_a: local(p.until) } : { a_faire: "Vérifie l’accès dans Veille, puis « J’ai vérifié »." }),
+      }));
     if (has("offers") || has("strategy") || done?.name === "recherche.lancer") known.offres = offers(profileId);
     if (has("skills") || has("strategy")) known.competences = skills(profileId);
     if (has("strategy") || done?.name === "reunion.ouvrir") known.strategie = strategy(profileId);

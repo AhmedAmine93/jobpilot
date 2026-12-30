@@ -91,6 +91,7 @@
   "search.browser.waiting",
   "search.completed",
   "search.failed",
+  "search.source.reopened",
   "search.started",
   "security.alert.raised",
   "task.canceled",

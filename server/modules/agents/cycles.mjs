@@ -245,11 +245,11 @@ export function createCycles(deps) {
       coordinate: () => {
         const profileId = profiles.active().id,
           states = TEAM.filter((a) => a.role !== "daily").map((a) => ({ role: a.role, ...readiness(a.role) })),
-          pauses = deps.providerPauses?.list() ?? [];
+          pauses = deps.sourcePauses?.() ?? [];
         return {
           ready: states.filter((s) => s.ready).length,
           missing: states.filter((s) => !s.ready).map(({ role, reason }) => ({ role, reason })),
-          pauses: pauses.map(({ provider, until, label }) => ({ provider, until, label })),
+          pauses: pauses.map(({ provider, name, until, label }) => ({ provider, name, until, label })),
           emergency: deps.emergencyActive(),
           paused: deps.queue.profilePaused(profileId),
         };

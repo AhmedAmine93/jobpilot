@@ -315,6 +315,7 @@
   "/api/watch/alerts",
   "/api/watch/availability",
   "/api/watch/boards",
+  "/api/watch/reopen",
   "/api/watch/browser",
   "/api/watch/config",
   "/api/watch/delete",

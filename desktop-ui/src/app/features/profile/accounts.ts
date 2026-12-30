@@ -92,7 +92,7 @@ const newMessage = () => ({ to: '', subject: '', body: '', versionId: '' });
               (a.send ? ' · Envoi autorisé à configurer' : ' · Lecture')
             "
           >
-            <p more class="hint">{{ a.redirect || 'IMAP TLS' }}</p>
+            <p more class="hint">{{ a.refused || a.redirect || 'IMAP TLS' }}</p>
             <div class="actions">
               <button class="btn small-btn" [jpAct]="() => open(a.id)">Ouvrir</button>
               @if (a.provider !== 'imap') {

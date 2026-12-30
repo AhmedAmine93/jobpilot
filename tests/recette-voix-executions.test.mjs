@@ -150,9 +150,10 @@ test("Son : taille bornée, formules de générique ignorées, noms d'agents ré
   assert.equal(cleanHeard("Pourquoi le hanté est bloqué ?"), "Pourquoi le Hunter est bloqué ?");
   assert.equal(cleanHeard("Lance le getter et le job analist."), "Lance le Guetteur et le Job Analyst.");
   // Formes relevées à l'écoute réelle, avec le petit et le grand modèle.
-  for (const name of ["gateur", "guettor", "guetteur", "guetter", "guéteur", "guet heure"])
+  for (const name of ["gateur", "guettor", "guetteur", "guettard", "guetter", "guéteur", "guet heure"])
     assert.equal(cleanHeard("lance le " + name + " s'il te plaît."), "lance le Guetteur s'il te plaît.", name);
-  assert.equal(cleanHeard("Je prends le goûter et le gâteau"), "Je prends le goûter et le gâteau");
+  const kept = "Je fais le guet, je prends le goûter et le gâteau";
+  assert.equal(cleanHeard(kept), kept);
   assert.equal(cleanHeard("Je suis hanté par ça"), "Je suis hanté par ça");
   assert.equal(speakable("• Support — Alpha · indice 80/100 https://x.y/z"), "Support, Alpha · indice 80 sur cent");
   assert.equal(deviceVoice([{ lang: "fr-FR", localService: false }]), null, "jamais une voix distante");

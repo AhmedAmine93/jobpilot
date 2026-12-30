@@ -124,7 +124,17 @@ export async function startServer({ realLoad = false, ...env } = {}) {
       outgoing.end(payload);
     });
   // Un arrêt au démarrage écrit aussi une ligne : c'est elle qui explique l'échec.
-  const boot = await call("GET", "/api/bootstrap").catch(async (e) => {
+  // Après une coupure, le journal parle avant que le serveur n'écoute : tant qu'il vit, on redemande.
+  const ready = async (until) => {
+    try {
+      return await call("GET", "/api/bootstrap");
+    } catch (e) {
+      if (e.code !== "ECONNREFUSED" || child.exitCode !== null || Date.now() > until) throw e;
+      await new Promise((r) => setTimeout(r, 25));
+      return ready(until);
+    }
+  };
+  const boot = await ready(Date.now() + 15000).catch(async (e) => {
     if (child.exitCode === null) await Promise.race([once(child, "exit"), new Promise((r) => setTimeout(r, 2000))]);
     throw Error(output || e.message);
   });

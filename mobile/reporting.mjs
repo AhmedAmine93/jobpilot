@@ -1,5 +1,5 @@
 // Parler à Reporting depuis le téléphone, par écrit ou de vive voix. Le modèle, la transcription et la voix sont sur le PC.
-import { createCall, PHASES, readEvents } from "../public/voice-call.mjs";
+import { ADVICE_LABEL, createCall, offerOf, partsOf, PHASES, readEvents } from "../public/voice-call.mjs";
 
 export function reportingScreen({ api, stream, ui, show, redraw, openView }) {
   const { el, card, txt, pill, actions, heading, row, button, message, date } = ui;
@@ -30,15 +30,15 @@ export function reportingScreen({ api, stream, ui, show, redraw, openView }) {
     const words = text.trim();
     if (!words || draft) return;
     typed = "";
-    draft = { question: words, text: "", action: "" };
+    draft = { question: words, text: "", advice: "", action: "" };
     writing = new AbortController();
     page();
     try {
       await ask(
         words,
         (event) => {
-          if (event.type === "text") draft.text += event.text;
-          if (event.type === "restart") draft.text = "";
+          if (event.type === "text") draft[event.kind === "avis" ? "advice" : "text"] += event.text;
+          if (event.type === "restart") draft.text = draft.advice = "";
           if (event.type === "action") draft.action = (event.action?.label ?? "") + "…";
           if (event.type === "error") message(event.error);
           paint();
@@ -58,27 +58,40 @@ export function reportingScreen({ api, stream, ui, show, redraw, openView }) {
   /** Le texte arrive plusieurs fois par seconde : seule la bulle en cours change, la saisie n'est pas touchée. */
   function paint() {
     const box = document.getElementById("answer");
-    if (box) box.textContent = (draft.action ? draft.action + "\n" : "") + (draft.text || "Reporting réfléchit…");
+    const advice = draft.advice.trim();
+    if (box)
+      box.textContent = [
+        draft.action,
+        draft.text || (advice ? "" : "Reporting réfléchit…"),
+        advice && ADVICE_LABEL + " :\n" + advice,
+      ]
+        .filter(Boolean)
+        .join("\n");
   }
   const bubble = (m) => {
     if (m.author === "call") return txt(m.text + " · " + date(m.at), "muted");
     if (m.author === "candidate") return el("div", { class: "bubble mine" }, m.text);
+    const { facts, advice } = partsOf(m);
     return el(
       "div",
       { class: "bubble" },
       m.action
         ? txt((m.action.ok ? "✓ Fait : " : "✗ Pas fait : ") + m.action.label, m.action.ok ? "" : "warning")
         : null,
-      txt(m.text),
-      (m.suggestions ?? []).map((s, index) =>
-        s.done
-          ? txt(s.label + " · fait", "muted")
-          : button(s.label, async () => {
-              await api("assistant/messages/" + encodeURIComponent(m.id) + "/accept", "POST", { index, confirm: true });
-              await load();
-              redraw();
-            }),
-      ),
+      facts ? txt(facts) : null,
+      advice ? [txt(ADVICE_LABEL, "muted"), txt(advice, "advice")] : null,
+      (m.suggestions ?? []).map((s, index) => {
+        const { label, closed } = offerOf(s);
+        if (closed) return txt(label, "muted");
+        return button(label, async () => {
+          try {
+            await api("assistant/messages/" + encodeURIComponent(m.id) + "/accept", "POST", { index, confirm: true });
+          } finally {
+            await load();
+            redraw();
+          }
+        });
+      }),
       (m.notes ?? []).map((n) => txt(n, "muted")),
       el("small", {}, (m.channel === "voice" ? "Appel · " : "") + m.engine + " · " + date(m.at)),
     );
@@ -156,7 +169,10 @@ export function reportingScreen({ api, stream, ui, show, redraw, openView }) {
         : null,
     );
     show(
-      heading("Reporting", "Ton interlocuteur. Il répond avec des faits et lance les agents quand tu le demandes."),
+      heading(
+        "Reporting",
+        "Ton interlocuteur. Il répond avec des faits, donne son avis à part et n’agit que sur un ordre clair.",
+      ),
       overview.engine.code === "ready"
         ? null
         : card(txt(overview.engine.message + " " + (overview.engine.action ?? ""), "warning")),

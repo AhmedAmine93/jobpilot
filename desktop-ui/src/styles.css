@@ -78,6 +78,12 @@ button[aria-busy='true'] {
 .talk .said {
   white-space: pre-wrap;
 }
+/* L'avis du modèle ne ressemble pas à un fait. */
+.talk .advice {
+  padding-left: 10px;
+  border-left: 3px solid var(--line, #9db0cf);
+  font-style: italic;
+}
 .talk-item {
   display: grid;
   gap: 2px;

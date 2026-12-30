@@ -99,3 +99,4 @@ main :is(img,video,canvas){max-width:100%}
 .face[data-phase=muted],.face[data-phase=ended],.face[data-phase=reconnecting]{filter:grayscale(1)}
 @keyframes speak{to{height:9px;top:26px}}@keyframes look{50%{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){.face::before,.face i{animation:none!important}}
+.bubble .advice{padding-left:10px;border-left:3px solid var(--accent);font-style:italic}

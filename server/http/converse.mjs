@@ -9,7 +9,10 @@ const HEADERS = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 };
-/** Événements : question, action, text, restart (le texte déjà reçu est remplacé), done, error. */
+/**
+ * Événements : question, action, text, restart (le texte déjà reçu est remplacé), done, error. Un texte de sorte « avis »
+ * vient du modèle ; sans sorte, il est écrit par l'application à partir de ses données.
+ */
 export async function converse(req, res, turns, profileId, conversationId, b, headers = {}) {
   const gone = new AbortController();
   res.on("close", () => res.writableFinished || gone.abort());
@@ -22,7 +25,7 @@ export async function converse(req, res, turns, profileId, conversationId, b, he
   try {
     const message = await turns.turn(profileId, conversationId, b, {
       signal: gone.signal,
-      onText: (text) => write({ type: "text", text }),
+      onText: (text, kind) => write({ type: "text", text, ...(kind ? { kind } : {}) }),
       onEvent: write,
     });
     write({ type: "done", message });

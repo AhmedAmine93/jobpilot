@@ -21,7 +21,12 @@ export interface CallState {
   voice: string;
   seconds?: number;
 }
-export type ReplyEvent = { type: string; text?: string; error?: string; message?: unknown };
+export type ReplyEvent = { type: string; text?: string; kind?: 'avis'; error?: string; message?: unknown };
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function partsOf(m: Record<string, any>): { facts: string; advice: string };
+export const ADVICE_LABEL: string;
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function offerOf(s: Record<string, any>): { label: string; closed: boolean };
 export interface CallLink {
   warm(): Promise<unknown>;
   hear(audio: string): Promise<{ text: string }>;

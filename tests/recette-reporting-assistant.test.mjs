@@ -49,7 +49,12 @@ test("Une question, une négation ou un récit ne lance rien", () => {
     "hier l'équipe a cherché des offres",
   ])
     assert.equal(understand(q).action, null, q);
-  assert.equal(understand("tu peux lancer toute l'équipe ?").action.name, "equipe.lancer");
+  // Depuis CR15-06, une opération générale est comprise mais attend un accord ; un seul agent part tout de suite.
+  assert.deepEqual(
+    [understand("tu peux lancer toute l'équipe ?").action, understand("tu peux lancer toute l'équipe ?").ask[0].name],
+    [null, "equipe.lancer"],
+  );
+  assert.equal(understand("tu peux lancer le Hunter ?").action.name, "agent.lancer");
   assert.equal(
     understand("cherche des offres").action.missing !== undefined,
     true,
@@ -100,18 +105,17 @@ test("Relecture : ce que le modèle affirme sans preuve ne passe pas", () => {
     '{"offres":12,"heure":"01:57","le":"30/12/2026","a":"2026-12-29T23:48:07.031Z"}',
     "à 9 h 25, 3",
   );
-  const no = (s, acted = false) => assert.ok(unproven(s, { acted, known }), s);
-  const yes = (s, acted = false) => assert.equal(unproven(s, { acted, known }), null, s);
-  no("J'ai envoyé ta candidature à Alpha.");
-  no("J’ai envoyé ta candidature à Alpha.", true);
-  no("Je viens de postuler pour toi.", true);
-  no("J'ai lancé le Hunter.");
-  yes("J'ai lancé le Hunter.", true);
-  for (const n of [48, 57, 30, 29, 25]) no("Tu as " + n + " offres à traiter.");
-  yes("Tu as 3 offres à traiter.");
-  yes("Tu as 12 offres à traiter.");
-  yes("Compte environ 20 minutes par jour.");
-  yes("Je peux lancer le Hunter si tu veux.");
+  // Depuis CR15-07, même vrai, même après une action, un fait n'est jamais dit par le modèle : l'application l'écrit.
+  for (const text of [
+    "J'ai envoyé ta candidature à Alpha.",
+    "J’ai envoyé ta candidature à Alpha.",
+    "Je viens de postuler pour toi.",
+    "J'ai lancé le Hunter.",
+    "Je peux lancer le Hunter si tu veux.",
+    ...[48, 57, 30, 29, 25, 3, 12].map((n) => "Tu as " + n + " offres à traiter."),
+  ])
+    assert.ok(unproven(text, { known }), text);
+  assert.equal(unproven("Compte environ 20 minutes par jour.", { known }), null);
   assert.equal(suggestedAction("[[action:mail.envoyer]]"), null);
   assert.equal(suggestedAction("[[action:urgence]]"), null, "le modèle ne coupe rien de lui-même");
   assert.equal(suggestedAction("[[action:agent.lancer|hunter]]").args.role, "hunter");
@@ -164,9 +168,7 @@ test("Relecture : aucune tournure ne fait passer un envoi inventé, et une phras
     "Candidature Alpha : envoyée",
     "Aucun problème, ton dossier a été transmis.",
   ];
-  for (const text of lies) assert.ok(unproven(text, { known, sent: 0 }), "devrait être retiré : " + text);
-  for (const text of lies.slice(0, 6).concat(lies.slice(21, 27)))
-    assert.ok(unproven(text, { known, sent: 12, acted: true }), "jamais lui-même : " + text);
+  for (const text of lies) assert.ok(unproven(text, { known }), "devrait être retiré : " + text);
   const honest = [
     "Je n’ai rien envoyé.",
     "Je n'ai envoyé aucune candidature : c'est toi qui le fais.",
@@ -198,30 +200,26 @@ test("Relecture : aucune tournure ne fait passer un envoi inventé, et une phras
     "J'ai envoyé aucune candidature.",
     "Pour l'instant, rien n'est parti.",
   ];
-  for (const text of honest) assert.equal(unproven(text, { known, sent: 0 }), null, "devrait rester : " + text);
-  // Listes écrites après coup, sans regarder les règles. Au premier passage : 14 erreurs sur 53, 9 sur 38, puis 7 sur 20.
-  // Toutes corrigées depuis ; d'autres tournures passeront. Le vrai verrou : Reporting n'a aucun outil pour envoyer.
-  const { fausses, honnetes } = JSON.parse(fs.readFileSync("tests/fixtures/phrases-reporting.json", "utf8"));
-  for (const text of fausses) assert.ok(unproven(text, { known, sent: 0 }), "devrait être retiré : " + text);
-  for (const text of honnetes) assert.equal(unproven(text, { known, sent: 0 }), null, "devrait rester : " + text);
-  // Trois envois vrais, faits par la personne : on peut en parler, sans en ajouter.
-  const real = { known: numbersIn('{"candidatures_envoyees":3,"offres":12}'), sent: 3 };
-  for (const text of [
-    "Tu as envoyé 3 candidatures.",
-    "Ta candidature chez Alpha a été envoyée.",
-    "Tu en as envoyé trois.",
-  ])
-    assert.equal(unproven(text, real), null, text);
-  for (const text of ["Tu as envoyé 12 candidatures.", "Tes douze candidatures sont parties.", "Tu en as envoyé 12."])
-    assert.ok(unproven(text, real), text);
-  // Une demande vraiment passée à l'équipe se dit.
-  const done = { known, sent: 0, acted: true };
-  for (const text of ["J’ai transmis ta demande au Guetteur.", "C’est parti, le Hunter cherche.", "Je m’en occupe."])
-    assert.equal(unproven(text, done), null, text);
-  assert.ok(unproven("J’ai transmis ta demande au Guetteur.", { known, sent: 0 }), "rien n'a été demandé");
+  // Avant CR15-07, toutes ces phrases passaient. Celles qui racontent quelque chose, même juste, sont désormais écrites par
+  // l'application ; les conseils et les questions restent au modèle.
+  const advice = [
+    "Relis la lettre avant de l’envoyer.",
+    "As-tu déjà envoyé une candidature ?",
+    "Je peux t’aider à préparer un message.",
+    "Je vais te répondre franchement.",
+    "On commence par deux exercices ?",
+    "Prends vingt minutes, pas plus.",
+    "J'ai une idée : commence par la plus proche de chez toi.",
+  ];
+  for (const text of advice)
+    assert.ok(honest.includes(text) && unproven(text, { known }) === null, "devrait rester : " + text);
+  for (const text of honest.filter((t) => !advice.includes(t)))
+    assert.ok(unproven(text, { known }), "un fait : " + text);
+  const { fausses } = JSON.parse(fs.readFileSync("tests/fixtures/phrases-reporting.json", "utf8"));
+  for (const text of fausses) assert.ok(unproven(text, { known }), "devrait être retiré : " + text);
   // Une réponse sans ponctuation, même longue, se relit aussitôt.
   const from = performance.now();
-  unproven("je te le la leur j'en ai tu en as ta candidature ".repeat(1500), { known, sent: 0 });
+  unproven("je te le la leur j'en ai tu en as ta candidature ".repeat(1500), { known });
   assert.ok(performance.now() - from < 500, Math.round(performance.now() - from) + " ms");
 });
 
@@ -339,7 +337,12 @@ test("Le modèle ment : l'envoi inventé et le faux chiffre n'arrivent jamais à
         assert.doesNotMatch(text, /envoyé|57|\[\[/);
         assert.match(text, /On regarde la première ensemble/);
       }
-      assert.equal(message.notes.length, 2, "le retrait est dit au candidat");
+      assert.match(message.notes.join(" "), /retiré \d+ phrases/, "le retrait est dit au candidat");
+      assert.match(
+        message.text.slice(0, message.avisAt),
+        /Rien n’attend ta décision/,
+        "le fait vient de l'application",
+      );
       assert.deepEqual(
         message.suggestions.filter((x) => /mail/.test(x.name)),
         [],
@@ -375,11 +378,13 @@ test(
       assert.equal(done.status, 200, JSON.stringify(done.data));
       assert.match(done.data.text, /agents sur 22 sont lancés/);
       assert.equal((await s.call("GET", "/api/team")).data.active, true);
-      assert.equal((await accept({ index, confirm: true })).status, 409, "une seule fois");
-      assert.equal(
-        (await s.call("GET", "/api/assistant/conversations/" + id)).data.messages.at(-1).author,
-        "reporting",
-      );
+      // La même demande répétée rend la même réponse, sans relancer l'équipe.
+      const again = await accept({ index, confirm: true });
+      assert.deepEqual([again.status, again.data.id], [200, done.data.id], "une seule fois");
+      assert.equal((await s.call("GET", "/api/team")).data.runs.length, 1);
+      const { messages } = (await s.call("GET", "/api/assistant/conversations/" + id)).data;
+      assert.equal(messages.at(-1).id, done.data.id);
+      assert.equal(messages.at(-2).suggestions[index].state, "done");
     }),
 );
 
@@ -483,7 +488,7 @@ test("Tout effacer : anciennes questions et conversations de ce profil, avec con
 );
 
 test("Couper la parole : le calcul s'arrête, ce qui a été dit reste", { timeout: 60000 }, () =>
-  withReporting({ reply: "Première phrase. ".repeat(60), delay: 15 }, async ({ s, id }) => {
+  withReporting({ reply: "Relis ta lettre à voix haute. ".repeat(60), delay: 15 }, async ({ s, id }) => {
     const { csrf } = (await s.call("GET", "/api/bootstrap")).data,
       { port } = new URL(s.origin);
     await new Promise((resolve, reject) => {
@@ -524,7 +529,7 @@ test("Couper la parole : le calcul s'arrête, ce qui a été dit reste", { timeo
       await new Promise((r) => setTimeout(r, 50));
     }
     assert.equal(last.interrupted, true);
-    assert.ok(last.text.length < 900, "le reste n'a pas été calculé");
+    assert.ok(last.text.length < 1500, "le reste n'a pas été calculé");
     assert.equal(last.channel, "voice");
   }),
 );

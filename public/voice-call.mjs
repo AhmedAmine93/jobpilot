@@ -15,6 +15,23 @@ export const PHASES = {
   reconnecting: "Connexion perdue, je réessaie…",
   ended: "Appel terminé",
 };
+/** Une réponse a deux parts : les faits, écrits par l'application, et l'avis du modèle, présenté comme tel. */
+export const partsOf = (m) =>
+  m.avisAt === undefined
+    ? { facts: m.text, advice: "" }
+    : { facts: m.text.slice(0, m.avisAt).trim(), advice: m.text.slice(m.avisAt) };
+export const ADVICE_LABEL = "Avis du modèle, pas un fait de ton dossier";
+const OFFERED = {
+  done: " · fait",
+  running: " · en cours",
+  uncertain: " · à vérifier : JobPilot s’est coupé pendant l’action",
+  declined: " · tu as dit non",
+};
+/** Une proposition sert une seule fois. Après un refus motivé, elle peut être retentée. */
+export const offerOf = (s) => {
+  const state = s.state ?? (s.done ? "done" : "");
+  return { label: (s.ask && !state ? "Oui : " : "") + s.label + (OFFERED[state] ?? ""), closed: state in OFFERED };
+};
 /** Lit une réponse au fil de l'eau : une ligne JSON par événement. */
 export async function readEvents(body, onEvent) {
   const reader = body.getReader(),
@@ -198,7 +215,8 @@ export function createCall({
     const mine = new AbortController();
     turn = mine;
     set({ phase: "thinking", heard: text, answer: "", error: "" });
-    let line = "";
+    let line = "",
+      advised = false;
     const say = (part) => {
       const words = part.trim();
       if (words)
@@ -222,6 +240,12 @@ export function createCall({
         (event) => {
           if (mine.signal.aborted) return;
           if (event.type === "text") {
+            // À l'oreille, rien ne distingue un conseil d'un fait : on l'annonce.
+            if (event.kind === "avis" && !advised && state.answer) {
+              flush(true);
+              line = "Mon avis : ";
+            }
+            advised ||= event.kind === "avis";
             line += event.text;
             set({ answer: state.answer + event.text });
             flush(false);
@@ -229,6 +253,7 @@ export function createCall({
           if (event.type === "restart") {
             hushVoice();
             line = "";
+            advised = false;
             set({ answer: "" });
           }
           if (event.type === "error") set({ error: event.error });

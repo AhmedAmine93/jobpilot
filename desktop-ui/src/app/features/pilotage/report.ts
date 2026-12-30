@@ -1,3 +1,4 @@
+import { ADVICE_LABEL, offerOf, partsOf } from '../../../../../public/voice-call.mjs';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { Api } from '../../core/api';
 import { Assistant } from '../../core/assistant';
@@ -12,6 +13,7 @@ import { ReportSettings } from './report-settings';
 interface Draft {
   question: string;
   text: string;
+  advice: string;
   action: string;
 }
 
@@ -85,13 +87,28 @@ interface Draft {
                       {{ a.label }}
                     </p>
                   }
-                  <div class="said">{{ m['text'] }}</div>
+                  @if (parts(m); as p) {
+                    @if (p.facts) {
+                      <div class="said">{{ p.facts }}</div>
+                    }
+                    @if (p.advice) {
+                      <p class="fact">{{ adviceLabel }}</p>
+                      <div class="said advice">{{ p.advice }}</div>
+                    }
+                  }
                   @for (s of m['suggestions'] ?? []; track $index) {
-                    <div class="actions">
-                      <button class="btn small-btn" [disabled]="s.done" [jpAct]="() => accept(m['id'], $index)">
-                        {{ s.done ? s.label + ' · fait' : s.label }}
-                      </button>
-                    </div>
+                    @if (offer(s); as o) {
+                      <div class="actions">
+                        <button
+                          class="btn small-btn"
+                          [class.primary]="s.ask && !o.closed"
+                          [disabled]="o.closed"
+                          [jpAct]="() => accept(m['id'], $index)"
+                        >
+                          {{ o.label }}
+                        </button>
+                      </div>
+                    }
                   }
                   @if (m['links']?.length) {
                     <div class="actions">
@@ -119,7 +136,13 @@ interface Draft {
                 @if (x.action) {
                   <p class="fact">{{ x.action }}</p>
                 }
-                <div class="said">{{ x.text || 'Reporting réfléchit…' }}</div>
+                @if (x.text || !x.advice) {
+                  <div class="said">{{ x.text || 'Reporting réfléchit…' }}</div>
+                }
+                @if (x.advice) {
+                  <p class="fact">{{ adviceLabel }}</p>
+                  <div class="said advice">{{ x.advice }}</div>
+                }
               </div>
             }
           </div>
@@ -170,6 +193,9 @@ export class Report {
 
   protected readonly question = signal('');
   protected readonly draft = signal<Draft | null>(null);
+  protected readonly parts = partsOf;
+  protected readonly offer = offerOf;
+  protected readonly adviceLabel = ADVICE_LABEL;
   private readonly opened = signal<Payload | null>(null);
   protected readonly page = live(() => this.api.get('/api/assistant'));
   protected readonly messages = computed((): Payload[] => this.opened()?.['messages'] ?? []);
@@ -218,7 +244,7 @@ export class Report {
   }
   protected async send(text: string): Promise<void> {
     if (!text.trim() || this.draft()) return;
-    this.draft.set({ question: text.trim(), text: '', action: '' });
+    this.draft.set({ question: text.trim(), text: '', advice: '', action: '' });
     this.question.set('');
     this.bottom();
     const mine = (this.writing = new AbortController());
@@ -230,8 +256,11 @@ export class Report {
         id,
         text.trim(),
         (event) => {
-          if (event.type === 'text') change((x) => ({ text: x.text + event.text }));
-          if (event.type === 'restart') change(() => ({ text: '' }));
+          if (event.type === 'text')
+            change((x) =>
+              event.kind === 'avis' ? { advice: (x.advice + event.text).trimStart() } : { text: x.text + event.text },
+            );
+          if (event.type === 'restart') change(() => ({ text: '', advice: '' }));
           if (event.type === 'action') change(() => ({ action: ((event as Payload)['action']?.label ?? '') + '…' }));
           if (event.type === 'error') this.ui.toast(event.error!, true);
           this.bottom();
@@ -253,11 +282,15 @@ export class Report {
     this.writing?.abort();
   }
   protected async accept(messageId: string, index: number): Promise<void> {
-    await this.api.post('/api/assistant/messages/' + encodeURIComponent(messageId) + '/accept', {
-      index,
-      confirm: true,
-    });
-    await this.read(this.assistant.current());
+    try {
+      await this.api.post('/api/assistant/messages/' + encodeURIComponent(messageId) + '/accept', {
+        index,
+        confirm: true,
+      });
+    } finally {
+      // Même refusée, la proposition a changé d'état : l'écran le montre.
+      await this.read(this.assistant.current());
+    }
   }
   private readonly at = (): string => '/api/assistant/conversations/' + encodeURIComponent(this.assistant.current());
   protected readonly rename = async (): Promise<void> => {

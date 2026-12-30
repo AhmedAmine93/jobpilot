@@ -26,6 +26,7 @@ const OFFERED = {
   running: " · en cours",
   uncertain: " · à vérifier : JobPilot s’est coupé pendant l’action",
   declined: " · tu as dit non",
+  replaced: " · question reposée plus bas",
 };
 /** Une proposition sert une seule fois. Après un refus motivé, elle peut être retentée. */
 export const offerOf = (s) => {

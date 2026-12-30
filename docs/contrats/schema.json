@@ -27,6 +27,7 @@
   "agent_drafts": "lib/agents.mjs",
   "agent_runs": "lib/agents.mjs",
   "agent_trace": "lib/agent-trace.mjs",
+  "assistant_acts": "lib/assistant.mjs",
   "assistant_conversations": "lib/assistant.mjs",
   "assistant_memories": "lib/assistant.mjs",
   "assistant_messages": "lib/assistant.mjs",
@@ -155,6 +156,14 @@
    "task_id": "TEXT",
    "tokens": "INTEGER",
    "tool": "TEXT"
+  },
+  "assistant_acts": {
+   "at": "TEXT NOT NULL",
+   "message_id": "TEXT NOT NULL PK",
+   "position": "INTEGER NOT NULL PK",
+   "profile_id": "TEXT NOT NULL",
+   "reply_id": "TEXT",
+   "state": "TEXT NOT NULL"
   },
   "assistant_conversations": {
    "created_at": "TEXT NOT NULL",

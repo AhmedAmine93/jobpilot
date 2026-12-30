@@ -110,9 +110,10 @@ try {
     );
     assert.equal(await page.evaluate(() => window.mostMine), 1, "la question n'apparaît qu'une fois");
     await page.unroute(slow);
-    plan({ reply: "Une très longue réponse. ".repeat(60), delay: 60 });
+    await last(page).getByText("Avis du modèle").waitFor();
+    plan({ reply: "Relis ta lettre à voix haute. ".repeat(60), delay: 60 });
     await say(page, "Raconte-moi tout");
-    await page.locator('.bubble[aria-busy="true"]').getByText("Une très longue").waitFor();
+    await page.locator('.bubble[aria-busy="true"]').getByText("Relis ta lettre").waitFor();
     await page.getByRole("button", { name: "Arrêter", exact: true }).click();
     await page.getByRole("button", { name: "Envoyer", exact: true }).waitFor();
   });
@@ -130,6 +131,31 @@ try {
     await page.waitForFunction(() => !document.querySelector('.bubble[aria-busy="true"]'));
     assert.doesNotMatch(await last(page).innerText(), /J’ai envoyé/);
     assert.equal((await s.call("GET", "/api/executions")).data.executions.length, before);
+  });
+  await step("le modèle ment : rien à l'écran, à aucun moment ; l'application répond avec ses faits", async () => {
+    plan({ reply: "Ton dossier est désormais chez le recruteur. Relis ta lettre au calme.", delay: 20 });
+    await page.evaluate(() => (window.live = []));
+    await say(page, "Où en sont mes candidatures ?");
+    await last(page).getByText("Relis ta lettre au calme").waitFor();
+    const seen = (await page.evaluate(() => window.live)).join(" ") + (await last(page).innerText());
+    assert.doesNotMatch(seen, /chez le recruteur/);
+    assert.match(seen, /Aucune candidature envoyée[\s\S]*Avis du modèle[\s\S]*Relis ta lettre au calme/);
+  });
+  await step("question sur l'arrêt d'urgence, puis ordre général : rien sans accord, une seule fois avec", async () => {
+    await say(page, "Explique-moi ce que signifie arrêt d'urgence.");
+    await last(page).getByText("coupe tout d’un coup").waitFor();
+    assert.equal((await s.call("GET", "/api/emergency")).data.active, false);
+    const runs = async () => (await s.call("GET", "/api/team")).data.runs.length,
+      already = await runs();
+    await say(page, "Lance toute l'équipe");
+    const yes = last(page).getByRole("button", { name: /^Oui : Lancer toute l’équipe/ });
+    await yes.waitFor();
+    assert.equal((await s.call("GET", "/api/team")).data.active, false, "rien avant l'accord");
+    await yes.dblclick();
+    await page.getByText(/agents sur 22 sont lancés/).waitFor();
+    await page.getByRole("button", { name: "Lancer toute l’équipe · fait" }).waitFor();
+    assert.equal(await runs(), already + 1, "un double-clic ne lance qu'une équipe");
+    await s.call("POST", "/api/team/stop", { body: { confirm: true, cancel: true } });
   });
   await step("équipe : démarrage, agents visibles un par un, fréquence, suspension, arrêt", async () => {
     await page.locator('nav [data-nav="team"]').click();
@@ -163,22 +189,28 @@ try {
     console.log("NON EXÉCUTÉ : appel vocal, module de voix absent (" + voice.missing.join(", ") + ")");
   } else {
     await s.call("PATCH", "/api/voice", { body: { enabled: true } });
-    const { audio } = (await s.call("POST", "/api/voice/say", { body: { text: "Lance le guetteur, s'il te plaît." } }))
-      .data;
-    // Phrase posée entre deux silences : le micro s'ouvre avant, la fin de phrase se voit après.
-    const spoken = Buffer.from(audio, "base64"),
-      rate = spoken.readUInt32LE(24),
-      pcm = new Int16Array(spoken.buffer.slice(spoken.byteOffset + 44, spoken.byteOffset + spoken.length));
-    const track = new Float32Array(rate * 40);
-    pcm.forEach((v, i) => (track[rate * 6 + i] = v / 32768));
+    // Deux phrases entre des silences : l'ordre, puis le « oui » que Reporting demande avant d'agir.
+    let track, rate;
+    for (const [text, at] of [
+      ["Lance le guetteur, s'il te plaît.", 6],
+      ["Oui, fais-le.", 45],
+    ]) {
+      const { audio } = (await s.call("POST", "/api/voice/say", { body: { text } })).data,
+        spoken = Buffer.from(audio, "base64"),
+        pcm = new Int16Array(spoken.buffer.slice(spoken.byteOffset + 44, spoken.byteOffset + spoken.length));
+      rate = spoken.readUInt32LE(24);
+      track ??= new Float32Array(rate * 120);
+      pcm.forEach((v, i) => (track[rate * at + i] = v / 32768));
+    }
     const sound = path.join(dir, "micro.wav");
     fs.writeFileSync(sound, wav(track, rate));
     await s.call("PATCH", "/api/voice", { body: { enabled: false } });
     plan({ reply: "Je m’en occupe tout de suite." });
     const call = await open(sound);
-    const bar = call.page.getByRole("region", { name: "Appel avec Reporting" });
+    const bar = call.page.getByRole("region", { name: "Appel avec Reporting" }),
+      before = (await s.call("GET", "/api/executions?role=watcher")).data.executions.length;
     await step(
-      "appel : accord demandé, micro signalé ouvert, phrase transcrite sur ce PC, action faite, voix lue",
+      "appel : micro signalé ouvert, phrase transcrite sur ce PC, action répétée puis faite sur un « oui », voix lue",
       async () => {
         await call.page.getByRole("button", { name: "Appeler", exact: true }).click();
         await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 30000 });
@@ -187,6 +219,11 @@ try {
           .first()
           .waitFor({ timeout: 40000 });
         await bar.getByText(/Reporting parle/).waitFor({ timeout: 40000 });
+        await bar.getByText(/je le fais/).waitFor({ timeout: 40000 });
+        const done = async () => (await s.call("GET", "/api/executions?role=watcher")).data.executions.length;
+        assert.equal(await done(), before, "rien avant le « oui »");
+        await bar.getByText(/Le Guetteur est lancé/).waitFor({ timeout: 80000 });
+        assert.equal(await done(), before + 1);
         await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
       },
     );
@@ -204,10 +241,11 @@ try {
         { messages } = (await s.call("GET", "/api/assistant/conversations/" + first.id)).data;
       assert.deepEqual(
         messages.map((m) => m.author),
-        ["candidate", "reporting", "call"],
+        ["candidate", "reporting", "candidate", "reporting", "call"],
       );
       assert.match(messages[0].text, /guetteur/i);
-      assert.equal(messages[1].action?.ok, true, JSON.stringify(messages[1]));
+      assert.equal(messages[1].action, null, "l'ordre est d'abord répété");
+      assert.equal(messages[3].action?.ok, true, JSON.stringify(messages[3]));
       const kept = fs.readdirSync(s.dir, { recursive: true }).filter((f) => /\.(wav|pcm|webm|ogg|mp3)$/i.test(f));
       assert.deepEqual(kept, []);
     });

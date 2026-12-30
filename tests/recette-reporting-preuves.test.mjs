@@ -41,16 +41,9 @@ test("Un oui est un oui, mot pour mot", () => {
     assert.equal(answerIn(t), "oui", t);
   for (const t of ["non", "non merci", "pas maintenant", "laisse tomber", "surtout pas"])
     assert.equal(answerIn(t), "non", t);
-  for (const t of [
-    "oui mais demain",
-    "ok et le Hunter ?",
-    "merci",
-    "peut-être",
-    "oui pour le CV",
-    "quoi ?",
-    "non lance plutôt l'analyste",
-  ])
+  for (const t of ["merci", "ok et le Hunter ?", "peut-être", "quoi ?", "non lance plutôt l'analyste"])
     assert.equal(answerIn(t), null, t);
+  for (const t of ["oui mais demain", "oui pour le CV", "Oui, vas-y grec."]) assert.equal(answerIn(t), "flou", t);
 });
 
 const context = {
@@ -168,6 +161,17 @@ test("De vive voix : l'action est répétée, puis faite sur un « oui », et un
   assert.equal((await x.ask("non", "voice")).text, "D’accord, je ne fais rien.");
   await x.ask("oui", "voice");
   assert.equal(x.acts.length, 1, "refusé : plus rien à accepter");
+});
+
+test("Un « oui » mal entendu : la question est reposée, l'ancienne est fermée, une seule action possible", async () => {
+  const x = bench();
+  const first = await x.ask("Lance toute l'équipe", "voice");
+  const again = await x.ask("Oui, vas-y grec.", "voice");
+  assert.match(again.text, /seulement « oui » ou « non »/);
+  assert.deepEqual(x.acts, []);
+  await assert.rejects(x.turns.accept("p", first.id, { confirm: true, index: 0 }), { status: 409 });
+  await x.ask("Oui.", "voice");
+  assert.deepEqual(x.acts, ["equipe.lancer"]);
 });
 
 test("Un « oui » tardif, ou après une autre question, n'accepte rien", async () => {

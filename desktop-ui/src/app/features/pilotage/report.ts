@@ -23,7 +23,7 @@ interface Draft {
   template: `
     <div
       jpHead="Reporting"
-      desc="Parle-lui comme à un collègue : il connaît le travail de tes agents, répond avec des faits et agit quand tu le demandes."
+      desc="Parle-lui comme à un collègue : il connaît le travail de tes agents, répond avec des faits, donne son avis à part et n’agit que sur un ordre clair."
     >
       <button class="btn" [jpAct]="fresh">Nouvelle conversation</button>
       <button

@@ -300,13 +300,20 @@ try {
     if (!sound) console.log("NON EXÉCUTÉ : appel depuis le téléphone, module de voix absent du PC");
     else {
       const bar = tab.getByRole("region", { name: "Appel avec Reporting" });
-      await step("appel : micro signalé, phrase transcrite sur le PC, action faite, réponse lue", async () => {
-        await tab.getByRole("button", { name: "Appeler", exact: true }).click();
-        await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
-        await until(async () => /Toi : .*guetteur/i.test(await bar.innerText()), "phrase transcrite");
-        await bar.getByText(/Reporting parle/).waitFor({ timeout: 40000 });
-        await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
-      });
+      await step(
+        "appel : micro signalé, phrase transcrite sur le PC, ordre répété avant d'agir, réponse lue",
+        async () => {
+          const runs = async () => (await server.call("GET", "/api/executions?role=watcher")).data.executions.length,
+            before = await runs();
+          await tab.getByRole("button", { name: "Appeler", exact: true }).click();
+          await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
+          await until(async () => /Toi : .*guetteur/i.test(await bar.innerText()), "phrase transcrite");
+          await bar.getByText(/Reporting parle/).waitFor({ timeout: 40000 });
+          await until(async () => /je le fais/.test(await bar.innerText()), "ordre répété");
+          assert.equal(await runs(), before, "rien n'est lancé sans un « oui »");
+          await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
+        },
+      );
       await step("appel : coupure du réseau, l'appel reste ouvert et reprend seul", async () => {
         await pocket.setOffline(true);
         await tab.getByText("peut-être obsolètes").waitFor({ timeout: 20000 });

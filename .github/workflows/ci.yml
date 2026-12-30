@@ -236,7 +236,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      NG_CLI_ANALYTICS: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -245,7 +247,7 @@ jobs:
         with:
           node-version: '24'
       - name: Installer les modules comme un utilisateur
-        run: npm run setup -- browser voice
+        run: npm run setup -- browser mail qr push voice --chromium
       - name: Voix locale, boucle réelle
         run: npm run test:voix
       - name: Chrome et Edge du système, fenêtre visible (Windows)
@@ -255,6 +257,17 @@ jobs:
           node -e 'import("./lib/browser-service.mjs").then(m=>console.log(JSON.stringify(m.detectEngines())));import("./lib/gpu.mjs").then(async m=>console.log(JSON.stringify(await m.detectGpus())))'
           JOBPILOT_BROWSER_TEST_EXECUTABLE='C:\Program Files\Google\Chrome\Application\chrome.exe' npm run test:navigateur
           JOBPILOT_BROWSER_TEST_EXECUTABLE='C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' npm run test:navigateur
+      - name: Parcours de la recette d'Ahmed (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          npm run desktop:build
+          bilan=0
+          for suite in test:reporting test:desktop test:commandement test:parcours test:browser test:extension; do
+            echo "=== $suite"
+            npm run "$suite" || { echo "ÉCHEC de $suite"; bilan=1; }
+          done
+          exit $bilan
   gate:
     name: Quality gate
     if: always()

@@ -6,7 +6,9 @@ import { randomBytes } from "node:crypto";
 import { startServer } from "./server.mjs";
 
 const stub = new URL("../fixtures/fournisseurs-fictifs.mjs", import.meta.url).href;
-const unique = (name) => "TEMOIN" + name + randomBytes(8).toString("hex").toUpperCase();
+// Sans chiffre : neuf chiffres de suite passent pour un téléphone, que JobPilot retire du CV avant tout modèle.
+const letters = (hex) => hex.toUpperCase().replace(/\d/g, (d) => "GHIJKLMNOP"[d]);
+const unique = (name) => "TEMOIN" + name + letters(randomBytes(8).toString("hex"));
 export const NAMES = ["CV_A", "MAIL_A", "LETTRE_A", "NOTE_A", "CV_B", "COFFRE"];
 
 export function bench(t, env = {}) {

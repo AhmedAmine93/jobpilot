@@ -247,7 +247,8 @@ jobs:
         with:
           node-version: '24'
       - name: Installer les modules comme un utilisateur
-        run: npm run setup -- browser mail qr push voice --chromium
+        # Playwright n'a pas de Chromium pour la dernière image Ubuntu : là, le Chrome du système suffit.
+        run: npm run setup -- browser mail qr push voice ${{ runner.os == 'Windows' && '--chromium' || '' }}
       - name: Voix locale, boucle réelle
         run: npm run test:voix
       - name: Chrome et Edge du système, fenêtre visible (Windows)

@@ -28,7 +28,7 @@ const SUBJECT = new RegExp(OPENING + "(?:" + some(DET_SUBJECT) + "|(?:il|elle|il
 const THIRD = new RegExp(
   "(?<![\\p{L}'-])(?:(?:[slmnt]['’]|(?:en|se|les?|la|lui|nous|ne|y) ))?(?:" +
     "est|sont|était|étaient|sera|seront|a|ont|avait|avaient|aura|va|vont|fait|font|faisait|vient|viennent|veut|doit|peut|peuvent|sait|savent|dit|met|mettent|prend|prennent|tient|tiennent|maintient|maintiennent|connaît|connait|connaissent|connaissait|écrit(?= (?:le|la|les|des|du|une?|ses?|son) )|écrivent|produit(?= (?:le|la|les|des|du|une?|ses?|son) )|produisent|fournit|fournissent|suit|suivent|sert|servent|reste|restent|relève|relèvent|dépend|dépendent|gère|gèrent|" +
-    "(?:développ|travaill|cod|utilis|maîtris|programm|administr|pratiqu|réalis|configur|déploi|déploy|automatis|test|analys|exploit|assur|enseign|occup|manipul|form|pilot|anim|supervis|héberg|livr|apport|impos|appuy|appui|relanc|entraîn|optimis|trait|dépann|demand|gard|pass|port|tourn|repos|appartenir|appartien|mèn|men|cré|pens|propos|choisi|intègr|aid|modifi|corrig|rédig|conçoi|conçoiv)(?:e|ent|ait|aient|t|a|èrent)" +
+    "(?:développ|travaill|cod|utilis|maîtris|programm|administr|pratiqu|réalis|configur|déploi|déploy|automatis|test|analys(?!t\\b)|exploit|assur|enseign|occup|manipul|form|pilot|anim|supervis|héberg|livr|apport|impos|appuy|appui|relanc|entraîn|optimis|trait|dépann|demand|gard|pass|port|tourn|repos|appartenir|appartien|mèn|men|cré|pens|propos|choisi|intègr|aid|modifi|corrig|rédig|conçoi|conçoiv)(?:e|ent|ait|aient|t|a|èrent)" +
     // « arrivent », « tournent » : un pluriel en -ent, sauf les adjectifs et les noms qui finissent ainsi.
     "|(?!(?:réc|perman|pertin|différ|prés|ag|cli|pati|tal|acc|urg|excell|fréqu|adjac|évid|abs|cont|compét|équival|suffis|précéd|incid|expédi|référ|résid|ingrédi|serp|v|c|argent|sou|flu|effici|consist|depend|exig|effic)ents?(?!\\p{L}))\\p{L}{2,}[^\\Wm]ent" +
     "|is|are|was|were|has|have|had|does|uses?|develops?|codes?|works?|knows?|masters?|writes?|wrote|manages?|runs?|maintains?|handles?|owns?|teaches|builds?|built)(?![\\p{L}\\d'’])",
@@ -41,7 +41,7 @@ const ADVERBS =
   /^(?:(?:et|puis|ensuite|egalement|aussi|regulierement|quotidiennement|actuellement|principalement|notamment|toujours|parfois|souvent|depuis [^,]{1,20}|en \d{4}|and|then|also|daily) ?)+$/;
 /** Voix du candidat : « je », « nous », « moi », « mes tâches », « notre outil » (mais pas « notre fournisseur »). */
 const SELF = new RegExp(
-  "(?:^|[\\s,(])(?:(?:et|mais|and|but) )?(?:moi,? )?(?:je |j'|i |i'm |i've |we |(?:mon|ma|mes|notre|nos|my|our) (?!(?:[a-z-]+ )?" +
+  "(?:^|[\\s,(])(?:(?:et|mais|and|but) )?(?:moi,? )?(?:je |j'|m'(?:a|ont|avait|avaient) (?=(?:confi|demand|charg)e)|i |i'm |i've |we |(?:mon|ma|mes|notre|nos|my|our) (?!(?:[a-z-]+ )?" +
     PEOPLE +
     "))|(?:^|[,(] ?|\\b(?:et|mais|que|quand|ou) )nous |[\\s,]moi\\b|\\b(?:a ma charge|par mes soins|par nos soins|par moi|by me)\\b",
   "g",
@@ -53,8 +53,8 @@ const BY = new RegExp(
   ),
   BY_NAME = /(\p{L}+(?:é|ée|és|ées|i|is|ie|ies|u|us|ue|ues|t|ts|te|tes)) par (?=\p{Lu})/gu;
 /** Être lu, validé ou utilisé par d'autres ne change pas l'auteur. */
-const NOT_AUTHOR =
-  /^(?:valid|approuv|utilis|certifi|delivr|financ|demand|command|recompens|prim|appreci|relu|not|salu|encadr|supervis|consult|adopt|organis|dispens|edit|form|reconn|propos|used|approved|reviewed|certified|requested)/;
+export const NOT_AUTHOR =
+  /^(?:valid|approuv|utilis|certifi|delivr|financ|demand|command|recompens|prim|appreci|relu|not|salu|encadr|supervis|consult|adopt|organis|dispens|edit|form|reconn|propos|consomm|appel|partag|attend|heberg|used|consumed|shared|approved|reviewed|certified|requested)/;
 const HANDED = new RegExp(
   "\\b(?:confi|delegu|laiss|attribu)\\w* (?:a|au|aux) (?!moi\\b)|\\b(?:sous-trait|externalis|infoger|outsourc|offshor)\\w*|\\b(?:releve(?:nt)?|depend(?:ent)?|a la charge|du ressort|de la responsabilite) (?:de |du |des |d')(?!ma |mon |mes |moi )|\\bin charge of\\b",
 );

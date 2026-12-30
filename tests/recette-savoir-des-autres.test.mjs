@@ -45,7 +45,11 @@ test("F1 : ce que fait une autre personne n'est jamais attribué au candidat", (
 });
 
 // CR15-09 : une liste de métiers laissait passer 33 phrases sur 40. La règle part maintenant du sujet de la phrase.
-const { jeux, pertes_assumees: lost } = JSON.parse(fs.readFileSync("tests/fixtures/savoir-des-autres.json", "utf8"));
+const {
+  jeux,
+  metiers,
+  pertes_assumees: lost,
+} = JSON.parse(fs.readFileSync("tests/fixtures/savoir-des-autres.json", "utf8"));
 const claimed = (cv) => {
   const s = proposal(job, profile(cv), null, "2026-12-30");
   return [
@@ -72,7 +76,10 @@ test("F1 : ce que le candidat fait lui-même reste à lui, même quand d'autres 
   for (const { siens } of jeux)
     for (const phrase of siens.filter((p) => !lost.includes(p)))
       assert.equal(skillInCv("Camille Test\n" + phrase, "Python").state, "declared", phrase);
-  // Prudence assumée : ces deux lignes sont dites « à confirmer », jamais inventées ni niées.
+  for (const [phrase, held] of metiers.lignes)
+    for (const skill of held)
+      assert.ok(AFFIRMED.includes(skillInCv("Camille Test\n" + phrase, skill).state), skill + " : " + phrase);
+  // Prudence assumée : ces lignes sont dites « à confirmer », jamais inventées ni niées.
   for (const phrase of lost)
     assert.ok(["unclear", "reserved"].includes(skillInCv("Camille Test\n" + phrase, "Python").state), phrase);
 });
@@ -132,10 +139,24 @@ test("F2 : le modèle reçoit la partie juste d'une ligne, jamais une adresse, u
   assert.ok(p.cv.includes(input.evidence[0].line));
 });
 
+test("F1 : une phrase que la règle ne comprend pas n'est jamais une preuve, quel que soit le mot", () => {
+  // Des mots inventés : aucune liste ne peut les connaître. Le doute doit aller à la question, pas à l'affirmation.
+  for (const phrase of [
+    "Le brimoulet a zirgué du Python.",
+    "Zirgage de flombards Python.",
+    "Flombard Python du brimoulet.",
+    "J'ai zirgué un flombard Python.",
+    "Python zirgué par Brimoulet.",
+    "Un flombard de Python au brimoulet.",
+  ])
+    assert.ok(["unclear", "others"].includes(skillInCv("Camille Test\n" + phrase, "Python").state), phrase);
+});
 test("Une ligne très longue reste rapide à lire", () => {
   const cv = "Mon binôme code en Python, ".repeat(4000) + "je gère SQL";
   const from = performance.now();
   assert.equal(skillInCv(cv, "SQL").state, "declared");
   evidenceLines(profile("Support SQL, ".repeat(20000)), ["SQL"]);
+  for (const long of ["Python et ", "développement de scripts Python ", "je j' mes Python ", "Python (Python : "])
+    skillInCv(long.repeat(4000), "Python");
   assert.ok(performance.now() - from < 3000, Math.round(performance.now() - from) + " ms");
 });

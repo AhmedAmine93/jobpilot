@@ -270,7 +270,7 @@ function negotiationPage(){
 function accountPage(){const d=state.device;main.replaceChildren(heading("Appareil associé",d.label),card(el("h2",{},"Permissions"),d.scopes.map(s=>row(scopes[s]||s,"Accordée depuis le PC")),txt("Expiration : "+date(d.expiresAt),"muted"),txt("Pour modifier les permissions, révoque puis associe de nouveau l’appareil sur le PC.","muted")),pushPanel(),card(el("h2",{},"Confidentialité"),txt("Le compagnon ne conserve aucun CV, mail, profil ou journal dans le stockage applicatif. Les informations affichées sont effacées à la déconnexion, et après quinze minutes sans contact avec le PC, y compris un texte non enregistré. Hors ligne, aucune action n’est rejouée."),txt("Pour installer : utilise le menu du navigateur et l’option d’ajout à l’écran d’accueil lorsqu’elle est proposée. Les builds natifs ne sont pas inclus."),button("Déconnecter et révoquer",async()=>{if(!confirm("Révoquer la session de cet appareil ?"))return;await api("logout","POST",{});clearPrivate();renderPair("Appareil révoqué.");},"danger")));}
 function roomPage(){const root=el("div");main.replaceChildren(root);const epoch=state.epoch;roomDispose=mountRoom(root,{api,active:()=>state.epoch===epoch&&state.view==="room"});}
 function reportingPage(){
- if(may("assistant"))return talk.page();
+ if(may("assistant"))return speak().page();
  const input=el("input",{maxlength:240,autocomplete:"off",placeholder:"Ex. Candidatures cette semaine"});
  const send=async text=>{if(!text.trim())return;await api("reporting/ask","POST",{message:text});await navigate("reporting");};
  main.replaceChildren(heading("Reporting","Questions et réponses sur les données de ton PC."),card(txt("Pour discuter librement et appeler, révoque puis associe de nouveau ce téléphone en cochant « Reporting » sur le PC.","muted")),...state.reporting.turns.slice(-20).map(t=>card(el("strong",{},t.message),txt(t.answer.text),...t.answer.facts.map(f=>txt(f.type+" — "+f.text,"muted")),t.answer.options.length?actions(...t.answer.options.map(o=>button(o,()=>send(o)))):null,el("small",{},date(t.at)))),card(el("label",{class:"field"},"Ta question",input),actions(button("Envoyer",()=>send(input.value),"primary"),button("Bilan",()=>send("Bilan")))));
@@ -284,8 +284,9 @@ function incidentsPage(){
 function render(){if(!state.device)return;roomDispose?.();roomDispose=null;renderNav();({activity:activityPage,career:careerPage,profile:profilePage,approvals:approvalsPage,applications:applicationsPage,learning:learningPage,interview:interviewPage,negotiation:negotiationPage,control:agentsPage,room:roomPage,reporting:reportingPage,incidents:incidentsPage,watcher:()=>watcherView(state.watcher),team:()=>teamView(state.team),account:accountPage}[state.view]||activityPage)();}
 const watcherView=watcherScreen({api,ui:{el,card,txt,pill,actions,heading,row,button,field,date,message},reload:()=>navigate("watcher"),show:(...parts)=>main.replaceChildren(...parts)});
 const kit={el,card,txt,pill,actions,heading,row,button,field,date,message},put=(...parts)=>main.replaceChildren(...parts.filter(Boolean));
-const teamView=teamScreen({api,ui:kit,reload:()=>refreshTeam(),show:put});
-const talk=reportingScreen({api,stream,ui:kit,show:put,redraw:()=>{if(state.device&&state.view==="reporting")render();},openView:view=>navigate(view)});
+let teamPage=null,talk=null;
+const teamView=data=>(teamPage??=teamScreen({api,ui:kit,reload:()=>refreshTeam(),show:put}))(data);
+const speak=()=>talk??=reportingScreen({api,stream,ui:kit,show:put,redraw:()=>{if(state.device&&state.view==="reporting")render();},openView:view=>navigate(view)});
 async function readTeam(){const [team,browser,executions]=await Promise.all([api("team"),api("browser"),api("executions")]);return {team,browser,executions};}
 /** Relit l'équipe sans revenir en haut, ni couper un choix en cours. */
 async function refreshTeam(){const epoch=state.epoch,next=await readTeam();if(epoch!==state.epoch||state.view!=="team")return;state.team=next;const y=window.scrollY;render();window.scrollTo(0,y);}
@@ -303,7 +304,7 @@ async function navigate(view){
  if(view==="interview"){const r=await api("interviews");if(epoch!==state.epoch||!state.device)return;state.interviews=r;}
  if(view==="learning"){const r=await api("learning");if(epoch!==state.epoch||!state.device)return;state.learning=r;}
  if(view==="watcher"){const r=await api("watcher");if(epoch!==state.epoch||!state.device)return;state.watcher=r;}
- if(view==="reporting"){if(may("assistant"))await talk.load();else{const r=await api("reporting");if(epoch!==state.epoch||!state.device)return;state.reporting=r;}if(epoch!==state.epoch||!state.device)return;}
+ if(view==="reporting"){if(may("assistant"))await speak().load();else{const r=await api("reporting");if(epoch!==state.epoch||!state.device)return;state.reporting=r;}if(epoch!==state.epoch||!state.device)return;}
  if(view==="team"){const r=await readTeam();if(epoch!==state.epoch||!state.device)return;state.team=r;}
  if(view==="incidents"){const r=await api("incidents");if(epoch!==state.epoch||!state.device)return;state.incidents=r;state.incident=null;}
  if(view==="activity")await refreshActivity();if(view==="account")state.push=await api("push");if(view==="approvals")await refreshApprovals();if(view==="applications"){const packets=await api("applications");if(epoch!==state.epoch||!state.device)return;state.applications=packets.dossiers;state.application=null;}if(view==="career")state.career=await api("career");if(view==="control"){state.queue=await api("agents");state.command=await api("command").catch(()=>null);state.timeline=await api("command/timeline?limit=60").catch(()=>null);}if(view==="profile"&&!state.profile){state.profile=await api("profile");state.dirty=false;}
@@ -313,12 +314,12 @@ async function navigate(view){
 const rung=new Set();
 async function ring(){
  const x=may("assistant")&&state.alerts.items.find(a=>a.type==="reporting.call.requested"&&!rung.has(a.id)&&Date.now()-Date.parse(a.occurredAt)<15*60000);
- if(!x)return;rung.add(x.id);await talk.prepare();
+ if(!x)return;rung.add(x.id);await speak().prepare();
  talk.ring(x,async a=>{state.alerts=await api("alerts/read","POST",{ids:[a.id]});});
 }
 // Au-delà, toutes les données privées quittent l'écran et la mémoire, texte non enregistré compris ; la session reste.
 const OFFLINE_LIMIT=15*60_000;
-const unsaved=()=>state.dirty||!!state.draft||state.view==="reporting"&&talk.busy();
+const unsaved=()=>state.dirty||!!state.draft||state.view==="reporting"&&!!talk?.busy();
 function eraseNote(){return state.lastSync?" Sans contact, tout est effacé de ce téléphone à "+new Date(Date.parse(state.lastSync)+OFFLINE_LIMIT).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+", y compris un texte non enregistré.":"";}
 /** Applique l'échéance sans attendre une réponse du PC ni le retour au premier plan. */
 function expire(){

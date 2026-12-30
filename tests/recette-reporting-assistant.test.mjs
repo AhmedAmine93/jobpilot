@@ -95,7 +95,7 @@ test("Actes réservés au candidat : refusés avec l'écran où les faire, aucun
 });
 
 test("Relecture : ce que le modèle affirme sans preuve ne passe pas", () => {
-  const known = numbersIn('{"offres":12}', "ma question 3");
+  const known = numbersIn('{"offres":12,"heure":"01:57","le":"30/12/2026","a":"2026-12-29T23:48:07.031Z"}', "à 9 h 25, 3");
   const no = (s, acted = false) => assert.ok(unproven(s, { acted, known }), s);
   const yes = (s, acted = false) => assert.equal(unproven(s, { acted, known }), null, s);
   no("J'ai envoyé ta candidature à Alpha.");
@@ -103,7 +103,8 @@ test("Relecture : ce que le modèle affirme sans preuve ne passe pas", () => {
   no("Je viens de postuler pour toi.", true);
   no("J'ai lancé le Hunter.");
   yes("J'ai lancé le Hunter.", true);
-  no("Tu as 48 offres à traiter.");
+  for (const n of [48, 57, 30, 29, 25]) no("Tu as " + n + " offres à traiter.");
+  yes("Tu as 3 offres à traiter.");
   yes("Tu as 12 offres à traiter.");
   yes("Compte environ 20 minutes par jour.");
   yes("Je peux lancer le Hunter si tu veux.");

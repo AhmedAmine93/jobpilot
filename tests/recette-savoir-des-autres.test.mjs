@@ -1,0 +1,107 @@
+// F1 et F2 (contre-revue du lot 14) : le savoir d'un tiers n'est pas celui du candidat ; rien de privé ne part au modèle.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { proposal } from "../lib/applications.mjs";
+import { evidenceLines } from "../lib/cv-evidence.mjs";
+import { assembleEvidence, evidenceInput } from "../lib/inference.mjs";
+import { inspectDossier } from "../lib/quality-gate.mjs";
+import { analyze, skillInCv } from "../public/core.mjs";
+
+const job = { id: "j1", title: "Support N2", company: "Entreprise fictive", description: "SQL, Python et Docker" };
+const profile = (cv) => ({ id: "p1", version: 1, label: "Test", name: "Camille Test", cv });
+
+test("F1 : ce que fait une autre personne n'est jamais attribué au candidat", () => {
+  for (const phrase of [
+    "Ma collègue développe en Python, je travaille en SQL.",
+    "Mon binôme code en Python et je gère SQL.",
+    "Le stagiaire utilisait Python, moi SQL.",
+    "Deux développeurs travaillent en Python, je les accompagne sur SQL.",
+    "Il maîtrise Python, je maîtrise SQL.",
+    "Je travaille en SQL, ma collègue développe en Python.",
+    "Je gère SQL tandis que mon manager pratique Python.",
+    "Mes collègues utilisent Python, Docker et Java, j’administre SQL.",
+    "My colleague uses Python, I work with SQL.",
+  ]) {
+    const p = profile("Camille Test\n" + phrase);
+    assert.ok(
+      ["others", "unclear"].includes(skillInCv(p.cv, "Python").state),
+      phrase + " → " + skillInCv(p.cv, "Python").state,
+    );
+    assert.equal(analyze(job, p.cv).matched.includes("Python"), skillInCv(p.cv, "Python").state === "unclear", phrase);
+    const s = proposal(job, p, null, "2026-12-30"),
+      fields = [
+        s.cv.split("\n").find((l) => l.startsWith("En lien avec")) ?? "",
+        s.body,
+        s.answers.find((q) => q.id === "skills")?.answer ?? "",
+      ];
+    assert.ok(
+      fields.every((f) => !/Python/.test(f)),
+      phrase + " : " + fields.join(" | "),
+    );
+    if (!/, moi SQL/.test(phrase))
+      assert.equal(skillInCv(p.cv, "SQL").state, "declared", "SQL reste à lui : " + phrase);
+  }
+});
+
+test("F1 : le contrôle qualité bloque une lettre qui s'attribue ce savoir", () => {
+  const p = profile("Camille Test\nMa collègue développe en Python, je travaille en SQL."),
+    snapshot = proposal(job, p, null, "2026-12-30");
+  snapshot.body += "\nJe développe en Python.";
+  const { findings } = inspectDossier({ dossier: {}, snapshot, job, profile: p, clock: () => Date.UTC(2026, 11, 30) });
+  assert.ok(findings.some((f) => f.code === "unsupported-skill" && f.severity === "critical"));
+});
+
+test("F1 : une ligne de CV ordinaire garde ses compétences", () => {
+  for (const phrase of [
+    "Développeur Python, utilise Docker au quotidien",
+    "Responsable d’exploitation : Python, SQL",
+    "Équipe de 4 développeurs : refonte de l’API en Python",
+    "J’encadre des développeurs et je code en Python",
+    "Support aux utilisateurs, automatisation en Python",
+    "Refonte de l’outil avec mon équipe, développement Python",
+    "Tutorat de deux stagiaires, Python et SQL",
+    "Le projet comprenait du développement Python",
+    "Ma mission : développer des scripts Python",
+    "Python, SQL, Docker",
+    "J’utilise Python avec un collègue",
+  ])
+    assert.equal(skillInCv("Camille Test\n" + phrase, "Python").state, "declared", phrase);
+});
+
+test("F2 : le modèle reçoit la partie juste d'une ligne, jamais une adresse, un numéro, un nom ni un souhait", () => {
+  const cases = [
+    [
+      "Support SQL en production depuis trois ans. Formation Python souhaitée. Contact : test@example.invalid",
+      "Support SQL en production depuis trois ans.",
+    ],
+    [
+      "Administration SQL pendant quatre ans, 06 12 34 56 78, 12 rue des Lilas 93400 Saint-Ouen",
+      "Administration SQL pendant quatre ans",
+    ],
+    ["Support SQL et supervision Docker, souhaite apprendre Python", "Support SQL et supervision Docker"],
+    ["Camille Test, administration SQL en production depuis 2019", "administration SQL en production depuis 2019"],
+    ["Administration SQL, https://github.com/camille-fictive, astreintes une semaine sur quatre", ""],
+    ["Migration SQL Server 2019 vers PostgreSQL, 12 bases, zéro perte", null],
+  ];
+  for (const [line, expected] of cases) {
+    const [kept = ""] = evidenceLines(profile(line), ["SQL", "Docker"], { min: 10 });
+    if (expected !== null) assert.equal(kept, expected.length >= 10 ? expected : kept, line);
+    assert.doesNotMatch(kept, /@|06 12|rue des|93400|github|Camille|Python/, line);
+  }
+  const p = profile("Camille Test\n" + cases.map(([l]) => l).join("\n")),
+    input = evidenceInput(job, p);
+  assert.doesNotMatch(JSON.stringify(input.evidence), /@|06 12|rue des|93400|github|Camille/);
+  assert.ok(input.evidence.length >= 3);
+  // Ce que le modèle choisit revient mot pour mot du CV, sans la partie retirée.
+  const text = assembleEvidence(job, p, input, JSON.stringify({ ids: [1] }));
+  assert.match(text, /• Support SQL en production depuis trois ans\.\n/);
+  assert.ok(p.cv.includes(input.evidence[0].line));
+});
+
+test("Une ligne très longue reste rapide à lire", () => {
+  const cv = "Mon binôme code en Python, ".repeat(4000) + "je gère SQL";
+  const from = performance.now();
+  assert.equal(skillInCv(cv, "SQL").state, "declared");
+  evidenceLines(profile("Support SQL, ".repeat(20000)), ["SQL"]);
+  assert.ok(performance.now() - from < 3000, Math.round(performance.now() - from) + " ms");
+});

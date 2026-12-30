@@ -61,6 +61,17 @@ const TRAINING=/\b(?:(?:auto)?formation|certification|mooc|(?<!en )cours|tutorie
 const GIVEN=/\b(?:suivie?s?|validee?s?|obtenue?s?|obtained|completed|passed|reussie?s?|acquise?s?|terminee?s?|donnee?s?|dispensee?s?|animee?s?|animation|format(?:eur|rice)|en production|quotidien\w*|ans|taught|given|(?:19|20)\d\d|\d+ ?h|de debutants?|des utilisateurs|interne)\b/;
 const NOT_GIVEN=/\bnon (?:suivi|valid|obtenu|termin|acquis)/;
 const GRADE=/^\s*(?:(?:tres )?bon\w*|avance\w*|expert\w*|confirme\w*|courant\w*|maitris\w*|pratiqu\w*|operationnel\w*|autonom\w*|intermediaire|professionnel\w*|natif|oui|yes|advanced|good|strong|fluent|intermediate|proficient|native|[abc][12]\b|\d)/;
+// « Ma collègue développe en Python » : le savoir d'une autre personne. Son équipe ou son entreprise laisse un doute.
+const VERB="(?:s'|se |l'|la |le |les |y |en |lui |nous |m'|me )?(?:(?:developp|travaill|cod|utilis|maitris|programm|administr|pratiqu|ger|gerai|realis|configur|deploi|deploy|automatis|test|analys|exploit|assur|enseign|occup|manipul|form|pilot|anim|supervis|jongl|aid)(?:e|ent|ait|aient|era|eront|eait|eaient)|connai(?:t|ssent|ssait)|s(?:ait|avent|avait)|f(?:ait|ont|aisait)|(?:e|s)(?:st|ont)|etai(?:t|ent)|av(?:ait|aient)|a|ont|ecri(?:t|vent)|apprend|apprennent|prend|possed(?:e|ent)|(?:inter|main)?(?:tien|vien)(?:t|nent)|uses?|develops?|codes?|works?|knows?|masters?|writes?|manages?|runs?|is|are|has|have|built|does|teaches)\\b";
+const WHO="(?:ma|mon|mes|notre|nos|un|une|des|le|la|les|certains|plusieurs|d'autres|un autre|une autre|\\d+|deux|trois|my|our|the|a|an|some) (?:[a-z-]+ ){0,2}?";
+const PERSON="(?:collegues?|collaborat(?:eur|rice)s?|confreres?|binomes?|equipier(?:e)?s?|coequipiere?s?|managers?|chefs?|cheffes?|patrons?|direct(?:eur|rice)|tut(?:eur|rice)s?|associee?s?|amie?s?|freres?|soeurs?|conjointe?|epou(?:x|se)|mari|femme|compagnon|compagne|stagiaires?|alternante?s?|apprentie?s?|prestataires?|developpeu(?:r|rs|se|ses)|consultante?s?|colleagues?|coworkers?|teammates?|boss|friends?|brother|sister|wife|husband|interns?|developers?)";
+const GROUP="(?:equipes?|entreprise|societe|service|clients?|cliente?s?|departement|team|company|department|customers?)";
+const START="^[\\s•*-]*(?:(?:et|mais|car|or|tandis que|alors que|pendant que|puisque|comme|while|whereas|and|but) )*";
+const OTHER_PERSON=new RegExp(START+"(?:"+WHO+PERSON+"[^,]{0,60}? |(?:il|elle|ils|elles|he|she|they) )"+VERB);
+const OTHER_GROUP=new RegExp(START+"(?:l'|"+WHO+")"+GROUP+"[^,]{0,60}? "+VERB);
+/** Le candidat reprend la parole : ce qui suit est de nouveau à lui. */
+const SELF=/(?:^|[\s,(])(?:(?:et|mais|and|but) )?(?:moi,? )?(?:je |j'|i |i'm |i've )|[\s,]moi\b/g;
+const CLAUSE=/,|\b(?:tandis que|alors que|pendant que|whereas|while)\b/g;
 // Une phrase à la première personne n'affirme que si ses mots le disent (« Je jongle avec … ») ; une question n'affirme rien.
 const FIRST=/\b(?:je |j'|i |i'm|i've)/;
 const ASSERTS=/\b(?:j'ai|je suis|i am|i'm|i've|i have|mon|ma|mes|my|experience|expert|specialist|certifi|diplom|maitris|connai|pratiqu|utilis|develop|ger|administr|realis|travaill|cod|programm|configur|deploi|deploy|exploit|anim|assur|redig|ecri|conc|cree|encadr|pilot|mainten|maintien|enseign|install|optimis|automatis|test|analys|trait|support|use|know|work|buil|manag|led |writ|wrote|run |ran |teach|interv|particip|contribu)/;
@@ -102,6 +113,12 @@ function cvContext(cv){
    if(VAGUE.test(part))ranges.push([from,from+part.length,"unclear"]);
    from+=part.length+1;
   }
+  // Une proposition commence au début, après une virgule ou après « tandis que » ; elle dure jusqu'à ce que « je » revienne.
+  for(let at=0;at>=0;){
+   const rest=clause.slice(at,at+400),kind=OTHER_PERSON.test(rest)?"others":OTHER_GROUP.test(rest)?"unclear":null;let from=at;
+   if(kind){SELF.lastIndex=at;const back=SELF.exec(clause);ranges.push([start+at,back?start+back.index:end,kind]);if(!back)break;from=back.index;}
+   CLAUSE.lastIndex=from+1;at=CLAUSE.exec(clause)?.index??-1;if(at>=0&&clause[at]===",")at++;
+  }
   if(TRAINING.test(clause)&&(!GIVEN.test(clause)||NOT_GIVEN.test(clause)))ranges.push([start,end,"unclear"]);
   // « Python : bof » : après un nom seul, une note courte doit être reconnue pour compter.
   const note=/^([^:,]{1,40}):([^:,]*)$/.exec(clause);
@@ -126,13 +143,13 @@ function cvContext(cv){
  context={source,flat,ranges,words,places,known:new Map()};
  if(cvContexts.size>100)cvContexts.clear();cvContexts.set(cv,context);return context;
 }
-const CAUTION=["absent","denied","wished","reserved","unclear"];
+const CAUTION=["absent","others","denied","wished","reserved","unclear"];
 /** Les deux états qu'un texte affirme vraiment. */
 export const AFFIRMED=["declared","suggested"];
 /**
  * Ce que le CV dit d'une compétence, avec ses propres mots : « declared », « suggested » (un mot voisin, à confirmer),
  * « unclear » (une phrase qui n'affirme rien), « reserved » (en cours, notions, intérêt), « wished » (souhaitée,
- * à apprendre), « denied » ou « absent ». Seules les deux premières peuvent être citées.
+ * à apprendre), « denied », « others » (le savoir de quelqu'un d'autre) ou « absent ». Seules les deux premières peuvent être citées.
  */
 export function skillInCv(cv,skill){
  const {source,flat,ranges,words,places,known}=cvContext(cv);if(known.has(skill))return known.get(skill);
@@ -156,7 +173,7 @@ export function skillInCv(cv,skill){
  known.set(skill,result);return result;
 }
 /** Ni niée, ni seulement souhaitée : la compétence peut compter dans un rapprochement. */
-export const isHeld=(cv,skill)=>!["denied","wished"].includes(skillInCv(cv,skill).state);
+export const isHeld=(cv,skill)=>!["denied","wished","others"].includes(skillInCv(cv,skill).state);
 /** Compétences reconnues dans un texte, sans celles qu'il nie ou ne fait que souhaiter. */
 export const heldSkills=cv=>extractSkills(cv).filter(s=>isHeld(cv,s));
 /**

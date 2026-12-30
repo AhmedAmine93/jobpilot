@@ -2,6 +2,7 @@ import { agentEngine } from "../../../lib/agents.mjs";
 import { OFFER_CHAIN, teamPlanner, together } from "../../../lib/team.mjs";
 import { clean } from "../../http/respond.mjs";
 import { createCycles } from "./cycles.mjs";
+import { createExecutions } from "./executions.mjs";
 import { controlRoom } from "../../../lib/control-room.mjs";
 import { setDirectRun } from "../../../lib/agent-contracts.mjs";
 import { createRun } from "../../../lib/agent-runtime.mjs";
@@ -256,5 +257,5 @@ export function createAgentsService(deps) {
       } catch {}
   }, 60000);
   agentTimer.unref();
-  return { agents, queue, room, team, steerBrowser };
+  return { agents, queue, room, team, steerBrowser, executions: createExecutions({ db, queue }) };
 }

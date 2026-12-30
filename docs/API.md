@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-338 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+345 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -217,6 +217,8 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/agents/status` | GET |
 | `/api/command` | GET |
 | `/api/command/timeline` | GET |
+| `/api/executions` | GET |
+| `/api/executions/:id` | GET |
 | `/api/inference/config` | POST |
 | `/api/inference/engine` | GET |
 | `/api/inference/measure` | POST |
@@ -243,6 +245,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/assistant` | GET |
 | `/api/assistant/conversations` | POST |
 | `/api/assistant/conversations/:id` | GET, PATCH, DELETE |
+| `/api/assistant/conversations/:id/call` | POST |
 | `/api/assistant/conversations/:id/messages` | POST |
 | `/api/assistant/memories` | POST |
 | `/api/assistant/memories/:id` | DELETE |
@@ -252,6 +255,10 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/team/agents/:id/run` | POST |
 | `/api/team/start` | POST |
 | `/api/team/stop` | POST |
+| `/api/voice` | GET, PATCH |
+| `/api/voice/hear` | POST |
+| `/api/voice/say` | POST |
+| `/api/voice/warm` | POST |
 | `/api/workers` | GET |
 | `/api/workers/cancel` | POST |
 | `/api/workers/enroll` | POST |

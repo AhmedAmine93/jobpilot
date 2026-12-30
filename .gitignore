@@ -27,6 +27,7 @@ documents/
 *.zip
 *.log
 node_modules/
+voix/
 coverage/
 .DS_Store
 Thumbs.db

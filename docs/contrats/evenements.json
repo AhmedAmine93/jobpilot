@@ -81,6 +81,7 @@
   "reply.draft.created",
   "reply.draft.discarded",
   "reply.draft.updated",
+  "reporting.call.requested",
   "reporting.digest.ready",
   "search.browser.blocked",
   "search.browser.completed",

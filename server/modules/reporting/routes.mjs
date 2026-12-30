@@ -4,7 +4,7 @@ import { converse } from "./stream.mjs";
 
 // Dialogue, indicateurs, explications et rapports du profil actif.
 export function createReportingRoutes(deps) {
-  const { assistant, profiles, reporting } = deps;
+  const { assistant, profiles, reporting, voice } = deps;
   const { repo, turns, overview } = assistant;
   async function assistantRoutes({ p, req, res }) {
     const profileId = profiles.active().id;
@@ -31,11 +31,26 @@ export function createReportingRoutes(deps) {
       if (!op && req.method === "PATCH")
         return response(res, 200, repo.rename(profileId, id, onlyKeys(await body(req), "title").title));
       if (!op && req.method === "DELETE") return response(res, 200, repo.remove(profileId, id, await body(req)));
+      if (op === "call" && req.method === "POST")
+        return response(res, 200, repo.closeCall(profileId, id, onlyKeys(await body(req), "seconds").seconds));
       if (op === "messages" && req.method === "POST") return converse(req, res, turns, profileId, id, await body(req));
     }
   }
+  async function voiceRoutes({ p, req, res }) {
+    if (p === "/api/voice" && req.method === "GET") return response(res, 200, voice.status());
+    if (p === "/api/voice" && req.method === "PATCH") return response(res, 200, voice.configure(await body(req)));
+    if (p === "/api/voice/warm" && req.method === "POST") {
+      onlyKeys(await body(req));
+      return response(res, 200, await voice.warm());
+    }
+    if (p === "/api/voice/hear" && req.method === "POST")
+      return response(res, 200, await voice.hear(onlyKeys(await body(req), "audio").audio));
+    if (p === "/api/voice/say" && req.method === "POST")
+      return response(res, 200, await voice.say(onlyKeys(await body(req), "text").text));
+  }
   return async function reportingRoutes({ p, req, res, u }) {
     if (p.startsWith("/api/assistant")) return assistantRoutes({ p, req, res });
+    if (p.startsWith("/api/voice")) return voiceRoutes({ p, req, res });
     if (!p.startsWith("/api/reporting")) return;
     const id = profiles.active().id;
     const filters = () =>

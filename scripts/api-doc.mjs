@@ -27,7 +27,7 @@ const FAMILIES = [
   ],
   [
     "Agents, file et moteur",
-    /^\/api\/(?:agents|team|queue|inference|command|chat|workers|room|reporting|assistant|pilotage)\b/,
+    /^\/api\/(?:agents|team|executions|queue|inference|command|chat|workers|room|reporting|assistant|voice|pilotage)\b/,
   ],
   ["Guetteur et carnet", /^\/api\/watcher\b/],
   ["Entretiens, formation et négociation", /^\/api\/(?:interviews|learning|certifications|negotiation|workshop)\b/],
@@ -49,7 +49,7 @@ const BY_HAND = {
   DELETE: /^\/api\/accounts\/:id$|^\/api\/assistant\/memories\/:id$/,
   "GET, PATCH, DELETE": /^\/api\/assistant\/conversations\/:id$/,
   PATCH: /^\/api\/team\/agents\/:id$/,
-  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/assistant\/(?:conversations\/:id\/messages|messages\/:id\/accept)$|^\/api\/browser\/sessions\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
+  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/assistant\/(?:conversations\/:id\/(?:messages|call)|messages\/:id\/accept)$|^\/api\/browser\/sessions\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
 };
 /** Méthodes lues dans le code : route entière, puis dernière partie, puis préfixe commun à une famille. */
 function methods(route, texts) {

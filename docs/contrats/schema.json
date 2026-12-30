@@ -137,6 +137,7 @@
    "result": "TEXT",
    "started": "TEXT NOT NULL",
    "status": "TEXT NOT NULL",
+   "task_id": "TEXT",
    "trigger": "TEXT NOT NULL"
   },
   "agent_trace": {
@@ -876,6 +877,7 @@
  },
  "indexes": {
   "agent_drafts_status": "agent_drafts : CREATE INDEX agent_drafts_status ON agent_drafts(status,created)",
+  "agent_runs_task": "agent_runs : CREATE INDEX agent_runs_task ON agent_runs(task_id)",
   "assistant_conversations_profile": "assistant_conversations : CREATE INDEX assistant_conversations_profile ON assistant_conversations(profile_id,updated_at DESC)",
   "assistant_messages_conversation": "assistant_messages : CREATE INDEX assistant_messages_conversation ON assistant_messages(conversation_id,seq)",
   "browser_sessions_profile": "browser_sessions : CREATE INDEX browser_sessions_profile ON browser_sessions(profile_id,started_at DESC)",

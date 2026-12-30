@@ -28,19 +28,20 @@ test("JP-178 : le serveur reste sans dépendance npm", () => {
   assert.equal(app.dependencies ?? app.devDependencies ?? app.optionalDependencies, undefined);
 });
 
-test("JP-142/178 : modules optionnels installés à la version auditée, sans script d'installation", () => {
+test("JP-142/178 : modules optionnels à la version auditée, sans script d'installation, sans effacer les autres", async () => {
   const { scripts } = json("package.json"),
-    audited = json("optional-deps/package.json").dependencies,
-    seen = {};
-  for (const [name, command] of Object.entries(scripts).filter(([n]) => n.startsWith("setup:"))) {
-    for (const [, module, version] of command.matchAll(/ ([a-z][a-z-]*)@(\S+)/g)) seen[module] = version;
-    assert.doesNotMatch(
-      command.split("&&")[0],
-      / (?:imapflow|mailparser|nodemailer|qrcode|web-push|playwright)(?: |$)/,
-    );
-    if (name !== "setup:browser") assert.match(command, /--ignore-scripts/, name);
-  }
-  assert.deepEqual(seen, audited);
+    versions = json("optional-deps/package.json").dependencies,
+    { GROUPS, modulesFor } = await import("../scripts/setup.mjs");
+  for (const [name, command] of Object.entries(scripts).filter(([n]) => n.startsWith("setup:")))
+    assert.equal(command, "node scripts/setup.mjs " + name.slice(6), "une seule porte d'entrée");
+  assert.deepEqual(Object.values(GROUPS).flat().sort(), Object.keys(versions).sort());
+  const code = fs.readFileSync(new URL("../scripts/setup.mjs", import.meta.url), "utf8");
+  assert.match(code, /"install", "--no-save", "--package-lock=false", "--ignore-scripts"/);
+  // Défaut de la recette du 27/12 : installer le QR code effaçait le navigateur et la messagerie.
+  const present = (name) => ["playwright", "imapflow"].includes(name);
+  assert.deepEqual(modulesFor(["qr"], { versions, present }), ["imapflow@2.15.2", "playwright@1.57.0", "qrcode@1.5.4"]);
+  assert.throws(() => modulesFor(["inconnu"], { versions, present }), /Choisis parmi/);
+  assert.throws(() => modulesFor([], { versions, present }), /Choisis parmi/);
 });
 
 test("JP-178 : SBOM CycloneDX complet, sans chemin ni donnée du poste", () => {

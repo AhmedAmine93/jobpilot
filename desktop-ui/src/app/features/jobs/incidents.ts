@@ -273,10 +273,16 @@ export class Incidents {
       maxExperience: null as number | null,
     };
   }
-  protected async act(operation: string, body: Payload = {}): Promise<void> {
-    const i = this.current()!;
-    const path = '/api/incidents/' + encodeURIComponent(i['id']) + '/' + operation;
-    this.current.set(await this.api.post(path, { expectedVersion: i['version'], ...body }));
+  /** Une action à la fois : la suivante part de la version que la précédente a laissée. */
+  private turn: Promise<unknown> = Promise.resolve();
+  protected act(operation: string, body: Payload = {}): Promise<void> {
+    const mine = this.turn.then(async () => {
+      const i = this.current()!;
+      const path = '/api/incidents/' + encodeURIComponent(i['id']) + '/' + operation;
+      this.current.set(await this.api.post(path, { expectedVersion: i['version'], ...body }));
+    });
+    this.turn = mine.catch(() => undefined);
+    return mine;
   }
   protected async show(id: string): Promise<void> {
     const incident = await this.api.get('/api/incidents/' + encodeURIComponent(id));

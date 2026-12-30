@@ -13,7 +13,7 @@
 | **Code à relire et à tester** | `SHA inscrit après la CI` |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
-| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 47 lignes, 26 P0, 15 P1, 6 P2 |
+| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 48 lignes, 26 P0, 16 P1, 6 P2 |
 
 Les identifiants `L15-…` sont internes à ce lot. Chacun est rattaché à un ticket existant : le registre reste à 365 identifiants, aucun ticket n'a été créé ni fermé.
 
@@ -80,7 +80,7 @@ Les lots 01 et 02 partagent la file de tâches, les lots 03 et 04 le navigateur 
 
 Windows n'a pas OpenSSL. Deux fichiers d'essais HTTPS du téléphone s'arrêtaient dès leur ouverture : leurs 17 essais n'étaient jamais comptés. Sept autres se déclaraient ignorés, d'où 18 au lieu de 11. Aucun échec n'était caché, mais **17 essais de sécurité ne tournaient pas sur ce PC**, et le guide ne le disait pas.
 
-Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **706 essais**.
+Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **703 essais**.
 
 ## Défauts trouvés en chemin
 
@@ -98,6 +98,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | À « As-tu déjà envoyé des candidatures ? », un modèle qui répond « J'en ai envoyé 12 » n'était pas arrêté | Mon lot 05, **trouvé en jouant le guide d'Ahmed** | Relecture refaite, 111 phrases d'essai de plus, nombre réel d'envois toujours donné au modèle |
 | La première question d'une conversation pouvait s'afficher deux fois pendant la réponse | Mon lot 05, vu sur GitHub | Une seule fois, essai ajouté |
 | Codes internes affichés en anglais (« pending », « manual ») sur plusieurs écrans | Antérieur, trouvé en jouant le guide | Libellés français, contrôlés sur les 41 écrans |
+| Dans un incident, un clic avant la fin de la réunion perdait une action | Antérieur, **vu sur le vrai Windows de GitHub** | Les actions attendent leur tour |
 | Une coupure pendant le téléchargement des voix arrêtait l'installation | Mon lot 06, vu sur GitHub | Trois nouveaux essais |
 | `node-forge` 1.4.5, outil de construction de l'application native : 7 failles publiées | Avis de sécurité récents | Passé en 1.6.0. JobPilot sur PC ne l'utilise pas |
 | Le petit modèle d'écoute (Whisper base) inventait une phrase sur un silence | Mon lot 06, **vu sur le vrai Windows de GitHub** | Un silence n'est plus envoyé au modèle. Le PC d'Ahmed utilise le grand modèle ; le petit, conseillé sous 7 Go, reste moins fidèle et le dit |

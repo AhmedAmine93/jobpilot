@@ -353,9 +353,16 @@ try {
     await open("incidents");
     await main.getByLabel("Ce qui ne va pas (10 caractères minimum)").fill("Salaire inadapté au profil");
     await button("Ouvrir l’incident").click();
+    // PC lent : le deuxième clic arrive avant la fin de la réunion. Il attend son tour, il n'est pas perdu.
+    const slow = "**/api/incidents/*/meeting";
+    await page.route(slow, async (route) => {
+      await new Promise((r) => setTimeout(r, 700));
+      await route.continue();
+    });
     await button("Ouvrir la réunion maintenant").click();
     await button("Simuler avec les critères actuels").click();
     await main.getByText(/Le même cas/).waitFor();
+    await page.unroute(slow);
     await main.getByLabel("Conclusion (10 caractères minimum)").fill("Critères revus par le parcours");
     const risk = main.getByLabel("J’accepte que ce cas puisse se reproduire");
     if (await risk.count()) await risk.check();

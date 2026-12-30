@@ -80,8 +80,13 @@ async function voice() {
       continue;
     }
     const file = await download(pack, dir);
-    // tar est fourni avec Windows 10 et 11, macOS et Linux.
-    run("tar", ["-xjf", file, "-C", dir]);
+    // tar est fourni avec Windows, macOS et Linux. Celui de Windows 10 ne lit pas toujours ce format.
+    try {
+      run("tar", ["-xjf", file, "-C", dir]);
+    } catch (e) {
+      if (process.platform !== "win32") throw e;
+      throw Error("Ton Windows ne sait pas ouvrir cette archive. Ouvre-la avec 7-Zip dans " + dir + ", puis relance.");
+    }
     fs.rmSync(file, { force: true });
     if (!packInstalled(dir, pack)) throw Error("Archive incomplète : " + pack.label);
     console.log("Installé : " + pack.label);

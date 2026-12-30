@@ -12,6 +12,8 @@ const SUITES = [
   ["Commandement : délai, arrêt, coupure, deux profils", "npm run test:commandement"],
   ["Parcours de l'ancienne interface", "npm run test:parcours"],
   ["Collecte par navigateur, pages fictives", "npm run test:browser"],
+  ["Navigateur suivi : pause, reprise, fermeture, arrêt d'urgence", "npm run test:navigateur"],
+  ["Équipe, Reporting et appel vocal", "npm run test:reporting"],
   ["Extension navigateur, portails fictifs", "npm run test:extension"],
   ["Compagnon mobile en HTTPS, hors ligne et révocation", "npm run test:mobile"],
   ["Service sous PM2 réel", "node scripts/test-pm2.mjs", null, "JOBPILOT_TEST_PM2"],
@@ -65,7 +67,7 @@ Généré par \`npm run recette\`. Données fictives, aucun envoi réel, aucun a
 - Date : ${started.toISOString()}
 - Commit de départ : ${git("rev-parse", "HEAD")}${git("status", "--porcelain") ? " avec modifications non enregistrées" : ""}
 - Machine : ${os.platform()} ${os.arch()}, ${os.availableParallelism()} cœurs, Node ${process.version}
-- Résultat : ${failed.length ? failed.length + " suite(s) en échec" : (skipped.length ? "suites lancées réussies, " + skipped.length + " non exécutée(s)" : "toutes les suites réussissent")}
+- Résultat : ${failed.length ? failed.length + " suite(s) en échec" : skipped.length ? "suites lancées réussies, " + skipped.length + " non exécutée(s)" : "toutes les suites réussissent"}
 
 | Suite | Commande | Sortie | Détail | Durée |
 |---|---|---|---|---|

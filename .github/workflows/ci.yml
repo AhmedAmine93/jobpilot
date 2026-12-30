@@ -198,6 +198,9 @@ jobs:
       - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.57.0
       - run: npx --no-install playwright install --with-deps chromium firefox
       - run: npm run test:browser
+      - name: Navigateur des agents, fenêtre visible
+        run: xvfb-run -a npm run test:navigateur
+      - run: npm run test:reporting
       - run: npm run test:extension
       - run: npm run test:desktop
       - run: npm run test:commandement
@@ -226,10 +229,36 @@ jobs:
         run: npm run desktop:build
       - name: Installer, utiliser, sauvegarder et désinstaller
         run: node scripts/test-installation.mjs
+  poste:
+    name: Navigateurs installés et voix locale (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Installer les modules comme un utilisateur
+        run: npm run setup -- browser voice --modele=whisper-base
+      - name: Voix locale, boucle réelle
+        run: npm run test:voix
+      - name: Chrome et Edge du système, fenêtre visible (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node -e 'import("./lib/browser-service.mjs").then(m=>console.log(JSON.stringify(m.detectEngines())));import("./lib/gpu.mjs").then(async m=>console.log(JSON.stringify(await m.detectGpus())))'
+          JOBPILOT_BROWSER_TEST_EXECUTABLE='C:\Program Files\Google\Chrome\Application\chrome.exe' npm run test:navigateur
+          JOBPILOT_BROWSER_TEST_EXECUTABLE='C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' npm run test:navigateur
   gate:
     name: Quality gate
     if: always()
-    needs: [quality, tests, protections, parcours, desktop, installation]
+    needs: [quality, tests, protections, parcours, desktop, installation, poste]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -241,6 +270,7 @@ jobs:
           PARCOURS: ${{ needs.parcours.result }}
           DESKTOP: ${{ needs.desktop.result }}
           INSTALLATION: ${{ needs.installation.result }}
+          POSTE: ${{ needs.poste.result }}
         run: |
           echo "Syntaxe et inventaire: $QUALITY"
           echo "Tests multi-OS: $TESTS"
@@ -248,4 +278,5 @@ jobs:
           echo "Parcours navigateur: $PARCOURS"
           echo "Interface Angular: $DESKTOP"
           echo "Installation neuve multi-OS: $INSTALLATION"
-          test "$QUALITY" = success && test "$TESTS" = success && test "$PROTECTIONS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success && test "$INSTALLATION" = success
+          echo "Navigateurs installés et voix: $POSTE"
+          test "$QUALITY" = success && test "$TESTS" = success && test "$PROTECTIONS" = success && test "$PARCOURS" = success && test "$DESKTOP" = success && test "$INSTALLATION" = success && test "$POSTE" = success

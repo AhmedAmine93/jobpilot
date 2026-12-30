@@ -19,32 +19,51 @@ export const openData = (dir) =>
     : new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
 
 const CALM = " --import=" + new URL("../fixtures/calm-load.mjs", import.meta.url).href;
-/** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
-export async function startServer({ realLoad = false, ...env } = {}) {
-  const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
+const TAKEN = /"process\.crash"[^\n]*EADDRINUSE/;
+async function freePort() {
   const probe = net.createServer();
   probe.listen(0, "localhost");
   await once(probe, "listening");
-  const port = probe.address().port;
+  const { port } = probe.address();
   await new Promise((resolve) => probe.close(resolve));
-  const child = spawn(process.execPath, ["server.mjs"], {
-    cwd: new URL("../..", import.meta.url),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      JOBPILOT_DATA: dir,
-      JOBPILOT_MOBILE: "0",
-      JOBPILOT_PUSH: "0",
-      JOBPILOT_ANTIVIRUS: "0",
-      ...env,
-      // Une machine d'essai surchargée ferait attendre les agents : la charge a ses propres essais. L'endurance la garde.
-      ...(realLoad ? {} : { NODE_OPTIONS: ((env.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? "") + CALM).trim() }),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let output = "";
-  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (output += chunk));
-  await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => Promise.reject(Error(output)))]);
+  return port;
+}
+/** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
+export async function startServer({ realLoad = false, ...env } = {}) {
+  const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
+  const launch = () => {
+    const started = spawn(process.execPath, ["server.mjs"], {
+      cwd: new URL("../..", import.meta.url),
+      env: {
+        ...process.env,
+        PORT: String(port),
+        JOBPILOT_DATA: dir,
+        JOBPILOT_MOBILE: "0",
+        JOBPILOT_PUSH: "0",
+        JOBPILOT_ANTIVIRUS: "0",
+        ...env,
+        // Une machine d'essai surchargée ferait attendre les agents : la charge a ses propres essais. L'endurance la garde.
+        ...(realLoad ? {} : { NODE_OPTIONS: ((env.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? "") + CALM).trim() }),
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    for (const stream of [started.stdout, started.stderr]) stream.on("data", (chunk) => (output += chunk));
+    return started;
+  };
+  let child, port, output;
+  // Le port libre trouvé peut être pris par un essai voisin avant que le serveur ne l'ouvre : on en demande un autre.
+  for (let attempt = 1; ; attempt++) {
+    port = await freePort();
+    output = "";
+    child = launch();
+    try {
+      await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => Promise.reject(Error(output)))]);
+      if (!TAKEN.test(output)) break;
+      throw Error(output);
+    } catch (error) {
+      if (attempt === 4 || env.PORT || !TAKEN.test(output)) throw error;
+    }
+  }
   const origin = "http://localhost:" + port;
   let csrf = "";
   let unlock = "";

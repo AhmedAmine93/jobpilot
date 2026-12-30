@@ -338,7 +338,7 @@ try {
           if (!(await entry.isVisible())) await tab.locator("#nav").getByRole("button", { name: "Plus" }).click();
           await entry.click();
           await tab.waitForTimeout(120);
-          for (const d of await tab.locator("details").all()) await d.evaluate((x) => (x.open = true));
+          await tab.locator("details").evaluateAll((all) => all.forEach((x) => (x.open = true)));
           // Une adresse ou un mot très long ne doit pas élargir l'écran.
           await tab.evaluate(() =>
             document

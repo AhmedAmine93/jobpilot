@@ -83,7 +83,12 @@ const call = async (method, url, body, { slow = false } = {}) => {
   return r.data ?? r.text;
 };
 const start = async () =>
-  (server = await startServer({ JOBPILOT_DATA: dir, JOBPILOT_API_PER_MINUTE: "100000", JOBPILOT_ENCRYPT: "0" }));
+  (server = await startServer({
+    realLoad: true,
+    JOBPILOT_DATA: dir,
+    JOBPILOT_API_PER_MINUTE: "100000",
+    JOBPILOT_ENCRYPT: "0",
+  }));
 
 const offer = (i) => ({
   title: ["DBA Oracle", "Support SQL", "Développeur Node", "Testeur QA", "Administrateur Linux"][i % 5] + " " + i,

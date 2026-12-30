@@ -18,8 +18,9 @@ export const openData = (dir) =>
     ? new SealedDatabase(dir, useKey(loadMaster(dir), "base"), { readOnly: true })
     : new DatabaseSync(path.join(dir, "jobpilot.sqlite"), { readOnly: true });
 
+const CALM = " --import=" + new URL("../fixtures/calm-load.mjs", import.meta.url).href;
 /** `JOBPILOT_DATA` dans `env` : redémarre sur un dossier existant, qui est alors conservé à l'arrêt. */
-export async function startServer(env = {}) {
+export async function startServer({ realLoad = false, ...env } = {}) {
   const dir = env.JOBPILOT_DATA || fs.mkdtempSync(path.join(os.tmpdir(), "jp-recette-"));
   const probe = net.createServer();
   probe.listen(0, "localhost");
@@ -36,6 +37,8 @@ export async function startServer(env = {}) {
       JOBPILOT_PUSH: "0",
       JOBPILOT_ANTIVIRUS: "0",
       ...env,
+      // Une machine d'essai surchargée ferait attendre les agents : la charge a ses propres essais. L'endurance la garde.
+      ...(realLoad ? {} : { NODE_OPTIONS: ((env.NODE_OPTIONS ?? process.env.NODE_OPTIONS ?? "") + CALM).trim() }),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

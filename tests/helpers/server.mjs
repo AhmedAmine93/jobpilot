@@ -126,7 +126,14 @@ export async function startServer(env = {}) {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, "exit");
       child.kill();
+      // Vu une fois : Node 24 reste bloqué en quittant, base fermée, sur l'attente d'un de ses propres fils. L'essai le
+      // dit et continue, au lieu de retenir toute la suite. L'arrêt lui-même est éprouvé dans recette-service.
+      const stuck = setTimeout(() => {
+        console.error("Serveur d'essai bloqué à la sortie depuis 30 s, tué : pid " + child.pid);
+        child.kill("SIGKILL");
+      }, 30000);
       await exited;
+      clearTimeout(stuck);
     }
     if (!env.JOBPILOT_DATA) fs.rmSync(dir, { recursive: true, force: true });
   }

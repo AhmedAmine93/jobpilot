@@ -24,6 +24,8 @@
     "setup:voice": "node scripts/setup.mjs voice",
     "test:browser": "node scripts/test-browser.mjs",
     "test:navigateur": "node scripts/test-navigateur.mjs",
+    "test:reporting": "node scripts/test-reporting.mjs",
+    "endurance": "node scripts/endurance.mjs",
     "test:extension": "node scripts/test-extension.mjs",
     "test:parcours": "node scripts/test-parcours.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",

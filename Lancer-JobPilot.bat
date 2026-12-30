@@ -16,9 +16,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+set "PAGE=/"
+if exist "desktop-ui\dist\browser\index.html" set "PAGE=/app/"
 echo JobPilot va ouvrir ton espace prive dans ton navigateur.
 echo Garde cette fenetre ouverte pour le suivi des candidatures.
 echo Appuie sur CTRL+C pour arreter le serveur.
-start "" /b powershell -NoProfile -Command "Start-Sleep -Seconds 2; Start-Process ('http://localhost:' + $env:PORT)"
+start "" /b powershell -NoProfile -Command "Start-Sleep -Seconds 2; Start-Process ('http://localhost:' + $env:PORT + $env:PAGE)"
 node server.mjs
 pause

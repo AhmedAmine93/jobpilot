@@ -382,3 +382,29 @@ test("L'ordre de départ respecte toutes les dépendances des 22 agents", () => 
   for (const { role, after } of TEAM)
     for (const before of after) assert.ok(all.indexOf(before) < all.indexOf(role), before + " → " + role);
 });
+
+test("File vide ou en attente : elle se repose, elle ne tourne pas en boucle", async () => {
+  const db = new DatabaseSync(":memory:");
+  let looks = 0;
+  const queue = taskQueue(db, {
+    run: async (role) => done(role),
+    capacity: () => (looks++, 4),
+    compatible: () => true,
+  });
+  const quiet = async (what) => {
+    looks = 0;
+    await new Promise((r) => setTimeout(r, 300));
+    assert.ok(looks < 5, what + " : " + looks + " passages à vide en 0,3 s");
+  };
+  queue.pump();
+  await quiet("file vide");
+  queue.enqueue("analyst", {});
+  queue.pump();
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(queue.status().tasks[0].state, "succeeded");
+  await quiet("travail fini");
+  queue.enqueue("mail", {}, "team", { notBefore: new Date(Date.now() + 60000).toISOString() });
+  queue.pump();
+  await quiet("tâche prévue plus tard");
+  db.close();
+});

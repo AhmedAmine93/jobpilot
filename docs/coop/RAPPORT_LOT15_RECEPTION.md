@@ -13,7 +13,7 @@
 | **Code à relire et à tester** | `SHA inscrit après la CI` |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
-| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 43 lignes, 25 P0, 14 P1, 4 P2 |
+| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 44 lignes, 25 P0, 15 P1, 4 P2 |
 
 Les identifiants `L15-…` sont internes à ce lot. Chacun est rattaché à un ticket existant : le registre reste à 365 identifiants, aucun ticket n'a été créé ni fermé.
 
@@ -64,7 +64,7 @@ Les lots 01 et 02 partagent la file de tâches, les lots 03 et 04 le navigateur 
 | 10 | Redémarrage après coupure | 05 | `recette-equipe-pauses`, `endurance.mjs` | Fermer la fenêtre en plein passage |
 | 11 | GPT-OSS 20B réel | 23 à 28, 41 | Service Ollama fictif, avec les réponses relevées par Ahmed | **Seul Ahmed peut le prouver** |
 | 12 | Proposition de CV exploitée | 26, 35 | `recette-moteur-local`, `recette-savoir-des-autres` | Relire une vraie proposition |
-| 13 | Dialogue libre | 16 à 18 | `recette-reporting-assistant`, `test-reporting.mjs` | Dix questions à lui, avec GPT-OSS |
+| 13 | Dialogue libre | 16 à 18, 44 | `recette-reporting-assistant`, `test-reporting.mjs` | Dix questions à lui, avec GPT-OSS |
 | 14 | Appel depuis le PC | 19, 21 | `test-reporting.mjs`, `test-voix.mjs` : vraie écoute et vraie voix, sur un vrai Windows aussi ; micro simulé | Vrai micro |
 | 15 | Appel depuis l'iPhone | 20 | `test-mobile.mjs` : même appel dans Chromium, HTTPS réel, coupure du réseau | **Non validé tant que l'iPhone n'a pas servi** |
 | 16 | Agents pilotés par la conversation | 17 | `recette-reporting-assistant` : l'effet est vérifié dans la base | — |
@@ -95,6 +95,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Corrigé |
 | Après la mise à jour, l'ancien plafond enregistré (3 à 10 appels par jour) aurait rendu Reporting muet | Ancien écran du moteur, qui enregistrait toujours un plafond | Les conseils du PC le remplacent, un vrai choix reste |
 | PC trop chargé : l'agent lourd attendait 30 secondes, ceux qui comptaient sur lui partaient avant lui | Mon lot 01, **vu sur le macOS de GitHub** | L'ordre tient ; après une dizaine de minutes, les agents légers avancent |
+| La première question d'une conversation pouvait s'afficher deux fois pendant la réponse | Mon lot 05, vu sur GitHub | Une seule fois, essai ajouté |
 | Une coupure pendant le téléchargement des voix arrêtait l'installation | Mon lot 06, vu sur GitHub | Trois nouveaux essais |
 | `node-forge` 1.4.5, outil de construction de l'application native : 7 failles publiées | Avis de sécurité récents | Passé en 1.6.0. JobPilot sur PC ne l'utilise pas |
 | Le petit modèle d'écoute (Whisper base) inventait une phrase sur un silence | Mon lot 06, **vu sur le vrai Windows de GitHub** | Un silence n'est plus envoyé au modèle. Le PC d'Ahmed utilise le grand modèle ; le petit, conseillé sous 7 Go, reste moins fidèle et le dit |
@@ -123,7 +124,7 @@ Relevés inscrits après la CI, sur le commit final.
 7. **La qualité des réponses dépend du modèle.** Les actes et les chiffres sont vérifiés, le reste est une conversation.
 8. Le modèle d'écoute se trompe sur certains noms propres. Les noms des agents sont rétablis, pas ceux de toutes les entreprises.
 9. L'arrêt de Node 24 s'est bloqué une fois en fin d'essai, base déjà fermée et données intactes. Le blocage était dans Node, pas dans JobPilot ; l'essai force l'arrêt au bout de 30 secondes et le dit.
-10. Sous Windows, le système ne donne pas la charge du processeur : JobPilot n'y surveille que la mémoire, la carte graphique et le disque avant de lancer un agent.
+10. Sous Windows, Node.js ne donne pas la charge du processeur : JobPilot n'y surveille que la mémoire, la carte graphique et le disque avant de lancer un agent.
 11. Usage conseillé jusqu'à 10 000 offres, comme avant.
 
 ## Décisions pour Ahmed

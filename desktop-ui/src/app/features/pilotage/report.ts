@@ -184,12 +184,14 @@ export class Report {
     });
     void this.assistant.loadVoice().catch(() => {});
   }
-  private async read(id: string): Promise<void> {
+  /** Tant qu'une réponse arrive, la question est déjà à l'écran : seule la lecture finale remplace l'échange. */
+  private async read(id: string, final = false): Promise<void> {
     if (!id) return this.opened.set(null);
     try {
       const conversation = await this.api.get('/api/assistant/conversations/' + encodeURIComponent(id));
-      if (this.assistant.current() !== id) return;
+      if (this.assistant.current() !== id || (this.draft() && !final)) return;
       this.opened.set(conversation);
+      if (final) this.draft.set(null);
       this.bottom();
     } catch (error) {
       this.assistant.current.set('');
@@ -242,7 +244,7 @@ export class Report {
         this.question.set(text);
       }
     } finally {
-      await this.read(this.assistant.current());
+      await this.read(this.assistant.current(), true);
       this.draft.set(null);
       void this.page.reload();
     }

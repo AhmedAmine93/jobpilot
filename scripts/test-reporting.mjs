@@ -83,9 +83,23 @@ try {
   await step("conversation libre : réponse au fil de l'eau, suivi, puis arrêt en cours de route", async () => {
     await page.goto(s.origin + "/app/#/report");
     plan({ reply: "Salut Camille, je suis là. On regarde quoi ensemble ?", delay: 40 });
+    // Relecture lente : la question, déjà enregistrée, ne doit pas s'ajouter à celle qui est affichée.
+    const slow = /\/api\/assistant\/conversations\/[^/]+$/;
+    await page.route(slow, async (route) => {
+      await new Promise((r) => setTimeout(r, 250));
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      window.mostMine = 0;
+      const count = () =>
+        (window.mostMine = Math.max(window.mostMine, document.querySelectorAll(".bubble.mine").length));
+      new MutationObserver(count).observe(document.body, { childList: true, subtree: true });
+    });
     await say(page, "Salut, tu vas bien ?");
     await page.locator('.bubble[aria-busy="true"]').getByText("Salut Camille").waitFor();
     await last(page).getByText("On regarde quoi ensemble").waitFor();
+    assert.equal(await page.evaluate(() => window.mostMine), 1, "la question n'apparaît qu'une fois");
+    await page.unroute(slow);
     plan({ reply: "Une très longue réponse. ".repeat(60), delay: 60 });
     await say(page, "Raconte-moi tout");
     await page.locator('.bubble[aria-busy="true"]').getByText("Une très longue").waitFor();

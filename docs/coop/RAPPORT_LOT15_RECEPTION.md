@@ -13,7 +13,7 @@
 | **Code à relire et à tester** | `SHA inscrit après la CI` |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
-| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 40 lignes, 24 P0, 13 P1, 3 P2 |
+| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 41 lignes, 24 P0, 14 P1, 3 P2 |
 
 Les identifiants `L15-…` sont internes à ce lot. Chacun est rattaché à un ticket existant : le registre reste à 365 identifiants, aucun ticket n'a été créé ni fermé.
 
@@ -54,33 +54,33 @@ Les lots 01 et 02 partagent la file de tâches, les lots 03 et 04 le navigateur 
 |---|---|---|---|---|
 | 1 | Chaque agent seul | 02, 03 | `recette-equipe-pauses` : les 22 un par un | Bouton « Lancer » sur 3 agents |
 | 2 | Les 22 ensemble | 01, 04 | `recette-equipe-pauses`, `recette-parcours-complet` | « Démarrer l'équipe » avec GPT-OSS |
-| 3 | Hunter, navigateur visible | 11, 13 | `test-navigateur.mjs` dans un vrai navigateur, site fictif | Chrome ou Edge, une vraie page carrières |
+| 3 | Hunter, navigateur visible | 11 à 13 | `test-navigateur.mjs` avec Chrome **et** Edge, fenêtre visible, sur un vrai Windows de GitHub ; site fictif | Une vraie page carrières |
 | 4 | Guetteur, navigateur visible | 10, 15 | `test-navigateur.mjs`, `recette-hunter-guetteur` | Idem |
 | 5 | Collecte et doublons | 13, 15 | `recette-collecte`, `recette-hunter-guetteur`, `endurance.mjs` | — |
 | 6 | Passage au Job Analyst | 01 | `recette-parcours-complet`, `recette-equipe-pauses` | — |
 | 7 | Une source bloquée, les autres continuent | 08, 10 | `recette-equipe-pauses` : l'anomalie du 29/12 rejouée | — |
 | 8 | Reprise après une pause | 07, 08 | `recette-equipe-pauses`, horloge avancée et redémarrage compris | — |
-| 9 | Arrêt d'urgence en pleine navigation | 11 | `test-navigateur.mjs` | À refaire sous Windows |
+| 9 | Arrêt d'urgence en pleine navigation | 11 | `test-navigateur.mjs`, Windows compris | Une fois chez lui |
 | 10 | Redémarrage après coupure | 05 | `recette-equipe-pauses`, `endurance.mjs` | Fermer la fenêtre en plein passage |
-| 11 | GPT-OSS 20B réel | 23 à 26 | Service Ollama fictif, avec les réponses relevées par Ahmed | **Seul Ahmed peut le prouver** |
-| 12 | Proposition de CV exploitée | 27, 36 | `recette-moteur-local`, `recette-savoir-des-autres` | Relire une vraie proposition |
+| 11 | GPT-OSS 20B réel | 23 à 28, 41 | Service Ollama fictif, avec les réponses relevées par Ahmed | **Seul Ahmed peut le prouver** |
+| 12 | Proposition de CV exploitée | 26, 35 | `recette-moteur-local`, `recette-savoir-des-autres` | Relire une vraie proposition |
 | 13 | Dialogue libre | 16 à 18 | `recette-reporting-assistant`, `test-reporting.mjs` | Dix questions à lui, avec GPT-OSS |
-| 14 | Appel depuis le PC | 19, 21 | `test-reporting.mjs`, `test-voix.mjs` : vraie écoute, vraie voix, micro simulé | Vrai micro |
+| 14 | Appel depuis le PC | 19, 21 | `test-reporting.mjs`, `test-voix.mjs` : vraie écoute et vraie voix, sur un vrai Windows aussi ; micro simulé | Vrai micro |
 | 15 | Appel depuis l'iPhone | 20 | `test-mobile.mjs` : même appel dans Chromium, HTTPS réel, coupure du réseau | **Non validé tant que l'iPhone n'a pas servi** |
 | 16 | Agents pilotés par la conversation | 17 | `recette-reporting-assistant` : l'effet est vérifié dans la base | — |
 | 17 | Réunion | 22 | `recette-assurance`, `recette-reporting-assistant` | — |
 | 18 | Profils isolés | 30 | `recette-jp155`, `recette-reporting-assistant`, `recette-mobile-equipe` | — |
 | 19 | Permissions du téléphone | 30 | `recette-mobile-equipe`, `recette-mobile-sessions` | Révoquer depuis le PC |
-| 20 | Pression sur la mémoire | 24, 25 | `recette-moteur-local`, `recette-voix-executions`, mesures simulées | Jeu ou visio pendant un passage |
+| 20 | Pression sur la mémoire | 04, 24, 25 | `recette-moteur-local`, `recette-voix-executions`, mesures simulées | Jeu ou visio pendant un passage |
 | 21 | Endurance | 40 | Une heure, voir plus bas | 24 h, puis 72 h |
 | 22 | Aucun appel payant | 25 | `recette-moteur-local`, `recette-jp163`, `recette-dependances` | Aucune clé OpenAI n'est demandée |
-| 23 | Anomalies relevées | 35 à 39 | `recette-savoir-des-autres`, toute la suite sans OpenSSL | Compter les essais sur son PC |
+| 23 | Anomalies relevées | 34 à 39 | `recette-savoir-des-autres`, toute la suite sans OpenSSL | Compter les essais sur son PC |
 
 ## Pourquoi 632 essais au lieu de 649
 
 Windows n'a pas OpenSSL. Deux fichiers d'essais HTTPS du téléphone s'arrêtaient dès leur ouverture : leurs 17 essais n'étaient jamais comptés. Sept autres se déclaraient ignorés, d'où 18 au lieu de 11. Aucun échec n'était caché, mais **17 essais de sécurité ne tournaient pas sur ce PC**, et le guide ne le disait pas.
 
-Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **699 essais**.
+Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **700 essais**.
 
 ## Défauts trouvés en chemin
 
@@ -93,6 +93,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | Débordement horizontal sur téléphone | Adresses et noms longs | Reproduit de 320 à 390 points, corrigé |
 | `setup:browser` effaçait les modules du courrier | `npm install --no-save` | `npm run setup -- …` garde l'existant |
 | « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Corrigé |
+| Après la mise à jour, l'ancien plafond enregistré (3 à 10 appels par jour) aurait rendu Reporting muet | Ancien écran du moteur, qui enregistrait toujours un plafond | Les conseils du PC le remplacent, un vrai choix reste |
 | `node-forge` 1.4.5, outil de construction de l'application native : 7 failles publiées | Avis de sécurité récents | Passé en 1.6.0. JobPilot sur PC ne l'utilise pas |
 | Le petit modèle d'écoute (Whisper base) inventait une phrase sur un silence | Mon lot 06, **vu sur le vrai Windows de GitHub** | Un silence n'est plus envoyé au modèle. Le PC d'Ahmed utilise le grand modèle ; le petit, conseillé sous 7 Go, reste moins fidèle et le dit |
 | Adresse et souhaits envoyés au modèle local avec la ligne de CV (F2) | Extraits trop larges | Corrigé. Avec le réglage par défaut, rien ne sortait du PC |

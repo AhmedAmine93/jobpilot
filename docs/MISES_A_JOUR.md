@@ -46,6 +46,8 @@ npm.cmd start
 
 Au premier démarrage, la base est copiée dans `avant-migration/`, puis transformée. À vérifier : tes offres, ton profil, tes dossiers et tes réglages sont là ; l'équipe est **en pause**, elle ne démarre jamais seule après une mise à jour.
 
+Une seule chose change d'elle-même : les limites du modèle local. L'ancien écran enregistrait toujours un plafond, 10 appels par jour et 4 096 jetons au plus. Celles conseillées pour ton PC les remplacent ; **Moteur local** permet de les régler.
+
 Revenir en arrière, JobPilot arrêté :
 
 ```powershell

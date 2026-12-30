@@ -4,10 +4,11 @@ import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { detectGpus, gpuLabel, parseNvidiaSmi, parseWindowsRegistry } from "../lib/gpu.mjs";
-import { inferenceSettings } from "../lib/inference.mjs";
+import { inferenceService, inferenceSettings } from "../lib/inference.mjs";
 import { localPlan, machineDefaults } from "../lib/resource-plan.mjs";
 import { VOICE_PACKS } from "../lib/voice-packs.mjs";
 import { cleanHeard, readPcm, speakable, voiceService, wav } from "../lib/voice.mjs";
@@ -92,6 +93,26 @@ test("PC d'Ahmed : GPT-OSS 20B accepté sur la carte, contexte et limites relev�
     ["gpt-oss:20b", 900, null],
   );
   assert.equal(own.localLimit, limits.callsPerDay);
+});
+
+test("Mise à jour : les anciens plafonds enregistrés d'office laissent place à ceux du PC, un vrai choix reste", () => {
+  const db = new DatabaseSync(":memory:"),
+    kept = new Map([
+      ["inference", { mode: "local", model: "gpt-oss:20b", localLimit: 3, context: 4096, strategy: false }],
+    ]),
+    defaults = machineDefaults({ totalGiB: 31.9, vramMiB: 16368 });
+  const engine = inferenceService(db, {
+    get: (k, d) => kept.get(k) ?? d,
+    set: (k, v) => kept.set(k, v),
+    defaults: () => defaults,
+    cloudCredentials: () => null,
+  });
+  const after = engine.settings();
+  assert.deepEqual([after.mode, after.model], ["local", "gpt-oss:20b"], "le moteur choisi ne change pas");
+  assert.deepEqual([after.localLimit, after.context], [defaults.callsPerDay, defaults.context]);
+  engine.configure({ localLimit: 7 });
+  assert.equal(engine.settings().localLimit, 7, "un choix fait depuis l'emporte");
+  assert.equal(engine.settings().context, defaults.context);
 });
 
 test("Fin de phrase : le bruit de fond n'en ouvre pas, une pause courte ne coupe pas", () => {

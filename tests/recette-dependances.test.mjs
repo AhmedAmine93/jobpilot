@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { licenceOk, licencesToReview, packages, PROJECTS } from "../scripts/inventory.mjs";
+import { download } from "../scripts/setup.mjs";
 
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
@@ -58,4 +62,61 @@ test("JP-178 : SBOM CycloneDX complet, sans chemin ni donnée du poste", () => {
       name,
     );
   assert.ok(!r.stdout.includes(process.cwd()));
+});
+
+test("Installation des voix : une coupure réseau est réessayée, un fichier modifié ou un refus ne l'est pas", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jp-voix-telechargement-")),
+    content = Buffer.from("archive fictive"),
+    pack = {
+      label: "Voix fictive",
+      folder: "voix",
+      url: "https://exemple.invalid/voix.tar.bz2",
+      licence: "essai",
+      bytes: content.length,
+      sha256: createHash("sha256").update(content).digest("hex"),
+    };
+  const lines = [],
+    quiet = { log: (l) => lines.push(l), wait: async () => {} };
+  let calls = 0;
+  try {
+    const file = await download(pack, dir, {
+      ...quiet,
+      // Coupé avant la réponse, puis au milieu du fichier, puis complet.
+      fetcher: async () => {
+        calls++;
+        if (calls === 1) throw new TypeError("fetch failed");
+        if (calls === 2)
+          return new Response(
+            new ReadableStream({
+              start(c) {
+                c.enqueue(content.subarray(0, 4));
+                setTimeout(() => c.error(new TypeError("terminated")), 5);
+              },
+            }),
+          );
+        return new Response(content);
+      },
+    });
+    assert.equal(calls, 3);
+    assert.deepEqual(fs.readFileSync(file), content);
+    assert.equal(lines.filter((l) => /nouvel essai/i.test(l)).length, 2);
+    for (const [answer, message] of [
+      [() => new Response("archive modifiée"), /Empreinte inattendue|plus gros/],
+      [() => new Response("", { status: 404 }), /HTTP 404/],
+    ]) {
+      calls = 0;
+      await assert.rejects(download(pack, dir, { ...quiet, fetcher: async () => (calls++, answer()) }), message);
+      assert.equal(calls, 1, "un refus ou un fichier modifié ne se redemande pas");
+    }
+    calls = 0;
+    const down = async () => {
+      calls++;
+      throw new TypeError("fetch failed");
+    };
+    await assert.rejects(download(pack, dir, { ...quiet, fetcher: down }), /connexion/i);
+    assert.equal(calls, 4);
+    assert.ok(!fs.readdirSync(dir).some((f) => f.endsWith(".part")), "aucun reste");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

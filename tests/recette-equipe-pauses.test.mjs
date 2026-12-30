@@ -350,6 +350,47 @@ test("Une dépendance reportée ne retient pas les suivants", async () => {
   db.close();
 });
 
+test("PC trop chargé : l'ordre de l'équipe tient, sans bloquer les suivants pour toujours", async () => {
+  // Vu sur le macOS de GitHub : l'agent lourd attendait 30 s, et ceux qui comptaient sur lui partaient avant lui.
+  const db = new DatabaseSync(":memory:"),
+    calls = [];
+  let blocked = true,
+    time = Date.now();
+  const run = async (role) => (calls.push(role), done(role));
+  const q = taskQueue(db, {
+    run,
+    capacity: () => 2,
+    compatible: together,
+    clock: () => new Date(time),
+    resource: () => ({ blocked, reasons: blocked ? ["Charge CPU élevée"] : [] }),
+  });
+  const team = () => {
+    const first = q.enqueue("cv", {}, "team", { teamId: "t" }).task;
+    q.enqueue("quality", {}, "team", { teamId: "t", dependsOn: [first.id] });
+  };
+  const later = async () => {
+    time += 31000;
+    q.pump();
+    await wait(20);
+  };
+  team();
+  q.pump();
+  await wait(20);
+  await later();
+  assert.deepEqual(calls, [], "le contrôle qualité attend le CV");
+  assert.equal(q.status().tasks.find((t) => t.role === "cv").view.source, "Ce PC");
+  blocked = false;
+  await later();
+  await later();
+  assert.deepEqual(calls, ["cv", "quality"]);
+  blocked = true;
+  calls.length = 0;
+  team();
+  for (let i = 0; i < 30 && !calls.length; i++) await later();
+  assert.deepEqual(calls, ["quality"], "après une dizaine de minutes, les agents légers avancent sans lui");
+  db.close();
+});
+
 test("Limite de JobPilot et quota du service : jamais confondus", async () => {
   const db = new DatabaseSync(":memory:"),
     pauses = providerPauses(db);

@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { packInstalled, recommendedHearing, VOICE_PACKS } from "../lib/voice-packs.mjs";
 import { voiceFolder } from "../server/voice-folder.mjs";
@@ -25,32 +26,62 @@ export function modulesFor(groups, { versions, present }) {
   const wanted = new Set([...groups.flatMap((g) => GROUPS[g]), ...Object.keys(versions).filter(present)]);
   return [...wanted].sort().map((name) => name + "@" + versions[name]);
 }
-export async function download(pack, dir, { fetcher = fetch, log = console.log } = {}) {
+/** Une coupure se réessaie ; un refus du serveur ou un fichier modifié arrête tout de suite. */
+export async function download(pack, dir, { fetcher = fetch, log = console.log, wait = sleep } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, pack.folder + ".tar.bz2"),
     part = file + ".part";
   log("Téléchargement : " + pack.label + " (" + Math.round(pack.bytes / 1e6) + " Mo), licence " + pack.licence);
+  try {
+    for (let attempt = 1; ; attempt++)
+      try {
+        await fetchTo(part, pack, fetcher, log);
+        break;
+      } catch (e) {
+        if (e.final) throw e;
+        if (attempt === 4)
+          throw Error("Connexion coupée quatre fois de suite. Vérifie Internet, puis relance la même commande.");
+        log("  Connexion coupée. Nouvel essai dans " + attempt * 5 + " secondes.");
+        await wait(attempt * 5000);
+      }
+    fs.renameSync(part, file);
+  } finally {
+    fs.rmSync(part, { force: true });
+  }
+  return file;
+}
+const final = (message) => Object.assign(Error(message), { final: true });
+async function fetchTo(part, pack, fetcher, log) {
   const res = await fetcher(pack.url);
-  if (!res.ok) throw Error("Téléchargement refusé : HTTP " + res.status);
+  if (!res.ok) throw Object.assign(Error("Téléchargement refusé : HTTP " + res.status), { final: res.status < 500 });
   const hash = createHash("sha256"),
-    out = fs.createWriteStream(part);
+    out = fs.openSync(part, "w");
   let size = 0,
     shown = 0;
-  for await (const chunk of res.body) {
-    size += chunk.length;
-    if (size > pack.bytes + 1024) throw Error("Fichier plus gros que prévu : arrêt.");
-    hash.update(chunk);
-    if (!out.write(chunk)) await new Promise((r) => out.once("drain", r));
-    const percent = Math.floor((size / pack.bytes) * 10);
-    if (percent > shown) log("  " + (shown = percent) * 10 + " %");
+  try {
+    for await (const chunk of res.body) {
+      size += chunk.length;
+      if (size > pack.bytes + 1024) throw final("Fichier plus gros que prévu : arrêt.");
+      hash.update(chunk);
+      for (let done = 0; done < chunk.length;) done += writeSome(out, chunk, done);
+      const percent = Math.floor((size / pack.bytes) * 10);
+      if (percent > shown) log("  " + (shown = percent) * 10 + " %");
+    }
+  } finally {
+    fs.closeSync(out);
   }
-  await new Promise((resolve, reject) => out.end((e) => (e ? reject(e) : resolve())));
-  if (hash.digest("hex") !== pack.sha256) {
-    fs.rmSync(part, { force: true });
-    throw Error("Empreinte inattendue pour " + pack.label + " : fichier supprimé, rien n’est installé.");
+  if (hash.digest("hex") !== pack.sha256)
+    throw final("Empreinte inattendue pour " + pack.label + " : fichier supprimé, rien n’est installé.");
+}
+/** Disque plein, droit refusé : un nouvel essai n'y changerait rien. */
+function writeSome(out, chunk, from) {
+  try {
+    const n = fs.writeSync(out, chunk, from);
+    if (!n) throw Error("disque plein");
+    return n;
+  } catch (e) {
+    throw final("Écriture impossible : " + e.message);
   }
-  fs.renameSync(part, file);
-  return file;
 }
 const run = (command, args) => {
   // npm est un script sous Windows : sans interpréteur, il n'est pas trouvé. Les arguments sont tous fixes.

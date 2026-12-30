@@ -1,6 +1,10 @@
 // Ollama simulé, chargé avant le serveur. Il se comporte comme GPT-OSS : il réfléchit d'abord, et sa réflexion se compte
 // dans la réponse. JP_OLLAMA : fichier qui donne la réponse suivante et garde les demandes reçues.
 import fs from "node:fs";
+import os from "node:os";
+
+// La charge de la machine d'essai ne décide pas du résultat ; un PC trop chargé a ses propres essais.
+os.loadavg = () => [0, 0, 0];
 
 const file = process.env.JP_OLLAMA;
 const real = globalThis.fetch;

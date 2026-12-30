@@ -743,6 +743,25 @@ Les nouvelles extensions V5 suivent les prérequis de sécurité, contrats, rece
 [Plan agents locaux](PLAN_AGENTS_LOCAUX_V5.md) · [Backlog CSV](BACKLOG_V5.csv) · [Plateforme V5](docs/archives/SPEC_PLATEFORME_V5.md) · [README](README.md) · [Installation](INSTALLATION.md) · [Confidentialité](PRIVACY.md) · [Sécurité](docs/archives/SECURITE_DONNEES.md) · [Spécification mobile et agents](docs/archives/SPEC_MOBILE_AGENTS.md) · [Reporting et coordination](docs/archives/SPEC_REPORTING_AGENT.md) · [Career OS et Interview Lab](docs/archives/SPEC_CAREER_OS.md) · [Registre de réception](docs/archives/SUIVI_TICKETS.md) · [Préparation bêta](docs/archives/RELEASE_PREPARATION.md)
 
 
+## Annexe V1 — Lot final avant réception (29 décembre 2026)
+
+Demandé par Ahmed après sa recette sur son PC. Ce lot précise la V1 ; il ne rouvre pas la V2. **Périmètre ajouté, dit clairement** : la voix (JP-188, JP-190, JP-199), prévue en V2, passe dans la V1.
+
+| Exigence | Règle retenue | Tickets |
+|---|---|---|
+| Équipe | 22 agents, démarrage collectif ou individuel, fréquence propre, dépendances, parallèle borné, reprise après redémarrage, actifs sans nouvelle offre | JP-058, JP-110, JP-176, JP-233 |
+| Quotas | Une source en pause n'arrête qu'elle. Report à l'heure donnée, sans tentative perdue. Limite de JobPilot et quota du service jamais confondus | JP-111, JP-136 |
+| Navigateur | Chrome, Edge ou Chromium, visible ou non, profil vide, pause, reprise, fermeture, sur PC et téléphone | JP-148, JP-313 |
+| Sources | Lecture seulement là où elle est permise. LinkedIn, Indeed, HelloWork, Welcome to the Jungle, Apec : recherche préparée, ouverte par le candidat | JP-018, JP-019 |
+| Guetteur | Indépendant du Hunter, un bilan par source, entreprises qui recrutent, propositions à relire | JP-313 à JP-317 |
+| Reporting | Conversation libre, mémoire donnée par le candidat, actions d'une liste fermée, aucune affirmation sans preuve | JP-185, JP-186, JP-198 |
+| Voix | Écoute et lecture sur le PC, micro par geste avec voyant, interruption, reprise réseau, aucun son gardé | JP-188, JP-190, JP-199 |
+| Moteur | Carte graphique lue, RAM et VRAM à part, modèle et budget par agent, jamais de repli payant | JP-105, JP-107, JP-234, JP-235 |
+| Preuve | Une exécution dit ce qui a été produit, par quel moteur, et ce qui reste. Un essai du modèle sans réponse n'est pas une réponse | JP-173, JP-233 |
+| Téléphone | Mêmes écrans essentiels, deux droits à part, canal ouvert depuis le PC | JP-114, JP-156, JP-233 |
+
+Détail, code et essais : [rapport du lot 15](docs/coop/RAPPORT_LOT15_RECEPTION.md), [tickets du lot](docs/coop/TICKETS_LOT15.csv).
+
 ## Annexe V5.1 — Guetteur, pipeline et exploitation cloud
 
 Le guetteur est un rôle séparé : il collecte des sources publiques autorisées, qualifie des pistes et transmet les offres à l'analyste. Le candidatant est seul habilité à préparer les actes externes sous contrôle déterministe et validation de l'utilisateur. Les signaux de recrutement alimentent le pipeline agrégé par entreprise, jamais un score personnel du recruteur. Les données réelles sont hors Git. Voir [Guetteur](docs/GUETTEUR.md), [exploitation/cloud](docs/EXPLOITATION_CLOUD.md), [pipeline](PREDICTIVE_PIPELINE.md), [sécurité agents](docs/SECURITE_AGENTS_MAIL.md) et [salle des agents](docs/SALLE_AGENTS.md). Les exigences ci-dessous complètent les lots existants ; les statuts sont documentaires, non des fermetures GitHub.

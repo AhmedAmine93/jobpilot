@@ -13,6 +13,19 @@ Le serveur n'a aucune dépendance npm. Trois dossiers ont chacun un verrou `pack
 - `npm run inventory` : inventaire, empreintes des fichiers et recherche de secrets.
 - Gitleaks lit tout l'historique Git à chaque PR.
 
+## Module de voix, facultatif
+
+`npm run setup -- voice` télécharge depuis GitHub, vérifie l'empreinte SHA-256 inscrite dans `lib/voice-packs.mjs`, puis refuse tout fichier différent. JobPilot ne redistribue rien.
+
+| Composant | Rôle | Licence |
+|---|---|---|
+| `sherpa-onnx-node` 1.13.8 | Moteur local | Apache-2.0 |
+| Whisper, taille choisie selon la mémoire | Écoute | MIT |
+| Voix Piper « siwis » | Lecture | CC BY 4.0, corpus SIWIS (Université d'Édimbourg, EPFL) |
+| Données espeak-ng, dans l'archive de la voix | Prononciation | GPL-3.0 |
+
+La version 2 de `sherpa-onnx-node` retire espeak-ng et ne sait plus lire cette voix : la version est donc fixée. Licences à faire relire avec JP-145.
+
 ## Audit du 26/12/2026
 
 | Constat | Traitement |

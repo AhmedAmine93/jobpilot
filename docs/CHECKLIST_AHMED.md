@@ -76,7 +76,7 @@ Prépare avant : une adresse Gmail de test, une adresse Outlook de test, une tro
 | 3.8 | Un tableau Greenhouse et un tableau Lever d'une entreprise | Offres lues, aucune erreur | JP-017 |
 | 3.9 | Demander l'accès à l'API France Travail, puis chercher | Accès accordé ou refusé : note la réponse | JP-017, JP-170 |
 | 3.10 | Relire les conditions des sites dans [SOURCES_EMPLOI.md](../SOURCES_EMPLOI.md) | Dates mises à jour | JP-170 |
-| 3.11 | `npm run setup:browser`, puis une page carrières qui l'autorise | Offre lue, ou refus propre si le site bloque | JP-313 |
+| 3.11 | `npm run setup -- browser qr voice`, une page carrières qui l'autorise dans Veille, puis « Lancer » le Job Hunter | Chrome ou Edge s'ouvre, l'écran **Navigateur** suit la lecture ; offre lue, ou refus propre si le site bloque | JP-148, JP-313 |
 | 3.12 | Extension : `chrome://extensions` → mode développeur → charger `extension/` | Lit une page Lever, refuse LinkedIn | JP-170 |
 | 3.13 | Guetteur : piste, message de prospection vers **ta** boîte de test, puis opposition | Un message, puis contact bloqué | JP-344 |
 
@@ -98,6 +98,9 @@ npm run benchmark:desktop
 | 4.2 | Même chose pendant une visioconférence ou un jeu | Le calcul se coupe, les règles répondent | JP-235, JP-251 |
 | 4.3 | Lancer un cycle d'agents pendant que tu utilises l'interface | L'interface reste fluide | JP-177, JP-251 |
 | 4.4 | Un PC avec carte graphique | Mémoire de la carte avant et pendant | JP-251 |
+| 4.6 | `node scripts/endurance.mjs --heures 24 --modele gpt-oss:20b`, PC réservé, puis `--heures 72` | Rapport « réussi » partout. Fichier `endurance-….md` à m'envoyer | JP-137, JP-177 |
+| 4.7 | Reporting : dix questions à toi, libres, avec GPT-OSS | Réponses utiles et justes. Note celles qui sonnent faux | JP-185, JP-198 |
+| 4.8 | **Appeler** depuis le PC, couper la parole, couper le micro, raccrocher | Il t'entend, se tait quand tu parles, le voyant suit le micro | JP-188, JP-190 |
 | 4.5 | Deux PC : un worker associé, puis débranché | La tâche revient, rien n'est écrit deux fois | JP-177, JP-251 |
 
 Pour chaque PC, note : modèle, processeur, mémoire, carte graphique, système, modèle d'IA.
@@ -115,6 +118,8 @@ Un Android et un iPhone. Suis [ANDROID_IOS.md](ANDROID_IOS.md) et remplis le tab
 | 5.5 | Révoquer depuis le PC | Déconnexion et effacement | JP-150, JP-171 |
 | 5.6 | `npm run setup:push`, autoriser puis refuser les notifications | Message générique, application fermée comprise | JP-087, JP-174 |
 | 5.7 | Guetteur sur le téléphone : relire, valider, s'opposer | Même résultat que sur le PC | JP-325 |
+| 5.11 | iPhone, permissions « L'équipe » et « Reporting » : démarrer l'équipe, écrire, puis **appeler** ; passer en 4G avec le VPN pendant l'appel | Appel entendu des deux côtés, reprise après coupure | JP-188, JP-199, JP-233 |
+| 5.12 | iPhone : chaque écran, de haut en bas | Rien ne dépasse sur le côté | JP-068, JP-241 |
 | 5.8 | TalkBack ou VoiceOver, texte à 200 % | Tout est lisible et nommé | JP-241 |
 | 5.9 | Par un VPN privé, hors de chez toi | Accès, sans port ouvert sur la box | JP-132 |
 | 5.10 | Créer les comptes et clés de distribution mobile | Paquets signés installables | JP-088 |

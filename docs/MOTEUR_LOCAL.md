@@ -4,14 +4,17 @@
 
 ## Moteur local
 
-Les règles répondent toujours. Un modèle Ollama est facultatif et ne fait qu'une chose : choisir des extraits déjà présents dans le CV.
+Les règles répondent toujours. Un modèle Ollama est facultatif : il choisit des extraits du CV et fait parler Reporting.
 
-- **File unique** (`lib/inference-pool.mjs`) : un calcul à la fois (deux à partir de 64 Go). Le candidat passe avant les agents. Huit demandes en attente au plus, une minute d'attente au plus, quinze minutes de calcul par rôle et par jour.
-- **Contextes séparés** : un par rôle, profil et version du profil. Aucun historique n'est envoyé au modèle.
+- **File unique** (`lib/inference-pool.mjs`) : un calcul à la fois (deux à partir de 64 Go). Le candidat passe avant les agents. Huit demandes en attente au plus, une minute d'attente au plus. Appels et minutes par jour : un budget par agent, conseillé selon le matériel (`machineDefaults`) et réglable.
+- **Contextes séparés** : un par rôle, profil et version du profil. L'historique n'est envoyé que pour Reporting : les derniers échanges de la conversation ouverte.
 - **Mémoire** (`lib/resource-plan.mjs`) : la mémoire vraiment libre décide, pas la taille du PC. Elle est relue chaque seconde pendant le calcul. Sous la réserve, le calcul est coupé et les règles répondent.
 - **Modes 4, 8, 16, 32 et 64 Go** : ce sont des hypothèses. « Mesurer sur ce PC » lance un exercice fictif ; dès lors, le pire usage mémoire observé remplace l'estimation.
 - **Autres PC** : ils ne reçoivent que des listes de compétences. L'inférence reste sur ce PC.
-- **Mémoire de la carte graphique** : non lue. Ollama décide seul de ce qu'il y place.
+- **Carte graphique** (`lib/gpu.mjs`) : registre de Windows, `nvidia-smi` ou `/sys/class/drm`, en lecture seule. RAM et VRAM sont comptées à part. Un modèle qui tient sur la carte est accepté même si peu de RAM est libre.
+- **Preuve** : `/api/ps` d'Ollama dit quelle part est sur la carte. Ce qui a été constaté l'emporte sur le calcul.
+- **Modèles qui réfléchissent** (GPT-OSS) : effort « bas » demandé, et place ajoutée pour que la réponse vienne après la réflexion.
+- **Jamais de repli payant** : un échec local rend la main aux règles.
 
 ## Composants installés
 

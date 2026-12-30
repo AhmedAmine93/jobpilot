@@ -117,6 +117,44 @@ Limite : la mesure s'arrête à la table. `cv_profiles` porte le CV et l'identit
 
 Ces actes passent par un écran, avec l'accord du candidat lié au contenu exact.
 
+## Ce que Reporting peut faire quand tu le demandes
+
+Liste fermée (`lib/assistant-intents.mjs`). La demande est lue par des règles dans ta phrase, jamais dans la réponse du modèle.
+
+- Lancer toute l’équipe
+- Mettre l’équipe en pause
+- Lancer un agent
+- Changer la fréquence d’un agent
+- Remettre un agent dans l’équipe
+- Sortir un agent de l’équipe
+- Chercher des offres
+- Demander plus de pistes au Guetteur
+- Réunir les agents
+- Terminer la réunion
+- Préparer un entretien
+- Retenir une préférence
+- Oublier une préférence
+- Tout arrêter
+
+## Droits d'un téléphone
+
+Refus par défaut. Chaque permission se coche sur le PC au moment d'associer l'appareil ; une nouvelle permission n'est jamais donnée aux appareils déjà associés.
+
+| Permission | Lit | Peut faire |
+| --- | --- | --- |
+| `activity` | Journal, alertes, notifications | — |
+| `career` | Offres liées au profil, sujets des mails, versions de CV, échéances | — |
+| `profile` | Profil professionnel | Modifier ce profil, sur la version lue |
+| `control` | File, salle, incidents, commandement | Suspendre la file, lancer quatre agents locaux, tout arrêter |
+| `approvals` | Brouillons de CV | Valider ou écarter, texte exact |
+| `applications` | Dossiers préparés | Valider une révision, sans envoi |
+| `learning` | Plan de formation | Déclarer une progression |
+| `interview` | Séances d’entretien | Répondre |
+| `negotiation` | Propositions, brouillons | — |
+| `watcher` | Pistes et contacts | Envoyer une prise de contact relue, une par une |
+| `team` | Les 22 agents, leur navigateur, leurs exécutions | Démarrer, régler, suspendre ; mettre en pause ou fermer une page |
+| `assistant` | Conversations avec Reporting et faits du profil | Écrire, appeler, demander une action de la liste ci-dessous |
+
 ## Confinement par famille et par système
 
 | Famille | Linux, bubblewrap | Linux, sans bubblewrap | Linux, espaces de noms interdits | macOS | Windows | Sinon |

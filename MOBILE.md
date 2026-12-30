@@ -29,7 +29,7 @@ Si le navigateur affiche encore un avertissement, arrête-toi : ne passe jamais 
 
 **Aucune ouverture de port Internet, redirection de box, UPnP ou tunnel public.** Si le pare-feu bloque, n'autorise que ce port, sur le réseau privé. Hors de chez toi, passe par un VPN privé et crée le certificat pour l'adresse du VPN.
 
-Pour revenir au PC seul : redémarrer sans `JOBPILOT_MOBILE`. Téléphone perdu : le révoquer aussitôt dans Compagnon mobile, et retirer l'autorité des autres appareils si elle ne sert plus.
+Pour revenir au PC seul : **Compagnon mobile → Fermer le canal**. Téléphone perdu : le révoquer aussitôt dans Compagnon mobile, et retirer l'autorité des autres appareils si elle ne sert plus.
 
 ## 2 bis. Utiliser le compagnon depuis le travail (VPN privé)
 
@@ -37,7 +37,7 @@ Le même accès HTTPS peut fonctionner en Wi-Fi et en 4G/5G si le VPN est actif 
 
 1. Installe Tailscale sur le PC et le téléphone, associe uniquement tes appareils à ton réseau privé et limite les règles d'accès du réseau au PC et au port HTTPS JobPilot. Ne configure ni Funnel, ni redirection de ports publique.
 2. Sur Windows, ouvre PowerShell dans le dossier JobPilot. Pour identifier l'adresse IPv4, utilise `tailscale ip -4` (si la CLI est dans le PATH) ou l'adresse du PC dans l'interface Tailscale. Compare avec les adresses du compagnon dans JobPilot ; une adresse 100.64.0.0/10 seule ne prouve pas qu'il s'agit de Tailscale.
-3. Depuis le PC, dans **Compagnon mobile**, sélectionne cette adresse, sans nom DNS pour le premier essai, puis crée le certificat. Arrête JobPilot avant de redémarrer dans le même terminal : `$env:JOBPILOT_MOBILE = "1"; npm start`. Installe exclusivement l'autorité publique et compare son empreinte sur le téléphone. Si un certificat d'une autre adresse était installé, l'association doit être revue.
+3. Depuis le PC, dans **Compagnon mobile**, sélectionne cette adresse, sans nom DNS pour le premier essai, puis crée le certificat et ouvre le canal. Installe exclusivement l'autorité publique et compare son empreinte sur le téléphone. Si un certificat d'une autre adresse était installé, l'association doit être revue.
 4. Si nécessaire, configure le pare-feu Windows pour autoriser uniquement TCP 4376 (ou le port explicitement choisi), l'adresse locale VPN du PC et l'adresse distante VPN de ton téléphone. Ne désactive pas le pare-feu ; un administrateur doit valider cette règle. L'adresse locale et distante ne sont jamais des plages Internet générales.
 5. Connecte le VPN du téléphone, ouvre l'origine HTTPS affichée, associe l'appareil en suivant la section suivante. Garde le VPN actif également à domicile : JobPilot écoute une seule interface. Il n'y a pas de bascule automatique LAN/VPN.
 6. Recette réelle : sur Wi-Fi, voir l'activité fictive, couper le Wi-Fi et garder la 4G/5G + VPN, vérifier le retour de connexion et la dernière synchronisation, arrêter puis relancer JobPilot, vérifier la révocation depuis le PC. Sans VPN hors domicile, la connexion doit échouer. Ne teste aucune transmission réelle de candidature. Ne contourne jamais un avertissement TLS.
@@ -61,6 +61,9 @@ Le PC doit rester allumé et JobPilot actif. Le démarrage automatique, le réve
 - **Profil** (permission) : compétences et niveaux, expériences, diplômes, certifications, associations et critères. Les modifications sont versionnées sur le PC. Si le profil est modifié entre-temps, la sauvegarde est refusée ; le brouillon reste en mémoire et l'utilisateur doit recharger/reporter ses modifications. Aucun changement de profil actif à distance.
 - **CV à valider** (permission) : consulter, modifier puis préparer une décision sur un brouillon ; confirmer le texte exact présenté par le serveur. Autorisation à usage unique de cinq minutes, liée à l'appareil, au profil et au digest du brouillon et du texte. Un brouillon obsolète doit être régénéré sur le PC. Enregistre uniquement une version locale ou écarte le brouillon ; aucun envoi ni changement de statut de candidature.
 - **Dossiers** (nouvelle permission, facultative) : relire le CV, la lettre et les réponses de la révision préparée sur PC pour le profil associé ; cocher leur exactitude puis confirmer la révision. La validation crée un CV enregistré localement, sans aucun dépôt ni envoi. Un dossier d’un autre profil, obsolète ou déjà validé est refusé ; pour modifier le contenu, revenir sur le PC. Les anciens appareils n’obtiennent pas cette permission automatiquement : révoquer puis associer à nouveau.
+- **L'équipe** (permission `team`) : démarrer, régler et suspendre les 22 agents, suivre et arrêter leur navigateur, lire les exécutions. Les conditions du PC s'appliquent ; aucun envoi.
+- **Reporting** (permission `assistant`) : écrire, appeler et faire lancer des agents. L'accord pour la voix se donne sur le PC seulement. Il voit les faits du profil associé : offres, dossiers, échéances.
+- Ces deux permissions sont nouvelles : un appareil déjà associé ne les reçoit pas. Elles demandent que le profil actif du PC soit celui du téléphone.
 - **Agents** (permission) : pause/reprise de la file globale, déclenchement de l'analyse d'offres, mails déjà synchronisés, compétences et performances. Recherche externe, CV générés via IA, cycle complet, configuration des clés ou envois sont interdits sur le mobile.
 - **Compte** : droits, expiration, option push si configurée, et déconnexion avec révocation. Depuis le PC, révocation immédiate de tout appareil ; modifier les droits nécessite une nouvelle association.
 

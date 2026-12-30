@@ -11,6 +11,8 @@ flowchart TB
         SRV["Serveur Node.js"]
         DB[("SQLite chiffré")]
         OLL["Ollama, facultatif"]
+        VOIX["Voix : Whisper et Piper, processus à part"]
+        NAV["Chrome, Edge ou Chromium, profil vide"]
         ISO["Lecture de documents, processus isolé"]
     end
     TEL["Compagnon Android, iOS"]
@@ -23,6 +25,9 @@ flowchart TB
     SRV --> DB
     SRV -- "127.0.0.1" --> OLL
     SRV -- "octets du document" --> ISO
+    SRV -- "son d’une phrase, texte à lire" --> VOIX
+    SRV --> NAV
+    NAV -- "pages permises, robots.txt respecté" --> JOBS
     ISO -- "texte seulement" --> SRV
     SRV -- "liste fermée d'adresses" --> MAIL
     SRV -- "liste fermée d'adresses" --> JOBS

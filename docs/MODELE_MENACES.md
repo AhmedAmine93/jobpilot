@@ -16,11 +16,14 @@ CV, profil, dossiers, messages, agenda, jetons des fournisseurs, clé locale, hi
 | Worker distant vers le PC | Jeton court, tâche et empreinte vérifiées | `lib/distributed-workers.mjs` |
 | Fournisseurs (Google, Microsoft, IMAP, API d'emploi) | Destinations fixes, TLS vérifié, réponse bornée | connecteurs de `lib/` |
 | Annonces, mails, pièces jointes, publications | Aucune confiance : données, jamais des instructions ; documents lus dans un processus isolé | `lib/mail-security.mjs`, `lib/offer-risk.mjs`, `lib/sandbox.mjs` |
-| Modèle de langage, local ou distant | Aucune confiance : ne peut que désigner des extraits existants | `lib/inference.mjs`, `lib/agent-contracts.mjs` |
+| Modèle de langage, local ou distant | Aucune confiance : désigne des extraits existants, ou parle sans pouvoir agir. Ses phrases sont relues | `lib/inference.mjs`, `lib/assistant.mjs`, `lib/agent-contracts.mjs` |
+| Page lue par le Hunter ou le Guetteur | Aucune confiance : profil vide, domaine et robots.txt vérifiés, adresse publique épinglée | `lib/browser-service.mjs`, `lib/career-sites.mjs` |
+| Micro et phrase transcrite | Une phrase dictée vaut une phrase écrite : mêmes règles, mêmes refus. Micro ouvert par geste, voyant permanent | `public/voice-call.mjs`, `lib/voice.mjs` |
 
 ## Attaquants considérés
 
 - **Contenu hostile** : une annonce, un mail ou un document tente de donner des ordres à un agent.
+- **Phrase piégée** : une annonce, un mail ou une voix voisine tente de faire agir Reporting. Il n'a aucune action d'envoi, de suppression ou de droit.
 - **Réseau local** : un appareil du même réseau tente d'appeler l'API ou de rejouer une association.
 - **Site web** : une page ouverte dans le navigateur tente une requête vers la boucle locale.
 - **Recruteur frauduleux** : une annonce cherche de l'argent ou des documents.
@@ -41,6 +44,7 @@ La liste complète, avec le test de chaque contrôle, est dans [MATRICE_CONTROLE
 | Windows n'a pas de bac à sable système pour Poppler et Tesseract : refusés par défaut, lecteur PDF intégré à la place ; un utilisateur peut les autoriser | Faible par défaut | JP-118 |
 | Le navigateur de recherche partage le compte de JobPilot ; il garde son propre bac à sable Chromium | Moyenne | JP-118 |
 | Quelqu'un qui contrôle le fichier peut recalculer la chaîne d'audit | Moyenne | JP-143 |
+| Quelqu'un parle à ta place pendant un appel : il peut lancer ou suspendre des agents, rien de plus | Faible | JP-190 |
 | Aucun test d'intrusion indépendant | Élevée avant diffusion | JP-147, JP-179 |
 
 Aucune diffusion publique tant que les risques élevés ne sont pas traités ou explicitement acceptés par Ahmed.

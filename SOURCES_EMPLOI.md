@@ -26,6 +26,10 @@ inconnu, ouvert ailleurs que sur le fil d'un compte, dépend de ta confirmation.
 Pour les sites fermés à la lecture automatique, il reste trois chemins : les alertes que tu reçois par mail, le lien que tu
 ouvres toi-même, et le texte de l'annonce que tu colles dans JobPilot. L'extension refuse aussi ces sites.
 
+**Veille → Sites à ouvrir toi-même** prépare ta recherche pour LinkedIn, Indeed, HelloWork, Welcome to the Jungle et Apec. Elle s'ouvre dans ton navigateur ; JobPilot n'y lit rien.
+
+**Veille → Pages carrières d'entreprises** : jusqu'à dix adresses, lues par le Job Hunter dans une fenêtre visible ou non. Une ligne par site : `Entreprise | https://…`. Huit annonces par site et par passage. Le Guetteur lit les siennes à part.
+
 Les réglages qui citaient un site retiré ne l'ouvrent plus. JobPilot ne contourne ni CAPTCHA, ni connexion, ni limite.
 
 ### Rouvrir une source
@@ -44,7 +48,7 @@ Les réglages qui citaient un site retiré ne l'ouvrent plus. JobPilot ne contou
 5. Le nombre de pages est commun aux sources paginées (1 à 2) : France Travail plafonne à 50 offres par page, Adzuna à 20. Aperçu et import sélectif, ou collecte planifiée avec l'ordinateur allumé. Le compte et les quotas peuvent limiter davantage les résultats.
 6. Retirer les identifiants dans Veille à tout moment. La planification continue si une autre source est configurée. La révocation de l'accès chez le fournisseur se fait aussi auprès de France Travail. Supprimer les annonces selon les obligations de réutilisation : la déconnexion ne supprime pas automatiquement les données précédemment importées.
 
-Le connecteur utilise un POST OAuth2 client_credentials vers le point d'accès France Travail, puis une requête GET vers son API de recherche v2. Les identifiants sont chiffrés par le coffre local et ne sont ni dans l'export ni renvoyés par le bootstrap ; le jeton OAuth reste en mémoire avec péremption. Un 401 de recherche permet un renouvellement unique, un 429 interrompt la collecte de cette source (pause en mémoire, Retry-After respecté, pause globale si toutes les sources échouent). Aucune URL personnalisée n'est interrogée par le connecteur, aucune annonce, donnée de CV ou de messagerie ne sert de prompt OpenAI à la recherche. Les mots-clés et zone sont transmis au fournisseur concerné. Les erreurs ne reproduisent pas les corps de réponse ou secrets.
+Le connecteur utilise un POST OAuth2 client_credentials vers le point d'accès France Travail, puis une requête GET vers son API de recherche v2. Les identifiants sont chiffrés par le coffre local et ne sont ni dans l'export ni renvoyés par le bootstrap ; le jeton OAuth reste en mémoire avec péremption. Un 401 de recherche permet un renouvellement unique, un 429 interrompt la collecte de cette source seule (pause enregistrée en base, `Retry-After` respecté) ; les autres continuent. Aucune URL personnalisée n'est interrogée par le connecteur, aucune annonce, donnée de CV ou de messagerie ne sert de prompt OpenAI à la recherche. Les mots-clés et zone sont transmis au fournisseur concerné. Les erreurs ne reproduisent pas les corps de réponse ou secrets.
 
 ## Couverture actuelle
 
@@ -55,7 +59,8 @@ Le connecteur utilise un POST OAuth2 client_credentials vers le point d'accès F
 | Greenhouse | API publique par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
 | Lever global / UE | API de postes par tableau d'entreprise | Identifiant du tableau requis ; tests simulés |
 | APEC, LinkedIn, HelloWork, Indeed, Welcome to the Jungle, autres portails | Alertes reçues (liens connus), import manuel ou ouverture externe | Aucune lecture automatisée ; voir le tableau du haut |
-| Autres sites d'entreprise, agrégateurs et portails sectoriels | Import manuel de données obtenues légitimement | Adaptateurs à construire selon accès autorisé |
+| Pages carrières d'entreprises | Navigateur local, sur ton accord | Annonces structurées (`JobPosting`) ou champs lisibles ; essayé sur un site fictif |
+| Autres agrégateurs et portails sectoriels | Import manuel de données obtenues légitimement | Adaptateurs à construire selon accès autorisé |
 
 Pas de scraping derrière connexion ni contournement de CAPTCHA, pas de comptage garanti de candidats, pas de promesse de couverture exhaustive. Les sources sont isolées : une erreur sur l'une ne supprime pas les résultats valides des autres.
 

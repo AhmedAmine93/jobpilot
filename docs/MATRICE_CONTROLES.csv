@@ -87,3 +87,13 @@ Verrou posé déjà rempli,PC,Redémarrage refusé après une coupure,JP-137,tes
 Requête nommant un autre profil que l'actif,PC,Lecture ou écriture entre profils,JP-155,tests/recette-profil-nomme.test.mjs,CR-04 : profil A actif
 Exceptions de comparaison et de suppression,PC,Trace ou suppression chez le mauvais profil,JP-155,tests/recette-profil-nomme.test.mjs,"CR-04, exception 2 : supprimer un profil exige de le nommer"
 Diagnostic sur un système restreint,PC,Maintenance indisponible quand on en a besoin,JP-254,tests/recette-diagnostic-restreint.test.mjs,CR-03 : cartes réseau illisibles
+Actions de Reporting d'une liste fermée,PC et mobile,Action externe demandée par un modèle ou une annonce,JP-122,tests/recette-reporting-assistant.test.mjs,"Actes réservés au candidat"
+Phrases du modèle relues avant affichage,PC et mobile,Envoi inventé ou chiffre faux présenté comme vrai,JP-198,tests/recette-reporting-assistant.test.mjs,"Le modèle ment"
+Droits mobiles « équipe » et « Reporting » séparés,Mobile,Ancien appareil gagnant des droits,JP-114,tests/recette-mobile-equipe.test.mjs,"Droits : piloter l'équipe et parler à Reporting"
+Profil actif différent : le téléphone n'agit pas,Mobile,Action sur le mauvais profil,JP-155,tests/recette-mobile-equipe.test.mjs,"Autre profil actif sur le PC"
+Écoute soumise à un accord donné sur le PC,Voix,Micro utilisé sans consentement,JP-190,tests/recette-voix-executions.test.mjs,"Service vocal : accord d'abord"
+Aucun son écrit ni envoyé,Voix,Fuite de la voix,JP-190,tests/recette-voix-executions.test.mjs,"Appel : micro refusé dit clairement"
+Extraits de CV sans coordonnées ni nom,Modèle local,Donnée personnelle dans une demande au modèle,JP-121,tests/recette-savoir-des-autres.test.mjs,"F2 : le modèle reçoit la partie juste"
+Savoir d'un tiers jamais attribué,PC,Compétence inventée dans un CV,JP-027,tests/recette-savoir-des-autres.test.mjs,"F1 : ce que fait une autre personne"
+Sites interdits aux robots : lien à ouvrir,Navigateur,Lecture automatique d'un site qui la refuse,JP-018,tests/recette-hunter-guetteur.test.mjs,"Sites interdits aux robots : un lien prêt à ouvrir"
+File au repos sans tâche,PC,Processeur et mémoire épuisés,JP-136,tests/recette-equipe-pauses.test.mjs,"File vide ou en attente"

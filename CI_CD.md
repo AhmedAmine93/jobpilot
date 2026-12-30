@@ -4,7 +4,7 @@
 
 | Workflow | Déclenchement | Ce qui est vérifié |
 |---|---|---|
-| CI - qualité et tests | PR vers dev, main ou un lot ; push sur dev et main ; manuel | Syntaxe, format, actionlint, dépendances ; tests sur Linux, Windows et macOS ; chiffrement, coffre du système et isolation des documents sur les trois ; parcours dans Chromium et Firefox ; compagnon mobile en HTTPS ; Quality gate |
+| CI - qualité et tests | PR vers dev, main ou un lot ; push sur dev et main ; manuel | Syntaxe, format, actionlint, dépendances ; tests sur Linux, Windows et macOS ; chiffrement, coffre du système et isolation des documents sur les trois ; parcours dans Chromium et Firefox ; compagnon mobile en HTTPS ; Reporting et appel ; Chrome, Edge et voix locale sur un vrai Windows ; Quality gate |
 | Sécurité - secrets Git | idem, plus chaque lundi | Gitleaks sur tout l'historique |
 | Infrastructure - validation privée | PR qui touche l'infrastructure | Compose, manifestes Kubernetes, démarrage de l'image, alertes de bout en bout avec Prometheus et Alertmanager, PM2 réel |
 | Livraison - image, signature et préproduction | PR qui touche l'image ou l'infrastructure ; chaque lundi ; manuel | Vulnérabilités de l'image, inventaire, signature et refus d'une autre clé ; préproduction sur un cluster éphémère, version cassée puis retour arrière |
@@ -18,10 +18,11 @@ flowchart TD
     A --> T[Tests Linux, Windows, macOS]
     A --> C[Chiffrement et isolation, 3 systèmes]
     A --> P[Parcours et mobile web]
-    A --> D[Interface Angular]
+    A --> D[Interface Angular, navigateur suivi, Reporting]
+    A --> V[Chrome, Edge et voix sous Windows]
     A --> S[Gitleaks]
     A --> X[CodeQL]
-    Q & T & C & P & D --> G[Quality gate]
+    Q & T & C & P & D & V --> G[Quality gate]
     G & S & X --> F[Fusion par Ahmed]
     F --> R[Version signée avec la clé d'Ahmed]
 ```

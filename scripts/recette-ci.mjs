@@ -15,8 +15,11 @@ export const COMMANDS = {
   "Chiffrement, coffre et isolation":
     "node --test tests/recette-isolation.test.mjs tests/recette-chiffrement.test.mjs ; npm test (base en clair)",
   "Parcours navigateur": "npm run test:parcours ; npm run test:mobile",
-  "Interface Angular": "npm run desktop:test ; npm run test:browser ; npm run test:extension ; npm run test:desktop (Chromium et Firefox)",
+  "Interface Angular":
+    "npm run desktop:test ; npm run test:browser ; npm run test:navigateur ; npm run test:reporting ; npm run test:extension ; npm run test:desktop (Chromium et Firefox)",
   "Installation neuve": "npm run desktop:build ; node scripts/test-installation.mjs",
+  "Navigateurs installés et voix locale":
+    "npm run setup -- browser voice ; npm run test:voix ; npm run test:navigateur (Chrome et Edge, Windows)",
   "Quality gate": "tous les contrôles précédents",
   "Gitleaks - historique complet": "gitleaks git",
   infra: "docker compose config ; kubeconform ; construction et essai de l'image",

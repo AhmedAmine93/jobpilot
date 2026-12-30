@@ -16,10 +16,10 @@ Proposition du 27 décembre 2026, à relire par ChatGPT et à décider par Ahmed
 | 008 Parcours complet | JP-170, JP-180 | prouvé | `recette-parcours-complet`, `recette-cycle-de-vie`, `test-desktop.mjs` | Pas de vrai portail |
 | 009 Installation | JP-141, JPC-016 | partiel | `test-installation.mjs` sous Windows, macOS et Linux en CI | Machines neuves : checklist, étape 2 |
 | 010 Charge | JP-068, JP-177 | prouvé | `benchmark-charge.mjs`, mesures plus bas | Disque et saturation déjà couverts par `test-disk-full` et `recette-quotas` |
-| 011 Endurance | JP-137, JP-177 | extérieur | Plan plus bas | **Non lancée.** Demande un PC réservé et l'accord d'Ahmed |
+| 011 Endurance | JP-137, JP-177 | extérieur | `npm run endurance`, une heure faite ici : [rapport du lot 15](RAPPORT_LOT15_RECEPTION.md) | **24 h et 72 h non lancées.** Demande un PC réservé et l'accord d'Ahmed |
 | 012 Restauration | JP-125, JP-166, JP-341 | prouvé | `recette-mises-a-jour`, `backup-restore`, `test-disk-full` ; [objectifs de reprise](../SAUVEGARDE_REPRISE.md) | Exercice sur un autre PC : checklist |
-| 013 Accessibilité | JP-241, JPC-014 | partiel | axe sur 38 écrans et deux thèmes, clavier, petit écran | Lecteur d'écran, zoom à 400 % et téléphone : jugement humain |
-| 014 Non-régression | JP-180, JP-300 | prouvé | 15 suites de `npm run recette`, contrats figés | — |
+| 013 Accessibilité | JP-241, JPC-014 | partiel | axe sur 41 écrans et deux thèmes, clavier, petit écran | Lecteur d'écran, zoom à 400 % et téléphone : jugement humain |
+| 014 Non-régression | JP-180, JP-300 | prouvé | 17 suites de `npm run recette`, contrats figés | — |
 | 015 Corpus | JP-027, JP-035, JP-216 | prouvé | `corpus-v1.mjs` : 7 CV et 22 offres, français et anglais, annotés avant la mesure | Petit, et écrit par moi. Proposé : ChatGPT ajoute 10 cas sans me les montrer |
 | 016 Aucune invention | JP-028, JP-033, JP-216 | prouvé | 308 textes préparés, 0 compétence ajoutée, dates et diplômes inchangés ; `recette-contre-revue-faits` pour PDF et DOCX | Sur ce corpus seulement |
 | 017 Précision | JP-023, JP-027, JP-330 | partiel | Voir « Précision » plus bas | **Cas défavorable : une annonce republiée sur un autre site reste en double.** Voulu en V1 : fusionner à tort serait pire |
@@ -100,7 +100,7 @@ Manqués, tous en anglais : « second line support », « data quality », « RE
 
 ## Endurance (REL-011), proposition
 
-Rien n'est lancé sans un PC réservé et ton accord.
+Rien n'est lancé sans un PC réservé et ton accord. L'outil fait la charge, les redémarrages, les relevés et le rapport, sur des données fictives et un autre port : `npm run endurance -- --heures 24 --passage 10 --redemarrage 60`. La mise en veille reste à faire à la main.
 
 | Durée | Charge fictive | Relevés | Arrêt automatique si |
 |---|---|---|---|

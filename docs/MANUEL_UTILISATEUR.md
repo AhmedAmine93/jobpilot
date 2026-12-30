@@ -57,7 +57,15 @@ C'est ton interlocuteur. Écris ou appelle, sans formule imposée :
 - « Réunis l'équipe », « Prépare-moi pour mon entretien »
 - « Souviens-toi que je préfère le télétravail »
 
-Une action demandée est faite tout de suite et marquée « Fait » ou « Pas fait », avec la raison. Une idée venue du modèle reste une proposition, avec un bouton. Il ne peut ni envoyer un message, ni déposer une candidature, ni supprimer une donnée, même si tu le lui demandes : il t'ouvre le bon écran.
+Un ordre clair est exécuté tout de suite et marqué « Fait » ou « Pas fait », avec la raison. Reporting demande d'abord ton « oui » quand :
+
+- l'ordre touche tout : lancer ou arrêter l'équipe, arrêt d'urgence ;
+- tu dis une envie (« il faudrait… ») ou un ordre pour plus tard ;
+- tu parles au téléphone : il répète ce qu'il a compris, puis attend.
+
+Une question ne fait jamais rien. Une idée venue du modèle reste une proposition, avec un bouton.
+
+Chaque réponse a deux parts. Les **faits** (offres, candidatures, agents) sont écrits par JobPilot à partir de tes données. L'**avis du modèle**, en italique, donne des conseils : s'il affirme quelque chose sur ton dossier, la phrase est retirée, et c'est dit. Il ne peut ni envoyer un message, ni déposer une candidature, ni supprimer une donnée, même si tu le lui demandes : il t'ouvre le bon écran.
 
 Sans modèle local, il répond avec des règles, plus simplement. Pour une vraie conversation : [IA locale](IA_LOCALE.md).
 

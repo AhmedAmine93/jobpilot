@@ -16,14 +16,14 @@ CV, profil, dossiers, messages, agenda, jetons des fournisseurs, clé locale, hi
 | Worker distant vers le PC | Jeton court, tâche et empreinte vérifiées | `lib/distributed-workers.mjs` |
 | Fournisseurs (Google, Microsoft, IMAP, API d'emploi) | Destinations fixes, TLS vérifié, réponse bornée | connecteurs de `lib/` |
 | Annonces, mails, pièces jointes, publications | Aucune confiance : données, jamais des instructions ; documents lus dans un processus isolé | `lib/mail-security.mjs`, `lib/offer-risk.mjs`, `lib/sandbox.mjs` |
-| Modèle de langage, local ou distant | Aucune confiance : désigne des extraits existants, ou parle sans pouvoir agir. Ses phrases sont relues | `lib/inference.mjs`, `lib/assistant.mjs`, `lib/agent-contracts.mjs` |
+| Modèle de langage, local ou distant | Aucune confiance : désigne des extraits existants, ou parle sans pouvoir agir. Il ne donne aucun fait : l'application les écrit, et une phrase qui en affirme un est retirée | `lib/inference.mjs`, `lib/assistant.mjs`, `lib/agent-contracts.mjs` |
 | Page lue par le Hunter ou le Guetteur | Aucune confiance : profil vide, domaine et robots.txt vérifiés, adresse publique épinglée | `lib/browser-service.mjs`, `lib/career-sites.mjs` |
-| Micro et phrase transcrite | Une phrase dictée vaut une phrase écrite : mêmes règles, mêmes refus. Micro ouvert par geste, voyant permanent | `public/voice-call.mjs`, `lib/voice.mjs` |
+| Micro et phrase transcrite | Une phrase dictée est répétée avant d'agir, et attend un « oui ». Mêmes refus qu'à l'écrit. Micro ouvert par geste, voyant permanent | `public/voice-call.mjs`, `lib/voice.mjs` |
 
 ## Attaquants considérés
 
 - **Contenu hostile** : une annonce, un mail ou un document tente de donner des ordres à un agent.
-- **Phrase piégée** : une annonce, un mail ou une voix voisine tente de faire agir Reporting. Il n'a aucune action d'envoi, de suppression ou de droit.
+- **Phrase piégée** : une annonce, un mail ou une voix voisine tente de faire agir Reporting. Il n'a aucune action d'envoi, de suppression ou de droit, et n'agit que sur un ordre. Un accord ne sert qu'une fois.
 - **Réseau local** : un appareil du même réseau tente d'appeler l'API ou de rejouer une association.
 - **Site web** : une page ouverte dans le navigateur tente une requête vers la boucle locale.
 - **Recruteur frauduleux** : une annonce cherche de l'argent ou des documents.

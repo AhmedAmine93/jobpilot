@@ -25,7 +25,8 @@ Un agent « À préparer » dit ce qui lui manque et ouvre l'écran où le régl
 | État | Sens | Suite |
 |---|---|---|
 | Reportée | Quota ou panne passagère d'un service. La source, la raison et l'heure sont affichées | Repart seule, sans perdre de tentative. Les autres sources continuent |
-| En attente de toi | Clé refusée, accord manquant, connexion demandée | Fais l'action affichée, puis « Reprendre » |
+| En attente de toi | Clé ou accès refusé, accord manquant, connexion demandée | Fais l'action affichée. Pour une source refusée : « J'ai vérifié, réactiver » dans Veille. Rien ne repart seul |
+| Annulée, « déjà fini quand l'arrêt a pris effet » | L'arrêt est arrivé pendant la dernière étape | Le résultat reste, la suite n'est pas lancée |
 | Terminée en partie | Une source n'a pas répondu | Le reste est gardé |
 | Terminée en mode réduit | Le modèle n'a pas répondu, les règles ont fait le travail | Voir Exécutions |
 | Échec | Erreur | « Nouvelle tentative » |
@@ -87,7 +88,7 @@ Un clic n'est pas un arrêt : attends « Arrêt confirmé ». Une tâche qui ne 
 | profil modifié | Relance : la tâche utilisera la nouvelle version |
 | file suspendue | Reprends la file, puis relance |
 | durée maximale atteinte | Regarde **Machine** ; un modèle local trop lourd est la cause la plus fréquente |
-| JobPilot redémarré | Une tâche de l'équipe ou planifiée est refaite seule, sans envoi possible. Une tâche lancée à la main t'attend |
+| JobPilot redémarré | Une tâche de l'équipe ou planifiée est refaite seule, sans envoi possible. Une tâche lancée à la main t'attend. Une tâche que tu avais arrêtée reste annulée |
 | outil hors du rôle, destination non autorisée | Ce n'est pas normal. Arrête tout et [ouvre un signalement privé](../SECURITY.md) |
 | quota atteint | Rien : elle repart à l'heure affichée |
 

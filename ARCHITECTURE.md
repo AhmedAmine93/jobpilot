@@ -38,7 +38,7 @@ flowchart LR
 |---|---|
 | `lib/team.mjs` | Dépendances, fréquences, démarrage collectif ou individuel, passages |
 | `lib/task-queue.mjs` | Tâches durables, parallèle borné, dépendances, report, reprise après redémarrage |
-| `lib/deferral.mjs`, `lib/provider-pauses.mjs` | Une source en quota ou en panne : elle seule attend, jusqu'à une heure connue |
+| `lib/deferral.mjs`, `lib/provider-pauses.mjs` | Seul lecteur de `Retry-After`. Un quota ou une panne attend une heure connue ; un accès refusé attend le candidat |
 | `server/modules/agents/cycles.mjs` | Le vrai travail des agents sans connecteur |
 | `server/modules/agents/executions.mjs` | Ce que chaque passage a produit, relu dans quatre journaux |
 | `lib/browser-service.mjs` | Fenêtres du Hunter et du Guetteur : profil vide, pause, reprise, fermeture |
@@ -49,15 +49,16 @@ Deux agents partent ensemble s'ils n'utilisent pas la même « voie » (réseau,
 
 | Brique | Rôle |
 |---|---|
-| `lib/assistant-intents.mjs` | Ce que la phrase demande, lu par des règles. Liste fermée d'actions |
-| `lib/assistant-review.mjs` | Relecture de chaque phrase du modèle : acte impossible, travail non lancé, nombre inventé |
-| `lib/assistant.mjs` | Conversations, mémoire, déroulé d'un échange |
+| `lib/assistant-orders.mjs` | La phrase est-elle un ordre, une envie ou une simple conversation ? Dans le doute, rien n'agit |
+| `lib/assistant-intents.mjs` | L'action demandée, dans une liste fermée, et si elle attend un accord |
+| `lib/assistant-review.mjs` | Relecture du modèle : une phrase ne passe que si sa forme montre qu'elle n'affirme rien |
+| `lib/assistant.mjs` | Déroulé d'un échange : faits de l'application, avis du modèle à part, registre des accords |
 | `server/modules/reporting/assistant.mjs` | Faits donnés au modèle, exécution des actions |
 | `server/http/converse.mjs` | Réponse au fil de l'eau, pour le PC et le téléphone |
 | `lib/voice.mjs`, `lib/voice-worker.mjs` | Whisper et Piper dans un processus à part, sans réseau ni fichier |
 | `public/voice-call.mjs` | L'appel, le même code sur PC et téléphone |
 
-Raisons : [ADR 0010](docs/adr/0010-reporting-libre-actions-fermees.md).
+Raisons : [ADR 0010](docs/adr/0010-reporting-libre-actions-fermees.md) et [ADR 0011](docs/adr/0011-le-modele-ne-donne-aucun-fait.md).
 
 ## Ajouter une route
 

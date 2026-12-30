@@ -2,7 +2,7 @@
 
 ## Ce que chaque site permet
 
-Conditions lues le 26/12/2026. Ce relevé guide le produit ; ce n'est pas un avis juridique. Le même registre est affiché
+Conditions lues le 26/12/2026, relues le 30/12/2026 pour HelloWork et France Travail. Ce relevé guide le produit ; ce n'est pas un avis juridique. Le même registre est affiché
 dans Atelier → Sources emploi, et un essai vérifie qu'il correspond au code (`tests/recette-collecte.test.mjs`, JP-018).
 
 Une source interdite l'est partout : page carrières, flux, autres pays (`indeed.fr`, `indeed.co.uk`), liens courts et
@@ -11,17 +11,17 @@ inconnu, ouvert ailleurs que sur le fil d'un compte, dépend de ta confirmation.
 
 | Source | Lecture par JobPilot | Référence | Ce que dit le texte |
 |---|---|---|---|
-| France Travail | Oui : API sur autorisation ; site public sur ton accord | [Conditions, § 3.2](https://www.francetravail.fr/informations/informations-legales-et-conditio/conditions-generales-dutilisatio.html) | Offres réutilisables par l'API sous licence. Rien sur la lecture automatisée du site : préférer l'API. |
+| France Travail | Oui : API sur autorisation ; site public sur ton accord | [Conditions, § 3.2](https://www.francetravail.fr/informations/informations-legales-et-conditio/conditions-generales-dutilisatio.html) | La licence du § 3.2 porte sur l'API. Elle **n'autorise pas** la lecture du site par un programme : cette voie demande ta confirmation, et l'accord reste à obtenir avant un vrai usage. Préférer l'API. |
 | Adzuna | Oui : API avec ta clé | [Conditions de l'API](https://developer.adzuna.com/docs/terms_of_service) | Recherche d'emploi personnelle permise ; autre usage : accord écrit. |
-| Greenhouse, Lever | Oui : API publique du tableau d'une entreprise | Documentation des deux API | Lecture sans clé prévue pour les pages carrières. Connue par citation, page officielle à relire sur place. |
+| Greenhouse, Lever | Oui : API publique du tableau d'une entreprise | Documentation des deux API | Lecture sans clé prévue pour les pages carrières. Cela ne vaut pas autorisation de republier les annonces. |
 | Annuaire des entreprises | Oui : API publique de l'État | — | Cabinets de recrutement seulement. |
-| Page carrières d'une entreprise | Oui : une adresse que tu donnes, sur ton accord | Conditions du site concerné | À toi de vérifier. `robots.txt` est toujours respecté. |
-| HelloWork | **Non : lecteur retiré** | [Conditions du groupe, art. 8.2](https://www.maformation.fr/cgu.html) | Extraction par logiciel interdite sans licence écrite. |
+| Page carrières d'une entreprise | Oui : une adresse que tu donnes, sur ton accord | Conditions du site concerné | Accord réel à noter site par site. `robots.txt` est toujours respecté, mais il ne suffit pas. |
+| HelloWork | **Non : lecteur retiré** | Conditions de la société HELLOWORK, art. 1 et 8.2, publiées [sur BDM](https://www.blogdumoderateur.com/cgu/) et [sur MaFormation](https://www.maformation.fr/cgu.html) | Le même texte vaut pour tous ses sites : l'article 1 nomme `hellowork.com`. Extraction par logiciel interdite sans licence écrite. La page du portail lui-même n'a pas pu être ouverte d'ici. |
 | Welcome to the Jungle | **Non : lecteur retiré** | [Conditions, § 10](https://www.welcometothejungle.com/en/pages/terms) | Robots, scripts et extensions interdits. |
 | Indeed | **Non : lecteur retiré** | [Conditions, A § 3.5 et D § 21](https://fr.indeed.com/legal?hl=fr_FR) | Robots et outils d'IA interdits sans accord écrit ; candidatures automatisées aussi. |
 | LinkedIn | **Non** | [Aide, logiciels interdits](https://www.linkedin.com/help/linkedin/answer/a1341387) | Ni robot, ni extension. |
 | APEC | **Non** | Clause non trouvée | Non activée tant que les conditions ne sont pas lues. |
-| Mastodon | **Non : suspendue** | [Annonce des nouvelles conditions](https://blog.joinmastodon.org/2026/07/announcing-new-terms-of-service-for-our-servers/) | Chaque serveur a ses règles ; celles du 31/08/2026 n'ont pas été relues. |
+| Mastodon | **Non : suspendue** | [Annonce des nouvelles conditions](https://blog.joinmastodon.org/2026/07/announcing-new-terms-of-service-for-our-servers/) | L'annonce concerne deux serveurs, pas tout Mastodon. Chaque serveur a ses règles, à lire une par une. |
 
 Pour les sites fermés à la lecture automatique, il reste trois chemins : les alertes que tu reçois par mail, le lien que tu
 ouvres toi-même, et le texte de l'annonce que tu colles dans JobPilot. L'extension refuse aussi ces sites.
@@ -31,6 +31,17 @@ ouvres toi-même, et le texte de l'annonce que tu colles dans JobPilot. L'extens
 **Veille → Pages carrières d'entreprises** : jusqu'à dix adresses, lues par le Job Hunter dans une fenêtre visible ou non. Une ligne par site : `Entreprise | https://…`. Huit annonces par site et par passage. Le Guetteur lit les siennes à part.
 
 Les réglages qui citaient un site retiré ne l'ouvrent plus. JobPilot ne contourne ni CAPTCHA, ni connexion, ni limite.
+
+### Quota ou refus : deux attentes différentes
+
+| Réponse du service | Ce que fait JobPilot |
+|---|---|
+| Quota (429) | Attend le délai demandé, en entier, même long. Sans délai lisible : une heure, un quart d'heure pour un tableau d'entreprise, un jour pour un flux |
+| Délai impossible (plus d'un an) | S'arrête une semaine et te le dit : vérifie le service |
+| Accès refusé (401, 403, CAPTCHA) | **S'arrête sans date de fin**, même après un redémarrage. Rien ne repart avant ton « J'ai vérifié, réactiver » dans **Veille**, **Guetteur** ou **Navigateur** |
+| Panne | Nouvel essai plus tard, seul |
+
+Un quota vaut pour tout le service. Un refus vaut pour le tableau, le site ou la boîte mail concernés : les autres continuent. La même règle arrête la lecture automatique d'une messagerie dont le mot de passe est refusé.
 
 ### Rouvrir une source
 
@@ -80,7 +91,7 @@ Le bouton **Vérifier la disponibilité** dans une fiche et **Vérifier des anno
 - Lever : détail par identifiant sur l'instance globale ou européenne correctement associée. La recherche parcourt jusqu'à trois pages de 100 entrées selon le paramètre de pages et expose les échecs partiels ou pages répétées.
 - Adzuna et les liens externes : pas de contrôle de détail automatique dans cet incrément. Les observations positives d'une recherche serveur, notamment planifiée, sont mémorisées pour les annonces existantes ou importées automatiquement ; elles ne prouvent pas la disponibilité finale et une absence dans la recherche ne signifie jamais un retrait.
 
-Le contrôle par détail utilise GET, domaines et paramètres bornés, sans redirection ; aucun lien importé n'est interrogé. Les références ATS anciennes sont utilisables uniquement si un seul tableau configuré correspond à leur identifiant et libellé. Une même référence est contrôlée une seule fois par lot, avec au plus huit contrôles logiques distants et dix secondes entre lots. Les réponses 429 mettent le fournisseur ATS en pause partagée par recherche et contrôle en mémoire, avec Retry-After ; France Travail conserve sa protection OAuth et quota.
+Le contrôle par détail utilise GET, domaines et paramètres bornés, sans redirection ; aucun lien importé n'est interrogé. Les références ATS anciennes sont utilisables uniquement si un seul tableau configuré correspond à leur identifiant et libellé. Une même référence est contrôlée une seule fois par lot, avec au plus huit contrôles logiques distants et dix secondes entre lots. Quotas et refus sont partagés avec la recherche et gardés en base.
 
 | État | Signification |
 |---|---|

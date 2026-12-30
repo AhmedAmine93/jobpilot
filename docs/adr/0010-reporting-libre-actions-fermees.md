@@ -11,7 +11,7 @@ Reporting ne répondait qu'à des questions prévues. Ahmed veut lui parler comm
 - **La demande est lue par des règles, pas par le modèle.** Une action part seulement si la phrase du candidat la demande clairement. Une question, une négation ou un récit ne lance rien.
 - **Liste fermée d'actions** : lancer, suspendre, régler, chercher, réunir, retenir une préférence, tout arrêter. Envoyer, déposer, supprimer, payer ou changer un droit n'y sont pas : Reporting ouvre l'écran prévu.
 - **Une idée du modèle reste une proposition**, avec un bouton.
-- **Tout ce qu'il écrit est relu** avant d'être montré : un acte sans preuve ou un chiffre absent des faits est retiré.
+- **Tout ce qu'il écrit est relu** avant d'être montré : un acte sans preuve ou un chiffre absent des faits est retiré. Règle durcie par l'[ADR 0011](0011-le-modele-ne-donne-aucun-fait.md).
 - **Voix locale** : Whisper (écoute) et Piper (lecture) par `sherpa-onnx`, dans un processus sans réseau. Le son n'est jamais écrit sur le disque. Pas d'écoute permanente : le micro s'ouvre au bouton « Appeler » et son état est toujours affiché.
 
 ## Écartés

@@ -97,3 +97,11 @@ Extraits de CV sans coordonnées ni nom,Modèle local,Donnée personnelle dans u
 Savoir d'un tiers jamais attribué,PC,Compétence inventée dans un CV,JP-027,tests/recette-savoir-des-autres.test.mjs,"F1 : ce que fait une autre personne"
 Sites interdits aux robots : lien à ouvrir,Navigateur,Lecture automatique d'un site qui la refuse,JP-018,tests/recette-hunter-guetteur.test.mjs,"Sites interdits aux robots : un lien prêt à ouvrir"
 File au repos sans tâche,PC,Processeur et mémoire épuisés,JP-136,tests/recette-equipe-pauses.test.mjs,"File vide ou en attente"
+"Arrêt demandé : jamais « terminé », jamais repris après une coupure",PC,Agent qui continue malgré un arrêt,JP-122,tests/recette-arret-durable.test.mjs,Vrai serveur coupé net juste après « Arrêter l'équipe »
+Pause d'un profil respectée par tous les chemins d'exécution,PC,Travail lancé pendant une pause,JP-155,tests/recette-arret-durable.test.mjs,Profil en pause : aucun chemin d'exécution ne passe
+Délai demandé par un service lu à un seul endroit,Sources,"Service sollicité trop tôt, ou recherche en panne",JP-111,tests/recette-refus-et-delais.test.mjs,Tous les lecteurs rendent la même reprise
+Accès refusé : plus aucune demande sans geste du candidat,Sources et messageries,"Insistance après un refus, compte bloqué",JP-018,tests/recette-refus-et-delais.test.mjs,Hunter : un refus 401 ou 403 dure
+Une question ou une hypothèse ne déclenche aucune action,"PC, voix et mobile",Arrêt d'urgence ou lancement non demandé,JP-122,tests/recette-reporting-preuves.test.mjs,"Vrai serveur, écrit et parlé : aucune question ne change quoi que ce soit"
+Le modèle ne donne aucun fait,"PC, voix et mobile",Fausse candidature ou faux entretien présenté comme vrai,JP-198,tests/recette-reporting-preuves.test.mjs,"Aucun mensonge n'atteint l'écran, la voix ni la mémoire"
+"Accord à usage unique, incertain après une coupure","PC, voix et mobile",Double action par double clic ou répétition du réseau,JP-122,tests/recette-reporting-preuves.test.mjs,Double validation
+Savoir d'un tiers jamais attribué au candidat,Candidature,CV ou lettre mensongers,JP-198,tests/recette-savoir-des-autres.test.mjs,"F1 : fournisseur, ingénieur, responsable, sous-traitant"

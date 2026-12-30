@@ -149,6 +149,10 @@ test("Son : taille bornée, formules de générique ignorées, noms d'agents ré
     assert.equal(cleanHeard(noise), "", noise);
   assert.equal(cleanHeard("Pourquoi le hanté est bloqué ?"), "Pourquoi le Hunter est bloqué ?");
   assert.equal(cleanHeard("Lance le getter et le job analist."), "Lance le Guetteur et le Job Analyst.");
+  // Formes relevées à l'écoute réelle, avec le petit et le grand modèle.
+  for (const name of ["gateur", "guettor", "guetteur", "guetter", "guéteur", "guet heure"])
+    assert.equal(cleanHeard("lance le " + name + " s'il te plaît."), "lance le Guetteur s'il te plaît.", name);
+  assert.equal(cleanHeard("Je prends le goûter et le gâteau"), "Je prends le goûter et le gâteau");
   assert.equal(cleanHeard("Je suis hanté par ça"), "Je suis hanté par ça");
   assert.equal(speakable("• Support — Alpha · indice 80/100 https://x.y/z"), "Support, Alpha · indice 80 sur cent");
   assert.equal(deviceVoice([{ lang: "fr-FR", localService: false }]), null, "jamais une voix distante");
@@ -204,6 +208,9 @@ test("Service vocal : accord d'abord, panne contenue, arrêt propre", async () =
   assert.equal(children.length, 0, "rien n'est chargé avant l'accord");
   v.configure({ enabled: true });
   assert.equal((await v.hear(sound)).text, "Bonjour");
+  // Sur un silence, le petit modèle inventait une phrase (vu sur le Windows de GitHub) : il n'est plus interrogé.
+  assert.equal((await v.hear(toBase64(new Int16Array(16000)))).text, "", "silence");
+  assert.equal((await v.hear(toBase64(new Int16Array(16000).map((_, i) => (i % 2 ? 40 : -40))))).text, "", "souffle");
   assert.ok((await v.say("Salut")).audio.length > 40);
   assert.equal(children.length, 1, "un seul processus, réutilisé");
   mode = "crash";

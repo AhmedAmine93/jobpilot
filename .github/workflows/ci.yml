@@ -245,7 +245,7 @@ jobs:
         with:
           node-version: '24'
       - name: Installer les modules comme un utilisateur
-        run: npm run setup -- browser voice --modele=whisper-base
+        run: npm run setup -- browser voice
       - name: Voix locale, boucle réelle
         run: npm run test:voix
       - name: Chrome et Edge du système, fenêtre visible (Windows)

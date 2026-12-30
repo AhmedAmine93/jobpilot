@@ -11,7 +11,7 @@
 | Branche | `coop/local/v1-lot15-reception` |
 | Départ | `e56c6ff`, PR #39 |
 | **Code à relire et à tester** | `SHA inscrit après la CI` |
-| PR | PR en cours d'ouverture, brouillon, vers `coop/local/v1-securite-agents` |
+| PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
 | Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 40 lignes, 24 P0, 13 P1, 3 P2 |
 
@@ -94,6 +94,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | `setup:browser` effaçait les modules du courrier | `npm install --no-save` | `npm run setup -- …` garde l'existant |
 | « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Corrigé |
 | `node-forge` 1.4.5, outil de construction de l'application native : 7 failles publiées | Avis de sécurité récents | Passé en 1.6.0. JobPilot sur PC ne l'utilise pas |
+| Le petit modèle d'écoute (Whisper base) inventait une phrase sur un silence | Mon lot 06, **vu sur le vrai Windows de GitHub** | Un silence n'est plus envoyé au modèle. Le PC d'Ahmed utilise le grand modèle ; le petit, conseillé sous 7 Go, reste moins fidèle et le dit |
 | Adresse et souhaits envoyés au modèle local avec la ligne de CV (F2) | Extraits trop larges | Corrigé. Avec le réglage par défaut, rien ne sortait du PC |
 
 ## Résultats des essais

@@ -24,6 +24,7 @@ documents/
 !docs/RECETTES.csv
 !docs/MATRICE_ECRANS.csv
 !docs/ASVS_NIVEAU_2.csv
+!docs/coop/TICKETS_LOT15.csv
 *.zip
 *.log
 node_modules/

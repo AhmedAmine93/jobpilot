@@ -39,7 +39,10 @@ try {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  page.on(
+    "console",
+    (message) => message.type() === "error" && errors.push(message.text() + " " + message.location().url),
+  );
   let answer = "";
   const questions = [];
   let refuse = false;
@@ -750,6 +753,36 @@ try {
     const refresh = main.getByRole("button").first();
     await refresh.waitFor();
     await reach(refresh);
+  });
+  await step("capturer une publication : lue par le Guetteur, entreprise repérée, états en français", async () => {
+    await open("watcher");
+    await main.getByLabel("Lien public HTTPS").fill("https://exemple.invalid/annonce");
+    await main.getByLabel("Entreprise (si indiquée)").fill("Société Fictive G");
+    await main
+      .getByLabel("Texte public à analyser")
+      .fill("Société Fictive G recrute un technicien support applicatif à Paris, en CDI. SQL et incidents.");
+    await button("Ajouter à la file").click();
+    await main.locator(".pill").getByText("À lire par le Guetteur").first().waitFor();
+    await button("Lancer le guetteur").click();
+    await main.locator("jp-companies").getByText("Société Fictive G").first().waitFor({ timeout: 20000 });
+  });
+  await step("aucun code interne n'apparaît à l'écran", async () => {
+    const codes =
+      /(?<![\w-])(?:pending|queued|running|succeeded|failed|cancell?ed|interrupted|scheduled|manual|accepted|declared|uncertain|idle|quarantine|promoted|(?:task|worker)_[a-z]+)(?![\w-])/;
+    const seen = [];
+    for (const screen of screens) {
+      await open(screen);
+      await page.waitForTimeout(250);
+      const text = await main.evaluate((root) => {
+        const copy = root.cloneNode(true);
+        for (const x of copy.querySelectorAll("code, pre, textarea, script, style")) x.remove();
+        for (const x of copy.querySelectorAll("*")) x.append(" ");
+        return copy.textContent;
+      });
+      const found = codes.exec(text);
+      if (found) seen.push(screen + " : " + text.slice(Math.max(0, found.index - 40), found.index + 30).trim());
+    }
+    assert.deepEqual(seen, []);
   });
   await step("chercher dans la documentation et analyser la sécurité", async () => {
     await open("assist");

@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Ui } from '../../core/ui';
-import { REASONS, ROLES, TASK_TONES } from '../../shared/agent-labels';
+import { CODES, REASONS, ROLES, TASK_TONES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 @Component({
@@ -50,7 +50,9 @@ import { KIT } from '../../shared/kit';
                 @for (t of q['tasks']; track t.id) {
                   <tr>
                     <td>
-                      <strong>{{ roles[t.role] ?? t.role }}</strong><span class="job-company">{{ t.trigger }}</span>
+                      <strong>{{ roles[t.role] ?? t.role }}</strong><span class="job-company">{{
+                        codes[t.trigger] ?? t.trigger
+                      }}</span>
                     </td>
                     <td>
                       <span class="pill" [class]="tones[t.view.state]">{{ t.view.label }}</span>
@@ -94,6 +96,7 @@ import { KIT } from '../../shared/kit';
   `,
 })
 export class Queue {
+  protected readonly codes = CODES;
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   protected readonly tones = TASK_TONES;

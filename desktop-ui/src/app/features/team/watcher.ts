@@ -5,7 +5,9 @@ import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
+import { CODES, POSTS } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
+import { refreshEvery } from '../../shared/refresh';
 import { Companies } from './companies';
 import { ContactDraft } from './contact-draft';
 import { Firms } from './firms';
@@ -107,7 +109,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (p of posts(); track p['id']) {
           <div class="task-card stack">
             <strong>{{ p['company'] || 'Entreprise à confirmer' }}</strong>
-            <span class="pill">{{ p['state'] }}</span>
+            <span class="pill">{{ posted[p['state']] ?? p['state'] }}</span>
             <p class="muted">{{ p['author'] || 'Auteur non renseigné' }}</p>
             <p>{{ p['text'] || 'Contenu isolé ou absent.' }}</p>
             <div class="actions">
@@ -163,7 +165,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
         @for (c of contacts(); track c['id']) {
           <div class="task-card stack">
             <strong>{{ c['name'] ? c['name'] + ' · ' + c['company'] : c['company'] }}</strong>
-            <p>{{ c['role'] }} · {{ c['channel'] }}</p>
+            <p>{{ c['role'] }} · {{ codes[c['channel']] ?? c['channel'] }}</p>
             <span class="pill" [class.rose]="c['blocked']">{{
               c['blocked'] ? 'Opposition' : 'Vérifié par candidat'
             }}</span>
@@ -227,6 +229,8 @@ export class Watcher {
   private readonly api = inject(Api);
   private readonly store = inject(Store);
   private readonly ui = inject(Ui);
+  protected readonly codes = CODES;
+  protected readonly posted = POSTS;
   protected readonly outcomes = OUTCOMES;
   protected readonly outcomeFilters = [...OUTCOMES, ['unknown', 'Non renseigné']] as const;
   protected readonly channels = [
@@ -249,6 +253,10 @@ export class Watcher {
   protected readonly outcome = signal('');
   protected readonly draft = signal<{ contact: Payload; draft: Payload } | null>(null);
   protected readonly page = live(() => this.api.get('/api/watcher'));
+  constructor() {
+    // Le Guetteur travaille en file : son résultat arrive après le clic.
+    refreshEvery(this.page, 5000);
+  }
   private readonly rows = (key: string): Payload[] => this.page.value()?.[key] ?? [];
 
   protected readonly search = editable(() => {
@@ -259,9 +267,11 @@ export class Watcher {
     () => this.rows('publications').filter((p) => ['lead', 'review'].includes(p['state'])).length,
   );
   protected readonly blocked = computed(() => this.rows('contacts').filter((c) => c['blocked']).length);
-  protected readonly postStates = computed(() => [
-    ...new Set(this.rows('publications').map((p) => p['state'] as string)),
-  ]);
+  protected readonly postStates = computed(() =>
+    [...new Set(this.rows('publications').map((p) => p['state'] as string))].map(
+      (state) => [state, POSTS[state] ?? state] as const,
+    ),
+  );
   protected readonly posts = computed(() =>
     this.rows('publications').filter((p) => !this.postState() || p['state'] === this.postState()),
   );

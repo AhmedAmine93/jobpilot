@@ -64,7 +64,9 @@ const ACTORS: Record<string, string> = {
                 <tr>
                   <td>{{ e.ts | moment }}</td>
                   <td>{{ e.level }}</td>
-                  <td>{{ e.event }}</td>
+                  <td>
+                    <code>{{ e.event }}</code>
+                  </td>
                   <td>{{ detail(e) }}</td>
                 </tr>
               } @empty {
@@ -104,7 +106,9 @@ const ACTORS: Record<string, string> = {
                 <tr>
                   <td>{{ e.at | moment }}</td>
                   <td>{{ actors[e.actor] ?? e.actor }}</td>
-                  <td>{{ e.action }}</td>
+                  <td>
+                    <code>{{ e.action }}</code>
+                  </td>
                   <td>{{ stateLabels[e.state] ?? e.state }}</td>
                 </tr>
               } @empty {

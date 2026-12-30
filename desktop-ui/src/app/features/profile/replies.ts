@@ -20,7 +20,16 @@ import { REPLY_STATES } from './reply-dialog';
     <section jpPanel="Brouillons de réponse">
       @if (page.value(); as r) {
         @for (d of r['drafts']; track d.id) {
-          <div [jpRow]="d.subject" [detail]="d.to_address + ' · ' + d.provider + ' · ' + (d.updated_at | moment)">
+          <div
+            [jpRow]="d.subject"
+            [detail]="
+              d.to_address +
+              ' · ' +
+              (d.provider === 'manual' ? 'à copier dans ta messagerie' : d.provider) +
+              ' · ' +
+              (d.updated_at | moment)
+            "
+          >
             <div class="actions">
               <span class="pill" [class]="states[d.state]?.[1] ?? 'amber'">{{ states[d.state]?.[0] ?? d.state }}</span>
               <button class="btn small-btn" [jpAct]="() => dialogs.reply(d.id, page.reload)">Ouvrir</button>

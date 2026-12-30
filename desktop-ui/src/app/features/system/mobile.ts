@@ -1,16 +1,19 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
+import { refreshEvery } from '../../shared/refresh';
 
 const SCOPES: Record<string, string> = {
   activity: 'Activité et alertes',
   career: 'Offres, suivi, sujets des mails et créneaux',
   profile: 'Lire et modifier le profil professionnel choisi',
-  control: 'Contrôler la file et lancer les quatre agents locaux autorisés',
+  team: 'L’équipe : démarrer, régler et suspendre les 22 agents, suivre leur navigateur',
+  assistant: 'Reporting : lui écrire, l’appeler et lui faire lancer des agents',
+  control: 'File, salle des agents, incidents et arrêt d’urgence',
   approvals: 'Consulter et valider les brouillons de CV du profil associé',
   applications: 'Relire et valider les dossiers de candidature de ce profil (aucun envoi)',
   interview: 'Pratiquer les séances d’entretien du profil associé',
@@ -30,16 +33,27 @@ const SCOPES: Record<string, string> = {
       <button class="btn primary" [jpAct]="page.reload">Actualiser</button>
     </div>
     @if (page.value(); as m) {
-      @if (m['enabled']) {
-        <div jpNotice>Canal HTTPS prêt : {{ m['origin'] }} · Accessible uniquement sur le réseau privé configuré.</div>
-      } @else {
-        <div jpNotice="warn">
-          {{
-            m['error'] ||
-              'Canal mobile désactivé. Crée le certificat ci-dessous, puis démarre JobPilot avec JOBPILOT_MOBILE=1.'
-          }}
-        </div>
-      }
+      <section jpPanel="Canal du téléphone">
+        @if (m['enabled']) {
+          <div jpNotice="green">
+            Ouvert sur {{ m['origin'] }}, uniquement pour ton réseau privé. Rien n’est accessible depuis Internet.
+          </div>
+        } @else {
+          <div jpNotice="warn">{{ m['error'] || 'Ouverture en cours…' }}</div>
+        }
+        @if (m['forced']) {
+          <p class="hint">Réglé par la variable JOBPILOT_MOBILE de ce PC.</p>
+        } @else {
+          <button class="btn" [class.primary]="!m['wanted']" [jpAct]="toggle">
+            {{ m['wanted'] ? 'Fermer le canal' : 'Ouvrir le canal' }}
+          </button>
+        }
+        <ol class="small">
+          <li>Crée le certificat, puis ouvre le canal.</li>
+          <li>Installe l’autorité sur le téléphone, une seule fois.</li>
+          <li>Crée une invitation, scanne le QR, puis recopie ici le code affiché sur le téléphone.</li>
+        </ol>
+      </section>
       <section jpPanel="Connexion locale ou distante">
         <p>
           Pour utiliser JobPilot hors de chez toi, connecte le PC et le téléphone au même VPN privé (par exemple
@@ -90,8 +104,9 @@ const SCOPES: Record<string, string> = {
               "
             ></div>
             <p class="hint">
-              Une seule fois par téléphone : envoie-toi ce fichier, installe-le comme autorité de confiance et compare
-              l’empreinte. Cette autorité ne vaut que pour l’adresse ci-dessus.
+              Une seule fois par téléphone. Sur iPhone : envoie-toi ce fichier, ouvre-le, puis Réglages → Profil
+              téléchargé → Installer. Termine dans Réglages → Général → Informations → Réglages des certificats, et
+              active JobPilot. Compare l’empreinte. Cette autorité ne vaut que pour l’adresse ci-dessus.
             </p>
             <p class="small">
               <code>{{ c['fingerprint'] }}</code>
@@ -99,7 +114,11 @@ const SCOPES: Record<string, string> = {
             <a class="btn" href="/api/mobile/authority" download="jobpilot-autorite.crt">Télécharger l’autorité</a>
           }
           <label class="field"
-            >Adresse de ce PC<select [jpSelect]="m['addresses'] ?? []" [(value)]="host"></select
+            >Réseau à utiliser<select
+              [jpSelect]="choices()"
+              [value]="host || best()"
+              (valueChange)="host = $event"
+            ></select
           ></label>
           <label class="field"
             >Nom facultatif (.local, .home.arpa ou .ts.net)<input
@@ -114,6 +133,7 @@ const SCOPES: Record<string, string> = {
       </section>
       <section jpPanel="Nouvelle invitation">
         <div [jpRow]="store.profile().label || 'CV principal'" detail="Profil associé : le profil actif"></div>
+        <button class="btn small-btn" type="button" (click)="essentials()">Cocher l’essentiel</button>
         <p class="hint">
           Pour un autre profil, active-le d’abord. L’activité est obligatoire. Les autres permissions sont facultatives
           et ne pourront pas être augmentées par le téléphone. Le compagnon ne montre que les dossiers, les
@@ -168,7 +188,8 @@ const SCOPES: Record<string, string> = {
                 <span class="pill green">Autorisé, connexion du téléphone en attente</span>
               } @else {
                 <label class="field"
-                  >Saisis le code à six chiffres affiché sur le téléphone. Vérifie le nom et les droits.<input
+                  >Recopie les six chiffres affichés sur le téléphone. Ils prouvent que c’est bien le tien, et pas un
+                  autre appareil qui aurait vu le QR.<input
                     inputmode="numeric"
                     maxlength="6"
                     autocomplete="off"
@@ -182,7 +203,7 @@ const SCOPES: Record<string, string> = {
         } @empty {
           <div
             jpEmpty="Aucune demande en attente"
-            desc="Actualise après avoir saisi l’invitation sur le téléphone."
+            desc="La demande apparaît ici dès que le téléphone a scanné le QR ou saisi le code."
           ></div>
         }
       </section>
@@ -236,12 +257,26 @@ export class Mobile {
   protected host = '';
   protected hostname = '';
   protected readonly page = live(() => this.api.get('/api/mobile/status'));
+  protected readonly choices = computed(() =>
+    ((this.page.value()?.['networks'] ?? []) as Payload[]).map(
+      (n) =>
+        [
+          n['address'] as string,
+          n['address'] +
+            ' · ' +
+            n['name'] +
+            (n['recommended'] ? ' (conseillé)' : n['kind'] === 'virtual' ? ' (virtuel)' : ''),
+        ] as const,
+    ),
+  );
+  protected readonly best = computed(() => this.choices()[0]?.[0] ?? '');
   protected readonly vpnAddresses = computed(() =>
     ((this.page.value()?.['addresses'] ?? []) as string[]).filter((address) => {
       const [a, b] = address.split('.').map(Number);
       return a === 100 && b >= 64 && b <= 127;
     }),
   );
+  private known: Set<string> | null = null;
   private readonly created = signal<Payload | null>(null);
   private readonly now = signal(Date.now());
   protected readonly invitation = computed(() => {
@@ -250,9 +285,30 @@ export class Mobile {
   });
 
   constructor() {
+    refreshEvery(this.page, 3000);
+    // Une association terminée se dit : le téléphone confirmé vient d'apparaître dans la liste.
+    effect(() => {
+      const devices = (this.page.value()?.['devices'] ?? null) as Payload[] | null;
+      if (!devices) return;
+      const fresh = this.known && devices.find((d) => !this.known!.has(d['id']));
+      this.known = new Set(devices.map((d) => d['id'] as string));
+      if (fresh) untracked(() => this.ui.toast('« ' + fresh['label'] + ' » est connecté.'));
+    });
     const timer = setInterval(() => this.now.set(Date.now()), 5000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
+  protected essentials(): void {
+    for (const s of ['career', 'approvals', 'applications', 'team', 'assistant', 'control', 'watcher'])
+      this.granted[s] = true;
+  }
+  protected readonly toggle = async (): Promise<void> => {
+    const enabled = !this.page.value()?.['wanted'];
+    const question = enabled
+      ? 'Ouvrir le canal sur ton réseau privé ? Seuls les téléphones que tu confirmes ici y ont accès.'
+      : 'Fermer le canal ? Les téléphones associés perdent l’accès tant qu’il est fermé.';
+    if (!this.ui.confirm(question)) return;
+    this.page.set(await this.api.post('/api/mobile/channel', { confirm: true, enabled }));
+  };
   protected readonly copyOrigin = async (): Promise<void> => {
     const current = this.page.value();
     const origin = current?.['origin'];
@@ -274,14 +330,14 @@ export class Mobile {
   };
   protected readonly certify = async (): Promise<void> => {
     const page = this.page.value();
-    const host = this.host || page?.['addresses'][0];
+    const host = this.host || this.best();
     const question = page?.['certificate']
       ? 'Remplacer le certificat ? Chaque téléphone devra installer la nouvelle autorité.'
       : 'Créer un certificat pour ' + host + ' ? Aucun appareil n’est autorisé par cette seule étape.';
     if (!this.ui.confirm(question)) return;
     await this.api.post('/api/mobile/certificate', { confirm: true, host, name: this.hostname.trim() });
     await this.page.reload();
-    this.ui.toast('Certificat créé. Il sert au prochain démarrage du canal mobile.');
+    this.ui.toast('Certificat créé.');
   };
   protected readonly cancel = async (): Promise<void> => {
     if (!this.ui.confirm('Annuler toute invitation en attente ?')) return;

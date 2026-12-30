@@ -54,6 +54,33 @@ const REQUIRED = {
     "GET command",
     "GET command/timeline",
   ],
+  // Démarrer les agents et tenir leur navigateur : à part de « control », accordé quand quatre agents seulement partaient.
+  team: [
+    "GET team",
+    "POST team/start",
+    "POST team/stop",
+    "PATCH team/agents/:id",
+    "POST team/agents/:id/run",
+    "GET browser",
+    "POST browser/sessions/:id/pause",
+    "POST browser/sessions/:id/resume",
+    "POST browser/sessions/:id/close",
+    "GET executions",
+    "GET executions/:id",
+  ],
+  assistant: [
+    "GET assistant",
+    "POST assistant/conversations",
+    "GET assistant/conversations/:id",
+    "DELETE assistant/conversations/:id",
+    "POST assistant/conversations/:id/messages",
+    "POST assistant/conversations/:id/call",
+    "POST assistant/messages/:id/accept",
+    "GET voice",
+    "POST voice/warm",
+    "POST voice/hear",
+    "POST voice/say",
+  ],
 };
 const OPEN = [
   "session",

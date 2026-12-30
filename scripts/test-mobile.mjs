@@ -8,6 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { wav } from "../lib/voice.mjs";
 import { startServer } from "../tests/helpers/server.mjs";
 
 const { chromium } = await import("playwright");
@@ -20,7 +21,7 @@ const { port } = probe.address();
 await new Promise((resolve) => probe.close(resolve));
 
 /** Profil de navigateur neuf ; l'autorité n'y est approuvée que si elle est donnée. */
-async function browserWith(authority) {
+async function browserWith(authority, args = []) {
   const home = fs.mkdtempSync(path.join(work, "home-")),
     store = path.join(home, ".pki", "nssdb");
   fs.mkdirSync(store, { recursive: true });
@@ -31,12 +32,14 @@ async function browserWith(authority) {
     fs.writeFileSync(file, authority);
     nss("-A", "-t", "C,,", "-n", "JobPilot", "-i", file);
   }
-  return chromium.launch({ env: { ...process.env, HOME: home } });
+  const executablePath = process.env.JOBPILOT_BROWSER_TEST_EXECUTABLE;
+  return chromium.launch({ args, env: { ...process.env, HOME: home }, ...(executablePath ? { executablePath } : {}) });
 }
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const steps = [];
 let failed = 0;
 async function step(name, run) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try {
     await run();
     steps.push(name);
@@ -49,7 +52,7 @@ async function step(name, run) {
         "\n      " +
         String(e.stack || e.message)
           .split("\n")
-          .slice(0, 6)
+          .slice(0, 16)
           .join("\n      "),
     );
   }
@@ -240,6 +243,135 @@ try {
     await page.getByText("Ton suivi en direct").waitFor({ timeout: 15000 });
     await page.unroute("**/api/v1/session", answer);
   });
+  // Équipe, Reporting et appel : un second appareil, avec ses propres droits.
+  const voice = (await server.call("GET", "/api/voice")).data;
+  let sound = null;
+  if (voice.ready && voice.say) {
+    await server.call("PATCH", "/api/voice", { body: { enabled: true } });
+    const said = await server.call("POST", "/api/voice/say", { body: { text: "Lance le guetteur, s'il te plaît." } });
+    const spoken = Buffer.from(said.data.audio, "base64"),
+      rate = spoken.readUInt32LE(24),
+      pcm = new Int16Array(spoken.buffer.slice(spoken.byteOffset + 44, spoken.byteOffset + spoken.length));
+    const track = new Float32Array(rate * 60);
+    pcm.forEach((v, n) => (track[rate * 6 + n] = v / 32768));
+    sound = path.join(work, "micro.wav");
+    fs.writeFileSync(sound, wav(track, rate));
+  }
+  const talker = await browserWith(authority, [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    ...(sound ? ["--use-file-for-fake-audio-capture=" + sound + "%noloop"] : []),
+  ]);
+  try {
+    const pocket = await talker.newContext({ ...phone, viewport: { width: 440, height: 956 } }),
+      tab = await pocket.newPage();
+    const errors = [];
+    tab.on("pageerror", (e) => errors.push(e.message));
+    tab.on("dialog", (d) => d.accept());
+    const every = ["activity", "career", "profile", "control", "approvals", "applications", "learning", "interview"];
+    await step("nouvel appareil : équipe et Reporting accordés à part", async () => {
+      await tab.goto(url);
+      await pair(tab, [...every, "negotiation", "watcher", "team", "assistant"]);
+      await tab.getByText(/Téléphone associé à/).waitFor();
+    });
+    await step("équipe : démarrage, état de chaque agent, suspension, arrêt", async () => {
+      await tab.locator("#nav").getByRole("button", { name: "Équipe" }).click();
+      await tab.getByRole("button", { name: "Démarrer l’équipe" }).click();
+      await tab.getByRole("heading", { name: "Équipe active" }).waitFor();
+      assert.equal(await tab.locator("[data-agent]").count(), 22);
+      const agent = tab.locator('[data-agent="antifraud"]');
+      await agent.locator("summary").click();
+      await agent.getByRole("button", { name: "Suspendre" }).click();
+      await agent.getByText("Suspendu", { exact: true }).waitFor();
+      assert.equal(await agent.evaluate((x) => x.open), true, "la fiche ouverte le reste");
+      const { agents } = (await server.call("GET", "/api/team")).data;
+      assert.equal(agents.find((a) => a.role === "antifraud").enabled, false);
+      await tab.getByRole("button", { name: "Tout arrêter" }).click();
+      await tab.getByRole("heading", { name: "Équipe en pause" }).waitFor();
+    });
+    await step("Reporting par écrit : question, action faite, conversation gardée sur le PC", async () => {
+      await tab.locator("#nav").getByRole("button", { name: "Reporting" }).click();
+      await tab.getByLabel("Message à Reporting").fill("Lance le Guetteur");
+      await tab.getByRole("button", { name: "Envoyer", exact: true }).click();
+      await tab.getByText("✓ Fait : Lancer Guetteur").waitFor();
+      const { conversations } = (await server.call("GET", "/api/assistant")).data;
+      assert.equal(conversations[0].title, "Lance le Guetteur");
+    });
+    if (!sound) console.log("NON EXÉCUTÉ : appel depuis le téléphone, module de voix absent du PC");
+    else {
+      const bar = tab.getByRole("region", { name: "Appel avec Reporting" });
+      await step("appel : micro signalé, phrase transcrite sur le PC, action faite, réponse lue", async () => {
+        await tab.getByRole("button", { name: "Appeler", exact: true }).click();
+        await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
+        await until(async () => /Toi : .*guetteur/i.test(await bar.innerText()), "phrase transcrite");
+        await bar.getByText(/Reporting parle/).waitFor({ timeout: 40000 });
+        await bar.getByText(/Je t’écoute · micro ouvert/).waitFor({ timeout: 40000 });
+      });
+      await step("appel : coupure du réseau, l'appel reste ouvert et reprend seul", async () => {
+        await pocket.setOffline(true);
+        await tab.getByText("peut-être obsolètes").waitFor({ timeout: 20000 });
+        assert.match(await bar.innerText(), /Raccrocher/);
+        await pocket.setOffline(false);
+        await until(() => tab.locator("#stale").isHidden(), "reconnexion");
+        assert.match(await bar.innerText(), /micro ouvert/);
+      });
+      await step("appel : micro coupé, puis raccroché ; aucun son gardé", async () => {
+        await bar.getByRole("button", { name: "Couper le micro" }).click();
+        await bar.getByText(/micro fermé/).waitFor();
+        await bar.getByRole("button", { name: "Raccrocher" }).click();
+        await bar.getByText(/Appel terminé/).waitFor();
+        await bar.getByRole("button", { name: "Fermer" }).click();
+        assert.equal(await bar.isVisible(), false);
+        const kept = fs.readdirSync(data, { recursive: true }).filter((f) => /\.(wav|pcm|webm|ogg|mp3)$/i.test(f));
+        assert.deepEqual(kept, []);
+      });
+    }
+    await step("aucun débordement horizontal, de 320 à 440 points, textes longs compris", async () => {
+      const wide = [];
+      for (const width of [320, 375, 390, 402, 440]) {
+        await tab.setViewportSize({ width, height: 860 });
+        const labels = await tab.evaluate(() =>
+          [...document.querySelectorAll("#nav button")].map((b) => b.lastChild.textContent),
+        );
+        for (const label of [...new Set(labels)].filter((l) => l !== "Plus")) {
+          const entry = tab.locator("#nav").getByRole("button", { name: label, exact: true });
+          if (!(await entry.isVisible())) await tab.locator("#nav").getByRole("button", { name: "Plus" }).click();
+          await entry.click();
+          await tab.waitForTimeout(120);
+          for (const d of await tab.locator("details").all()) await d.evaluate((x) => (x.open = true));
+          // Une adresse ou un mot très long ne doit pas élargir l'écran.
+          await tab.evaluate(() =>
+            document
+              .querySelectorAll("main p, main strong")
+              .forEach((p, i) => i < 6 && p.append(" " + "x".repeat(140))),
+          );
+          const over = await tab.evaluate(() => {
+            const w = document.documentElement.clientWidth,
+              out = [...document.querySelectorAll("body *")].filter((e) => {
+                const r = e.getBoundingClientRect();
+                return (
+                  r.width &&
+                  r.right > w + 1 &&
+                  getComputedStyle(e).position !== "fixed" &&
+                  !e.closest("pre, .nav-sheet, [hidden]")
+                );
+              });
+            return document.documentElement.scrollWidth > w + 1 || out.length
+              ? out.slice(0, 2).map((e) => e.tagName + "." + e.className)
+              : null;
+          });
+          if (!over) continue;
+          wide.push(width + " " + label + " : " + over.join(", "));
+          await tab.reload();
+          await tab.getByText("Ton suivi en direct").waitFor();
+        }
+      }
+      assert.deepEqual(wide, []);
+    });
+    assert.deepEqual(errors, [], "erreurs JavaScript sur le téléphone");
+  } finally {
+    await talker.close();
+  }
   await step("deux appareils, deux profils : aucun ne voit l'autre", async () => {
     const other = await server.call("POST", "/api/profiles", {
       body: { label: "Second profil fictif", family: "", cv: "" },

@@ -17,6 +17,12 @@ export const ROLES: Record<string, string> = {
   calendar: 'Calendrier',
   quality: 'Contrôle Qualité',
   antifraud: 'Anti-arnaque',
+  maintenance: 'Maintenance',
+  diagnostic: 'Diagnostic',
+  documentation: 'Documentation',
+  security: 'Sécurité',
+  reporting: 'Reporting',
+  learning: 'Formation',
   candidate: 'Toi',
 };
 export const STATES: Record<string, [string, string]> = {
@@ -34,6 +40,19 @@ export const STATES: Record<string, [string, string]> = {
   interrupted: ['Interrompue', 'amber'],
   uncertain: ['Résultat inconnu', 'rose'],
   declared: ['Déclarée par toi', 'blue'],
+};
+/** État lisible d'une tâche, tel que le serveur le déduit : le libellé vient de lui, la couleur d'ici. */
+export const TASK_TONES: Record<string, string> = {
+  queued: 'amber',
+  running: 'blue',
+  deferred: 'amber',
+  waiting: 'violet',
+  partial: 'amber',
+  degraded: 'amber',
+  done: 'green',
+  failed: 'rose',
+  interrupted: 'amber',
+  canceled: '',
 };
 export const TOOLS: Record<string, string> = {
   scanPublications: 'Lecture des publications',

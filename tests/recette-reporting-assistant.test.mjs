@@ -326,6 +326,19 @@ test("Mémoire, plusieurs conversations, effacement et isolement des profils", {
   }),
 );
 
+test("Tout effacer : anciennes questions et conversations de ce profil, avec confirmation", { timeout: 60000 }, () =>
+  withReporting({ reply: "Noté." }, async ({ s }) => {
+    await s.call("POST", "/api/reporting/ask", { body: { message: "bilan" } });
+    const { id } = (await s.call("POST", "/api/assistant/conversations", { body: {} })).data;
+    assert.equal((await s.call("POST", "/api/reporting/clear", { body: {} })).status, 400);
+    assert.equal((await s.call("GET", "/api/assistant/conversations/" + id)).status, 200, "sans accord, rien ne part");
+    assert.equal((await s.call("POST", "/api/reporting/clear", { body: { confirm: true } })).status, 200);
+    assert.equal((await s.call("GET", "/api/assistant/conversations/" + id)).status, 404);
+    assert.deepEqual((await s.call("GET", "/api/assistant")).data.conversations, []);
+    assert.deepEqual((await s.call("GET", "/api/reporting")).data.turns, []);
+  }),
+);
+
 test("Couper la parole : le calcul s'arrête, ce qui a été dit reste", { timeout: 60000 }, () =>
   withReporting({ reply: "Première phrase. ".repeat(60), delay: 15 }, async ({ s, id }) => {
     const { csrf } = (await s.call("GET", "/api/bootstrap")).data,

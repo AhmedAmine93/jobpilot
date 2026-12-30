@@ -1,0 +1,42 @@
+export type CallPhase =
+  | 'idle'
+  | 'calling'
+  | 'listening'
+  | 'hearing'
+  | 'thinking'
+  | 'speaking'
+  | 'muted'
+  | 'reconnecting'
+  | 'ended';
+export interface CallState {
+  phase: CallPhase;
+  muted: boolean;
+  /** Vrai seulement quand le micro est réellement ouvert. */
+  mic: boolean;
+  level: number;
+  heard: string;
+  answer: string;
+  error: string;
+  startedAt: number | null;
+  voice: string;
+  seconds?: number;
+}
+export type ReplyEvent = { type: string; text?: string; error?: string; message?: unknown };
+export interface CallLink {
+  warm(): Promise<unknown>;
+  hear(audio: string): Promise<{ text: string }>;
+  say(text: string): Promise<{ audio: string }>;
+  ask(text: string, onEvent: (event: ReplyEvent) => void, signal: AbortSignal): Promise<void>;
+  hangup(seconds: number): Promise<unknown>;
+}
+export interface Call {
+  start(options?: { pcVoice?: boolean }): Promise<void>;
+  hangup(reason?: string): Promise<void>;
+  mute(value: boolean): void;
+  interrupt(): void;
+  state(): CallState;
+}
+export function createCall(options: { link: CallLink; show(state: CallState): void; workletUrl?: string }): Call;
+/** Lit une réponse au fil de l'eau : une ligne JSON par événement. */
+export function readEvents(body: ReadableStream<Uint8Array>, onEvent: (event: ReplyEvent) => void): Promise<void>;
+export const PHASES: Record<CallPhase, string>;

@@ -13,6 +13,7 @@ const SOURCES = [
     .sort(),
   "lib/account-routes.mjs",
   "lib/mobile-server.mjs",
+  "server/modules/mobile/team.mjs",
 ];
 const FAMILIES = [
   [
@@ -44,12 +45,13 @@ const verbsIn = (statement) =>
 const condition = (text, at) => text.slice(text.lastIndexOf("if", at), at + 200).split(/\)\s*(?:return|\{|\n)/)[0];
 // Deux fichiers compacts, relus à la main : lib/account-routes.mjs et lib/mobile-server.mjs.
 const BY_HAND = {
-  GET: /^\/api\/accounts\/:id\/(?:messages|files|intents)$|^\/api\/v1\/(?:incidents|interviews|negotiation)\/:id$|^\/api\/v1\/watcher(?:\/draft\/:id)?$/,
+  GET: /^\/api\/accounts\/:id\/(?:messages|files|intents)$|^\/api\/v1\/(?:incidents|interviews|negotiation|executions)\/:id$|^\/api\/v1\/watcher(?:\/draft\/:id)?$/,
   "GET, POST": /^\/api\/accounts$/,
   DELETE: /^\/api\/accounts\/:id$|^\/api\/assistant\/memories\/:id$/,
+  "GET, DELETE": /^\/api\/v1\/assistant\/conversations\/:id$/,
   "GET, PATCH, DELETE": /^\/api\/assistant\/conversations\/:id$/,
-  PATCH: /^\/api\/team\/agents\/:id$/,
-  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/team\/agents\/:id\/run$|^\/api\/assistant\/(?:conversations\/:id\/(?:messages|call)|messages\/:id\/accept)$|^\/api\/browser\/sessions\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
+  PATCH: /^\/api\/(?:v1\/)?team\/agents\/:id$/,
+  POST: /^\/api\/accounts\/:id\/\w+$|^\/api\/(?:v1\/)?team\/agents\/:id\/run$|^\/api\/(?:v1\/)?assistant\/(?:conversations\/:id\/(?:messages|call)|messages\/:id\/accept)$|^\/api\/(?:v1\/)?browser\/sessions\/:id\/\w+$|^\/api\/v1\/(?:watcher\/\w+\/:id|worker\/\w+)$/,
 };
 /** Méthodes lues dans le code : route entière, puis dernière partie, puis préfixe commun à une famille. */
 function methods(route, texts) {
@@ -100,6 +102,9 @@ export function apiPage() {
     "/api/team/agents",
     "/api/browser/sessions",
     "/api/assistant/messages",
+    "/api/v1/team/agents",
+    "/api/v1/browser/sessions",
+    "/api/v1/assistant/messages",
     "/api/ps",
     "/api/show",
     "/api/tags",

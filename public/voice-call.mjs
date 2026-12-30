@@ -3,6 +3,34 @@
 const RATE = 16000,
   FRAME = 0.02;
 
+/** Ce que fait l'appel, en mots. */
+export const PHASES = {
+  idle: "",
+  calling: "Appel en cours…",
+  listening: "Je t’écoute",
+  hearing: "Tu parles…",
+  thinking: "Reporting réfléchit…",
+  speaking: "Reporting parle",
+  muted: "Micro coupé",
+  reconnecting: "Connexion perdue, je réessaie…",
+  ended: "Appel terminé",
+};
+/** Lit une réponse au fil de l'eau : une ligne JSON par événement. */
+export async function readEvents(body, onEvent) {
+  const reader = body.getReader(),
+    text = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += done ? text.decode() : text.decode(value, { stream: true });
+    const lines = rest.split("\n");
+    rest = lines.pop();
+    for (const line of lines) if (line) onEvent(JSON.parse(line));
+    if (done) break;
+  }
+  if (rest.trim()) onEvent(JSON.parse(rest));
+}
+
 /**
  * Repère le début et la fin d'une phrase dans des blocs de 20 ms. Le seuil suit le bruit de la pièce.
  * `push` rend null, { type: "start" } ou { type: "end", pcm }.
@@ -63,7 +91,13 @@ const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 export function deviceVoice(all = globalThis.speechSynthesis?.getVoices() ?? []) {
   return all.find((v) => v.localService && v.lang.toLowerCase().startsWith("fr")) ?? null;
 }
-const offline = (e) => e?.name === "TypeError" || /network|fetch|load failed|connexion/i.test(e?.message ?? "");
+/** Le réseau a manqué : la demande peut repartir. Un refus du PC, lui, a un code et n'est pas insisté. */
+const offline = (e) =>
+  !(e?.status > 0) &&
+  (e?.offline === true ||
+    e?.status === 0 ||
+    e?.name === "TypeError" ||
+    /network|fetch|load failed/i.test(e?.message ?? ""));
 
 /**
  * `link` : { warm(), hear(audio), say(text), ask(text, onEvent, signal), hangup(seconds) } — tous vers le PC.

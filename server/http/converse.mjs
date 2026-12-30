@@ -1,5 +1,5 @@
 // Une réponse de Reporting au fil de l'eau : une ligne JSON par événement. Fermer la connexion arrête le calcul.
-import { redactError } from "../../http/respond.mjs";
+import { redactError } from "./respond.mjs";
 
 const HEADERS = {
   "Content-Type": "application/x-ndjson; charset=utf-8",

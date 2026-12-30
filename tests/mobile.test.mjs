@@ -1,3 +1,4 @@
+import {DEFAULT_NOTIFICATIONS} from "../lib/notifications.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -62,6 +63,7 @@ test("API v1.8 : vrai HTTPS vérifié, association, scopes, profil et CV approuv
   req.on("error",reject);req.on("timeout",()=>req.destroy(Error("Timeout")));req.end(raw||undefined);
  });
  const start=async()=>{child=spawn(process.execPath,["--import",new URL("./fixtures/calm-load.mjs",import.meta.url).href,"server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir,JOBPILOT_MOBILE:"1",JOBPILOT_PUSH:"0",JOBPILOT_MOBILE_HOST:"127.0.0.1",JOBPILOT_MOBILE_PORT:String(mPort),JOBPILOT_MOBILE_ORIGIN:mOrigin,JOBPILOT_MOBILE_CERT:cert,JOBPILOT_MOBILE_KEY:key},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await admin("/api/bootstrap")).data.csrf;
+  await admin("/api/notifications/preferences","PATCH",{...DEFAULT_NOTIFICATIONS,mode:"all"});
   for(let i=0;i<30;i++){const m=(await admin("/api/mobile/status")).data;if(m.enabled)return;await new Promise(r=>setTimeout(r,100));}throw Error("TLS absent");
  };
  async function pair(scopes,profileId="principal"){

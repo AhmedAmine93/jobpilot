@@ -6,6 +6,7 @@ import { Payload } from '../../core/models';
 import { Store } from '../../core/store';
 import { Ui } from '../../core/ui';
 import { KIT } from '../../shared/kit';
+import { Companies } from './companies';
 import { ContactDraft } from './contact-draft';
 import { Firms } from './firms';
 import { Promote } from './promote';
@@ -22,7 +23,7 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
 
 @Component({
   selector: 'jp-watcher',
-  imports: [KIT, ContactDraft, Firms, Promote, PublicSources],
+  imports: [KIT, Companies, ContactDraft, Firms, Promote, PublicSources],
   template: `
     <div
       jpHead="Guetteur · publications et recruteurs"
@@ -128,8 +129,9 @@ const newContact = () => ({ company: '', name: '', role: '', sourceUrl: '', chan
           <p class="hint">Aucune publication.</p>
         }
       </section>
+      <jp-companies [data]="d" [use]="useCompany" />
       <jp-firms [data]="d" [done]="page.reload" />
-      <section jpPanel="Enregistrer un canal professionnel">
+      <section jpPanel="Enregistrer un canal professionnel" id="watcher-contact">
         <div class="split">
           <label class="field">Entreprise<input [(ngModel)]="contact.company" /></label>
           <label class="field">Nom professionnel (facultatif)<input [(ngModel)]="contact.name" /></label>
@@ -293,6 +295,11 @@ export class Watcher {
     await this.page.reload();
     return true;
   }
+  /** Reprend le nom et la source : le canal, lui, reste à trouver et à vérifier par le candidat. */
+  protected readonly useCompany = (c: Payload): void => {
+    this.contact = { ...newContact(), company: c['company'], sourceUrl: c['suggestion']?.url ?? '' };
+    document.getElementById('watcher-contact')?.scrollIntoView({ block: 'start' });
+  };
   protected readonly saveSearch = async (): Promise<void> => {
     await this.search.save((f) => this.call('config', f));
     await this.page.reload();

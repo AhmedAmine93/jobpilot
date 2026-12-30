@@ -83,7 +83,7 @@ try {
     }
   };
 
-  assert.equal(screens.length, 38, "le menu doit lister les 38 écrans");
+  assert.equal(screens.length, 41, "le menu doit lister les 41 écrans");
   for (const screen of screens)
     await step("écran " + screen, async () => {
       await open(screen);
@@ -512,10 +512,15 @@ try {
   // --- Pilotage ---
   await step("interroger Reporting", async () => {
     await open("report");
-    await main.getByLabel("Question à Reporting").fill("Combien de candidatures cette semaine ?");
+    await main.getByLabel("Message à Reporting").fill("Combien de candidatures cette semaine ?");
     await page.keyboard.press("Enter");
     await main.locator(".bubble.mine").waitFor();
-    await main.getByText(/^Reporting · /).waitFor();
+    await main
+      .locator(".bubble:not(.mine):not([aria-busy])")
+      .getByText(/^Règles · /)
+      .waitFor();
+    const { conversations } = await get("/api/assistant");
+    assert.equal((await get("/api/assistant/conversations/" + conversations[0].id)).messages.length, 2);
   });
   await step("tout arrêter puis reprendre", async () => {
     await open("command");
@@ -640,7 +645,7 @@ try {
   });
   await step("lire l'état du moteur, changer un réglage puis revenir en arrière", async () => {
     await open("engine");
-    await main.getByText("Ollama ne répond pas sur ce PC.").waitFor();
+    await main.locator("#engine-state").getByText("Aucun modèle local choisi : les règles répondent.").waitFor();
     await main.locator(".pill", { hasText: "Hypothèse" }).first().waitFor();
     await panel("Modes selon la mémoire").getByText("ce PC").waitFor();
     await open("agents");
@@ -897,8 +902,12 @@ try {
       await audit("mode support, " + tab);
       assert.doesNotMatch(await page.locator("body").innerText(), /exemple fictif|Candidat fictif/, tab);
     }
-    // Un onglet resté sur les offres se ferme à son premier appel.
-    await other.locator('[data-nav="mail"]').first().click();
+    // Un onglet resté sur les offres se ferme à son premier appel : ce clic, ou la relève périodique si elle passe avant.
+    await other
+      .locator('[data-nav="mail"]')
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
     await other.getByText("JobPilot · mode support").waitFor();
     assert.doesNotMatch(await other.locator("body").innerText(), /exemple fictif/);
     await other.close();

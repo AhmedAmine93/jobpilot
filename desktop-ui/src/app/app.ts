@@ -15,6 +15,7 @@ import { Session } from './core/session';
 import { Store } from './core/store';
 import { Ui } from './core/ui';
 import { SupportConsole } from './features/system/support-console';
+import { CallBar } from './shared/call-bar';
 import { KIT } from './shared/kit';
 import { PasswordDialog } from './shared/password-dialog';
 
@@ -22,7 +23,7 @@ const THEME = 'jobpilot-theme';
 
 @Component({
   selector: 'jp-root',
-  imports: [A11yModule, RouterOutlet, NgComponentOutlet, PasswordDialog, SupportConsole, KIT],
+  imports: [A11yModule, RouterOutlet, NgComponentOutlet, PasswordDialog, SupportConsole, CallBar, KIT],
   host: { '(document:keydown)': 'shortcut($event)', '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     @if (session.support()) {
@@ -132,6 +133,9 @@ const THEME = 'jobpilot-theme';
           </main>
         </div>
       </div>
+    }
+    @if (store.ready() && !session.support()) {
+      <jp-call-bar />
     }
     @if (ui.dialog(); as dialog) {
       <div class="overlay" (click)="ui.dismiss()"></div>

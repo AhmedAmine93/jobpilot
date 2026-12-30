@@ -51,3 +51,97 @@ button[aria-busy='true'] {
   inset: 20vh 0 auto;
   margin-inline: auto;
 }
+
+/* Reporting : conversations à gauche, échange à droite. */
+.talk {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.talk .chat-feed {
+  min-height: 300px;
+  max-height: 56vh;
+}
+.talk .chat-form {
+  align-items: end;
+}
+.talk .chat-form textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+}
+.talk-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.talk-item:hover,
+.talk-item.selected {
+  border-color: var(--line);
+  background: var(--glass);
+}
+.talk-item small {
+  opacity: 0.75;
+}
+@media (max-width: 900px) {
+  .talk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Appel : toujours au-dessus, car le micro peut être ouvert. */
+.call-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 40px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  box-shadow: 0 18px 50px rgb(20 30 70 / 28%);
+}
+body.dark .call-bar {
+  background: #16243d;
+}
+.call-who {
+  display: grid;
+  gap: 2px;
+}
+.call-line {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.call-line.warn {
+  color: #b3261e;
+}
+body.dark .call-line.warn {
+  color: #ffb4ab;
+}
+.mic {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #8a94a6;
+}
+.mic.on {
+  background: #c62828;
+  box-shadow: 0 0 0 calc(var(--level, 0) * 8px) rgb(198 40 40 / 30%);
+}

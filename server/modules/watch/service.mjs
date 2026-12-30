@@ -134,6 +134,11 @@ export function createWatchService(deps) {
       (browserWatch().includeApis &&
         (get("watchCredentials") || get("franceTravailCredentials") || get("boards", []).length)),
     );
+  const sourceName = (key) => {
+    const [kind, id] = key.split(":");
+    if (kind === "careers") return get("hunterSites", []).find((s) => s.id === id)?.company ?? "Site carrières";
+    return { adzuna: "Adzuna", francetravail: "France Travail", browser: "France Travail (navigateur)" }[kind] ?? key;
+  };
   function publicWatch() {
     return {
       ...watches.selected(),
@@ -151,7 +156,7 @@ export function createWatchService(deps) {
       assisted: assistedSearches(watches.selected()),
       availabilitySchedule: availabilityMonitor.status(),
       presets: watches.all(),
-      pauses: healthProviderPause.list(),
+      pauses: healthProviderPause.list().map((x) => ({ ...x, name: sourceName(x.provider) })),
     };
   }
   async function runWatch(input, autoImport = false) {

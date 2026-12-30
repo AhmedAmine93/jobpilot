@@ -84,6 +84,8 @@ export function buildMatrix() {
     add("fenêtre " + path.basename(file), "Fenêtre commune à plusieurs écrans", file, "par les scénarios des écrans");
   return rows.map((r) => r.map((c) => '"' + c.replaceAll('"', '""') + '"').join(";")).join("\n") + "\n";
 }
+// Remplacée, pas oubliée : la question isolée est devenue une conversation, qui répond aussi avec un modèle local.
+const REPLACED = { "/api/reporting/ask": "/api/assistant/conversations/" };
 // Chemins d'API appelés par l'interface historique et absents de la nouvelle.
 export function missingFromAngular() {
   const legacy = path.join(root, "public");
@@ -103,7 +105,7 @@ export function missingFromAngular() {
     const [base, last] = [p.slice(0, cut), p.slice(cut + 1)];
     return (code.includes("'" + base + "/'") && code.includes("'" + last + "'")) || splitProvider(code, base, last);
   };
-  return unique(paths).filter((p) => !present(p));
+  return unique(paths).filter((p) => !present(REPLACED[p] ?? p));
 }
 const splitProvider = (code, base, last) => {
   const provider = base.replace("/api/", "");

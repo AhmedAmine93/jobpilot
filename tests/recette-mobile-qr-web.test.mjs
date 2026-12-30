@@ -25,7 +25,7 @@ async function boot(hash) {
     document: { getElementById: get, createElement: element, createTextNode: String, addEventListener(){}, body: element("body") },
     location, history: { state: null, replaceState(_state,_title,url) { assert.equal(url,"/"); location.hash = ""; } },
     addEventListener: (name, fn) => { handlers[name] = fn; },
-    navigator: {}, watcherScreen: () => ({}), mountRoom() {},
+    navigator: {}, watcherScreen: () => ({}), teamScreen: () => () => {}, reportingScreen: () => ({ clear() {}, calling: () => false, busy: () => false }), mountRoom() {},
     fetch: async (url, opts) => {
       calls.push({url, opts, hash: location.hash});
       return { ok:false, status:401, json:async()=>({error:"Non associé"}) };

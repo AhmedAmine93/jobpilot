@@ -65,6 +65,8 @@ async function boot(answer = () => 401) {
     navigator: {},
     confirm: () => true,
     watcherScreen: () => ({}),
+    teamScreen: () => () => {},
+    reportingScreen: () => ({ clear() {}, calling: () => false, busy: () => false }),
     mountRoom() {},
     AbortController,
     setInterval() {},

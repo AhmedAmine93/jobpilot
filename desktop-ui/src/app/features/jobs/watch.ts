@@ -121,8 +121,11 @@ export class WatchNew {
     @if (w['lastError']) {
       <div jpNotice="warn">{{ w['lastError'] }}</div>
     }
-    @if (paused()) {
-      <div jpNotice="warn">Collecte en pause jusqu’au {{ w['pausedUntil'] | moment }}</div>
+    @for (p of w['pauses'] ?? []; track p.provider) {
+      <div jpNotice="warn">
+        {{ p.name ?? p.provider }} en pause jusqu’au {{ p.until | moment }} : {{ p.reason }} Les autres sources
+        continuent.
+      </div>
     }
     <section jpPanel="Recherche France Travail, Adzuna & sites carrières">
       <span controls class="pill" [class]="w['configured'] ? 'green' : 'amber'">{{
@@ -305,6 +308,19 @@ export class WatchNew {
         }
       </section>
     }
+    <section jpPanel="Sites à ouvrir toi-même">
+      <p>
+        Ces sites n’autorisent pas la lecture automatisée. Ta recherche s’ouvre dans ton navigateur ; ajoute ensuite les
+        offres utiles avec « Ajouter une offre ».
+      </p>
+      <div class="actions">
+        @for (s of w['assisted'] ?? []; track s.id) {
+          <a class="btn" target="_blank" rel="noopener noreferrer" [href]="s.url | safe">{{ s.name }}</a>
+        } @empty {
+          <p class="hint">Renseigne des mots-clés, puis enregistre la recherche.</p>
+        }
+      </div>
+    </section>
     <jp-watch-sources />
     <section jpPanel="Alertes reçues par mail">
       <p>
@@ -330,9 +346,6 @@ export class Watch {
   protected readonly presets = computed((): Payload[] => this.watch()['presets'] || [this.watch()]);
   protected readonly planned = computed(() => this.presets().filter((p) => p['auto']).length);
   protected readonly adzuna = computed(() => this.watch()['adzunaConfigured'] ?? this.watch()['configured']);
-  protected readonly paused = computed(
-    () => !!this.watch()['pausedUntil'] && new Date(this.watch()['pausedUntil']) > new Date(),
-  );
   protected readonly rows = computed((): Payload[] => this.results.value()?.['results'] ?? []);
   protected readonly form = editable(() => {
     const w = this.watch();
@@ -434,7 +447,8 @@ export class Watch {
     await this.dialogs.conflicts(r);
   };
   protected sourceText(s: Payload): string {
-    const text = `${s['name']} : ${s['error'] || s['found'] + ' résultat(s)'}${s['limited'] ? ' (limité)' : ''}${s['partialError'] ? ' · ' + s['partialError'] : ''}`;
+    const back = s['resumeAt'] ? ' · reprise ' + new Date(s['resumeAt']).toLocaleString('fr-FR') : '';
+    const text = `${s['name']} : ${s['error'] || s['found'] + ' résultat(s)'}${s['limited'] ? ' (limité)' : ''}${s['partialError'] ? ' · ' + s['partialError'] : ''}${back}`;
     const d = s['diagnostics'];
     if (!d) return text;
     const n = (value: unknown): number => (Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : 0);

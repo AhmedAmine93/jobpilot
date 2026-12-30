@@ -2,15 +2,18 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { Api } from '../../core/api';
 import { live } from '../../core/live';
 import { Ui } from '../../core/ui';
-import { REASONS, ROLES, STATES } from '../../shared/agent-labels';
+import { REASONS, ROLES, TASK_TONES } from '../../shared/agent-labels';
 import { KIT } from '../../shared/kit';
 
 @Component({
   selector: 'jp-queue',
   imports: [KIT],
   template: `
-    <div jpHead="File des agents" desc="Les tâches en attente sont enregistrées localement et exécutées une par une.">
-      <button class="btn" jpNav="agents">Agents IA</button>
+    <div
+      jpHead="File des agents"
+      desc="Les tâches en attente sont enregistrées sur ce PC. Les agents compatibles travaillent en même temps, selon la mémoire libre."
+    >
+      <button class="btn" jpNav="team">L’équipe</button>
       <button class="btn primary" [disabled]="!page.value()" [jpAct]="pause">
         {{ page.value()?.['paused'] ? 'Reprendre' : 'Suspendre' }}
       </button>
@@ -21,13 +24,13 @@ import { KIT } from '../../shared/kit';
         <article jpMetric="En attente" [value]="q['counts'].queued || 0" icon="◷"></article>
         <article jpMetric="En cours" [value]="q['counts'].running || 0" icon="▤"></article>
         <article jpMetric="Terminées" [value]="q['counts'].succeeded || 0" icon="✓"></article>
-        <article jpMetric="À vérifier" [value]="q['counts'].interrupted || 0" icon="!"></article>
+        <article jpMetric="En attente de toi" [value]="q['counts'].waiting || 0" icon="!"></article>
       </div>
       <div [jpNotice]="q['paused'] ? 'warn' : ''">
         {{
           q['paused']
             ? 'File suspendue : la tâche en cours finit son travail local, sans nouvelle sortie réseau. Les tâches en attente sont conservées.'
-            : 'La file reprend les tâches en attente après redémarrage. Une tâche interrompue est signalée et nécessite une reprise manuelle. Aucune action d’envoi n’est placée dans cette file.'
+            : 'La file reprend les tâches en attente après redémarrage. Une tâche automatique coupée est reprise ; une tâche lancée à la main t’attend. Un quota atteint reporte la tâche à l’heure affichée. Aucune action d’envoi n’est placée dans cette file.'
         }}
       </div>
       <section jpPanel="Tâches récentes" [flush]="true">
@@ -50,11 +53,17 @@ import { KIT } from '../../shared/kit';
                       <strong>{{ roles[t.role] ?? t.role }}</strong><span class="job-company">{{ t.trigger }}</span>
                     </td>
                     <td>
-                      <span class="pill" [class]="states[t.state]?.[1]">{{ states[t.state]?.[0] ?? t.state }}</span>
-                      @if (t.state === 'running' && t.stop_requested_at) {
-                        <span class="job-company">Arrêt demandé, pas encore confirmé</span>
+                      <span class="pill" [class]="tones[t.view.state]">{{ t.view.label }}</span>
+                      @if (t.view.reason) {
+                        <span class="job-company">{{ t.view.reason }}</span>
                       } @else if (t.error_code) {
                         <span class="job-company">{{ reasons[t.error_code] ?? 'code ' + t.error_code }}</span>
+                      }
+                      @if (t.view.resumeAt) {
+                        <span class="job-company">Reprise {{ t.view.resumeAt | moment }}</span>
+                      }
+                      @if (t.view.action) {
+                        <span class="job-company">{{ t.view.action }}</span>
                       }
                     </td>
                     <td>{{ t.created_at | moment }}</td>
@@ -64,6 +73,8 @@ import { KIT } from '../../shared/kit';
                         <button class="btn small-btn danger" [jpAct]="() => cancel(t.id)">Annuler</button>
                       } @else if (t.state === 'running' && !t.stop_requested_at) {
                         <button class="btn small-btn danger" [jpAct]="() => stop(t.id)">Arrêter</button>
+                      } @else if (t.state === 'waiting') {
+                        <button class="btn small-btn" [jpAct]="() => retry(t.id)">Reprendre</button>
                       } @else if ((t.state === 'failed' || t.state === 'interrupted') && t.attempt < 3) {
                         <button class="btn small-btn" [jpAct]="() => retry(t.id)">Nouvelle tentative</button>
                       }
@@ -74,7 +85,7 @@ import { KIT } from '../../shared/kit';
             </table>
           </div>
         } @else {
-          <div jpEmpty="Aucune tâche" desc="Lance un agent depuis Agents IA."></div>
+          <div jpEmpty="Aucune tâche" desc="Démarre l’équipe ou un agent."></div>
         }
       </section>
     } @else {
@@ -85,7 +96,7 @@ import { KIT } from '../../shared/kit';
 export class Queue {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
-  protected readonly states = STATES;
+  protected readonly tones = TASK_TONES;
   protected readonly roles = ROLES;
   protected readonly reasons = REASONS;
   protected readonly page = live(() => this.api.get('/api/queue'));

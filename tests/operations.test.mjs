@@ -109,7 +109,7 @@ test("API v1.6 : file, redémarrage, notifications, agenda local et brouillons p
  let child,csrf;const stop=async()=>{if(child?.exitCode===null){child.kill();await once(child,"exit");}};
  const guarded=guardedFetch(origin);
  const req=async(url,method="GET",body,valid=true)=>{const r=await guarded(origin+url,{method,headers:{"Content-Type":"application/json","Origin":origin,"X-Jobpilot-CSRF":valid?csrf||"":"invalid"},...(body!==undefined?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
- const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);};
+ const startServer=async()=>{child=spawn(process.execPath,["server.mjs"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port),JOBPILOT_DATA:dir},stdio:["ignore","pipe","pipe"]});await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("Server failed");})]);csrf=(await req("/api/bootstrap")).data.csrf;assert.ok(csrf);await req("/api/notifications/preferences","PATCH",{...DEFAULT_NOTIFICATIONS,mode:"all"});};
  try{
   await startServer();assert.equal((await req("/api/queue/config","PATCH",{paused:true},false)).status,403);
   assert.equal((await req("/api/queue/config","PATCH",{paused:true})).data.paused,true);

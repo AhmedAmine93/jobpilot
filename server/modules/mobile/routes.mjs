@@ -1,18 +1,20 @@
 import { DEMO } from "../../config.mjs";
 import { body, fail, response } from "../../http/respond.mjs";
 
+import { networks } from "./networks.mjs";
 import { requireText } from "../../http/validate.mjs";
 // Mobile et workers.
 export function createMobileRoutes(deps) {
-  const { companion, mobileAdminStatus, mobilePush, mobileTls, nativePush, pairing, profiles, workers } = deps;
+  const { companion, mobileAdminStatus, mobilePush, mobileTls, nativePush, pairing, profiles, setChannel, workers } =
+    deps;
   return async function mobileRoutes({ p, req, res }) {
     if (p === "/api/workers" && req.method === "GET")
       return response(res, 200, {
         ...workers.status(profiles.active().id),
-        origin: companion?.status().origin || null,
+        origin: companion.status().origin,
       });
     if (p === "/api/workers/enroll" && req.method === "POST") {
-      if (DEMO || !companion?.status().enabled) fail("Active d’abord le canal HTTPS privé sur le PC hôte.", 403);
+      if (DEMO || !companion.status().enabled) fail("Active d’abord le canal HTTPS privé sur le PC hôte.", 403);
       const b = await body(req),
         p = profiles.active();
       if (b.profileId !== p.id) fail("Le profil actif a changé : actualise les workers.", 409);
@@ -24,7 +26,7 @@ export function createMobileRoutes(deps) {
       return response(res, 200, workers.revoke(profiles.active().id, b.id, b));
     }
     if (p === "/api/workers/tasks" && req.method === "POST") {
-      if (DEMO || !companion?.status().enabled) fail("Active d’abord le canal HTTPS privé sur le PC hôte.", 403);
+      if (DEMO || !companion.status().enabled) fail("Active d’abord le canal HTTPS privé sur le PC hôte.", 403);
       const b = await body(req),
         p = profiles.active();
       if (b.profileId !== p.id) fail("Le profil actif a changé : actualise les workers.", 409);
@@ -35,7 +37,13 @@ export function createMobileRoutes(deps) {
       requireText(b, "id");
       return response(res, 200, workers.cancel(profiles.active().id, b.id, b));
     }
-    if (p === "/api/mobile/status" && req.method === "GET") return response(res, 200, mobileAdminStatus());
+    if (p === "/api/mobile/status" && req.method === "GET")
+      return response(res, 200, { ...mobileAdminStatus(), networks: await networks() });
+    if (p === "/api/mobile/channel" && req.method === "POST") {
+      deps.privacy.assertAllowed("mobile");
+      setChannel(await body(req));
+      return response(res, 200, { ...mobileAdminStatus(), networks: await networks() });
+    }
     if (p === "/api/mobile/certificate" && req.method === "POST") {
       const b = await body(req);
       deps.privacy.assertAllowed("mobile");
@@ -55,7 +63,7 @@ export function createMobileRoutes(deps) {
     }
     if (p === "/api/mobile/invite" && req.method === "POST") {
       deps.privacy.assertAllowed("mobile");
-      if (!companion?.status().enabled) fail("Active d’abord le canal HTTPS mobile.", 409);
+      if (!companion.status().enabled) fail("Active d’abord le canal HTTPS mobile.", 409);
       const b = await body(req);
       const invite = pairing.invite(b);
       try {
@@ -69,7 +77,7 @@ export function createMobileRoutes(deps) {
       return response(res, 201, invite);
     }
     if (p === "/api/mobile/confirm" && req.method === "POST") {
-      if (!companion?.status().enabled) fail("Canal HTTPS mobile indisponible.", 409);
+      if (!companion.status().enabled) fail("Canal HTTPS mobile indisponible.", 409);
       return response(res, 200, pairing.confirm(await body(req)));
     }
     if (p === "/api/mobile/cancel" && req.method === "POST") {

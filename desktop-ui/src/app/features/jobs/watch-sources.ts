@@ -22,7 +22,7 @@ import { KIT } from '../../shared/kit';
         {{
           browser()['installed']
             ? 'Module Playwright détecté ; navigateur à vérifier au lancement.'
-            : 'Installe le navigateur avec npm run setup:browser.'
+            : 'Installe le module avec npm run setup -- browser. Chrome ou Edge, déjà sur ce PC, est utilisé.'
         }}
       </div>
       @for (s of browser()['catalog']; track s.id) {
@@ -42,6 +42,30 @@ import { KIT } from '../../shared/kit';
       </p>
       <jp-conflict [form]="sites" />
       <button class="btn primary" [jpAct]="saveBrowser">Enregistrer le mode navigateur</button>
+    </section>
+    <section jpPanel="Pages carrières d’entreprises">
+      <p>
+        Le Job Hunter ouvre la page de l’entreprise, puis lit ses annonces une par une. Le fichier robots.txt du site
+        est respecté ; un refus, une connexion demandée ou un CAPTCHA arrête la lecture de ce site.
+      </p>
+      <label class="field"
+        >Un site par ligne : Entreprise | adresse
+        <textarea
+          rows="4"
+          placeholder="Exemple SA | https://exemple.fr/carrieres"
+          [(ngModel)]="careers().text"
+        ></textarea>
+      </label>
+      <label class="check"
+        ><input type="checkbox" [(ngModel)]="careersAllowed" /> Je confirme que ces sites autorisent la lecture
+        automatisée de leurs pages publiques.</label
+      >
+      <jp-conflict [form]="careers" />
+      <div class="actions">
+        <button class="btn primary" [jpAct]="saveCareers">Enregistrer les sites</button>
+        <button class="btn" jpNav="browser">Suivre les lectures</button>
+      </div>
+      <p class="hint">Dix sites au maximum, huit annonces par site et par passage.</p>
     </section>
     <section jpPanel="France Travail · API Offres d’emploi">
       <p>
@@ -76,7 +100,7 @@ import { KIT } from '../../shared/kit';
         maximum). Une recherche par ville peut être partielle.
       </p>
     </section>
-    <section jpPanel="Sites carrières d’entreprises (sans clé API)">
+    <section jpPanel="Tableaux Greenhouse et Lever (sans clé API)">
       <p>
         Ajoute des tableaux publics Greenhouse et Lever repérés sur les sites des entreprises. Ils sont interrogés avec
         les autres sources activées lors de la veille. Maximum 10 tableaux.
@@ -139,6 +163,7 @@ export class WatchSources {
       this.watch()['availabilitySchedule'] ?? { version: 0, enabled: false, intervalHours: 24, batchSize: 3 },
   );
   protected authorized = false;
+  protected careersAllowed = false;
   protected readonly ft = { clientId: '', clientSecret: '', authorized: false };
 
   protected readonly sites = editable(() => {
@@ -152,6 +177,9 @@ export class WatchSources {
     text: (this.watch()['boards'] ?? [])
       .map((b: Payload) => [b['provider'], b['slug'], b['company']].join(':'))
       .join('\n') as string,
+  }));
+  protected readonly careers = editable(() => ({
+    text: (this.watch()['careerSites'] ?? []).map((s: Payload) => s['company'] + ' | ' + s['url']).join('\n') as string,
   }));
   protected readonly schedule = editable(() => {
     const s = this.saved();
@@ -187,6 +215,13 @@ export class WatchSources {
       this.boards.save((f) => this.post('boards', { boards: f.text })),
       'Sources enregistrées.',
     );
+  protected readonly saveCareers = async (): Promise<void> => {
+    await this.finish(
+      this.careers.save((f) => this.post('sites', { sites: f.text, authorized: this.careersAllowed })),
+      'Sites carrières enregistrés.',
+    );
+    this.careersAllowed = false;
+  };
   protected readonly saveSchedule = async (): Promise<void> => {
     const { enabled } = this.schedule();
     const question =

@@ -2,7 +2,7 @@
 
 > Page écrite par `npm run contracts -- --write`, d'après le [contrat figé](contrats/README.md) et le code. Ne la modifie pas à la main.
 
-345 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
+367 routes. L'API sert les interfaces de JobPilot, sur le même PC. Ce n'est pas une API publique : aucune clé d'accès pour un tiers, aucune ouverture au réseau.
 
 ## Appeler l'API
 
@@ -354,6 +354,7 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/mobile/authority` | GET |
 | `/api/mobile/cancel` | POST |
 | `/api/mobile/certificate` | POST |
+| `/api/mobile/channel` | POST |
 | `/api/mobile/confirm` | POST |
 | `/api/mobile/devices/:id` | DELETE |
 | `/api/mobile/invite` | POST |
@@ -401,6 +402,27 @@ Une route ou une clé de réponse n'est jamais retirée sans nouvelle version : 
 | `/api/v1/approvals/:id/execute` | POST |
 | `/api/v1/approvals/:id/prepare` | POST |
 | `/api/v1/career` | GET |
+| `/api/v1/assistant` | GET |
+| `/api/v1/assistant/conversations` | POST |
+| `/api/v1/assistant/conversations/:id` | GET, DELETE |
+| `/api/v1/assistant/conversations/:id/call` | POST |
+| `/api/v1/assistant/conversations/:id/messages` | POST |
+| `/api/v1/assistant/messages/:id/accept` | POST |
+| `/api/v1/browser` | GET |
+| `/api/v1/browser/sessions/:id/close` | POST |
+| `/api/v1/browser/sessions/:id/pause` | POST |
+| `/api/v1/browser/sessions/:id/resume` | POST |
+| `/api/v1/executions` | GET |
+| `/api/v1/executions/:id` | GET |
+| `/api/v1/team` | GET |
+| `/api/v1/team/agents/:id` | PATCH |
+| `/api/v1/team/agents/:id/run` | POST |
+| `/api/v1/team/start` | POST |
+| `/api/v1/team/stop` | POST |
+| `/api/v1/voice` | GET |
+| `/api/v1/voice/hear` | POST |
+| `/api/v1/voice/say` | POST |
+| `/api/v1/voice/warm` | POST |
 | `/api/v1/command` | GET |
 | `/api/v1/command/timeline` | GET |
 | `/api/v1/emergency` | POST |
@@ -467,7 +489,7 @@ Premier niveau de 37 lectures. Forme complète : [api.json](contrats/api.json).
 | `GET /api/inference/engine` | agents, components, gpus, loaded, measures, placement, plan, pool, reachable, settings, state, tiers, usage |
 | `GET /api/interviews` | profileId, profileVersion, sessions |
 | `GET /api/learning` | history, plan, profileId, profileVersion, progress, revision, stale |
-| `GET /api/mobile/status` | addresses, certificate, configured, devices, enabled, error, origin, ownFiles, pending, profiles, push |
+| `GET /api/mobile/status` | addresses, certificate, configured, devices, enabled, error, forced, networks, origin, ownFiles, pending, profiles, push, wanted |
 | `GET /api/negotiation` | offers, preferences, profileId, profileLabel, profileVersion |
 | `GET /api/notifications` | deferred, elsewhere, items, preferences, types, unread |
 | `GET /api/ops` | databaseBytes, health, incidents, limits, memoryBytes, metricsEnabled, paused, queue, redis, uptimeSeconds |

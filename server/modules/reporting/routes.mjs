@@ -1,6 +1,6 @@
 import { body, response } from "../../http/respond.mjs";
 import { onlyKeys } from "../../http/validate.mjs";
-import { converse } from "./stream.mjs";
+import { converse } from "../../http/converse.mjs";
 
 // Dialogue, indicateurs, explications et rapports du profil actif.
 export function createReportingRoutes(deps) {
@@ -60,8 +60,11 @@ export function createReportingRoutes(deps) {
     if (p === "/api/reporting" && req.method === "GET") return response(res, 200, reporting.conversation(id));
     if (p === "/api/reporting/ask" && req.method === "POST")
       return response(res, 200, reporting.ask(id, await body(req)));
-    if (p === "/api/reporting/clear" && req.method === "POST")
-      return response(res, 200, reporting.clear(id, await body(req)));
+    if (p === "/api/reporting/clear" && req.method === "POST") {
+      const cleared = reporting.clear(id, await body(req));
+      repo.clear(id);
+      return response(res, 200, cleared);
+    }
     if (p === "/api/reporting/settings" && req.method === "PATCH")
       return response(res, 200, reporting.configure(id, await body(req)));
     if (p === "/api/reporting/metrics" && req.method === "GET")

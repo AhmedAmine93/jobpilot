@@ -11,6 +11,8 @@ import { mobileApprovals } from "../../../lib/mobile-approvals.mjs";
 import { mobileConfig, mobileListener } from "../../../lib/mobile-server.mjs";
 import { mobilePairing } from "../../../lib/mobile-pairing.mjs";
 import { mobileCertificate } from "./certificate.mjs";
+import { mobileChannel } from "./channel.mjs";
+import { phoneTeam } from "./team.mjs";
 import { phoneWatcher } from "./watcher.mjs";
 import { nativePushRepository } from "../../../lib/native-push.mjs";
 
@@ -83,8 +85,11 @@ export async function createMobileService(deps) {
     },
   });
   const approvals = mobileApprovals(db, { agents });
+  // Une variable d'environnement l'emporte sur l'écran : « 0 » ferme le canal quoi qu'il arrive.
+  const forced = process.env.JOBPILOT_MOBILE;
+  const wanted = () => !DEMO && (forced ? forced === "1" : get("mobileChannel", false) === true);
   const pushDriver = await makePushDriver({
-    enabled: process.env.JOBPILOT_MOBILE === "1" && process.env.JOBPILOT_PUSH === "1",
+    enabled: wanted() && process.env.JOBPILOT_PUSH === "1",
     subject: process.env.JOBPILOT_PUSH_SUBJECT,
     getKeys: () => secrets("mobileVapid"),
     saveKeys: (v) => storeSecret("mobileVapid", v),
@@ -171,14 +176,15 @@ export async function createMobileService(deps) {
       blocks,
     };
   }
-  let companion = null,
-    companionConfigError = null;
   const certificate = mobileCertificate({ secrets, storeSecret, audit: deps.audit });
-  try {
-    certificate.renew();
-    const config = mobileConfig(process.env, certificate.config());
-    if (config) {
-      companion = mobileListener({
+  const companion = mobileChannel({
+    wanted,
+    config() {
+      certificate.renew();
+      return mobileConfig({ ...process.env, JOBPILOT_MOBILE: "1" }, certificate.config());
+    },
+    build: (config) =>
+      mobileListener({
         log: deps.log,
         audit: deps.audit,
         config,
@@ -196,6 +202,7 @@ export async function createMobileService(deps) {
         emergency: deps.emergency,
         command: deps.command,
         timeline: deps.agentTrace.list,
+        team: phoneTeam(deps),
         watcher: phoneWatcher({ watcher, accounts, profiles, db, guard: deps.outreachGuard, disabled: DEMO }),
         workers,
         hardware: () => ({
@@ -213,16 +220,29 @@ export async function createMobileService(deps) {
         nativePush,
         assetsDir: path.join(ROOT, "mobile"),
         icons: MOBILE_ICONS,
-      });
-      companion.listen();
-    }
-  } catch {
-    companionConfigError = "Configuration HTTPS invalide : crée le certificat ci-dessous ou vérifie les fichiers TLS.";
+      }),
+  });
+  companion.open();
+  function setChannel(b) {
+    if (b?.confirm !== true || typeof b.enabled !== "boolean") fail("Confirme l’ouverture ou la fermeture du canal.");
+    if (DEMO) fail("Indisponible en démonstration.", 403);
+    if (forced) fail("Réglé par la variable JOBPILOT_MOBILE de ce PC : retire-la pour choisir ici.", 409);
+    if (b.enabled && !certificate.config() && !process.env.JOBPILOT_MOBILE_CERT)
+      fail("Crée d’abord le certificat.", 409);
+    set("mobileChannel", b.enabled);
+    deps.audit?.act(b.enabled ? "mobile.channel.opened" : "mobile.channel.closed");
+    companion.open();
+  }
+  /** Certificat créé ou remplacé : le canal déjà ouvert l'utilise aussitôt. */
+  function certify(b) {
+    const made = certificate.create(b);
+    if (companion.status().enabled || wanted()) companion.open();
+    return made;
   }
   const certificateTimer = setInterval(
     () => {
       try {
-        if (certificate.renew() && !process.env.JOBPILOT_MOBILE_CERT) companion?.renew(certificate.config());
+        if (certificate.renew() && !process.env.JOBPILOT_MOBILE_CERT) companion.renew(certificate.config());
       } catch (e) {
         deps.log?.error("mobile.certificate.failed", errorFields(e));
       }
@@ -232,7 +252,7 @@ export async function createMobileService(deps) {
   certificateTimer.unref();
   const pushTimer = setInterval(() => {
     // Pendant un arrêt d'urgence, les notifications attendent : elles passent par un service extérieur.
-    if (companion?.status().enabled && !deps.emergencyActive()) {
+    if (companion.status().enabled && !deps.emergencyActive()) {
       mobilePush.tick().catch(() => {});
       nativePush.tick().catch(() => {});
     } else
@@ -242,16 +262,13 @@ export async function createMobileService(deps) {
   }, 5000);
   pushTimer.unref();
   const mobileAdminStatus = () => ({
-    ...(companion?.status() || {
-      enabled: false,
-      configured: process.env.JOBPILOT_MOBILE === "1",
-      origin: null,
-      error: companionConfigError,
-    }),
+    ...companion.status(),
+    wanted: wanted(),
+    forced: !!forced,
     certificate: process.env.JOBPILOT_MOBILE_CERT ? null : certificate.view(),
     ownFiles: !!process.env.JOBPILOT_MOBILE_CERT,
     addresses: certificate.addresses(),
-    push: companion?.status().enabled
+    push: companion.status().enabled
       ? mobilePush.adminStatus()
       : { available: false, reason: "Canal HTTPS mobile indisponible." },
     devices: pairing.devices().map((d) => ({ ...d, pushSubscribed: mobilePush.deviceSubscribed(d.id) })),
@@ -266,6 +283,7 @@ export async function createMobileService(deps) {
     nativePush,
     companion,
     mobileAdminStatus,
-    mobileTls: certificate,
+    mobileTls: { ...certificate, create: certify },
+    setChannel,
   };
 }

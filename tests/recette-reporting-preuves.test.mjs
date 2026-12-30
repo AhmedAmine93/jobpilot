@@ -44,6 +44,19 @@ test("Un oui est un oui, mot pour mot", () => {
   for (const t of ["merci", "ok et le Hunter ?", "peut-être", "quoi ?", "non lance plutôt l'analyste"])
     assert.equal(answerIn(t), null, t);
   for (const t of ["oui mais demain", "oui pour le CV", "Oui, vas-y grec."]) assert.equal(answerIn(t), "flou", t);
+  // Le verbe répété doit être celui de la proposition, et ne pas demander plus qu'elle.
+  for (const [t, action, expected] of [
+    ["Oui, lance-le.", "agent.lancer", "oui"],
+    ["oui relance", "recherche.lancer", "oui"],
+    ["Oui, arrête tout.", "urgence", "oui"],
+    ["D'accord, arrête-les", "equipe.suspendre", "oui"],
+    ["Oui, arrête tout.", "agent.suspendre", "flou"],
+    ["Oui, lance-le.", "equipe.suspendre", "flou"],
+    ["Oui, lance-le demain.", "agent.lancer", "flou"],
+    ["Oui, ne lance pas.", "agent.lancer", "flou"],
+    ["Oh oui !", "agent.lancer", "oui"],
+  ])
+    assert.equal(answerIn(t, action), expected, t + " " + action);
 });
 
 const context = {

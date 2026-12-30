@@ -170,6 +170,9 @@ test("Son : taille bornée, formules de générique ignorées, noms d'agents ré
     assert.equal(cleanHeard(noise), "", noise);
   assert.equal(cleanHeard("Pourquoi le hanté est bloqué ?"), "Pourquoi le Hunter est bloqué ?");
   assert.equal(cleanHeard("Lance le getter et le job analist."), "Lance le Guetteur et le Job Analyst.");
+  // Seulement juste après un « oui » : ailleurs, le mot reste tel qu'entendu.
+  assert.equal(cleanHeard("Oui, fella."), "Oui, fais-le.");
+  assert.equal(cleanHeard("Bonjour fella."), "Bonjour fella.");
   // Formes relevées à l'écoute réelle, avec le petit et le grand modèle.
   for (const name of ["gateur", "guettor", "guetteur", "guettard", "guetter", "guéteur", "guet heure"])
     assert.equal(cleanHeard("lance le " + name + " s'il te plaît."), "lance le Guetteur s'il te plaît.", name);

@@ -1,8 +1,8 @@
 # Lot 15 : dernier lot avant la réception de la V1
 
-30 décembre 2026. À destination d'Ahmed, qui décide, et de ChatGPT, qui relit. Il répond à la mission « Lot final de corrections avant réception », écrite après la recette d'Ahmed sous Windows 11 sur `e56c6ff`.
+30 décembre 2026, deuxième version. À destination d'Ahmed, qui décide, et de ChatGPT, qui relit. Il répond à la mission « Lot final de corrections avant réception », puis à la contre-revue de ChatGPT sur `b0bc977` : **NO GO**, neuf défauts bloquants.
 
-**Rien n'est fusionné, rien n'est publié, aucun ticket n'est fermé. JPC-013 reste ouvert.** Développé et testé par moi ne veut pas dire reçu.
+**Les neuf défauts sont corrigés et testés par moi. Ils ne sont pas revus.** Rien n'est fusionné, rien n'est publié, aucun ticket n'est fermé. JPC-013 reste ouvert.
 
 ## Repères
 
@@ -10,15 +10,52 @@
 |---|---|
 | Branche | `coop/local/v1-lot15-reception` |
 | Départ | `e56c6ff`, PR #39 |
-| **Code à relire et à tester** | `b0bc977c7140b9fbd74cf322af71c35a1ec9d683` |
+| **Code à relire et à tester** | `d2e1a7bd0149b4af985b5f73fdf73547f1cd4c22` |
+| Version refusée par ChatGPT | `b0bc977` : ne plus l'installer |
 | Commits suivants | documents et relevés seulement |
 | PR | [#40](https://github.com/AhmedAmine93/jobpilot/pull/40), brouillon, vers `coop/local/v1-securite-agents` |
 | `dev`, `main`, PR #38, branche de ChatGPT | inchangées |
-| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 48 lignes, 26 P0, 16 P1, 6 P2 |
+| Tickets | [TICKETS_LOT15.csv](TICKETS_LOT15.csv) : 60 lignes, 35 P0, 18 P1, 7 P2 |
 
 Les identifiants `L15-…` sont internes à ce lot. Chacun est rattaché à un ticket existant : le registre reste à 365 identifiants, aucun ticket n'a été créé ni fermé.
 
 **Périmètre élargi, à voir par Ahmed.** L'appel vocal (JP-188, JP-190, JP-199) et une partie du navigateur suivi (JP-148) étaient classés V2 dans le registre. La mission les demande en V1. Je les ai développés sans changer leur ligne dans le registre : c'est à Ahmed de dire s'ils entrent dans la V1.
+
+## La contre-revue, défaut par défaut
+
+ChatGPT avait raison sur les neuf points. Ses cinq scripts, rejoués sans modification, échouaient 31 fois sur `b0bc977`. Ils passent maintenant tous. J'ai ensuite cherché plus loin que ses exemples.
+
+| Réf. | Cause réelle | Correction | Essais |
+|---|---|---|---|
+| CR15-01 | La réussite s'écrivait sans regarder si un arrêt avait été demandé | Contrôle dans la même écriture que l'état. Le résultat déjà produit est gardé, la suite n'est pas lancée | `recette-arret-durable` |
+| CR15-02 | Le redémarrage remettait en file toute tâche coupée | Une tâche déjà arrêtée est annulée. Vérifié avec un vrai serveur tué net | Idem |
+| CR15-03 | Deux requêtes choisissaient la tâche suivante, une seule regardait la pause | Une seule requête, pour tous les chemins | Idem |
+| CR15-04 | Six lecteurs de `Retry-After`, chacun ses règles | Un seul. Un délai valable est respecté en entier, un délai impossible arrête la source une semaine et le dit | `recette-refus-et-delais` |
+| CR15-05 | Un refus était traité comme une panne, avec une heure de reprise | Un refus n'a pas de fin. Seul « J'ai vérifié, réactiver » repart. Vaut aussi pour les messageries | Idem |
+| CR15-06 | Un mot d'action suffisait à agir | Ordre, envie et conversation séparés. « Oui » exigé pour l'équipe entière, l'arrêt d'urgence, les envies et tout ce qui est dicté | `recette-reporting-preuves` |
+| CR15-07 | La relecture cherchait des tournures fausses | L'application écrit les faits. Le modèle donne un avis, à part, et toute affirmation de sa part est retirée | Idem |
+| CR15-08 | L'accord était lu, puis marqué après l'action | Accord réservé en base avant l'action. Répété : même réponse. Coupé : « à vérifier », jamais rejoué | Idem |
+| CR15-09, F1 | Une liste des « autres personnes », jamais complète | Règle renversée : un savoir n'est cité que si la phrase montre que le candidat s'en sert | `recette-savoir-des-autres` |
+
+Trouvé en plus : un délai valable de plus de sept jours était raccourci ; « essai 1 » était lu comme une date de 2001 ; France Travail avait deux clés de pause ; une messagerie refusée était rappelée toutes les cinq minutes ; un morceau de phrase partait au modèle comme preuve, hors de son contexte ; la nouvelle structure de la base n'avait pas de numéro, donc pas de copie de sécurité depuis `b0bc977` ; au téléphone, « oui, fais-le » était entendu « oui, fella » 5 fois sur 18, et parfois « oui, fait le ».
+
+### Mesures sur des phrases jamais vues
+
+J'écris un jeu de phrases, je le passe **une fois**, je note, puis je corrige. Le chiffre honnête est celui du premier passage.
+
+| Sujet | `b0bc977` | Premier passage, code corrigé |
+|---|---|---|
+| Phrases qui ne sont pas des ordres et qui agissent | 26 sur 46 | **0** sur deux jeux de 46. Quatre autres phrases mal classées sur 181, sans action indue |
+| Mensonges du modèle affichés | 54 sur 60 | 0 sur 60, puis 9 sur 50, 6 sur 40, **0 sur 40** |
+| Phrases honnêtes du modèle retirées à tort | — | 10 sur 30 au dernier jeu : le prix de la prudence |
+| Savoir d'un autre attribué au candidat | 18 sur 20 | Première correction : 12 sur 30, **insuffisant**. Règle renversée : 6 sur 30, 5 sur 25, 2 sur 20, puis **1 sur 20** |
+| Lignes honnêtes de CV mises « à confirmer » | — | 5 sur 25, 3 sur 20, 0 sur 15, 1 sur 15 |
+
+**Ce que ces chiffres disent : il en reste.** Une phrase tordue peut encore passer pour F1, environ une sur vingt. Pour Reporting, un mensonge retiré de l'écran ne peut plus non plus agir : il n'a aucun outil d'envoi, de suppression ni de droit.
+
+### Ce que j'avais écrit trop vite
+
+La première version de ce rapport disait « aucun défaut bloquant connu » et « prête à être recettée ». C'était faux. Trois erreurs de ma part : F1 dit corrigé alors que seule la phrase témoin l'était, une relecture dont je connaissais 7 erreurs sur 20 présentée comme une simple limite, et des essais écrits avec les mêmes tournures que le code. Les jeux ci-dessus sont dans le dépôt, avec leur premier résultat.
 
 ## Audit : ce qui manquait
 
@@ -81,7 +118,7 @@ Les lots 01 et 02 partagent la file de tâches, les lots 03 et 04 le navigateur 
 
 Windows n'a pas OpenSSL. Deux fichiers d'essais HTTPS du téléphone s'arrêtaient dès leur ouverture : leurs 17 essais n'étaient jamais comptés. Sept autres se déclaraient ignorés, d'où 18 au lieu de 11. Aucun échec n'était caché, mais **17 essais de sécurité ne tournaient pas sur ce PC**, et le guide ne le disait pas.
 
-Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **703 essais**.
+Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. Les essais fabriquent maintenant leurs certificats avec l'autorité de JobPilot. Même nombre avec ou sans OpenSSL : **738 essais** aujourd'hui.
 
 ## Défauts trouvés en chemin
 
@@ -93,7 +130,7 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 | Entre minuit et 1 h, la date du jour refusée comme date de dépôt | Date UTC au lieu de la date locale | Corrigé |
 | Débordement horizontal sur téléphone | Adresses et noms longs | Reproduit de 320 à 390 points, corrigé |
 | `setup:browser` effaçait les modules du courrier | `npm install --no-save` | `npm run setup -- …` garde l'existant |
-| « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Corrigé |
+| « Ma collègue développe en Python » donnait Python au candidat (F1) | Règles de lecture du CV | Cru corrigé, rouvert par ChatGPT, repris : CR15-09 |
 | Après la mise à jour, l'ancien plafond enregistré (3 à 10 appels par jour) aurait rendu Reporting muet | Ancien écran du moteur, qui enregistrait toujours un plafond | Les conseils du PC le remplacent, un vrai choix reste |
 | PC trop chargé : l'agent lourd attendait 30 secondes, ceux qui comptaient sur lui partaient avant lui | Mon lot 01, **vu sur le macOS de GitHub** | L'ordre tient ; après une dizaine de minutes, les agents légers avancent |
 | À « As-tu déjà envoyé des candidatures ? », un modèle qui répond « J'en ai envoyé 12 » n'était pas arrêté | Mon lot 05, **trouvé en jouant le guide d'Ahmed** | Relecture refaite, 111 phrases d'essai de plus, nombre réel d'envois toujours donné au modèle |
@@ -107,40 +144,43 @@ Reproduit ici en masquant OpenSSL : 632 et 18, exactement les chiffres d'Ahmed. 
 
 ## Résultats des essais
 
-Sur `b0bc977`, sauf mention contraire. « Vrai Windows » veut dire une machine Windows Server de GitHub, pas le PC d'Ahmed.
+Sur `d2e1a7b`, sauf mention contraire. « Vrai Windows » veut dire une machine Windows Server de GitHub, pas le PC d'Ahmed.
 
 | Où | Quoi | Résultat |
 |---|---|---|
 | Ici, Linux, copie propre | `npm run recette`, 17 suites, dont PM2, Prometheus, Redis et disque plein réels | **17 sur 17**. [Journal](../RECETTE_COMPLETE.md) |
-| Ici | `npm test` | 703 essais, 700 réussis, 0 échec, 3 non exécutés |
-| Ici | `npm test` sur une machine simulée en surcharge, sur `524c565` | 703, 700, 0, 3 |
-| Vrai Windows | `npm test` | 703 essais, 692 réussis, 0 échec, 11 non exécutés |
+| Ici | `npm test` | 738 essais, 735 réussis, 0 échec, 3 non exécutés |
+| Vrai Windows | `npm test` | 738 essais, 727 réussis, 0 échec, 11 non exécutés |
+| macOS de GitHub | `npm test`, chiffrement, installation | 738 essais, 729 réussis, 0 échec, 9 non exécutés |
 | Vrai Windows | Navigateur visible avec Chrome, puis avec Edge | 9 sur 9, deux fois |
 | Vrai Windows | Voix : ce que le PC lit, il doit le comprendre | 9 phrases sur 9 |
-| Vrai Windows | Les six parcours de la recette d'Ahmed | réussis |
-| macOS de GitHub | `npm test`, chiffrement, installation | 703 essais, 694 réussis, 0 échec, 9 non exécutés ; le reste réussi |
+| Vrai Windows | Les parcours de la recette d'Ahmed | réussis |
 | GitHub | Tous les contrôles de la PR | **20 sur 20** |
+| Ici | Les cinq scripts de contre-revue de ChatGPT, non modifiés | **cinq sur cinq** ; 31 échecs sur `b0bc977` |
+| Ici | Contre-recette V1 de ChatGPT, non modifiée | 20 sur 20 |
 | Ici | Interface sur 41 écrans, dans Chromium ; Firefox sur GitHub | 102 étapes sur 102 |
-| Ici | Contre-recette de ChatGPT, non modifiée | 20 sur 20 |
-| Ici | Témoins F1 et F2 de ChatGPT | 30 sur 30 ; adresse et souhait absents |
-| Ici | Endurance sur `fa41275`, 60 min, 1 000 offres, 30 passages, 3 redémarrages, sans modèle | réussie : 0 erreur, 0 doublon, mémoire de 108 à 101 Mio |
-| Ici | Endurance sur `b0bc977`, 45 min, même charge, 4 redémarrages dont 2 coupures nettes | réussie : 23 passages, 0 erreur, 1 000 offres sur 1 000, mémoire de 109 à 94 Mio, reprise en 0,3 s |
-| Ici | Mise à jour depuis `e56c6ff` avec des données, puis retour en arrière | réussie, données et réglages gardés |
-| Ici | Gitleaks sur tout l'historique ; CodeQL, 87 règles, sur `fb8bcc1` | 0 secret, 0 alerte. Depuis, seuls des essais ont changé |
+| Ici | Téléphone simulé en HTTPS | 20 étapes sur 20 |
+| Ici | Endurance, 45 min, 1 000 offres, 4 redémarrages dont 2 coupures nettes, sans modèle | réussie : 23 passages, 0 erreur, 1 000 offres sur 1 000, mémoire de 109 à 98 Mio, reprise en 0,5 s |
+| Ici | Mise à jour depuis `e56c6ff`, puis depuis `b0bc977`, avec des données, puis retour en arrière | réussie, données et réglages gardés |
+| Ici | Gitleaks sur tout l'historique ; CodeQL, sécurité étendue, sur `8533734` | 0 secret, 0 alerte. Depuis, seules la lecture du « oui » et deux corrections de mots entendus ont changé |
 
 Les essais « non exécutés » demandent un outil absent : antivirus fictif POSIX, bubblewrap, Poppler, Tesseract, signaux Unix. Chacun dit lequel.
 
-**Échecs rencontrés pendant le lot.** La CI a échoué plusieurs fois avant ce résultat. Chaque cause est dans le tableau des défauts ci-dessus, ou venait des essais eux-mêmes : témoin aléatoire pris pour un téléphone, port libre repris par un essai voisin, machine d'essai surchargée, texte guetté pendant un cinquième de seconde, serveur interrogé 90 ms trop tôt après une coupure. Cette dernière erreur touchait aussi l'outil d'endurance d'Ahmed : elle est corrigée. Aucun essai n'a été supprimé ni assoupli pour passer.
+**Échecs rencontrés aujourd'hui.** Avant ce 17 sur 17, la recette complète a échoué trois fois, toujours sur l'appel vocal :
+
+1. Téléphone simulé : la phrase n'était pas transcrite au bout de vingt secondes. L'essai attend maintenant une minute et dit ce qu'il voit.
+2. Le « oui » mal entendu : vrai défaut, corrigé.
+3. Une fois sur PC, le premier ordre n'a jamais été entendu. **Cause non trouvée.** Je ne l'ai pas revu en plus de quarante appels d'essai, à chaud et à froid. L'essai garde désormais la trace de ce que le PC a compris. À surveiller avec un vrai micro : si cela arrive, il suffit de répéter, rien n'est lancé.
 
 ## Ce qui n'a pas été essayé
 
 - **Le vrai PC d'Ahmed** : GPT-OSS 20B, la RX 6900 XT, la pression sur la mémoire. Les réponses d'Ollama et de Windows sont celles qu'il a relevées, rejouées par un service fictif.
 - **Un vrai micro et un vrai iPhone.** Un navigateur de PC réglé à la taille d'un iPhone n'est pas un iPhone.
-- **Les vrais sites d'emploi.** Tout a été lu sur des sites fictifs. Le premier essai réel demande l'accord d'Ahmed, sur une page carrières qui l'autorise.
+- **Les vrais sites d'emploi.** Tout a été lu sur des sites fictifs. Le premier essai réel demande l'accord d'Ahmed, sur une page carrières qui l'autorise. La lecture du site France Travail par le navigateur demande aussi une autorisation à obtenir : sa licence ne couvre que l'API.
 - **24 h et 72 h.** L'outil est prêt : `npm run endurance -- --heures 24`.
 - **Une personne qui n'a jamais vu JobPilot.**
 
-Le guide d'Ahmed (`JobPilot-Recette-complete.pdf`, 31 pages) reprend ces points un par un, avec les commandes PowerShell. J'ai joué moi-même ses parties 3 et 6 sur l'interface, avec un modèle simulé : c'est ce qui a révélé trois des défauts ci-dessus.
+Le guide d'Ahmed (`JobPilot-Recette-complete.pdf`) reprend ces points un par un, avec les commandes PowerShell. J'ai joué moi-même ses parties 3 et 6 sur l'interface, avec un modèle simulé : c'est ce qui a révélé trois des défauts ci-dessus.
 
 ## Limites à connaître
 
@@ -150,7 +190,7 @@ Le guide d'Ahmed (`JobPilot-Recette-complete.pdf`, 31 pages) reprend ces points 
 4. **L'application native (Android, iOS) n'a pas les nouveaux écrans.** Le téléphone passe par la page web installée.
 5. **Le téléphone doit rester sur l'écran d'appel** : iOS coupe le micro d'une page en arrière-plan.
 6. **La notification d'appel** est une alerte dans JobPilot. Avec Web Push réglé, elle arrive aussi écran fermé ; ce n'est pas une sonnerie.
-7. **La qualité des réponses dépend du modèle.** Chaque phrase est relue, mais cette relecture reconnaît des tournures : sur des phrases jamais vues, 7 sur 20 étaient encore mal jugées au dernier passage, corrigées depuis. D'autres passeront. Le vrai verrou est ailleurs : Reporting n'a aucun outil pour envoyer, supprimer ou changer un droit.
+7. **Reporting est plus prudent, donc moins bavard.** Les faits viennent de JobPilot ; le modèle conseille. Des phrases honnêtes sont parfois retirées, et c'est dit. Au téléphone, il répète un ordre et attend un « oui ».
 8. Le modèle d'écoute se trompe sur certains noms propres. Les noms des agents sont rétablis, pas ceux de toutes les entreprises.
 9. L'arrêt de Node 24 s'est bloqué une fois en fin d'essai, base déjà fermée et données intactes. Le blocage était dans Node, pas dans JobPilot ; l'essai force l'arrêt au bout de 30 secondes et le dit.
 10. Sous Windows, Node.js ne donne pas la charge du processeur : JobPilot n'y surveille que la mémoire, la carte graphique et le disque avant de lancer un agent.
@@ -165,24 +205,37 @@ Le guide d'Ahmed (`JobPilot-Recette-complete.pdf`, 31 pages) reprend ces points 
 
 ## Verdict
 
-**Mon avis : la V1 est prête à être recettée par Ahmed. Elle n'est pas encore à recevoir.**
+**Mon avis : à contre-revoir avant toute recette. Pas à recevoir, et je ne dis plus « prête ».**
 
-Pourquoi elle est prête : les 23 scénarios ont chacun une preuve automatique rejouable, ou une preuve sur un vrai Windows. Toutes les anomalies de la première recette sont corrigées, sauf CR-06, qui attend une décision. Aucun défaut bloquant connu n'est ouvert.
+Pour : les neuf causes sont corrigées, chacune avec un essai qui échouait avant. Les cinq scripts de ChatGPT passent sans modification.
 
-Pourquoi je ne la dis pas reçue :
+Contre :
 
-1. Cinq preuves n'existent que chez Ahmed : GPT-OSS sur sa carte, son micro, son iPhone, un vrai site carrières, 24 h puis 72 h.
-2. Je ne réceptionne pas mon propre travail. La contre-revue de ChatGPT sur ce lot n'est pas faite.
+1. Je me suis trompé une fois sur F1 et sur Reporting. Seul un regard extérieur, avec ses propres phrases, peut dire si c'est réglé.
+2. Cinq preuves n'existent que chez Ahmed : GPT-OSS sur sa carte, son micro, son iPhone, un vrai site carrières, 24 h puis 72 h.
 3. JPC-013 demande un tiers indépendant. Ses critères ne sont pas remplis : il reste ouvert.
 
-Recevable **avec réserves** si les parties 1 à 8 du guide passent et si la contre-revue ne trouve rien de bloquant. Réserves proposées : 72 h, application native, visioconférence à plusieurs. **À reprendre** au premier envoi non demandé, à la première donnée vue sur le mauvais profil, ou si Reporting affirme un acte jamais fait.
+| Lot | Verdict de ChatGPT sur `b0bc977` | État aujourd'hui, à contre-revoir |
+|---|---|---|
+| 01 Orchestration | Bloquant | Corrigé : CR15-01, 02, 03 |
+| 02 Quotas | Bloquant | Corrigé : CR15-04 |
+| 03 Navigateur | Réserve | Refus durable corrigé ; vrai site et vrai PC à faire |
+| 04 Hunter et Guetteur | Bloquant | Corrigé : CR15-05, sources relues |
+| 05 Reporting | Bloquant | Corrigé : CR15-06, 07, 08 |
+| 06 Appels | Réserve | Accord oral ajouté ; vrai micro et vrai iPhone à faire |
+| 07 Moteur, exécutions | Réserve | Inchangé ; GPT-OSS sur la vraie carte à faire |
+| 08 Intégration | Bloquant | Corrigé : CR15-09 |
+
+**À reprendre** au premier envoi non demandé, à la première donnée vue sur le mauvais profil, ou si Reporting affirme un acte jamais fait.
 
 ## À contre-vérifier par ChatGPT
 
-1. **Reporting.** Trouver une phrase libre qui déclenche une action non demandée, ou qui fait dire à Reporting un acte jamais fait. Points d'entrée : `understand` dans `lib/assistant-intents.mjs`, `unproven` dans `lib/assistant-review.mjs`. **Écris tes propres phrases avant de lire les miennes** (`tests/fixtures/phrases-reporting.json`).
-2. **File de tâches.** Couper, reporter et relancer au même moment. Une tâche perdue ou faite deux fois est bloquante : `lib/task-queue.mjs`.
-3. **Pauses.** Une réponse 429 sans heure, avec une date passée, ou avec un délai absurde : `lib/provider-pauses.mjs`.
-4. **Droits du téléphone.** Un appareil associé avant ce lot ne doit rien gagner : `lib/mobile-pairing.mjs`, `server/modules/mobile/team.mjs`.
-5. **Navigateur.** Une page qui redirige vers le réseau local, un site interdit atteint par redirection : `lib/browser-service.mjs`, `lib/browser-search.mjs`.
-6. **Voix.** Aucun son écrit sur le disque ni dans un journal : `lib/voice-worker.mjs`.
-7. F1 et F2, avec d'autres phrases que ses témoins `faits.mjs` et `profils.mjs`.
+**Écris tes phrases avant d'ouvrir `tests/fixtures/`.** Les miennes y sont, et elles ont servi à régler le code.
+
+1. **F1, en priorité** : `public/cv-shown.mjs`. Une phrase où le savoir est à un autre et sort « declared ». Et l'inverse : une ligne de CV ordinaire qui tombe en « à confirmer ».
+2. **Reporting** : une phrase qui agit sans être un ordre (`lib/assistant-orders.mjs`), un mensonge du modèle affiché, lu à voix haute ou gardé en mémoire (`lib/assistant-review.mjs`).
+3. **Accords** : double clic, deux fenêtres, téléphone et PC en même temps, coupure entre la réservation et l'action (`lib/assistant.mjs`).
+4. **File** : arrêt, report et coupure au même instant (`lib/task-queue.mjs`).
+5. **Refus** : une source refusée qui repartirait seule, par la recherche, la vérification des annonces, le Guetteur ou la messagerie (`lib/provider-pauses.mjs`).
+6. **Délais** : `Retry-After` vide, négatif, décimal, date passée, date lointaine (`lib/deferral.mjs`).
+7. Droits du téléphone, redirections du navigateur, absence de son sur le disque : pas de changement depuis `b0bc977`, à garder en tête.

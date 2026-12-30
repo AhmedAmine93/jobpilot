@@ -38,7 +38,7 @@ Les réglages qui citaient un site retiré ne l'ouvrent plus. JobPilot ne contou
 |---|---|
 | Quota (429) | Attend le délai demandé, en entier, même long. Sans délai lisible : une heure, un quart d'heure pour un tableau d'entreprise, un jour pour un flux |
 | Délai impossible (plus d'un an) | S'arrête une semaine et te le dit : vérifie le service |
-| Accès refusé (401, 403, CAPTCHA) | **S'arrête sans date de fin**, même après un redémarrage. Rien ne repart avant ton « J'ai vérifié, réactiver » dans **Veille**, **Guetteur** ou **Navigateur** |
+| Accès refusé (401, 403, CAPTCHA) | **S'arrête sans date de fin**, même après un redémarrage. Rien ne repart avant ton « J'ai vérifié, réactiver » dans **Veille**, ou « Réactiver » dans **Guetteur** |
 | Panne | Nouvel essai plus tard, seul |
 
 Un quota vaut pour tout le service. Un refus vaut pour le tableau, le site ou la boîte mail concernés : les autres continuent. La même règle arrête la lecture automatique d'une messagerie dont le mot de passe est refusé.

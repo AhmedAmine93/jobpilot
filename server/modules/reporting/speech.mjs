@@ -177,6 +177,29 @@ export function createSpeech({ TEAM }) {
   const HELP =
     "Tu peux me parler normalement. Par exemple : « qu’est-ce que mes agents ont fait cette nuit », « pourquoi le Hunter est bloqué », « cherche des offres DBA autour de Paris », « réunis tous les agents », « prépare-moi pour mon entretien », « souviens-toi que je préfère le télétravail ». Je lance l’équipe pour toi, mais je n’envoie jamais rien à ta place.";
 
+  /** Avant d'agir : ce qui va se passer, en une phrase, et comment répondre. */
+  const CONSEQUENCE = {
+    urgence:
+      "Tu veux vraiment tout arrêter ? Plus aucun envoi ni aucune sortie réseau, les tâches en attente sont annulées et les validations d’envoi seront à refaire.",
+    "equipe.lancer": "Je lance toute l’équipe, soit " + TEAM.length + " agents ?",
+    "equipe.suspendre": "Je mets toute l’équipe en pause ? Ses tâches en cours et en attente sont annulées.",
+  };
+  const YES = " Réponds « oui » ou touche le bouton. Sans réponse, je ne fais rien.";
+  function confirm(asked) {
+    if (asked.length > 1)
+      return (
+        "Tu m’en demandes plusieurs : " + join(asked.map((a) => a.label.toLowerCase())) + ". Touche ce que je lance."
+      );
+    const [one] = asked;
+    return (
+      (one.later ? "Je ne programme rien pour plus tard, je peux seulement le faire maintenant. " : "") +
+      (CONSEQUENCE[one.name] ?? one.label + " : je le fais ?") +
+      YES
+    );
+  }
+  const EMERGENCY =
+    "L’arrêt d’urgence coupe tout d’un coup : plus aucun envoi, plus aucune sortie réseau, les tâches en attente sont annulées et la file s’arrête. Tes données restent. Tu l’actives et tu le lèves dans Commandement ; le lever ne relance rien.";
+
   function say(intent, known, done, { name }) {
     const has = (t) => intent.topics.includes(t),
       suggestions = [],
@@ -187,6 +210,9 @@ export function createSpeech({ TEAM }) {
     else if (done) {
       parts.push(done.ok ? done.result : "Je n’ai pas pu le faire : " + sentence(done.result));
       if (done.ok && done.name === "reunion.ouvrir" && known.strategie) parts.push(strategy(known));
+    } else if (intent.ask?.length) {
+      parts.push(confirm(intent.ask));
+      suggestions.push(...intent.ask);
     } else if (intent.human) {
       parts.push(
         "Ça, c’est à toi de le faire : je ne peux pas " +
@@ -210,6 +236,10 @@ export function createSpeech({ TEAM }) {
       } else if (has("blocked")) {
         parts.push(blocked(known));
         link("La file", "queue");
+      }
+      if (has("emergency")) {
+        parts.push(EMERGENCY + (known.arret_d_urgence ? " Il est actif en ce moment." : ""));
+        link("Commandement", "command");
       }
       if (has("activity") && !intent.roles.length) {
         parts.push(activity(known, intent.period));

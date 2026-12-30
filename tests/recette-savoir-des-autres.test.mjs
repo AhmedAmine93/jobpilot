@@ -1,11 +1,12 @@
 // F1 et F2 (contre-revue du lot 14) : le savoir d'un tiers n'est pas celui du candidat ; rien de privé ne part au modèle.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { proposal } from "../lib/applications.mjs";
 import { evidenceLines } from "../lib/cv-evidence.mjs";
 import { assembleEvidence, evidenceInput } from "../lib/inference.mjs";
 import { inspectDossier } from "../lib/quality-gate.mjs";
-import { analyze, skillInCv } from "../public/core.mjs";
+import { AFFIRMED, analyze, skillInCv } from "../public/core.mjs";
 
 const job = { id: "j1", title: "Support N2", company: "Entreprise fictive", description: "SQL, Python et Docker" };
 const profile = (cv) => ({ id: "p1", version: 1, label: "Test", name: "Camille Test", cv });
@@ -41,6 +42,39 @@ test("F1 : ce que fait une autre personne n'est jamais attribué au candidat", (
     if (!/, moi SQL/.test(phrase))
       assert.equal(skillInCv(p.cv, "SQL").state, "declared", "SQL reste à lui : " + phrase);
   }
+});
+
+// CR15-09 : une liste de métiers laissait passer 33 phrases sur 40. La règle part maintenant du sujet de la phrase.
+const { jeux, pertes_assumees: lost } = JSON.parse(fs.readFileSync("tests/fixtures/savoir-des-autres.json", "utf8"));
+const claimed = (cv) => {
+  const s = proposal(job, profile(cv), null, "2026-12-30");
+  return [
+    s.cv.split("\n").find((l) => l.startsWith("En lien avec")) ?? "",
+    s.body,
+    s.answers.find((q) => q.id === "skills")?.answer ?? "",
+  ].join(" | ");
+};
+test("F1 : fournisseur, ingénieur, responsable, sous-traitant… un autre sujet ou un autre auteur suffit", () => {
+  for (const { tiers } of jeux)
+    for (const [phrase, sql] of tiers) {
+      const cv = "Camille Test\n" + phrase;
+      assert.ok(!AFFIRMED.includes(skillInCv(cv, "Python").state), phrase);
+      assert.doesNotMatch(claimed(cv), /Python/, "ni accroche, ni lettre, ni réponse : " + phrase);
+      assert.deepEqual(
+        evidenceLines(profile(cv), ["Python"], { min: 5 }).filter((l) => /Python/.test(l)),
+        [],
+        "ni preuve remise au modèle : " + phrase,
+      );
+      if (sql) assert.equal(skillInCv(cv, "SQL").state, "declared", "SQL reste à lui : " + phrase);
+    }
+});
+test("F1 : ce que le candidat fait lui-même reste à lui, même quand d'autres personnes sont citées", () => {
+  for (const { siens } of jeux)
+    for (const phrase of siens.filter((p) => !lost.includes(p)))
+      assert.equal(skillInCv("Camille Test\n" + phrase, "Python").state, "declared", phrase);
+  // Prudence assumée : ces deux lignes sont dites « à confirmer », jamais inventées ni niées.
+  for (const phrase of lost)
+    assert.ok(["unclear", "reserved"].includes(skillInCv("Camille Test\n" + phrase, "Python").state), phrase);
 });
 
 test("F1 : le contrôle qualité bloque une lettre qui s'attribue ce savoir", () => {
